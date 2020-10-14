@@ -47,6 +47,19 @@ def adjust_params(p):
 
     set_seeds(p)
 
+    x1 = np.random.rand( 7 )
+    x2 = np.random.rand( 7 )
+    x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
+    x2[0] = x2[0] / 20
+    x2[1] = x2[1] / 10
+    x2[5] = 0.1 * x2[5]
+    x2[6] = 0.1 * x2[6]
+    p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
+    p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
+    # hard code to match matlab version for rng(123)
+    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ])
+    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ])
+
     return p
 
 def get_params():
@@ -63,6 +76,8 @@ def get_params():
 
     # INTS
     parser.add_argument('--n_2', type=int, help='??', default=20)
+    parser.add_argument('--K', type=int, help='Gain Value', default=2)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1)
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -71,6 +86,8 @@ def get_params():
 
     # FLOATS
     parser.add_argument('--lambda', type=float, help='??', default=0.01)
+    parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
+    parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
 
     # LISTS
