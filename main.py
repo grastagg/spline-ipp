@@ -1,12 +1,11 @@
 import sys
-from utils import get_params
 from termcolor import colored
+from utils import get_params, pretty_print_params
 
 
 def main(p):
-    print(colored("---Top of the Main Method---\n", 'green'))
-
-
+    print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
+    pretty_print_params(p)
 
 
 
