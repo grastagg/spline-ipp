@@ -1,7 +1,53 @@
-import sys
+import copy
+import math
+import cmath
+import random
 import argparse
+import numpy as np
 
+def adjust_params(p):
+    '''
+    This will compute certain values based off of given input params
+    :param p: Parameters in dictionary form given by the user
+    :return: returns a dictionary of the updated parameters
+    '''
 
+    p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
+
+    p['tmp_size'] = p['tmp_2'].shape[0]
+
+    [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
+
+    p['want'] = np.zeros( (p['tmp_size']**2, 2) )
+
+    for i in range(p['tmp_size']):
+        for j in range(p['tmp_size']):
+            p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
+            p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
+
+    p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
+
+    p['k_ss'] = np.exp( -p['lambda'] * np.abs( p['distances'] ) )
+
+    p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]     # probs need to convert these to np
+
+    p['y_0'] = [ p['r_0'], p['theta_0'] ]           # not sure if this is correct since the theta_0 doesn't have i...
+
+    p['n'] = p['nb']**(2)+p['nb']
+
+    p['Y_r'] = np.eye( p['nb'] ) * 0.01
+    p['F_r'] = np.eye(p['nb'])
+    p['Q_r'] = np.eye(p['nb']) * 0.00
+    p['t_hat_r'] = np.zeros((p['nb'], 1))
+
+    p['Y_i'] = np.eye( p['nb'] ) * 0.01
+    p['F_i'] = np.eye(p['nb'])
+    p['Q_i'] = np.eye(p['nb']) * 0.00
+    p['t_hat_i'] = np.zeros((p['nb'], 1))
+
+    set_seeds(p)
+
+    return p
 
 def get_params():
     '''
@@ -11,20 +57,33 @@ def get_params():
     # PARSE ARGUMENTS
     parser = argparse.ArgumentParser()
 
+    # COMPLEX
+    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))
+    parser.add_argument('--R_i', type=complex, help='??', default=(0.01 + 0.01j))
+
     # INTS
-    parser.add_argument('--batch_size', type=int, help='batch size', default=512)
+    parser.add_argument('--n_2', type=int, help='??', default=20)
+    parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
+    parser.add_argument('--wind_sensor_error', type=int, help='??', default=1)
+    parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
 
     # FLOATS
-    parser.add_argument('--starting_lr', type=float, help='set starting learning rate', default=0.001)
+    parser.add_argument('--lambda', type=float, help='??', default=0.01)
+    parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
 
     # LISTS
-    parser.add_argument('--imbalance_list', nargs='*', help='List', required=False, default=[1, .001])
+    parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
+                        default=[ -30 * math.pi / 180, 45 * math.pi / 180 ])
+    parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
+                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ])
 
     # STRINGS
     parser.add_argument('--dset', '-d', type=str, help='dataset', default='CIFAR10')
 
     # BOOLS
-    parser.add_argument("--mask_one_negative", help="Help",
+    parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
@@ -38,12 +97,32 @@ def get_params():
 
 
 def pretty_print_params(params):
+    '''
+    Prints the parameters in a pretty way
+    :param params: Input is the dictionary containing all the current parameters
+    :return: No return since we are just writing to stdout
+    '''
     print("\nPARAMS:")
     print("{:<50} {:<25}".format('Key:', 'Value:'))
     for k, v in params.items():
+        if 'numpy' in str(type(v)) and not(params['print_whole_arrays']):
+            v = 'Numpy Array with shape: ' + str(v.shape)
         print("{:<50} {:<25}".format(k, str(v)))
     print()
 
+
+
+def set_seeds( params ):
+    '''
+    Sets the seed for all our libraries
+    :param params: Input is the dictionary containing all the current parameters
+    :return: returns nothing because it is just setting the seed for all the libraries we are using
+    '''
+    # torch.backends.cudnn.deterministic = True
+    # torch.manual_seed(params["random_seed"])
+    # torch.cuda.manual_seed(params["random_seed"])
+    random.seed(params["random_seed"])
+    np.random.seed(params["random_seed"])
 
 
 

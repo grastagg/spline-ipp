@@ -1,6 +1,8 @@
 import sys
+import math
+import cmath
 from termcolor import colored
-from utils import get_params, pretty_print_params
+from utils import get_params, pretty_print_params, adjust_params
 
 
 def main(p):
@@ -16,4 +18,5 @@ def main(p):
 
 if __name__ == '__main__':
     p = get_params()
+    p = adjust_params(p)
     main(p)
