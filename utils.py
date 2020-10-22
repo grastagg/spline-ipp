@@ -31,7 +31,8 @@ def adjust_params(p):
 
     p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]     # probs need to convert these to np
 
-    p['y_0'] = [ p['r_0'], p['theta_0'] ]           # not sure if this is correct since the theta_0 doesn't have i...
+    p['y_0'] = [ p['r_0'], p['theta_0'] ]
+    p['y_0'] = np.asarray( [item for sublist in p['y_0'] for item in sublist] ) # flatten and turn to numpy array
 
     p['n'] = p['nb']**(2)+p['nb']
 
@@ -83,6 +84,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
+    parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41)
 
     # FLOATS
     parser.add_argument('--lambda', type=float, help='??', default=0.01)
@@ -97,7 +99,7 @@ def get_params():
                         default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ])
 
     # STRINGS
-    parser.add_argument('--dset', '-d', type=str, help='dataset', default='CIFAR10')
+    parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -119,7 +121,7 @@ def pretty_print_params(params):
     :param params: Input is the dictionary containing all the current parameters
     :return: No return since we are just writing to stdout
     '''
-    print("\nPARAMS:")
+    print("\nParameters:")
     print("{:<50} {:<25}".format('Key:', 'Value:'))
     for k, v in params.items():
         if 'numpy' in str(type(v)) and not(params['print_whole_arrays']):
