@@ -19,9 +19,15 @@ def main(p):
         print(colored("Calculating ode45...", 'green'))
         fixed_step_size = t_span[:2]
         t, y = calc_ode45( fixed_step_size, p )
-        # t, y = np.zeros((1,2)), np.zeros((1,2))
-        # print("Shape of y: %s" % str(y.shape))
-        # print("Shape of t: %s" % str(t.shape))
+
+        # get r out of y
+        r = y[:,:p['num_part']]
+        # get theta out of y
+        theta = y[:,p['num_part']:2*p['num_part']]
+        # get initial starting conditions for next iteration
+        p['y_0'] = y[-1]
+
+
         break
 
 

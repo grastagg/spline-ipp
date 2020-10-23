@@ -31,13 +31,8 @@ def calc_ode45( step_size, p ):
     print("K: %s" % str(p['K']))
     print("Boundary: %s" % str(p['boundary']))
 
-    ode45( f, step_size, p )
+    return ode45( f, step_size, p )
 
-    return 0, 0
-
-
-def vdp1(t, y):
-    return np.array([y[1], (1 - y[0]**2)*y[1] - y[0]])
 
 def ode45( f, step_size, p ):
     y0 = p['y_0']
@@ -46,61 +41,32 @@ def ode45( f, step_size, p ):
     K = p['K']
     boundary = p['boundary']
     t0, t1 = step_size[0], step_size[1]                # start and end
-    print("t0: %s" % str(t0))
-    print("t1: %s" % str(t1))
     t = np.linspace(t0, t1, p['point_evaluation'])  # the points of evaluation of solution
-    # y0 = [2, 0]                   # initial value
-    print("y0: %s" % str(y0))
+
     y = np.zeros((len(t), len(y0)), dtype=complex)   # array for solution
     y[0, :] = y0
-    print("y: %s" % str(y))
-    print("y0: %s" % str(y0))
-    # r = integrate.ode(vdp1).set_integrator("dopri5")  # choice of method
-    # r = integrate.complex_ode(particle_ode).set_integrator("dopri5")
-    # r.set_initial_value(y0, t0)  # initial values
-
-    ####################################################################################################################
-    # class myfuncs(object):
-    #     def __init__(self, f, fargs=[]):
-    #         self._f = f
-    #         self.fargs = fargs
-    #
-    #     def f(self, t, y):
-    #         return self._f(t, y, *self.fargs)
-
-    # def f(t, y, Omega, A, B):
-    #     return -1j * (A + np.cos(Omega * t) * B).dot(y)
-
-    # A = np.random.ranf((N, N))
-    # A = (A + A.T) / 2.0
-    #
-    # B = np.random.ranf((N, N))
-    # B = (B + B.T) / 2.0
-    #
-    # v0 = np.zeros((N,), dtype=np.float64)
-    # v0[0] = 1.0
-    #
-    # t0 = 0
 
     case = myfuncs(particle_ode, fargs=[N, theta_d, K, boundary, p])
     solver = integrate.complex_ode(case.f)
     solver.set_initial_value(y0, t0)
-    solver.integrate(t[1])
-    ####################################################################################################################
 
-
-    # EVERYTHING SEEMS GOOD TO HERE AT THE FOR LOOP------------------------------------------------------
+    t_, y_ = [], []
+    t_.append(t0)
+    y_.append(y0)
     for i in range(1, t.size):         # we start at index 1 because we already input the intial value of y0 at index 0
-       y[i, :] = r.integrate(t[i]) # get one more value, add it to the array
-       if not r.successful():
-           raise RuntimeError("Could not integrate")
+       solver.integrate(t[i])
+       y_.append(solver.y)
+       t_.append(solver.t)
 
-    print("t type: %s" % str(type(t)))
-    print("t size: %s" % str(t.size))
-    print("t: %s" % str(t))
-    print("y shape: %s" % str(y.shape))
-    # print("y: \n%s" % str(y))
-
+    y = np.asarray(y_)
+    t = np.asarray(t_)
+    # print("t type: %s" % str(type(t)))
+    # print("t size: %s" % str(t.size))
+    # print("t: %s" % str(t))
+    # print("y type: %s" % str(type(y)))
+    # print("y shape: %s" % str(y.shape))
+    print("y: %s" % str(y))
+    return t, y
 
 
 
@@ -110,11 +76,12 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
 
     f = get_beta(r, boundary, p)
 
-    eith = np.exp( t * theta )  # ***
+    # eith = np.exp( t * theta )  # *** exp(i \theta) = cos(\theta)+i*sin(\theta)
+    eith = np.asarray( [ np.exp(t) * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0]) ] )
 
     y_dot = eith + f
-    y_dot = K * (theta_d - theta)
-
+    tmp_dot = K * (theta_d - theta)
+    y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
     return y_dot
 
 
