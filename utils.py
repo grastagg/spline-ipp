@@ -39,14 +39,14 @@ def adjust_params(p):
     p['Y_r'] = np.eye( p['nb'] ) * 0.01
     p['F_r'] = np.eye(p['nb'])
     p['Q_r'] = np.eye(p['nb']) * 0.00
-    p['t_hat_r'] = np.zeros((p['nb'], 1))
+    p['t_hat_r'] = np.zeros((p['nb'],))
 
     p['Y_i'] = np.eye( p['nb'] ) * 0.01
     p['F_i'] = np.eye(p['nb'])
     p['Q_i'] = np.eye(p['nb']) * 0.00
-    p['t_hat_i'] = np.zeros((p['nb'], 1))
+    p['t_hat_i'] = np.zeros((p['nb'],))
 
-    set_seeds(p)
+    set_random_seeds(p)
 
     x1 = np.random.rand( 7 )
     x2 = np.random.rand( 7 )
@@ -60,6 +60,8 @@ def adjust_params(p):
     # hard code to match matlab version for rng(123)
     p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ])
     p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ])
+
+    p['wind_field_measures'], p['wind_field_measures_res'] = [], []
 
     return p
 
@@ -131,17 +133,14 @@ def pretty_print_params(params):
 
 
 
-def set_seeds( params ):
+def set_random_seeds( p ):
     '''
     Sets the seed for all our libraries
-    :param params: Input is the dictionary containing all the current parameters
+    :param p: Input is the dictionary containing all the current parameters
     :return: returns nothing because it is just setting the seed for all the libraries we are using
     '''
-    # torch.backends.cudnn.deterministic = True
-    # torch.manual_seed(params["random_seed"])
-    # torch.cuda.manual_seed(params["random_seed"])
-    random.seed(params["random_seed"])
-    np.random.seed(params["random_seed"])
+    random.seed(p["random_seed"])
+    np.random.seed(p["random_seed"])
 
 
 

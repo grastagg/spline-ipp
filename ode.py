@@ -7,6 +7,11 @@ import matplotlib.pyplot as plt
 
 
 class myfuncs(object):
+    '''
+        This is an extra wrapper class for integrate, it allows us to do ode45 for complex numbers
+        :param f: descr
+        :param fargs: descr
+    '''
     def __init__(self, f, fargs=[]):
         self._f = f
         self.fargs = fargs
@@ -16,6 +21,13 @@ class myfuncs(object):
 
 
 def calc_ode45( step_size, p ):
+    '''
+        Descr
+        :param step_size: Also known as tspan, this is the total time span we cover for this whole ode45
+        :param p: Global Parameters for this run
+        :return t:
+        :return y:
+    '''
     print(colored("---Top of calc_ode45---", 'blue'))
     if p['ode_function'] == 'particle_ode':
         f = particle_ode
@@ -35,6 +47,14 @@ def calc_ode45( step_size, p ):
 
 
 def ode45( f, step_size, p ):
+    '''
+        Descr
+        :param f: The function that will be used during the integration process
+        :param step_size: Also known as tspan, this is the total time span we cover for this whole ode45
+        :param p: Global Parameters for this run
+        :return t:
+        :return y:
+    '''
     y0 = p['y_0']
     N = p['num_part']
     theta_d = np.asarray( p['theta_d'] )
@@ -71,6 +91,17 @@ def ode45( f, step_size, p ):
 
 
 def particle_ode( t, y, N, theta_d, K, boundary, p ):
+    '''
+        Descr
+        :param t: descr
+        :param y: descr
+        :param N: descr
+        :param theta_d: descr
+        :param K: descr
+        :param boundary: descr
+        :param p: Global Parameters for this run
+        :return: y_dot,
+    '''
     r = y[0:N]
     theta = y[ N: (2*N) ]
 
@@ -87,11 +118,11 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
 
 def get_beta( r, boundary, p ):
     '''
-    Gets Beta
-    :param r: The current position of the particle in a complex number form?
-    :param boundary: The boundary of the windfield in complex number form?
-    :param p: The parameters of the whole run
-    :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
+        Gets Beta
+        :param r: The current position of the particle in a complex number form?
+        :param boundary: The boundary of the windfield in complex number form?
+        :param p: The parameters of the whole run
+        :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
     '''
     return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary) + get_estimated_beta(r, p['a_i'], boundary) * 1j ] )
 
@@ -108,7 +139,7 @@ def get_estimated_beta( r, a, boundary ):
     len_ = a.shape[0]
     b2 = np.zeros( r.shape )
 
-    max = 0
+    max_ = 0
     r_count = 0
     i_count = 0
     counting_i = False
@@ -118,23 +149,44 @@ def get_estimated_beta( r, a, boundary ):
         b2 = b2 + a[total] * get_flow_field_basis( r, boundary, r_count, i_count )
         total = total + 1
 
-        if counting_i and i_count == max:
-            counting_i = False
-            r_count = 0
-        elif i_count == max and r_count >= (max - 1):
-            max += 1
-            r_count = max
-            i_count = 0
-            counting_i = True
-        elif counting_i:
-            i_count += 1
-        else:
-            r_count += 1
+        max_, i_count, r_count, counting_i = real_imag_conditional(max_, i_count, r_count, counting_i)
 
     return b2
 
 def get_flow_field_basis( r, boundary, r_count, i_count ):
+    '''
+        Descr
+        :param r: descr
+        :param boundary: descr
+        :param r_count: descr
+        :param i_count: descr
+        :return bs:
+    '''
     factor_r = math.pi / boundary.real
     factor_i = math.pi / boundary.imag
     bs = np.cos( factor_i * i_count * r.imag ) * np.cos( factor_r * r_count * r.real )
     return bs
+
+
+def real_imag_conditional( max_, i_count, r_count, counting_i ):
+    '''
+        Descr
+        :param max_: descr
+        :param i_count: descr
+        :param r_count: descr
+        :param counting_i: descr
+        :return all of them ^ updated:
+    '''
+    if counting_i and i_count == max_:
+        counting_i = False
+        r_count = 0
+    elif i_count == max_ and r_count >= (max_ - 1):
+        max_ += 1
+        r_count = max_
+        i_count = 0
+        counting_i = True
+    elif counting_i:
+        i_count += 1
+    else:
+        r_count += 1
+    return max_, i_count, r_count, counting_i

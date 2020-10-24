@@ -2,8 +2,10 @@ import sys
 import math
 import cmath
 import numpy as np
-from ode import calc_ode45
+from gp import update_wind_field
 from termcolor import colored
+from filters import cent_info_filter
+from ode import calc_ode45, get_beta
 from utils import get_params, pretty_print_params, adjust_params
 
 
@@ -24,8 +26,20 @@ def main(p):
         r = y[:,:p['num_part']]
         # get theta out of y
         theta = y[:,p['num_part']:2*p['num_part']]
+
         # get initial starting conditions for next iteration
         p['y_0'] = y[-1]
+
+        r = r[-1]
+        z = get_beta(r, p['boundary'], p)
+
+        # save off the position and wind measurement in a vector
+        measurements = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ] )
+
+        # centralized information filter method
+        x_hat2_i, x_hat2_r = cent_info_filter( r, z, p )
+
+        non_param_err_total, semi_param_err_total = update_wind_field( r, x_hat2_r, x_hat2_i, p )
 
 
         break
