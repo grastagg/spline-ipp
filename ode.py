@@ -85,7 +85,7 @@ def ode45( f, step_size, p ):
     # print("t: %s" % str(t))
     # print("y type: %s" % str(type(y)))
     # print("y shape: %s" % str(y.shape))
-    print("y: %s" % str(y))
+    # print("y: %s" % str(y))
     return t, y
 
 
