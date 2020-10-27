@@ -61,7 +61,7 @@ def adjust_params(p):
     p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ])
     p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ])
 
-    p['wind_field_measures'], p['wind_field_measures_res'] = [], []
+    p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
 
     return p
 
