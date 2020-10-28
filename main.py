@@ -45,7 +45,7 @@ def main(p):
         print("Semi-Parametric Total Error: %f" % semi_param_err_total)
         print("Parametric Total Error: %f" % param_err_total)
         print(colored("Wind Field has been Updated!", 'green'))
-        break
+
 
 
     parametric_increase = (semi_param_err_total - param_err_total) / param_err_total

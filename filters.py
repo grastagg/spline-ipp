@@ -36,6 +36,8 @@ def cent_info_filter( r, z, p ):
         C_real = C_real + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real
 
     # Info filter update for y axis
+
+    #####################--- ERROR HERE ---########################################
     Y_tilda_i = np.linalg.inv( p['F_i'] * np.linalg.inv(p['Y_i']) * p['F_i'].transpose() + p['Q_i'])
     t_tilda_hat_i = np.matmul( Y_tilda_i, ( np.matmul( p['F_i'] * np.linalg.inv(p['Y_i']), p['t_hat_i'] ) ) )
     p['Y_i'] = Y_tilda_i + C_imag

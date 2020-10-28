@@ -32,8 +32,8 @@ def update_wind_field( r, x_hat2_r, x_hat2_i, p ):
 
 
 def semi_parametric( r, x_hat2_r, x_hat2_i, p):
-    temp_res = np.stack(p['wind_field_measures_res'],
-                        np.asarray([r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose(), axis=0) \
+    temp_res = np.concatenate((p['wind_field_measures_res'],
+                        np.asarray([r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose())) \
         if p['wind_field_measures_res'].size else np.asarray(
         [r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose()
     p['wind_field_measures_res'] = temp_res
@@ -52,8 +52,8 @@ def semi_parametric( r, x_hat2_r, x_hat2_i, p):
 def non_parametric( r, p ):
     f = get_beta(r, p['boundary'], p)
 
-    temp_wind = np.stack(p['wind_field_measures'],
-                         np.asarray([r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose(), axis=0) \
+    temp_wind = np.concatenate( (p['wind_field_measures'],
+                         np.asarray([r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose() )) \
         if p['wind_field_measures'].size else np.asarray(
         [r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose()
     p['wind_field_measures'] = temp_wind
