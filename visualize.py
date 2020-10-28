@@ -6,27 +6,26 @@ from ode import get_beta, get_estimated_beta
 
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close ):
-    print(colored("\n---Top of Plotting Wind Field Estimations---", 'blue'))
+    # print(colored("\n---Top of Plotting Wind Field Estimations---", 'blue'))
     bound = p['boundary']
     alen = bound.real
     alen_linspace = np.linspace(0, alen, int(alen/2.5))
     [X, Y] = np.meshgrid( alen_linspace, alen_linspace )
     beta = get_beta( X + Y * 1j, bound, p ).reshape(X.shape)
     q_len = 7
-    wind_scalar = 2
     U = q_len * beta.real + 0 * X
     V = q_len * beta.imag + 0 * Y
 
     #--------------Non-Parametric Version--------------
     non_param_err = non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p )
 
-    #--------------Semi-Parametric Version--------------
+    #--------------Semi-Parametric Version-------------
     semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)
 
-    sys.exit(0)
-    print()
+    #--------------Parametric Version------------------
+    param_err = parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p)
 
-    return non_param_err, semi_param_err
+    return non_param_err, semi_param_err, param_err
 
 
 def non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p ):
@@ -37,7 +36,7 @@ def non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p ):
     V_ = wind_scalar * p['wind_field_measures'][:, 3]
     p['title_'] = "Non-Parametric Field Estimate"
 
-    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, r, p)
+    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, r, p, p['want'][:,0], p['want'][:,1])
 
     wind_est = est_X + 1j * est_Y
     wind_est_2 = wind_est.reshape(X.shape)
@@ -64,7 +63,7 @@ def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_clos
     est_y_slot = (est_Y_res + f_param[:].imag)
     p['title_'] = "Semi-Parametric Field Estimate"
 
-    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p)
+    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, p['want'][:,0], p['want'][:,1])
 
     wind_est = est_X_res + 1j * est_Y_res
     wind_est_2 = wind_est.reshape(X.shape)
@@ -75,6 +74,29 @@ def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_clos
     semi_param_err = error_plot(X, Y, data, "Semi-Parametric Error", p)
 
     return semi_param_err
+
+
+def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p):
+    wind_scalar = 2
+    q_len = 7
+    r_in = X + Y * 1j
+    bound = p['boundary']
+    beta_2 = ( get_estimated_beta( r_in, a_r_close, bound ) + get_estimated_beta( r_in, a_i_close, bound) * 1j)
+    data = np.abs(beta - beta_2)
+
+    param_err = error_plot( X, Y, data, "Parametric Error", p )
+
+
+    p['title_'] = "Parametric Field Estimate"
+    X_ = p['wind_field_measures'][:,0]
+    Y_ = p['wind_field_measures'][:,1]
+    U_ = wind_scalar * p['wind_field_measures'][:,2]
+    V_ = wind_scalar * p['wind_field_measures'][:, 3]
+    est_X_slot = q_len * beta_2.real
+    est_Y_slot = q_len * beta_2.imag
+    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_X_slot, est_Y_slot, r, p, X[1,:], Y[:,1])
+
+    return param_err
 
 def wind_var_plot( wind_var, p, title_ ):
     d = np.diag( wind_var )
@@ -106,17 +128,14 @@ def error_plot( X, Y, data, title_, p ):
 
 
 
-def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p):
+def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x, true_y):
     # q_len = 7
     wind_scalar = 2
 
     plt.title(p['title_'])
-    # plt.quiver(X, Y, q_len * beta.real + 0 * X, q_len * beta.imag + 0 * Y, color='grey')#, scale=wind_scalar)
-    # plt.quiver(wind[:,0], wind[:,1], wind_scalar * wind[:,2], wind_scalar * wind[:,3], color='lime', scale=wind_scalar)
-    # plt.quiver( p['want'][:,0], p['want'][:,1], wind_scalar * est_x, wind_scalar * est_y, color='blue')#, scale=wind_scalar)
     plt.quiver(X, Y, U, V, color='grey')  # , scale=wind_scalar)
     plt.quiver(X_, Y_, U_, V_, color='lime', scale=wind_scalar) # the semi parametric needs scale to be 1 to look right
-    plt.quiver( p['want'][:,0], p['want'][:,1], est_x_slot, est_y_slot, color='blue')#, scale=wind_scalar)
+    plt.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue')#, scale=wind_scalar)
 
     for i in range( p['num_part'] ):
         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
@@ -129,20 +148,4 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p):
     if p['show_plots']:
         plt.show()
 
-# def quiver_plot(X, Y, beta, title_, wind, est_x, est_y, r, p):
-#     q_len = 7
-#     wind_scalar = 2
-#
-#     plt.title(title_)
-#     plt.quiver(X, Y, q_len * beta.real + 0 * X, q_len * beta.imag + 0 * Y, color='grey')#, scale=wind_scalar)
-#     plt.quiver(wind[:,0], wind[:,1], wind_scalar * wind[:,2], wind_scalar * wind[:,3], color='lime', scale=wind_scalar)
-#     plt.quiver( p['want'][:,0], p['want'][:,1], wind_scalar * est_x, wind_scalar * est_y, color='blue')#, scale=wind_scalar)
-#     for i in range( p['num_part'] ):
-#         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
-#
-#     # Those two plot commands I have skipped --- problem?????
-#
-#     plt.xlabel('East (m)')
-#     plt.ylabel('North (m)')
-#
-#     plt.show()
+    # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)

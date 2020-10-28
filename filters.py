@@ -15,7 +15,7 @@ def cent_info_filter( r, z, p ):
         :param p: Global Parameters for this run
         :return :
     '''
-    print(colored("Centralized Information Filter...", 'blue'))
+    print(colored("Centralized Information Filter...", 'green'))
 
     '''combine information from the two vehicles to update the estimate of the flowfield coefficients. 
        Remember that nb is the number of basis vectors'''

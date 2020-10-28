@@ -107,7 +107,7 @@ def get_params():
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--show_plots", help="Whether or not to plots of the estimations",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 

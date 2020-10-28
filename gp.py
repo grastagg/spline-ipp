@@ -14,8 +14,7 @@ def update_wind_field( r, x_hat2_r, x_hat2_i, p ):
         :param p: Global Parameters for this run
         :return :
     '''
-    print(colored("Updating Wind Field...", 'blue'))
-
+    print(colored("Updating Wind Field...", 'green'))
     num_vehicles = r.shape[0]
     '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we 
     are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''
@@ -26,10 +25,10 @@ def update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     #-------------SEMI-PARAMETRIC MODEL-------------
     estimate_X_res, estimate_Y_res, wind_variance_res = semi_parametric( r, x_hat2_r, x_hat2_i, p)
 
-    non_param_err, semi_param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
+    non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
                                                         estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i )
 
-    return non_param_err, semi_param_err
+    return non_param_err, semi_param_err, param_err
 
 
 def semi_parametric( r, x_hat2_r, x_hat2_i, p):

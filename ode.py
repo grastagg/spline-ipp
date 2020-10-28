@@ -28,20 +28,20 @@ def calc_ode45( step_size, p ):
         :return t:
         :return y:
     '''
-    print(colored("---Top of calc_ode45---", 'blue'))
+    # print(colored("---Top of calc_ode45---", 'blue'))
     if p['ode_function'] == 'particle_ode':
         f = particle_ode
     else:
         raise Warning("No ode45 function assigned")
 
-    print("Params for the ode45 method:")
-    print("Function name: %s" % str(p['ode_function']))
-    print("Timestep: %s" % str(step_size))
-    print("y_0: %s" % str(p['y_0']))
-    print("N: %s" % str(p['num_part']))
-    print("Theta d: %s" % str(p['theta_d']))
-    print("K: %s" % str(p['K']))
-    print("Boundary: %s" % str(p['boundary']))
+    # print("Params for the ode45 method:")
+    # print("Function name: %s" % str(p['ode_function']))
+    # print("Timestep: %s" % str(step_size))
+    # print("y_0: %s" % str(p['y_0']))
+    # print("N: %s" % str(p['num_part']))
+    # print("Theta d: %s" % str(p['theta_d']))
+    # print("K: %s" % str(p['K']))
+    # print("Boundary: %s" % str(p['boundary']))
 
     return ode45( f, step_size, p )
 

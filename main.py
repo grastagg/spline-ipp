@@ -16,6 +16,7 @@ def main(p):
     t_span = np.asarray( [ i * p['time_step'] for i in range(1 + p['num_samples']) ] )
 
     print("Loop %s Times" % str(t_span.shape[0]))
+    non_param_err_total, semi_param_err_total, param_err_total = 0, 0, 0
     for i in range( t_span.shape[0] ):
         print("Iteration value: %s" % str(i))
         print(colored("Calculating ode45...", 'green'))
@@ -34,23 +35,33 @@ def main(p):
         z = get_beta(r, p['boundary'], p)
 
         # save off the position and wind measurement in a vector
-        measurements = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ] )
+        p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
 
         # centralized information filter method
         x_hat2_i, x_hat2_r = cent_info_filter( r, z, p )
 
-        non_param_err_total, semi_param_err_total = update_wind_field( r, x_hat2_r, x_hat2_i, p )
-
+        non_param_err_total, semi_param_err_total, param_err_total = update_wind_field( r, x_hat2_r, x_hat2_i, p )
+        print("Non-Parametric Total Error: %f" % non_param_err_total)
+        print("Semi-Parametric Total Error: %f" % semi_param_err_total)
+        print("Parametric Total Error: %f" % param_err_total)
+        print(colored("Wind Field has been Updated!", 'green'))
         break
 
 
+    parametric_increase = (semi_param_err_total - param_err_total) / param_err_total
+    non_parametric_increase = (semi_param_err_total-non_param_err_total)/non_param_err_total
 
+    print("Percentage Increase Over Parametric: %f" % parametric_increase)
+    print("Percentage Increase Over Non-Parametric: %f" % non_parametric_increase)
 
+    return
 
 
 
 
 if __name__ == '__main__':
+    # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
     p = get_params()
     p = adjust_params(p)
     main(p)
+    sys.exit(0)
