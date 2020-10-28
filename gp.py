@@ -1,9 +1,8 @@
-import sys
-import math
 import numpy as np
 from termcolor import colored
-import matplotlib.pyplot as plt
+from visualize import plot_flow_field_info
 from ode import get_beta, get_estimated_beta
+
 
 
 def update_wind_field( r, x_hat2_r, x_hat2_i, p ):
@@ -27,10 +26,10 @@ def update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     #-------------SEMI-PARAMETRIC MODEL-------------
     estimate_X_res, estimate_Y_res, wind_variance_res = semi_parametric( r, x_hat2_r, x_hat2_i, p)
 
+    non_param_err, semi_param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
+                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i )
 
-    print()
-
-    return 0, 0
+    return non_param_err, semi_param_err
 
 
 def semi_parametric( r, x_hat2_r, x_hat2_i, p):
