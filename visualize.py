@@ -25,6 +25,8 @@ def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_
     #--------------Parametric Version------------------
     param_err = parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p)
 
+    plt.clf()
+
     return non_param_err, semi_param_err, param_err
 
 

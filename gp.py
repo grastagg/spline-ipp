@@ -78,14 +78,14 @@ def GPR_calc( p, wind ):
                                             wind[i][0] - wind[j][0] )**2 +
                                             ( wind[i][1] - wind[j][1] )**2 ) ) )
 
-    if np.linalg.det(K_GPR) == 0:
-        raise Warning("K_GPR is NOT invertible because determinant is 0")
+    # if np.linalg.det(K_GPR) == 0:
+    #     raise Warning("K_GPR is NOT invertible because determinant is 0")
 
     # Update Ks (which is the relationship between measurement points and the grid points)
     Ks = np.zeros( (wind.shape[0], p['want'].shape[0]) )
     for i in range( wind.shape[0] ):
         Ks[i,:] = np.exp( -p['lambda'] * np.abs( np.sqrt( (p['want'][:,0] - wind[i][0])**2 +
-                                                          ( p['want'][:,1] - wind[i][1])**2 ) ) )
+                                                          ( p['want'][:,1] - wind[i][1])**2 ) ) )   # kernel function for the GP
 
     # Estimate Wind Velocities in X direction
     estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR) ), wind[:,2] )
