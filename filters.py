@@ -7,9 +7,53 @@ import matplotlib.pyplot as plt
 from ode import get_flow_field_basis, real_imag_conditional
 
 
+def dist_info_filter( r, z, p ):
+    '''
+        Calculation of the Distributed Information Filter
+        :param r: descr
+        :param z: descr
+        :param p: Global Parameters for this run
+        :return :
+    '''
+    print(colored("Distributed Information Filter...", 'green'))
+
+    z = z.flatten()                         # flatten z
+    C_imags, C_reals, y_imags, y_reals, x_hat_is, x_hat_rs, Y_is, Y_rs, t_hat_is, t_hat_rs = [], [], [], [], [], [], [], [], [], []
+
+    '''Remember that nb is the number of basis vectors'''
+    for ii in range( p['num_part'] ):
+        '''Ri is the variance of the sensors'''
+        psi = get_psi_vector( p['nb'], r[ii], p['boundary'] )
+        y_imag = psi.transpose() * z[ii].imag / p['R_i'].imag               # y_imag shape is 5 x 1
+        C_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag     # C_imag shape is 5 x 5
+
+        # psi_r = get_psi_vector( p['nb'], r[iter], p['boundary'] )
+        y_real = psi.transpose() * z[ii].real / p['R_i'].real               # y_real shape is 5 x 1
+        C_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real     # C_real shape is 5 x 5
+
+        # Info filter update for y axis
+        x_hat2_i, Y_i, t_hat_i = update_y( p, C_imag, y_imag, p['Y_i'], p['t_hat_i'] )
+
+        # Info filter update for the x axis
+        x_hat2_r, Y_r, t_hat_r = update_x( p, C_real, y_real, p['Y_r'], p['t_hat_r'] )
+
+        Y_is.append(Y_i)
+        Y_rs.append(Y_r)
+        C_imags.append(C_imag)
+        C_reals.append(C_real)
+        y_imags.append(y_imag)
+        y_reals.append(y_real)
+        t_hat_is.append(t_hat_i)
+        t_hat_rs.append(t_hat_r)
+        x_hat_is.append(x_hat2_i)
+        x_hat_rs.append(x_hat2_r)
+
+    # coefficients x_hat2_r and x_hat2_i give us the parameteric model
+    return x_hat2_i, x_hat2_r
+
 def cent_info_filter( r, z, p ):
     '''
-        Calculation of the Centralization Information Filter
+        Calculation of the Centralized Information Filter
         :param r: descr
         :param z: descr
         :param p: Global Parameters for this run
@@ -36,34 +80,33 @@ def cent_info_filter( r, z, p ):
         C_real = C_real + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real
 
     # Info filter update for y axis
-
-    #####################--- ERROR HERE ---########################################
-    # Y_tilda_i = np.linalg.inv( p['F_i'] * np.linalg.inv(p['Y_i']) * p['F_i'].transpose() + p['Q_i'])
-    Y_tilda_i = np.linalg.inv(np.matmul(np.matmul(p['F_i'], np.linalg.inv(p['Y_i'])), p['F_i'].transpose()) + p['Q_i'])
-    # t_tilda_hat_i = np.matmul( Y_tilda_i, ( np.matmul( p['F_i'] * np.linalg.inv(p['Y_i']), p['t_hat_i'] ) ) )
-    t_tilda_hat_i = np.matmul(Y_tilda_i, (np.matmul( np.matmul( p['F_i'], np.linalg.inv(p['Y_i']) ), p['t_hat_i'])))
-    p['Y_i'] = Y_tilda_i + C_imag
-    p['t_hat_i'] = t_tilda_hat_i + y_imag
-    P_i = np.linalg.inv( p['Y_i'])
-
-    x_hat2_i = np.matmul( P_i, p['t_hat_i'] )       # estimated imag (y) coefficients of the flowfield estimate
+    x_hat2_i, p['Y_i'], p['t_hat_i'] = update_y( p, C_imag, y_imag, p['Y_i'], p['t_hat_i'] )
 
     # Info filter update for the x axis
-    # Y_tilda_r = np.linalg.inv(p['F_r'] * np.linalg.inv(p['Y_r']) * p['F_r'].transpose() + p['Q_r'])
-    Y_tilda_r = np.linalg.inv(np.matmul(np.matmul(p['F_r'], np.linalg.inv(p['Y_r'])), p['F_r'].transpose()) + p['Q_r'])
-    t_tilda_hat_r = np.matmul(Y_tilda_r, (np.matmul(np.matmul(p['F_r'], np.linalg.inv(p['Y_r'])), p['t_hat_r'])))
-    # t_tilda_hat_r = np.matmul(Y_tilda_r, (np.matmul(p['F_r'] * np.linalg.inv(p['Y_r']), p['t_hat_r'])))
-    p['Y_r'] = Y_tilda_r + C_real
-    p['t_hat_r'] = t_tilda_hat_r + y_real
-    P_r = np.linalg.inv(p['Y_r'])
-
-    x_hat2_r = np.matmul(P_r, p['t_hat_r'])  # estimated imag (y) coefficients of the flowfield estimate
+    x_hat2_r, p['Y_r'], p['t_hat_r'] = update_x( p, C_real, y_real, p['Y_r'], p['t_hat_r'] )
 
     # coefficients x_hat2_r and x_hat2_i give us the parameteric model
     return x_hat2_i, x_hat2_r
 
+def update_y( p, C_imag, y_imag, Y_i, t_hat_i ):
+    Y_tilda_i = np.linalg.inv(np.matmul(np.matmul(p['F_i'], np.linalg.inv(Y_i)), p['F_i'].transpose()) + p['Q_i'])
+    t_tilda_hat_i = np.matmul(Y_tilda_i, (np.matmul(np.matmul(p['F_i'], np.linalg.inv(Y_i)), t_hat_i)))
+    Y_i = Y_tilda_i + C_imag
+    t_hat_i = t_tilda_hat_i + y_imag
+    P_i = np.linalg.inv(Y_i)
 
+    x_hat2_i = np.matmul(P_i, t_hat_i)  # estimated imag (y) coefficients of the flowfield estimate
+    return x_hat2_i, Y_i, t_hat_i
 
+def update_x( p, C_real, y_real, Y_r, t_hat_r ):
+    Y_tilda_r = np.linalg.inv(np.matmul(np.matmul(p['F_r'], np.linalg.inv(Y_r)), p['F_r'].transpose()) + p['Q_r'])
+    t_tilda_hat_r = np.matmul(Y_tilda_r, (np.matmul(np.matmul(p['F_r'], np.linalg.inv(Y_r)), t_hat_r)))
+    Y_r = Y_tilda_r + C_real
+    t_hat_r = t_tilda_hat_r + y_real
+    P_r = np.linalg.inv(Y_r)
+
+    x_hat2_r = np.matmul(P_r, t_hat_r)  # estimated imag (y) coefficients of the flowfield estimate
+    return x_hat2_r, Y_r, t_hat_r
 
 def get_psi_vector( j, r, boundary ):
     '''

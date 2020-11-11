@@ -108,6 +108,11 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--show_plots", help="Whether or not to plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+
 
     args = parser.parse_args()
 

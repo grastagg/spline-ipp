@@ -2,10 +2,10 @@ import sys
 import math
 import cmath
 import numpy as np
-from gp import update_wind_field
 from termcolor import colored
-from filters import cent_info_filter
+from gp import update_wind_field
 from ode import calc_ode45, get_beta
+from filters import cent_info_filter, dist_info_filter
 from utils import get_params, pretty_print_params, adjust_params
 
 
@@ -33,12 +33,19 @@ def main(p):
 
         r = r[-1]
         z = get_beta(r, p['boundary'], p)
+        if p['add_noise']:
+            # hard coded to match matlab random
+            noise = np.random.randn( p['num_part'], 1 ) * np.sqrt( p['R_i'].real ) + np.random.randn( p['num_part'], 1 ) * np.sqrt( p['R_i'].imag * 1j )
+            z = (z.transpose() + noise).flatten()
 
         # save off the position and wind measurement in a vector
         p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
 
-        # centralized information filter method
-        x_hat2_i, x_hat2_r = cent_info_filter( r, z, p )
+        if p['distributed']:
+            x_hat2_i, x_hat2_r = dist_info_filter(r, z, p)
+        else:
+            # centralized information filter method
+            x_hat2_i, x_hat2_r = cent_info_filter( r, z, p )
 
         non_param_err_total, semi_param_err_total, param_err_total = update_wind_field( r, x_hat2_r, x_hat2_i, p )
         print("Non-Parametric Total Error: %f" % non_param_err_total)
