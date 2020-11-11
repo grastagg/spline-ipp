@@ -46,13 +46,13 @@ def main(p):
         print("Parametric Total Error: %f" % param_err_total)
         print(colored("Wind Field has been Updated!", 'green'))
 
+    # Since we are working with error, we want to find the percentage decrease of the two error values
 
+    parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
+    non_parametric_decrease = (non_param_err_total - semi_param_err_total)/non_param_err_total
 
-    parametric_increase = (semi_param_err_total - param_err_total) / param_err_total
-    non_parametric_increase = (semi_param_err_total-non_param_err_total)/non_param_err_total
-
-    print("Percentage Increase Over Parametric: %f" % parametric_increase)
-    print("Percentage Increase Over Non-Parametric: %f" % non_parametric_increase)
+    print("Error Decreased Compared to Parametric by %f%%" % (100 * parametric_decrease))
+    print("Error Decreased Compared to Non-Parametric by %f%%" % (100 * non_parametric_decrease))
 
     return
 

@@ -25,8 +25,6 @@ def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_
     #--------------Parametric Version------------------
     param_err = parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p)
 
-    plt.clf()
-
     return non_param_err, semi_param_err, param_err
 
 
@@ -113,6 +111,7 @@ def wind_var_plot( wind_var, p, title_ ):
     plt.ylabel('North (m)')
     if p['show_plots']:
         plt.show()
+    plt.clf()
 
 def error_plot( X, Y, data, title_, p ):
     plt.pcolor( X, Y, data, shading='auto', vmax=.25 )
@@ -125,7 +124,7 @@ def error_plot( X, Y, data, title_, p ):
 
     if p['show_plots']:
         plt.show()
-
+    plt.clf()
     return np.sum(data)
 
 
@@ -149,5 +148,5 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
 
     if p['show_plots']:
         plt.show()
-
+    plt.clf()
     # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)
