@@ -10,6 +10,9 @@ class Agent:
         self.gp_x = None
         self.gp_y = None
         self.gp_covariance = None
+        self.semi_gp_x = None
+        self.semi_gp_y = None
+        self.semi_gp_covariance = None
         self.semi_error = None
         self.param_error = None
         self.non_param_error = None
@@ -62,6 +65,12 @@ class Agent:
         return self.gp_y
     def get_gp_covariance(self):
         return self.gp_covariance
+    def get_semi_gp_x(self):
+        return self.semi_gp_x
+    def get_semi_gp_y(self):
+        return self.semi_gp_y
+    def get_semi_gp_covariance(self):
+        return self.semi_gp_covariance
 
 
     # Setters
@@ -93,3 +102,9 @@ class Agent:
         self.gp_y = gp_y
     def set_gp_covariance(self, gp_covariance):
         self.gp_covariance = gp_covariance
+    def set_semi_gp_x(self, semi_gp_x):
+        self.semi_gp_x = semi_gp_x
+    def set_semi_gp_y(self, semi_gp_y):
+        self.semi_gp_y = semi_gp_y
+    def set_semi_gp_covariance(self, semi_gp_covariance):
+        self.semi_gp_covariance = semi_gp_covariance

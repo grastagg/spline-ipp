@@ -48,12 +48,15 @@ def main(p):
         cen_x_hat2_i, cen_x_hat2_r = cent_info_filter( r, z, p )
 
         non_param_err_total, semi_param_err_total, param_err_total = central_update_wind_field( r, cen_x_hat2_r, cen_x_hat2_i, p )
-        print("Centralized Non-Parametric Total Error: %f" % non_param_err_total)
-        print("Centralized Semi-Parametric Total Error: %f" % semi_param_err_total)
-        print("Centralized Parametric Total Error: %f" % param_err_total)
+        print('{:28} {:20} {:20} {:20}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
+        print('{:25} {:20} {:20} {:20}'.format('', non_param_err_total, semi_param_err_total, param_err_total))
+        # print("Centralized Non-Parametric Total Error: %f" % non_param_err_total)
+        # print("Centralized Semi-Parametric Total Error: %f" % semi_param_err_total)
+        # print("Centralized Parametric Total Error: %f" % param_err_total)
 
         # Decentralized Comparison
         z = z.flatten()
+
         for jk in range(len(agents)):
             agent = agents[jk]
             agent.set_position( r[jk] )
@@ -61,8 +64,10 @@ def main(p):
 
             # decentralized information filter method
             agent = dec_info_filter( agent, p )
-            # HERE
-            # agent = decentral_update_wind_field( agent, p )
+            agent = decentral_update_wind_field( agent, p )
+
+            print('\n{:28} {:20} {:20} {:20}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
+            print('{:25} {:20} {:20} {:20}'.format('', agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
 
 
         print(colored("Wind Field has been Updated!", 'green'))
