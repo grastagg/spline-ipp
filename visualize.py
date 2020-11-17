@@ -17,10 +17,15 @@ def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_
     V = q_len * beta.imag + 0 * Y
 
     #--------------Non-Parametric Version--------------
-    non_param_err = non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p )
+    if 'numpy' in str(type(est_X)):
+        non_param_err = non_parametric_plots(X, Y, U, V, est_X, est_Y, r, beta, wind_var, p)
+        semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)
+    else:
+        non_param_err = 9999
+        semi_param_err = 9999
 
-    #--------------Semi-Parametric Version-------------
-    semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)
+    # #--------------Semi-Parametric Version-------------
+    # semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)
 
     #--------------Parametric Version------------------
     param_err = parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p)
@@ -36,7 +41,10 @@ def non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p ):
     V_ = wind_scalar * p['wind_field_measures'][:, 3]
     p['title_'] = "Non-Parametric Field Estimate"
 
-    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, r, p, p['want'][:,0], p['want'][:,1])
+    if 'complex' in str(type(r)):
+        pass
+    else:
+        quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, r, p, p['want'][:,0], p['want'][:,1])
 
     wind_est = est_X + 1j * est_Y
     wind_est_2 = wind_est.reshape(X.shape)
@@ -48,6 +56,8 @@ def non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p ):
     return non_param_err
 
 def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p ):
+    if 'complex' in str(type(r)):
+        return 99999
     bound = p['boundary']
     wind_var_plot(wind_var_res, p, 'GPR Estimated Field Variance for Semi-Parametric')
 
@@ -85,7 +95,8 @@ def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p):
     data = np.abs(beta - beta_2)
 
     param_err = error_plot( X, Y, data, "Parametric Error", p )
-
+    if 'complex' in str(type(r)):
+        return param_err
 
     p['title_'] = "Parametric Field Estimate"
     X_ = p['wind_field_measures'][:,0]

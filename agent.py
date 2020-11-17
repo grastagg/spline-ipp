@@ -1,10 +1,15 @@
 import numpy as np
 
 class Agent:
-    def __init__(self, p):
+    def __init__(self, p, id):
         self.p = p
+        self.id = id
         self.r = None
         self.z = None
+        self.C_i = None
+        self.C_r = None
+        self.y_i_vec = None
+        self.y_r_vec = None
         self.x_hat2_r = None
         self.x_hat2_i = None
         self.gp_x = None
@@ -20,6 +25,9 @@ class Agent:
         self.Y_i = np.eye(p['nb']) * 0.01
         self.t_hat_r = np.zeros((p['nb'],))
         self.t_hat_i = np.zeros((p['nb'],))
+        self.wind_field_meas = np.asarray([])
+        self.wind_field_meas_res = np.asarray([])
+        self.message_counter = 0
 
     def __str__(self):
         agent_str = "Agent Summary: "
@@ -34,7 +42,8 @@ class Agent:
         agent_str = agent_str + "\n\tparametric error: " + str(self.param_error)
         return agent_str
 
-
+    def increment_message_counter(self):
+        self.message_counter += 1
 
     # Getters
     def get_y_r(self):
@@ -71,7 +80,20 @@ class Agent:
         return self.semi_gp_y
     def get_semi_gp_covariance(self):
         return self.semi_gp_covariance
-
+    def get_wind_field_meas(self):
+        return self.wind_field_meas
+    def get_wind_field_meas_res(self):
+        return self.wind_field_meas_res
+    def get_message_counter(self):
+        return self.message_counter
+    def get_C_i(self):
+        return self.C_i
+    def get_C_r(self):
+        return self.C_r
+    def get_y_i_vec(self):
+        return self.y_i_vec
+    def get_y_r_vec(self):
+        return self.y_r_vec
 
     # Setters
     def set_y_r(self, y_r):
@@ -108,3 +130,15 @@ class Agent:
         self.semi_gp_y = semi_gp_y
     def set_semi_gp_covariance(self, semi_gp_covariance):
         self.semi_gp_covariance = semi_gp_covariance
+    def set_wind_field_meas(self, wind_field_meas):
+        self.wind_field_meas = wind_field_meas
+    def set_wind_field_meas_res(self, wind_field_meas_res):
+        self.wind_field_meas_res = wind_field_meas_res
+    def set_C_i(self, C_i):
+        self.C_i = C_i
+    def set_C_r(self, C_r):
+        self.C_r = C_r
+    def set_y_i_vec(self, y_i_vec):
+        self.y_i_vec = y_i_vec
+    def set_y_r_vec(self, y_r_vec):
+        self.y_r_vec = y_r_vec

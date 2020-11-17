@@ -14,13 +14,14 @@ def dec_info_filter( agent, p ):
         :param p: Global Parameters for this run
         :return :
     '''
-    print(colored("Distributed Information Filter...", 'green'))
+    # print(colored("Centralized Information Filter...", 'green'))
 
     r = agent.get_position()
     z = agent.get_z()
 
     '''Remember that nb is the number of basis vectors'''
     '''Ri is the variance of the sensors'''
+    ####################### SAVE OFF C AND Y VEC
     psi = get_psi_vector( p['nb'], r, p['boundary'] )
     y_imag = psi.transpose() * z.imag / p['R_i'].imag                   # y_imag shape is 5 x 1
     C_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag     # C_imag shape is 5 x 5
@@ -30,10 +31,10 @@ def dec_info_filter( agent, p ):
     C_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real     # C_real shape is 5 x 5
 
     # Info filter update for y axis
-    x_hat2_i, Y_i, t_hat_i = update_y( p, C_imag, y_imag, p['Y_i_dec'], p['t_hat_i_dec'] )
+    x_hat2_i, Y_i, t_hat_i = update_y( p, C_imag, y_imag, agent.get_y_i(), agent.get_t_hat_i()) #p['Y_i_dec'], p['t_hat_i_dec'] )
 
     # Info filter update for the x axis
-    x_hat2_r, Y_r, t_hat_r = update_x( p, C_real, y_real, p['Y_r_dec'], p['t_hat_r_dec'] )
+    x_hat2_r, Y_r, t_hat_r = update_x( p, C_real, y_real, agent.get_y_r(), agent.get_t_hat_r()) #p['Y_r_dec'], p['t_hat_r_dec'] )
 
     agent.set_y_i( Y_i )
     agent.set_y_r( Y_r )

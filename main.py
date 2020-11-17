@@ -3,6 +3,7 @@ import math
 import cmath
 import numpy as np
 from agent import Agent
+from message import Message
 from termcolor import colored
 from ode import calc_ode45, get_beta
 from filters import cent_info_filter, dec_info_filter
@@ -11,11 +12,16 @@ from gp import central_update_wind_field, decentral_update_wind_field
 
 def main(p):
     print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
+    np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
     pretty_print_params(p)
 
     # Create Agent Objects
-    agents = [ Agent(p) for _ in range(p['num_part']) ]
-
+    agents = [ Agent(p, i) for i in range(p['num_part']) ]
+    for agent in agents:
+        agent.set_y_i(p['Y_i_dec'])
+        agent.set_y_r(p['Y_r_dec'])
+        agent.set_t_hat_i(p['t_hat_i_dec'])
+        agent.set_t_hat_r(p['t_hat_r_dec'])
 
     t_span = np.asarray( [ i * p['time_step'] for i in range(1 + p['num_samples']) ] )
 
@@ -48,8 +54,8 @@ def main(p):
         cen_x_hat2_i, cen_x_hat2_r = cent_info_filter( r, z, p )
 
         non_param_err_total, semi_param_err_total, param_err_total = central_update_wind_field( r, cen_x_hat2_r, cen_x_hat2_i, p )
-        print('{:28} {:20} {:20} {:20}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
-        print('{:25} {:20} {:20} {:20}'.format('', non_param_err_total, semi_param_err_total, param_err_total))
+        print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
+        print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err_total, semi_param_err_total, param_err_total))
         # print("Centralized Non-Parametric Total Error: %f" % non_param_err_total)
         # print("Centralized Semi-Parametric Total Error: %f" % semi_param_err_total)
         # print("Centralized Parametric Total Error: %f" % param_err_total)
@@ -57,6 +63,8 @@ def main(p):
         # Decentralized Comparison
         z = z.flatten()
 
+        print("\nDecentralized Total Errors")
+        print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
         for jk in range(len(agents)):
             agent = agents[jk]
             agent.set_position( r[jk] )
@@ -66,8 +74,11 @@ def main(p):
             agent = dec_info_filter( agent, p )
             agent = decentral_update_wind_field( agent, p )
 
-            print('\n{:28} {:20} {:20} {:20}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
-            print('{:25} {:20} {:20} {:20}'.format('', agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
+            print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
+
+        for iter in range(len(agents)):
+            agent = agents[iter]
+            message = Message( agent.message_counter, agent) # seq, C_i, C_r, y_i, y_r, gp_x, gp_y, gp_co
 
 
         print(colored("Wind Field has been Updated!", 'green'))

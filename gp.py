@@ -12,7 +12,7 @@ def decentral_update_wind_field( agent, p ):
         :param p: Global Parameters for this run
         :return :
     '''
-    print(colored("Updating Wind Field...", 'green'))
+    # print(colored("Updating Wind Field...", 'green'))
     r = agent.get_position()
     x_hat2_r = agent.get_x_hat2_r()
     x_hat2_i = agent.get_x_hat2_i()
@@ -20,18 +20,20 @@ def decentral_update_wind_field( agent, p ):
     are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''
 
     #-------------NON-PARAMETRIC MODEL-------------
-    estimate_X, estimate_Y, wind_variance = dec_non_parametric(r, p)
+    estimate_X, estimate_Y, wind_variance = dec_non_parametric(agent, p)
 
     agent.set_gp_x( estimate_X )
     agent.set_gp_y( estimate_Y )
     agent.set_gp_covariance( wind_variance )
 
     #-------------SEMI-PARAMETRIC MODEL-------------
-    estimate_X_res, estimate_Y_res, wind_variance_res = dec_semi_parametric( r, x_hat2_r, x_hat2_i, p)
+    # estimate_X_res, estimate_Y_res, wind_variance_res = dec_semi_parametric( r, x_hat2_r, x_hat2_i, p)
+    #
+    # agent.set_semi_gp_x( estimate_X_res )
+    # agent.set_semi_gp_y( estimate_Y_res )
+    # agent.set_semi_gp_covariance( wind_variance_res )
 
-    agent.set_semi_gp_x( estimate_X_res )
-    agent.set_semi_gp_y( estimate_Y_res )
-    agent.set_semi_gp_covariance( wind_variance_res )
+    estimate_X_res, estimate_Y_res, wind_variance_res = 0+0j,0+0j,0+0j
 
     non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
                                                         estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i )
@@ -69,6 +71,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
 
 
 def dec_semi_parametric( r, x_hat2_r, x_hat2_i, p):
+    return 0,0,0
     temp_res = np.concatenate((p['dec_wind_field_measures_res'],
                         np.asarray([r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose())) \
         if p['dec_wind_field_measures_res'].size else np.asarray(
@@ -104,18 +107,24 @@ def cen_semi_parametric( r, x_hat2_r, x_hat2_i, p):
     estimate_X_res, estimate_Y_res, wind_variance_res = GPR_calc(p, p['wind_field_measures_res'])
     return estimate_X_res, estimate_Y_res, wind_variance_res
 
-def dec_non_parametric( r, p ):
+def dec_non_parametric( agent, p ):
+    return 0,0,0
+    r = agent.get_position()
+    wind_f_m = agent.get_wind_field_meas()
     f = get_beta(r, p['boundary'], p)
 
-    temp_wind = np.concatenate( (p['dec_wind_field_measures'],
+    temp_wind = np.concatenate( (wind_f_m,
                          np.asarray([r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose() )) \
-        if p['dec_wind_field_measures'].size else np.asarray(
-        [r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose()
-    p['dec_wind_field_measures'] = temp_wind
+        if wind_f_m.size else np.asarray(
+        [r.real, r.imag, (f.real).flatten()[0], (f.imag).flatten()[0]]).transpose()
+    wind_f_m = temp_wind
 
-    p['dec_wind_field_measures'] = prune_measurements(p)
+    # wind_f_m = prune_measurements(p)
 
-    estimate_X, estimate_Y, wind_variance = GPR_calc(p, p['dec_wind_field_measures'])
+    agent.set_wind_field_meas(wind_f_m)
+
+    estimate_X, estimate_Y, wind_variance = GPR_calc(p, agent.get_wind_field_meas())
+
     return estimate_X, estimate_Y, wind_variance
 
 def cen_non_parametric( r, p ):
@@ -127,7 +136,7 @@ def cen_non_parametric( r, p ):
         [r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose()
     p['wind_field_measures'] = temp_wind
 
-    p['wind_field_measures'] = prune_measurements(p)
+    # p['wind_field_measures'] = prune_measurements(p)
 
     estimate_X, estimate_Y, wind_variance = GPR_calc(p, p['wind_field_measures'])
     return estimate_X, estimate_Y, wind_variance
