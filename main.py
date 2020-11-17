@@ -2,16 +2,20 @@ import sys
 import math
 import cmath
 import numpy as np
+from agent import Agent
 from termcolor import colored
-from gp import update_wind_field
 from ode import calc_ode45, get_beta
-from filters import cent_info_filter, dist_info_filter
+from filters import cent_info_filter, dec_info_filter
 from utils import get_params, pretty_print_params, adjust_params
-
+from gp import central_update_wind_field, decentral_update_wind_field
 
 def main(p):
     print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
     pretty_print_params(p)
+
+    # Create Agent Objects
+    agents = [ Agent(p) for _ in range(p['num_part']) ]
+
 
     t_span = np.asarray( [ i * p['time_step'] for i in range(1 + p['num_samples']) ] )
 
@@ -34,27 +38,38 @@ def main(p):
         r = r[-1]
         z = get_beta(r, p['boundary'], p)
         if p['add_noise']:
-            # hard coded to match matlab random
             noise = np.random.randn( p['num_part'], 1 ) * np.sqrt( p['R_i'].real ) + np.random.randn( p['num_part'], 1 ) * np.sqrt( p['R_i'].imag * 1j )
             z = (z.transpose() + noise).flatten()
 
         # save off the position and wind measurement in a vector
         p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
 
-        if p['distributed']:
-            x_hat2_i, x_hat2_r = dist_info_filter(r, z, p)
-        else:
-            # centralized information filter method
-            x_hat2_i, x_hat2_r = cent_info_filter( r, z, p )
+        # centralized information filter method
+        cen_x_hat2_i, cen_x_hat2_r = cent_info_filter( r, z, p )
 
-        non_param_err_total, semi_param_err_total, param_err_total = update_wind_field( r, x_hat2_r, x_hat2_i, p )
-        print("Non-Parametric Total Error: %f" % non_param_err_total)
-        print("Semi-Parametric Total Error: %f" % semi_param_err_total)
-        print("Parametric Total Error: %f" % param_err_total)
+        non_param_err_total, semi_param_err_total, param_err_total = central_update_wind_field( r, cen_x_hat2_r, cen_x_hat2_i, p )
+        print("Centralized Non-Parametric Total Error: %f" % non_param_err_total)
+        print("Centralized Semi-Parametric Total Error: %f" % semi_param_err_total)
+        print("Centralized Parametric Total Error: %f" % param_err_total)
+
+        # Decentralized Comparison
+        z = z.flatten()
+        for jk in range(len(agents)):
+            agent = agents[jk]
+            agent.set_position( r[jk] )
+            agent.set_z( z[jk] )
+
+            # decentralized information filter method
+            agent = dec_info_filter( agent, p )
+            # HERE
+            # agent = decentral_update_wind_field( agent, p )
+
+
         print(colored("Wind Field has been Updated!", 'green'))
 
-    # Since we are working with error, we want to find the percentage decrease of the two error values
 
+
+    # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
     non_parametric_decrease = (non_param_err_total - semi_param_err_total)/non_param_err_total
 

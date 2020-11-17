@@ -18,7 +18,7 @@ def adjust_params(p):
 
     [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
 
-    p['want'] = np.zeros( (p['tmp_size']**2, 2) )
+    p['want'] = np.zeros( (p['tmp_size']**2, 2) )               # this is the test set data
 
     for i in range(p['tmp_size']):
         for j in range(p['tmp_size']):
@@ -27,7 +27,7 @@ def adjust_params(p):
 
     p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
 
-    p['k_ss'] = np.exp( -p['lambda'] * np.abs( p['distances'] ) )
+    p['k_ss'] = np.exp( -p['lambda'] * np.abs( p['distances'] ) ) # this is covariance matrix for test set data
 
     p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]     # probs need to convert these to np
 
@@ -36,15 +36,19 @@ def adjust_params(p):
 
     p['n'] = p['nb']**(2)+p['nb']
 
-    p['Y_r'] = np.eye( p['nb'] ) * 0.01
+    p['Y_r_cen'] = np.eye( p['nb'] ) * 0.01
+    p['Y_r_dec'] = np.eye( p['nb'] ) * 0.01
     p['F_r'] = np.eye(p['nb'])
     p['Q_r'] = np.eye(p['nb']) * 0.00
-    p['t_hat_r'] = np.zeros((p['nb'],))
+    p['t_hat_r_cen'] = np.zeros((p['nb'],))
+    p['t_hat_r_dec'] = np.zeros((p['nb'],))
 
-    p['Y_i'] = np.eye( p['nb'] ) * 0.01
+    p['Y_i_cen'] = np.eye( p['nb'] ) * 0.01
+    p['Y_i_dec'] = np.eye( p['nb'] ) * 0.01
     p['F_i'] = np.eye(p['nb'])
     p['Q_i'] = np.eye(p['nb']) * 0.00
-    p['t_hat_i'] = np.zeros((p['nb'],))
+    p['t_hat_i_cen'] = np.zeros((p['nb'],))
+    p['t_hat_i_dec'] = np.zeros((p['nb'],))
 
     set_random_seeds(p)
 
@@ -111,7 +115,7 @@ def get_params():
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
     args = parser.parse_args()

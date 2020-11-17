@@ -3,9 +3,32 @@ from termcolor import colored
 from visualize import plot_flow_field_info
 from ode import get_beta, get_estimated_beta
 
+def decentral_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
+    '''
+        Description
+        :param r: descr
+        :param a_r_close: descr
+        :param a_i_close: Global Parameters for this run
+        :param p: Global Parameters for this run
+        :return :
+    '''
+    print(colored("Updating Wind Field...", 'green'))
+    num_vehicles = r.shape[0]
+    '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we 
+    are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''
 
+    #-------------NON-PARAMETRIC MODEL-------------
+    estimate_X, estimate_Y, wind_variance = non_parametric(r, p)
 
-def update_wind_field( r, x_hat2_r, x_hat2_i, p ):
+    #-------------SEMI-PARAMETRIC MODEL-------------
+    estimate_X_res, estimate_Y_res, wind_variance_res = semi_parametric( r, x_hat2_r, x_hat2_i, p)
+
+    non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
+                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i )
+
+    return non_param_err, semi_param_err, param_err
+
+def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     '''
         Description
         :param r: descr
@@ -88,15 +111,32 @@ def GPR_calc( p, wind ):
                                                           ( p['want'][:,1] - wind[i][1])**2 ) ) )   # kernel function for the GP
 
     # Estimate Wind Velocities in X direction
-    estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR) ), wind[:,2] )
+    estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + p['wind_sensor_error']) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
 
     # Estimate Wind Velocities in Y direction
-    estimate_Y = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR) ), wind[:, 3] )
+    estimate_Y = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + p['wind_sensor_error']) ), wind[:, 3] )
 
     # Variance of estimate Uncertainty
     wind_variance = np.matmul(
             (np.matmul( -Ks.transpose(), np.linalg.inv( ( K_GPR + p['wind_sensor_error'] * np.eye(K_GPR.shape[0]) ) ) )),
             Ks) + p['k_ss']
+
+    # k_ss is the covariance matrix between the points in the test set is k**
+    # K_GPR is the covariance matrix for the training data is K
+    # Ks is the covariance matrix between the training data and the test set is k*
+    # estimate_X is the mean in the x direction
+    # estimate_Y is the mean in the y direction
+    # wind_variance is the resulting covariance matrix for the GP
+
+    # Question: Why are we not adding error/noise to the two mean calculations? Eq. 18.6 page 398 in Marsland's Book Machine Learning An Algorithmic Perspective
+    
+
+    # ONLY FOR RBF and we aren't using RBF so ignore
+    # Question: Is lambda equal to the -(1/2*(l^2)) from Eq. 18.2 page 397? Why is it defaulted to 0.1?
+        # l is the lgngth scale, it changes the degree of smoothing, trading it off against how well the curve matches the training data
+        # length scale says something about how quickly the function changes as the inputs vary
+    # Question: Where is the sigma_f^2 aka signal variance term from Eq. 18.2? Is it enveloped in lambda?
+        # Signal Variance changes the overall variance of the function...I think
 
     return estimate_X, estimate_Y, wind_variance
 

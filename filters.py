@@ -7,49 +7,43 @@ import matplotlib.pyplot as plt
 from ode import get_flow_field_basis, real_imag_conditional
 
 
-def dist_info_filter( r, z, p ):
+def dec_info_filter( agent, p ):
     '''
         Calculation of the Distributed Information Filter
-        :param r: descr
-        :param z: descr
+        :param agent: Current agent to calculate the info filter for
         :param p: Global Parameters for this run
         :return :
     '''
     print(colored("Distributed Information Filter...", 'green'))
 
-    z = z.flatten()                         # flatten z
-    C_imags, C_reals, y_imags, y_reals, x_hat_is, x_hat_rs, Y_is, Y_rs, t_hat_is, t_hat_rs = [], [], [], [], [], [], [], [], [], []
+    r = agent.get_position()
+    z = agent.get_z()
 
     '''Remember that nb is the number of basis vectors'''
-    for ii in range( p['num_part'] ):
-        '''Ri is the variance of the sensors'''
-        psi = get_psi_vector( p['nb'], r[ii], p['boundary'] )
-        y_imag = psi.transpose() * z[ii].imag / p['R_i'].imag               # y_imag shape is 5 x 1
-        C_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag     # C_imag shape is 5 x 5
+    '''Ri is the variance of the sensors'''
+    psi = get_psi_vector( p['nb'], r, p['boundary'] )
+    y_imag = psi.transpose() * z.imag / p['R_i'].imag                   # y_imag shape is 5 x 1
+    C_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag     # C_imag shape is 5 x 5
 
-        # psi_r = get_psi_vector( p['nb'], r[iter], p['boundary'] )
-        y_real = psi.transpose() * z[ii].real / p['R_i'].real               # y_real shape is 5 x 1
-        C_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real     # C_real shape is 5 x 5
+    # psi_r = get_psi_vector( p['nb'], r[iter], p['boundary'] )
+    y_real = psi.transpose() * z.real / p['R_i'].real                   # y_real shape is 5 x 1
+    C_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real     # C_real shape is 5 x 5
 
-        # Info filter update for y axis
-        x_hat2_i, Y_i, t_hat_i = update_y( p, C_imag, y_imag, p['Y_i'], p['t_hat_i'] )
+    # Info filter update for y axis
+    x_hat2_i, Y_i, t_hat_i = update_y( p, C_imag, y_imag, p['Y_i_dec'], p['t_hat_i_dec'] )
 
-        # Info filter update for the x axis
-        x_hat2_r, Y_r, t_hat_r = update_x( p, C_real, y_real, p['Y_r'], p['t_hat_r'] )
+    # Info filter update for the x axis
+    x_hat2_r, Y_r, t_hat_r = update_x( p, C_real, y_real, p['Y_r_dec'], p['t_hat_r_dec'] )
 
-        Y_is.append(Y_i)
-        Y_rs.append(Y_r)
-        C_imags.append(C_imag)
-        C_reals.append(C_real)
-        y_imags.append(y_imag)
-        y_reals.append(y_real)
-        t_hat_is.append(t_hat_i)
-        t_hat_rs.append(t_hat_r)
-        x_hat_is.append(x_hat2_i)
-        x_hat_rs.append(x_hat2_r)
+    agent.set_y_i( Y_i )
+    agent.set_y_r( Y_r )
+    agent.set_t_hat_i( t_hat_i )
+    agent.set_t_hat_r( t_hat_r )
+    agent.set_x_hat2_r( x_hat2_r )
+    agent.set_x_hat2_i( x_hat2_i )
 
-    # coefficients x_hat2_r and x_hat2_i give us the parameteric model
-    return x_hat2_i, x_hat2_r
+    # coefficients x_hat2_r and x_hat2_i give us the coefficients of the parameteric model
+    return agent
 
 def cent_info_filter( r, z, p ):
     '''
@@ -71,7 +65,7 @@ def cent_info_filter( r, z, p ):
 
     '''N is the number of particles traveling in the flow field and that Ri is the variance of the sensors'''
     for iter in range(p['num_part']):
-        psi = get_psi_vector( p['nb'], r[iter], p['boundary'] )
+        psi = get_psi_vector( p['nb'], r[iter], p['boundary'] ) # returns the basis vectors of the flowfield and we will estimate the coefficients
         y_imag = y_imag + psi.transpose() * z[iter].imag / p['R_i'].imag
         C_imag = C_imag + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag
 
@@ -80,10 +74,10 @@ def cent_info_filter( r, z, p ):
         C_real = C_real + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real
 
     # Info filter update for y axis
-    x_hat2_i, p['Y_i'], p['t_hat_i'] = update_y( p, C_imag, y_imag, p['Y_i'], p['t_hat_i'] )
+    x_hat2_i, p['Y_i_cen'], p['t_hat_i_cen'] = update_y( p, C_imag, y_imag, p['Y_i_cen'], p['t_hat_i_cen'] )
 
     # Info filter update for the x axis
-    x_hat2_r, p['Y_r'], p['t_hat_r'] = update_x( p, C_real, y_real, p['Y_r'], p['t_hat_r'] )
+    x_hat2_r, p['Y_r_cen'], p['t_hat_r_cen'] = update_x( p, C_real, y_real, p['Y_r_cen'], p['t_hat_r_cen'] )
 
     # coefficients x_hat2_r and x_hat2_i give us the parameteric model
     return x_hat2_i, x_hat2_r
