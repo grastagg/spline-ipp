@@ -5,6 +5,7 @@ from calc_error import parametric_error
 class Message:
     def __init__(self, agent, dst_id, p):
         self.p = p
+        self.src_id = agent.get_id()
         self.dst_id = dst_id
         self.seq = agent.get_message_counter()
         self.C_i = agent.get_C_i()

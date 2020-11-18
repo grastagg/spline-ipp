@@ -1,5 +1,15 @@
 import numpy as np
 
+def create_agents(p):
+    # Create Agent Objects
+    agents = [Agent(p, i) for i in range(p['num_part'])]
+    for agent in agents:
+        agent.set_y_i(p['Y_i_dec'])
+        agent.set_y_r(p['Y_r_dec'])
+        agent.set_t_hat_i(p['t_hat_i_dec'])
+        agent.set_t_hat_r(p['t_hat_r_dec'])
+    return agents
+
 class Agent:
     def __init__(self, p, id):
         self.p = p
@@ -47,6 +57,8 @@ class Agent:
         self.message_counter += 1
 
     # Getters
+    def get_id(self):
+        return self.id
     def get_y_r(self):
         return self.Y_r
     def get_y_i(self):

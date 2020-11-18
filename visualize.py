@@ -161,3 +161,20 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
         plt.show()
     plt.clf()
     # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)
+
+
+def param_error_plot_comparisons( cent_param_err, agent_0_param_err_pre, agent_1_param_err_pre, agent_0_param_err, agent_1_param_err, p ):
+    plt.plot(cent_param_err, label='Centralized')
+    plt.plot(agent_0_param_err_pre, label='Agent 0 Pre Message')
+    plt.plot(agent_1_param_err_pre, label='Agent 1 Pre Message')
+    plt.plot(agent_0_param_err, label='Agent 0 Post Message')
+    plt.plot(agent_1_param_err, label='Agent 1 Post Message')
+
+    plt.ylabel('Loss')
+    plt.xlabel('Time Steps')
+
+    title = "Parametric Error Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
