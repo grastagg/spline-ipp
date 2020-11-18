@@ -131,3 +131,4 @@ dmypy.json
 # Tanner's
 .DS_Store
 .idea/
+images/
