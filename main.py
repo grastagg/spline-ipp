@@ -30,7 +30,7 @@ def main(p):
     non_param_err_total, semi_param_err_total, param_err_total = 0, 0, 0
     for i in range( t_span.shape[0] ):
         print("Iteration value: %s" % str(i))
-        print(colored("Calculating ode45...", 'green'))
+
         fixed_step_size = t_span[:2]
         t, y = calc_ode45( fixed_step_size, p )
 
@@ -51,59 +51,22 @@ def main(p):
         # save off the position and wind measurement in a vector
         p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
 
-        # # centralized information filter method
-        # cen_x_hat2_i, cen_x_hat2_r = cent_info_filter( r, z, p )
-        #
-        # non_param_err_total, semi_param_err_total, param_err_total = central_update_wind_field( r, cen_x_hat2_r, cen_x_hat2_i, p )
-        # print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
-        # print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err_total, semi_param_err_total, param_err_total))
+        # ------------------------------ CENTRALIZED ------------------------------------------
         non_param_err_total, semi_param_err_total, param_err_total = centralized_main( r, z, p )
+        # ------------------------------ CENTRALIZED ------------------------------------------
 
         cent_param_err.append(param_err_total)
 
         # Decentralized Comparison
         z = z.flatten()
 
-        # print("\nDecentralized Total Errors")
-        # print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
-        # for jk in range(len(agents)):
-        #     agent = agents[jk]
-        #     agent.set_position( r[jk] )
-        #     agent.set_z( z[jk] )
-        #
-        #     # decentralized information filter method
-        #     agent = dec_info_filter( agent, p )
-        #     agent = decentral_update_wind_field( agent, p )
-        #
-        #     print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
-        #     if jk == 0:
-        #         agent_0_param_err_pre.append(agent.get_param_error())
-        #     elif jk == 1:
-        #         agent_1_param_err_pre.append(agent.get_param_error())
-        #
-        # messages = [ Message(agents[iter], ((iter + 1) % len(agents)), p ) for iter in range(len(agents)) ]
-        # r_range = 100
-        # for message in messages:
-        #     rand_num = randrange(r_range)
-        #     if rand_num > p['message_drop_perc'] * r_range:
-        #         agents[message.dst_id] = message.send_message( agents[message.dst_id] )
-        #         agents[message.src_id].increment_message_counter()
-        #         total_messages += 1
-        #     else:
-        #         drop_counter += 1
+        # ------------------------------ DECENTRALIZED ----------------------------------------
         agents, total_messages, drop_counter, agent_0_param_err_pre, agent_1_param_err_pre = decentralized_main( agents,
                                     r, z, p, total_messages, drop_counter, agent_0_param_err_pre, agent_1_param_err_pre)
+        # ------------------------------ DECENTRALIZED ----------------------------------------
 
         agent_0_param_err.append(agents[0].get_param_error())
         agent_1_param_err.append(agents[1].get_param_error())
-
-        # print("\nAFTER MESSAGES Decentralized Total Errors")
-        # print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
-        # for jk in range(len(agents)):
-        #     agent = agents[jk]
-        #     print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(),agent.get_param_error()))
-
-        print(colored("Wind Field has been Updated!", 'green'))
 
     # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
@@ -112,11 +75,12 @@ def main(p):
     print("Error Decreased Compared to Parametric by %f%%" % (100 * parametric_decrease))
     print("Error Decreased Compared to Non-Parametric by %f%%" % (100 * non_parametric_decrease))
 
-    if p['show_plots']:
-        param_error_plot_comparisons( cent_param_err, agent_0_param_err_pre, agent_1_param_err_pre, agent_0_param_err, agent_1_param_err, p )
-    print("Total Possible Messages: %s" % str(total_messages+drop_counter))
+    print("Total Possible Messages: %s" % str(total_messages + drop_counter))
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
+
+    if p['show_plots']:
+        param_error_plot_comparisons( cent_param_err, agent_0_param_err_pre, agent_1_param_err_pre, agent_0_param_err, agent_1_param_err, p )
 
     return
 
