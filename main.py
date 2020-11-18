@@ -76,10 +76,15 @@ def main(p):
 
             print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
 
-        for iter in range(len(agents)):
-            agent = agents[iter]
-            message = Message( agent.message_counter, agent) # seq, C_i, C_r, y_i, y_r, gp_x, gp_y, gp_co
+        messages = [ Message(agents[iter], ((iter + 1) % len(agents)), p ) for iter in range(len(agents)) ]
+        for message in messages:
+            agents[message.dst_id] = message.send_message( agents[message.dst_id] )
 
+        print("\nAFTER MESSAGES Decentralized Total Errors")
+        print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
+        for jk in range(len(agents)):
+            agent = agents[jk]
+            print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(),agent.get_param_error()))
 
         print(colored("Wind Field has been Updated!", 'green'))
 

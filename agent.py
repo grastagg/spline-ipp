@@ -28,6 +28,7 @@ class Agent:
         self.wind_field_meas = np.asarray([])
         self.wind_field_meas_res = np.asarray([])
         self.message_counter = 0
+        self.last_received = -1
 
     def __str__(self):
         agent_str = "Agent Summary: "
@@ -94,6 +95,8 @@ class Agent:
         return self.y_i_vec
     def get_y_r_vec(self):
         return self.y_r_vec
+    def get_last_received(self):
+        return self.last_received
 
     # Setters
     def set_y_r(self, y_r):
@@ -142,3 +145,5 @@ class Agent:
         self.y_i_vec = y_i_vec
     def set_y_r_vec(self, y_r_vec):
         self.y_r_vec = y_r_vec
+    def set_last_received(self, seq):
+        self.last_received = seq
