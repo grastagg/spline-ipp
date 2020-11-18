@@ -98,7 +98,7 @@ def get_params():
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
-    parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=0.40)
+    parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
 
     # LISTS
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
