@@ -39,6 +39,8 @@ class Agent:
         self.wind_field_meas_res = np.asarray([])
         self.message_counter = 0
         self.last_received = -1
+        self.param_err_pre = []
+        self.param_err_post = []
 
     def __str__(self):
         agent_str = "Agent Summary: "
@@ -55,6 +57,10 @@ class Agent:
 
     def increment_message_counter(self):
         self.message_counter += 1
+    def append_pre_param(self, err):
+        self.param_err_pre.append(err)
+    def append_post_param(self, err):
+        self.param_err_post.append(err)
 
     # Getters
     def get_id(self):
@@ -109,6 +115,10 @@ class Agent:
         return self.y_r_vec
     def get_last_received(self):
         return self.last_received
+    def get_param_err_pre_list(self):
+        return self.param_err_pre
+    def get_param_err_post_list(self):
+        return self.param_err_post
 
     # Setters
     def set_y_r(self, y_r):

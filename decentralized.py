@@ -3,7 +3,7 @@ from random import randrange
 from filters import dec_info_filter
 from gp import decentral_update_wind_field
 
-def decentralized_main( agents, r, z, p, total_messages, drop_counter, agent_0_param_err_pre, agent_1_param_err_pre ):
+def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
     print("\nDecentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):
@@ -17,10 +17,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, agent_0_p
 
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(),
                                                    agent.get_param_error()))
-        if jk == 0:
-            agent_0_param_err_pre.append(agent.get_param_error())
-        elif jk == 1:
-            agent_1_param_err_pre.append(agent.get_param_error())
+        agent.append_pre_param(agent.get_param_error())
 
     messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
     r_range = 100
@@ -39,5 +36,6 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, agent_0_p
         agent = agents[jk]
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(),
                                                    agent.get_param_error()))
-
-    return agents, total_messages, drop_counter, agent_0_param_err_pre, agent_1_param_err_pre
+    for agent in agents:
+        agent.append_post_param(agent.get_param_error())
+    return agents, total_messages, drop_counter

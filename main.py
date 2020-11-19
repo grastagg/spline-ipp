@@ -21,7 +21,7 @@ def main(p):
 
     agents = create_agents(p)
 
-    cent_param_err, agent_0_param_err_pre, agent_1_param_err_pre, agent_0_param_err, agent_1_param_err = [],[],[],[],[]
+    cent_param_err = []
     drop_counter, total_messages = 0,0
 
     t_span = np.asarray( [ i * p['time_step'] for i in range(1 + p['num_samples']) ] )
@@ -61,12 +61,8 @@ def main(p):
         z = z.flatten()
 
         # ------------------------------ DECENTRALIZED ----------------------------------------
-        agents, total_messages, drop_counter, agent_0_param_err_pre, agent_1_param_err_pre = decentralized_main( agents,
-                                    r, z, p, total_messages, drop_counter, agent_0_param_err_pre, agent_1_param_err_pre)
+        agents, total_messages, drop_counter = decentralized_main(agents, r, z, p, total_messages, drop_counter)
         # ------------------------------ DECENTRALIZED ----------------------------------------
-
-        agent_0_param_err.append(agents[0].get_param_error())
-        agent_1_param_err.append(agents[1].get_param_error())
 
     # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
@@ -79,8 +75,9 @@ def main(p):
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
+    # param_error_plot_comparisons(cent_param_err, agents, p)
     if p['show_plots']:
-        param_error_plot_comparisons( cent_param_err, agent_0_param_err_pre, agent_1_param_err_pre, agent_0_param_err, agent_1_param_err, p )
+        param_error_plot_comparisons( cent_param_err, agents, p )
 
     return
 
