@@ -12,6 +12,11 @@ def adjust_params(p):
     :return: returns a dictionary of the updated parameters
     '''
 
+    if p['num_part'] == 3:
+        p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
+        p['r_0'] = [ -0.5 + 1j * 40, -0.5 + 1j * 0.5, -0.5 + 1j * 20 ]
+
+
     p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
 
     p['tmp_size'] = p['tmp_2'].shape[0]
@@ -90,7 +95,7 @@ def get_params():
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1)
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3)
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41)
 
     # FLOATS

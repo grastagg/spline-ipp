@@ -75,7 +75,7 @@ def main(p):
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
-    # param_error_plot_comparisons(cent_param_err, agents, p)
+    param_error_plot_comparisons(cent_param_err, agents, p)
     if p['show_plots']:
         param_error_plot_comparisons( cent_param_err, agents, p )
 
