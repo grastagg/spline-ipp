@@ -95,7 +95,7 @@ def get_params():
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1)
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3)
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41)
 
     # FLOATS
