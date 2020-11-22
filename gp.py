@@ -108,15 +108,13 @@ def cen_semi_parametric( r, x_hat2_r, x_hat2_i, p):
     return estimate_X_res, estimate_Y_res, wind_variance_res
 
 def dec_non_parametric( agent, p ):
-    # return 0,0,0
     r = agent.get_position()
     wind_f_m = agent.get_wind_field_meas()
     f = get_beta(r, p['boundary'], p)
 
-    temp_wind = np.concatenate( (wind_f_m,
-                         np.asarray([r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose() )) \
-        if wind_f_m.size else np.asarray(
-        [r.real, r.imag, (f.real).flatten()[0], (f.imag).flatten()[0]]).transpose()
+    temp_wind = np.vstack((wind_f_m, np.asarray([r.real, r.imag, (f.real).flatten()[0], (f.imag).flatten()[0]]).transpose())) \
+        if wind_f_m.size else np.asarray([r.real, r.imag, (f.real).flatten()[0], (f.imag).flatten()[0]]).transpose()
+
     wind_f_m = temp_wind
 
     # wind_f_m = prune_measurements(p)
@@ -155,14 +153,8 @@ def GPR_calc( p, wind ):
             for j in range( K_GPR.shape[0] ):
                 K_GPR[i, j] = np.exp( -p['lambda'] * np.abs( np.sqrt( ( wind[i][0] - wind[j][0] )**2 + ( wind[i][1] - wind[j][1] )**2 ) ) )
 
-    else:   # Decentralized version...............WHAT SHOULD WE DO HERE FOR SINGLE MEASUREMENT????????????
-        K_GPR = np.zeros((2, 2))
-        for i in range( K_GPR.shape[0] ):
-            for j in range( K_GPR.shape[0] ):
-                if i == 0 and j == 0:
-                    K_GPR[i, j] = np.exp( -p['lambda'] * np.abs( np.sqrt( (wind[0] - wind[0] )**2 + ( wind[1] - wind[1] )**2 ) ) )
-                else:
-                    K_GPR[i, j] = 0#np.exp(-p['lambda'] * np.abs(np.sqrt((wind[0] - wind[0]) ** 2 + (wind[1] - wind[1]) ** 2)))
+    else:   # Decentralized version where there is only one measurement...just skip until each agent as at least 2
+        return 0, 0, 0
 
     # if np.linalg.det(K_GPR) == 0:
     #     raise Warning("K_GPR is NOT invertible because determinant is 0")

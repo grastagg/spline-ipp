@@ -1,27 +1,23 @@
 import sys
-import math
-import cmath
+import time
 import numpy as np
-from message import Message
-from random import randrange
 from termcolor import colored
+from agent import create_agents
 from ode import calc_ode45, get_beta
-from agent import Agent, create_agents
 from centralized import centralized_main
 from decentralized import decentralized_main
-from visualize import param_error_plot_comparisons
-from filters import cent_info_filter, dec_info_filter
 from utils import get_params, pretty_print_params, adjust_params
-from gp import central_update_wind_field, decentral_update_wind_field
+from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons
 
 def main(p):
+    start = time.time()
     print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
     np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
     pretty_print_params(p)
 
     agents = create_agents(p)
 
-    cent_param_err = []
+    cent_param_err, cent_non_param_err = [], []
     drop_counter, total_messages = 0,0
 
     t_span = np.asarray( [ i * p['time_step'] for i in range(1 + p['num_samples']) ] )
@@ -56,6 +52,7 @@ def main(p):
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         cent_param_err.append(param_err_total)
+        cent_non_param_err.append(non_param_err_total)
 
         # Decentralized Comparison
         z = z.flatten()
@@ -76,9 +73,10 @@ def main(p):
     print("Total Messages Dropped: %s" % str(drop_counter))
 
     param_error_plot_comparisons(cent_param_err, agents, p)
+    non_param_error_plot_comparisons(cent_non_param_err, agents, p)
     if p['show_plots']:
         param_error_plot_comparisons( cent_param_err, agents, p )
-
+    print("Elapse Time: %s" % str(time.time() - start))
     return
 
 

@@ -179,3 +179,20 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
     plt.legend()
 
     plt.show()
+
+def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
+    plt.plot(cent_non_param_err, label='Centralized')
+    for agent in agents:
+        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
+        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
+        plt.plot(agent.get_non_param_err_pre_list(), label=pre)
+        plt.plot(agent.get_non_param_err_post_list(), label=post)
+
+    plt.ylabel('Loss')
+    plt.xlabel('Time Steps')
+
+    title = "Non-Parametric Error Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()

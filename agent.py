@@ -41,6 +41,8 @@ class Agent:
         self.last_received = -1
         self.param_err_pre = []
         self.param_err_post = []
+        self.non_param_err_pre = []
+        self.non_param_err_post = []
 
     def __str__(self):
         agent_str = "Agent Summary: "
@@ -61,6 +63,10 @@ class Agent:
         self.param_err_pre.append(err)
     def append_post_param(self, err):
         self.param_err_post.append(err)
+    def append_pre_non_param(self, err):
+        self.non_param_err_pre.append(err)
+    def append_post_non_param(self, err):
+        self.non_param_err_post.append(err)
 
     # Getters
     def get_id(self):
@@ -119,6 +125,10 @@ class Agent:
         return self.param_err_pre
     def get_param_err_post_list(self):
         return self.param_err_post
+    def get_non_param_err_pre_list(self):
+        return self.non_param_err_pre
+    def get_non_param_err_post_list(self):
+        return self.non_param_err_post
 
     # Setters
     def set_y_r(self, y_r):

@@ -17,8 +17,8 @@ class Message:
         self.gp_co = agent.get_gp_covariance()
 
     def send_message(self, dst_agent):
-        if dst_agent.get_last_received() >= self.seq:   # meaning this is a duplicate message and we don't want to this info
-            return dst_agent
+        # if dst_agent.get_last_received() >= self.seq:   # meaning this is a duplicate message and we don't want to this info
+        #     return dst_agent
         dst_agent = update_dec_filter( self, dst_agent, self.p)
         dst_agent.set_param_error( parametric_error( dst_agent, self.p ) )
         dst_agent.set_last_received( self.seq )
