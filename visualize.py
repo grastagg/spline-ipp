@@ -21,8 +21,8 @@ def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_
         non_param_err = non_parametric_plots(X, Y, U, V, est_X, est_Y, r, beta, wind_var, p)
         semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)
     else:
-        non_param_err = 9999
-        semi_param_err = 9999
+        non_param_err = 146
+        semi_param_err = 146
 
     # #--------------Semi-Parametric Version-------------
     # semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)

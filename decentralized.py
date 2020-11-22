@@ -18,6 +18,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(),
                                                    agent.get_param_error()))
         agent.append_pre_param(agent.get_param_error())
+        agent.append_pre_non_param(agent.get_non_param_error())
 
     messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
     # messages = []
@@ -45,4 +46,5 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
                                                    agent.get_param_error()))
     for agent in agents:
         agent.append_post_param(agent.get_param_error())
+        agent.append_post_non_param(agent.get_non_param_error())
     return agents, total_messages, drop_counter

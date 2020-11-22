@@ -76,6 +76,7 @@ def main(p):
     non_param_error_plot_comparisons(cent_non_param_err, agents, p)
     if p['show_plots']:
         param_error_plot_comparisons( cent_param_err, agents, p )
+        non_param_error_plot_comparisons(cent_non_param_err, agents, p)
     print("Elapse Time: %s" % str(time.time() - start))
     return
 
