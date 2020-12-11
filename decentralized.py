@@ -8,6 +8,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
     if p['dhif']:
         print("\nDHIF Approximation")
         agents = dhif_main( agents, r, z, p )
+
     print("\nDecentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):
