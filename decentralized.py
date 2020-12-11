@@ -1,9 +1,13 @@
+from dhif import dhif_main
 from message import Message
 from random import randrange
 from filters import dec_info_filter
 from gp import decentral_update_wind_field
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
+    if p['dhif']:
+        print("\nDHIF Approximation")
+        agents = dhif_main( agents, r, z, p )
     print("\nDecentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):

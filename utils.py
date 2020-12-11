@@ -123,6 +123,8 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--dhif", help="Whether or not to use dhif for decentralized approximations",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
     args = parser.parse_args()

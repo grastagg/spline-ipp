@@ -1,5 +1,7 @@
 import numpy as np
 from termcolor import colored
+import matplotlib.pyplot as plt
+from scipy.interpolate import lagrange
 from visualize import plot_flow_field_info
 from ode import get_beta, get_estimated_beta
 
@@ -122,7 +124,8 @@ def dec_non_parametric( agent, p ):
     agent.set_wind_field_meas(wind_f_m)
 
     estimate_X, estimate_Y, wind_variance = GPR_calc(p, agent.get_wind_field_meas())
-
+    if len(wind_f_m.shape) >= 2 and agent.get_id() == 0:
+        poly = lagrange_approx(agent.get_wind_field_meas()[:, :2])
     return estimate_X, estimate_Y, wind_variance
 
 def cen_non_parametric( r, p ):
@@ -193,6 +196,8 @@ def GPR_calc( p, wind ):
     # Question: Where is the sigma_f^2 aka signal variance term from Eq. 18.2? Is it enveloped in lambda?
         # Signal Variance changes the overall variance of the function...I think
 
+    # poly = lagrange_approx(wind[:, :2])
+
     return estimate_X, estimate_Y, wind_variance
 
 
@@ -205,3 +210,48 @@ def prune_measurements( p ):
         :return pruned: Which is a list of np arrays that contain the pruned version of our measurements
     '''
     return p['wind_field_measures']
+
+
+def lagrange_approx(positions):
+    x = positions[:,0]
+    y = positions[:,1]
+    poly = lagrange( x, y )
+    newton = coef(x, y)
+    print("Positions: %s" % str(positions))
+    # print("x: %s" % str(x))
+    # print("y: %s" % str(y))
+    print("Lagrange Coeff: %s" % str(poly.c))
+    print("Newton Coeff: %s" % str(newton))
+    plt.plot(x, poly(x), color='blue')
+    plt.scatter(x, y, color='red')
+    plt.show()
+    return poly
+
+def coef(x, y):
+    '''x : array of data points
+       y : array of f(x)  '''
+    x.astype(float)
+    y.astype(float)
+    n = len(x)
+    a = []
+    for i in range(n):
+        a.append(y[i])
+
+    for j in range(1, n):
+
+        for i in range(n-1, j-1, -1):
+            a[i] = float(a[i]-a[i-1])/float(x[i]-x[i-j])
+
+    return np.array(a) # return an array of coefficient
+
+def Eval(a, x, r):
+    #  ''' a : array returned by function coef()
+    #     x : array of data points
+    #     r : the node to interpolate at
+    # '''
+    x.astype(float)
+    n = len( a ) - 1
+    temp = a[n] + (r - x[n])
+    for i in range( n - 1, -1, -1 ):
+        temp = temp * ( r - x[i] ) + a[i]
+    return temp # return the y_value interpolation
