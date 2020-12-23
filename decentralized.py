@@ -25,6 +25,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
         agent.append_pre_param(agent.get_param_error())
         agent.append_pre_non_param(agent.get_non_param_error())
 
+    for agent in agents:
+        agent.reset_received_gp()
     messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
     # messages = []
     # for iter in range(len(agents)):
@@ -42,6 +44,9 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
             total_messages += 1
         else:
             drop_counter += 1
+    if p['after_first_time_step']:
+        for agent in agents:
+            agent.cov_intersection_update()
 
     print("\nAFTER MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))

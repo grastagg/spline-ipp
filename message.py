@@ -22,4 +22,12 @@ class Message:
         dst_agent = update_dec_filter( self, dst_agent, self.p)
         dst_agent.set_param_error( parametric_error( dst_agent, self.p ) )
         dst_agent.set_last_received( self.seq )
+        ## GP Recieved
+        dst_agent = self.update_gp( dst_agent )
+        return dst_agent
+
+    def update_gp( self, dst_agent ):
+        dst_agent.append_received_gp_x(self.gp_x)
+        dst_agent.append_received_gp_y(self.gp_y)
+        dst_agent.append_received_gp_cov(self.gp_co)
         return dst_agent

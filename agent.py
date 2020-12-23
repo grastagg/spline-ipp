@@ -1,4 +1,7 @@
+import time
 import numpy as np
+from calc_error import non_parametric_error
+from covariance_intersection import CovarianceIntersection
 
 def create_agents(p):
     # Create Agent Objects
@@ -25,6 +28,9 @@ class Agent:
         self.gp_x = None
         self.gp_y = None
         self.gp_covariance = None
+        self.rec_gp_x = []
+        self.rec_gp_y = []
+        self.rec_gp_covariance = []
         self.semi_gp_x = None
         self.semi_gp_y = None
         self.semi_gp_covariance = None
@@ -43,6 +49,29 @@ class Agent:
         self.param_err_post = []
         self.non_param_err_pre = []
         self.non_param_err_post = []
+
+    def cov_intersection_update(self):
+        outer_time = time.time()
+        cov_int = CovarianceIntersection()
+        est_x = self.gp_x
+        est_y = self.gp_y
+        cov = self.gp_covariance
+        for i in range(len(self.rec_gp_x)):
+            inner_time = time.time()
+            old_cov = cov
+            rec_x, rec_y, rec_cov = self.rec_gp_x[i], self.rec_gp_y[i], self.rec_gp_covariance[i]
+            est_x, cov_x = cov_int.fuse(est_x, old_cov, rec_x, rec_cov)
+            est_y, cov = cov_int.fuse(est_y, old_cov, rec_y, rec_cov)
+            # print("Cov arrays are equal? %s" % str(np.array_equal(cov_x, cov)))
+            # print("Inner time: %s" % str(time.time() - inner_time))
+        self.set_gp_x(est_x)
+        self.set_gp_y(est_y)
+        self.set_gp_covariance(cov)
+        self.non_param_error = non_parametric_error( self, self.p )
+        # print("Non param error: %s" % str(self.non_param_error))
+        # print("Outer time: %s" % str(time.time() - outer_time))
+        return
+
 
     def __str__(self):
         agent_str = "Agent Summary: "
@@ -67,6 +96,14 @@ class Agent:
         self.non_param_err_pre.append(err)
     def append_post_non_param(self, err):
         self.non_param_err_post.append(err)
+    def append_received_gp_x(self, x):
+        self.rec_gp_x.append(x)
+    def append_received_gp_y(self, y):
+        self.rec_gp_y.append(y)
+    def append_received_gp_cov(self, cov):
+        self.rec_gp_covariance.append(cov)
+    def reset_received_gp(self):
+        self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
 
     # Getters
     def get_id(self):

@@ -124,8 +124,8 @@ def dec_non_parametric( agent, p ):
     agent.set_wind_field_meas(wind_f_m)
 
     estimate_X, estimate_Y, wind_variance = GPR_calc(p, agent.get_wind_field_meas())
-    if len(wind_f_m.shape) >= 2 and agent.get_id() == 0:
-        poly = lagrange_approx(agent.get_wind_field_meas()[:, :2])
+    # if len(wind_f_m.shape) >= 2 and agent.get_id() == 0:
+    #     poly = lagrange_approx(agent.get_wind_field_meas()[:, :2])
     return estimate_X, estimate_Y, wind_variance
 
 def cen_non_parametric( r, p ):

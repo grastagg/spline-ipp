@@ -61,6 +61,7 @@ def main(p):
         agents, total_messages, drop_counter = decentralized_main(agents, r, z, p, total_messages, drop_counter)
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
+        p['after_first_time_step'] = True
     # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
     non_parametric_decrease = (non_param_err_total - semi_param_err_total)/non_param_err_total
