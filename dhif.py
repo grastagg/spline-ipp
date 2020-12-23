@@ -8,6 +8,8 @@ def dhif_main( agents, r, z, p ):
     print("\nTop of DHIF Main")
 
 
+
+
     # get the C matrix which is the information version of the covariance matrix for the measurement...I hope
     C_imag = np.zeros((p['nb'], p['nb']))  # creates a 5 x 5 of zeros
     C_real = np.zeros((p['nb'], p['nb']))  # creates a 5 x 5 of zeros

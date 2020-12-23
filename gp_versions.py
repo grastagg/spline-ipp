@@ -1,0 +1,241 @@
+import numpy as np
+from matplotlib import pyplot as plt
+from gp_regression_utils import plot_gp
+from covariance_intersection import CovarianceIntersection
+from sklearn.gaussian_process import GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import RBF, ConstantKernel as C
+from inverse_covariance_intersection import InverseCovarianceIntersection
+
+
+def f(x, fun_type):
+    """The function to predict."""
+    if fun_type == 'x_sin':
+        return x * np.sin(x)
+    elif fun_type == 'sin':
+        return np.sin(x)
+    else:
+        return x * np.sin(x)
+
+def get_data( fun_type ):
+    X = np.atleast_2d([1., 3., 5., 6., 7., 8.]).T
+    y = f(X, fun_type).ravel()
+    x = np.atleast_2d(np.linspace(0, 10, 1000)).T
+    return X, y, x
+
+def universal_data( float_interval ):
+    X_new = np.arange(-5, 5, float_interval).reshape(-1, 1)
+    X_train = np.array([-4, -3, -2, -1]).reshape(-1, 1)
+    Y_train = np.sin(X_train).squeeze()
+    return X_new, X_train, Y_train
+
+def get_kernel():
+    return C(1.0, (1e-3, 1e3)) * RBF(10, (1e-2, 1e2))
+
+def get_scipy_gp(kernel):
+    return GaussianProcessRegressor(kernel=kernel, n_restarts_optimizer=9)
+
+def fit_prediction( X, y, x, gp_regressor, gp_type ):
+    if gp_type == 'scipy':
+        gp_regressor.fit(X, y)
+        y_pred, sigma = gp_regressor.predict(x, return_std=True)
+        return y_pred, sigma
+    else:
+        return 0, 0
+
+def plot_it( X, y, x, y_pred, sigma, fun_one ):
+    plt.figure()
+    plt.plot(x, f(x, fun_one), 'r:', label=r'$f(x) = x\,\sin(x)$')
+    plt.plot(X, y, 'r.', markersize=10, label='Observations')
+    plt.plot(x, y_pred, 'b-', label='Prediction')
+    plt.fill(np.concatenate([x, x[::-1]]),
+             np.concatenate([y_pred - 1.9600 * sigma,
+                            (y_pred + 1.9600 * sigma)[::-1]]),
+             alpha=.5, fc='b', ec='None', label='95% confidence interval')
+    plt.xlabel('$x$')
+    plt.ylabel('$f(x)$')
+    plt.ylim(-10, 20)
+    plt.legend(loc='upper left')
+
+    plt.show()
+
+def generate_noisy_points(n=10, noise_variance=1e-6):
+    np.random.seed(777)
+    X = np.random.uniform(-3., 3., (n, 1))
+    y = np.sin(X) + np.random.randn(n, 1) * noise_variance**0.5
+    return X, y
+
+def kernel_(x, y, l2):
+    sqdist = np.sum(x**2,1).reshape(-1,1) + \
+             np.sum(y**2,1) - 2*np.dot(x, y.T)
+    return np.exp(-.5 * (1/l2) * sqdist)
+
+
+def k_kernel(X1, X2, l=1.0, sigma_f=1.0):
+    """
+    Isotropic squared exponential kernel.
+
+    Args:
+        X1: Array of m points (m x d).
+        X2: Array of n points (n x d).
+
+    Returns:
+        (m x n) matrix.
+    """
+    sqdist = np.sum(X1 ** 2, 1).reshape(-1, 1) + np.sum(X2 ** 2, 1) - 2 * np.dot(X1, X2.T)
+    return sigma_f ** 2 * np.exp(-0.5 / l ** 2 * sqdist)
+
+
+def posterior(X_s, X_train, Y_train, sigma_y, l=1.0, sigma_f=1.0):
+    """
+    Computes the suffifient statistics of the posterior distribution
+    from m training data X_train and Y_train and n new inputs X_s.
+
+    Args:
+        X_s: New input locations (n x d).
+        X_train: Training locations (m x d).
+        Y_train: Training targets (m x 1).
+        l: Kernel length parameter.
+        sigma_f: Kernel vertical variation parameter.
+        sigma_y: Noise parameter.
+
+    Returns:
+        Posterior mean vector (n x d) and covariance matrix (n x n).
+    """
+    K = k_kernel(X_train, X_train, l, sigma_f) + sigma_y ** 2 * np.eye(len(X_train))
+    K_s = k_kernel(X_train, X_s, l, sigma_f)
+    K_ss = k_kernel(X_s, X_s, l, sigma_f) + 1e-8 * np.eye(len(X_s))
+    K_inv = np.linalg.inv(K)
+
+    # Equation (7)
+    mu_s = K_s.T.dot(K_inv).dot(Y_train)
+
+    # Equation (8)
+    cov_s = K_ss - K_s.T.dot(K_inv).dot(K_s)
+
+    return mu_s, cov_s
+
+def sample_prior( X, n_samples ):
+    # Mean and covariance of the prior
+    mu = np.zeros(X.shape)
+    cov = k_kernel(X, X)
+    # Draw n samples from the prior
+    samples = np.random.multivariate_normal(mu.ravel(), cov, n_samples)
+    # Plot GP mean, confidence interval and samples
+    plot_gp(mu, cov, X, samples=samples)
+
+def gp_calc( X, X_train, Y_train, n_samples, noise, title, plot_plots ):
+    # Compute mean and covariance of the posterior distribution
+    mu_s, cov_s = posterior(X, X_train, Y_train, noise)
+
+    samples = np.random.multivariate_normal(mu_s.ravel(), cov_s, n_samples)
+    if plot_plots:
+        plot_gp(mu_s, cov_s, X, X_train=X_train, Y_train=Y_train, samples=samples, title_=title)
+    return mu_s, cov_s
+
+def versions_main():
+    # START of CODE
+    np.random.seed(1)
+    n_samples = 2
+    # fun_one = 'x_sin'
+    fun_one = 'sin'
+    add_noise = False
+    if add_noise:
+        noise = 0.4
+    else:
+        noise = 1e-8
+
+    plot_plots = True
+    float_interval = 0.9 # 0.2
+
+    all_mus, all_covs = [], []
+
+    # X_train, Y_train, X_new = get_data( fun_one )
+    # Finite number of points
+    X_new, X_train, Y_train = universal_data( float_interval )
+
+    if plot_plots:
+        plt.plot(X_train, Y_train, 'x')
+        plt.show()
+
+    ### SCIPY VERSION
+    kernel = get_kernel()
+    gp = get_scipy_gp(kernel)
+    y_pred, sigma = fit_prediction( X_train, Y_train, X_new, gp, 'scipy' )
+    if plot_plots:
+        plot_it( X_train, Y_train, X_new, y_pred, sigma, fun_one )
+
+    ### SCRATCH VERSION
+    # sample_prior( X_new, n_samples )
+
+    X_train = np.array([-4, -3, -2, -1]).reshape(-1, 1)
+    Y_train = np.sin(X_train).squeeze()
+    mu_left, cov_left = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Left", plot_plots)
+
+    X_train = np.array([1, 2, 3, 4]).reshape(-1, 1)
+    Y_train = np.sin(X_train).squeeze()
+    mu_right, cov_right = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Right", plot_plots)
+
+    X_train = np.array([-3, -2, -1, 1, 2, 3]).reshape(-1, 1)
+    Y_train = np.sin(X_train).squeeze()
+    mu_mid, cov_mid = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Middle", plot_plots)
+
+    X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4]).reshape(-1, 1)
+    Y_train = np.sin(X_train).squeeze()
+    mu_all, cov_all = gp_calc(X_new, X_train, Y_train, n_samples, noise, "All", plot_plots)
+
+    cov_int = CovarianceIntersection()
+    mu_fused, cov_fused = cov_int.fuse( mu_left, cov_left, mu_right, cov_right )
+    mu_fused_2, cov_fused_2 = cov_int.fuse( mu_fused, cov_fused, mu_mid, cov_mid )
+
+    inv_cov_int = InverseCovarianceIntersection()
+    mu_inv_fused, cov_inv_fused = inv_cov_int.fuse(mu_left, cov_left, mu_right, cov_right)
+
+    if plot_plots:
+        samples = np.random.multivariate_normal(mu_fused.ravel(), cov_fused, n_samples)
+        plot_gp(mu_fused, cov_fused, X_new, samples=samples, title_="Fused GP")
+        samples = np.random.multivariate_normal(mu_inv_fused.ravel(), cov_inv_fused, n_samples)
+        plot_gp(mu_inv_fused, cov_inv_fused, X_new, samples=samples, title_="Inverse Fused GP")
+        samples = np.random.multivariate_normal(mu_fused_2.ravel(), cov_fused_2, n_samples)
+        plot_gp(mu_fused_2, cov_fused_2, X_new, samples=samples, title_="Fused GP 2")
+
+    Y_new = np.sin(X_new).squeeze()
+    mse_all = np.mean( ( Y_new - mu_all )**2 )
+    mse_left = np.mean( ( Y_new - mu_left )**2)
+    mse_right = np.mean( ( Y_new - mu_right )**2)
+    mse_mid = np.mean( ( Y_new - mu_mid )**2)
+    mse_fused = np.mean((Y_new - mu_fused) ** 2)
+    mse_inv_fused = np.mean((Y_new - mu_inv_fused) ** 2)
+    mse_fused_2 = np.mean((Y_new - mu_fused_2) ** 2)
+    print("Mse all: %s" % str(mse_all))
+    print("Mse left: %s" % str(mse_left))
+    print("Mse right: %s" % str(mse_right))
+    print("Mse mid: %s" % str(mse_mid))
+    print("Mse fused: %s" % str(mse_fused))
+    print("Mse inverse fused: %s" % str(mse_inv_fused))
+    print("Mse fused 2: %s" % str(mse_fused_2))
+
+    plt.plot( np.sin(X_new), label='Truth')
+    plt.plot(mu_all, label='mu_all')
+    plt.plot(mu_left, label='mu_left')
+    plt.plot(mu_right, label='mu_right')
+    plt.plot(mu_mid, label='mu_mid')
+    plt.plot(mu_fused, label='mu_fused')
+    plt.plot(mu_inv_fused, label='mu_inv_fused')
+    plt.plot(mu_fused_2, label='mu_fused_2')
+    plt.legend()
+    plt.show()
+
+
+    values_to_add = [1, 2, 3, 4]
+    for value in values_to_add:
+        X_train = np.append(X_train, value).reshape(-1, 1)
+        Y_train = np.sin(X_train).squeeze()
+        mu_s, cov_s = gp_calc( X_new, X_train, Y_train, n_samples, noise, "Additive", plot_plots )
+        print("Mu_s shape: %s" % str(mu_s.shape))
+        print("Cov_s shape: %s" % str(cov_s.shape))
+        all_mus.append(mu_s)
+        all_covs.append(cov_s)
+
+
+if __name__ == '__main__':
+    versions_main()
