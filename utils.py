@@ -97,6 +97,7 @@ def get_params():
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41)
+    parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 3', default=0) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3)
 
     # FLOATS
     parser.add_argument('--lambda', type=float, help='??', default=0.01)
@@ -163,8 +164,3 @@ def set_random_seeds( p ):
     '''
     random.seed(p["random_seed"])
     np.random.seed(p["random_seed"])
-
-
-
-
-

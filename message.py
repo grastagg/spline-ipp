@@ -1,3 +1,4 @@
+import sys
 import numpy as np
 from filters import update_dec_filter
 from calc_error import parametric_error
@@ -23,11 +24,26 @@ class Message:
         dst_agent.set_param_error( parametric_error( dst_agent, self.p ) )
         dst_agent.set_last_received( self.seq )
         ## GP Recieved
-        dst_agent = self.update_gp( dst_agent )
+        gp_bytes = 0
+        if self.p['after_first_time_step']:
+            dst_agent, gp_bytes = self.update_gp( dst_agent )
+
+        message_bytes = gp_bytes
+        print("Total Size of Message: %s MB" % str(message_bytes / 1e6))
         return dst_agent
 
     def update_gp( self, dst_agent ):
+        # print("Updating gp for dst agent %s" % str(dst_agent.get_id()))
+        # print("Size of gp_x: %s\tgp_y: %s\tgp_cov: %s" % (str(self.gp_x.shape), str(self.gp_y.shape), str(self.gp_co.shape)))
+        x_size = sys.getsizeof(self.gp_x)
+        y_size = sys.getsizeof(self.gp_y)
+        co_size = sys.getsizeof(self.gp_co)
+        total_size = x_size + y_size + co_size
+        # print("Size of gp_x: %s bytes" % str(x_size))
+        # print("Size of gp_y: %s bytes" % str(y_size))
+        # print("Size of gp_cov: %s bytes" % str(co_size))
+        # print("Total Size of GP Portion of message: %s bytes" % str(total_size))
         dst_agent.append_received_gp_x(self.gp_x)
         dst_agent.append_received_gp_y(self.gp_y)
         dst_agent.append_received_gp_cov(self.gp_co)
-        return dst_agent
+        return dst_agent, total_size

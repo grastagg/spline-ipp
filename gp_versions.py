@@ -1,10 +1,70 @@
+import time
 import numpy as np
-from matplotlib import pyplot as plt
+import matplotlib.pyplot as plt
+from matplotlib.patches import Ellipse
 from gp_regression_utils import plot_gp
+import matplotlib.transforms as transforms
 from covariance_intersection import CovarianceIntersection
+from improved_fast_ci import ImprovedCovarianceIntersection
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import RBF, ConstantKernel as C
 from inverse_covariance_intersection import InverseCovarianceIntersection
+
+def confidence_ellipse(x, y, ax, cov="None", n_std=3.0, facecolor='none', **kwargs):
+    """
+    Create a plot of the covariance confidence ellipse of *x* and *y*.
+
+    Parameters
+    ----------
+    x, y : array-like, shape (n, )
+        Input data.
+
+    ax : matplotlib.axes.Axes
+        The axes object to draw the ellipse into.
+
+    n_std : float
+        The number of standard deviations to determine the ellipse's radiuses.
+
+    **kwargs
+        Forwarded to `~matplotlib.patches.Ellipse`
+
+    Returns
+    -------
+    matplotlib.patches.Ellipse
+    """
+    if x.size != y.size:
+        raise ValueError("x and y must be the same size")
+
+    if 'str' in str(type(cov)):
+        cov = np.cov(x, y)
+    else:
+        cov = cov
+    pearson = cov[0, 1]/np.sqrt(cov[0, 0] * cov[1, 1])
+    # Using a special case to obtain the eigenvalues of this
+    # two-dimensionl dataset.
+    ell_radius_x = np.sqrt(1 + pearson)
+    ell_radius_y = np.sqrt(1 - pearson)
+    ellipse = Ellipse((0, 0), width=ell_radius_x * 2, height=ell_radius_y * 2,
+                      facecolor=facecolor, **kwargs)
+
+    # Calculating the stdandard deviation of x from
+    # the squareroot of the variance and multiplying
+    # with the given number of standard deviations.
+    scale_x = np.sqrt(cov[0, 0]) * n_std
+    mean_x = np.mean(x)
+
+    # calculating the stdandard deviation of y ...
+    scale_y = np.sqrt(cov[1, 1]) * n_std
+    mean_y = np.mean(y)
+
+    transf = transforms.Affine2D() \
+        .rotate_deg(45) \
+        .scale(scale_x, scale_y) \
+        .translate(mean_x, mean_y)
+
+    ellipse.set_transform(transf + ax.transData)
+    return ax.add_patch(ellipse)
+
 
 
 def f(x, fun_type):
@@ -179,20 +239,43 @@ def versions_main():
     Y_train = np.sin(X_train).squeeze()
     mu_mid, cov_mid = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Middle", plot_plots)
 
-    X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4]).reshape(-1, 1)
+    X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4, 4.5]).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
     mu_all, cov_all = gp_calc(X_new, X_train, Y_train, n_samples, noise, "All", plot_plots)
 
+    times = []
+
     cov_int = CovarianceIntersection()
+    start = time.time()
     mu_fused, cov_fused = cov_int.fuse( mu_left, cov_left, mu_right, cov_right )
+    times.append((cov_int.algorithm_name, time.time() - start))
     mu_fused_2, cov_fused_2 = cov_int.fuse( mu_fused, cov_fused, mu_mid, cov_mid )
+    mu_double, cov_double = cov_int.fuse( mu_all, cov_all, mu_all, cov_all )
 
     inv_cov_int = InverseCovarianceIntersection()
+    start = time.time()
     mu_inv_fused, cov_inv_fused = inv_cov_int.fuse(mu_left, cov_left, mu_right, cov_right)
+    times.append((inv_cov_int.algorithm_name, time.time() - start))
+
+    fast_ci = ImprovedCovarianceIntersection()
+    start = time.time()
+    fast_mu_fused, fast_cov_fused = fast_ci.fuse( [mu_left, mu_right], [cov_left, cov_right] )
+    times.append((fast_ci.algorithm_name, time.time() - start))
+    start = time.time()
+    three_fast_mu_fused, three_fast_cov_fused = fast_ci.fuse( [mu_left, mu_right, mu_mid], [cov_left, cov_right, cov_mid] )
+    times.append((fast_ci.algorithm_name, time.time() - start))
+    for i in range(len(times)):
+        print("Time for algorithm: %s" % str(times[i]))
 
     if plot_plots:
         samples = np.random.multivariate_normal(mu_fused.ravel(), cov_fused, n_samples)
         plot_gp(mu_fused, cov_fused, X_new, samples=samples, title_="Fused GP")
+        samples = np.random.multivariate_normal(fast_mu_fused.ravel(), fast_cov_fused, n_samples)
+        plot_gp(fast_mu_fused, fast_cov_fused, X_new, samples=samples, title_="Fast Fused GP")
+        samples = np.random.multivariate_normal(three_fast_mu_fused.ravel(), three_fast_cov_fused, n_samples)
+        plot_gp(three_fast_mu_fused, three_fast_cov_fused, X_new, samples=samples, title_="Three Fast Fused GP")
+        samples = np.random.multivariate_normal(mu_double.ravel(), cov_double, n_samples)
+        plot_gp(mu_double, cov_double, X_new, samples=samples, title_="Double Fused All GP Model")
         samples = np.random.multivariate_normal(mu_inv_fused.ravel(), cov_inv_fused, n_samples)
         plot_gp(mu_inv_fused, cov_inv_fused, X_new, samples=samples, title_="Inverse Fused GP")
         samples = np.random.multivariate_normal(mu_fused_2.ravel(), cov_fused_2, n_samples)
@@ -203,9 +286,12 @@ def versions_main():
     mse_left = np.mean( ( Y_new - mu_left )**2)
     mse_right = np.mean( ( Y_new - mu_right )**2)
     mse_mid = np.mean( ( Y_new - mu_mid )**2)
-    mse_fused = np.mean((Y_new - mu_fused) ** 2)
-    mse_inv_fused = np.mean((Y_new - mu_inv_fused) ** 2)
-    mse_fused_2 = np.mean((Y_new - mu_fused_2) ** 2)
+    mse_fused = np.mean((Y_new - mu_fused)**2)
+    mse_inv_fused = np.mean((Y_new - mu_inv_fused)** 2)
+    mse_fused_2 = np.mean((Y_new - mu_fused_2)**2)
+    mse_fast_fused = np.mean((Y_new - fast_mu_fused)**2 )
+    mse_three_fast_fused = np.mean((Y_new - three_fast_mu_fused)**2 )
+    mse_double = np.mean((Y_new - mu_double)**2 )
     print("Mse all: %s" % str(mse_all))
     print("Mse left: %s" % str(mse_left))
     print("Mse right: %s" % str(mse_right))
@@ -213,29 +299,44 @@ def versions_main():
     print("Mse fused: %s" % str(mse_fused))
     print("Mse inverse fused: %s" % str(mse_inv_fused))
     print("Mse fused 2: %s" % str(mse_fused_2))
+    print("Fast Mse fused: %s" % str(mse_fast_fused))
+    print("Three Fast Mse fused: %s" % str(mse_three_fast_fused))
+    print("Double Mse fused: %s" % str(mse_double))
 
-    plt.plot( np.sin(X_new), label='Truth')
-    plt.plot(mu_all, label='mu_all')
-    plt.plot(mu_left, label='mu_left')
-    plt.plot(mu_right, label='mu_right')
-    plt.plot(mu_mid, label='mu_mid')
-    plt.plot(mu_fused, label='mu_fused')
-    plt.plot(mu_inv_fused, label='mu_inv_fused')
-    plt.plot(mu_fused_2, label='mu_fused_2')
-    plt.legend()
-    plt.show()
+    if plot_plots:
+        plt.plot( np.sin(X_new), label='Truth')
+        plt.plot(mu_all, label='mu_all')
+        plt.plot(mu_left, label='mu_left')
+        plt.plot(mu_right, label='mu_right')
+        plt.plot(mu_mid, label='mu_mid')
+        plt.plot(mu_fused, label='mu_fused')
+        plt.plot(mu_inv_fused, label='mu_inv_fused')
+        plt.plot(mu_fused_2, label='mu_fused_2')
+        plt.plot(fast_mu_fused, label='fast_mu_fused')
+        plt.plot(three_fast_mu_fused, label='three_fast_mu_fused')
+        plt.plot(mu_double, label='mu_double')
+        plt.legend()
+        plt.show()
 
+    ######################## Portion where we add a new measurement
+    print("\nAdding another measurement and recalculating GP")
+    X_train = np.array([-3, -2, -1, 1, 2, 3, 4, 4.5]).reshape(-1, 1)
+    Y_train = np.sin(X_train).squeeze()
 
-    values_to_add = [1, 2, 3, 4]
-    for value in values_to_add:
-        X_train = np.append(X_train, value).reshape(-1, 1)
-        Y_train = np.sin(X_train).squeeze()
-        mu_s, cov_s = gp_calc( X_new, X_train, Y_train, n_samples, noise, "Additive", plot_plots )
-        print("Mu_s shape: %s" % str(mu_s.shape))
-        print("Cov_s shape: %s" % str(cov_s.shape))
-        all_mus.append(mu_s)
-        all_covs.append(cov_s)
+    mu_appended, cov_appended = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Streamed Measurement", plot_plots)
+    fast_mu_appended, fast_cov_appended = fast_ci.fuse([fast_mu_fused, mu_appended], [fast_cov_fused, cov_appended])
+    mse_appended = np.mean((Y_new - fast_mu_appended)**2)
+    print("Mse appended: %s" % str(mse_appended))
 
+    if plot_plots:
+        samples = np.random.multivariate_normal(fast_mu_appended.ravel(), fast_cov_appended, n_samples)
+        plot_gp(fast_mu_appended, fast_cov_appended, X_new, samples=samples, title_="Fast Appended GP")
+        plt.plot(np.sin(X_new), label='Truth')
+        plt.plot(mu_all, label='mu_all')
+        plt.plot(fast_mu_fused, label='fast_mu_fused')
+        plt.plot(fast_mu_appended, label='fast_mu_appended')
+        plt.legend()
+        plt.show()
 
 if __name__ == '__main__':
     versions_main()

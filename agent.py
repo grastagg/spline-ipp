@@ -2,6 +2,7 @@ import time
 import numpy as np
 from calc_error import non_parametric_error
 from covariance_intersection import CovarianceIntersection
+from inverse_covariance_intersection import InverseCovarianceIntersection
 
 def create_agents(p):
     # Create Agent Objects
@@ -50,26 +51,44 @@ class Agent:
         self.non_param_err_pre = []
         self.non_param_err_post = []
 
+    def get_inter_algs(self):
+        cov_int_tr = CovarianceIntersection(1) # trace
+        cov_int_det = CovarianceIntersection(2) # determinant
+        inv_int_tr = InverseCovarianceIntersection(1) # trace
+        inv_int_det = InverseCovarianceIntersection(2) # determinant
+        return [cov_int_tr, cov_int_det, inv_int_tr, inv_int_det]
+
     def cov_intersection_update(self):
         outer_time = time.time()
-        cov_int = CovarianceIntersection()
-        est_x = self.gp_x
-        est_y = self.gp_y
-        cov = self.gp_covariance
-        for i in range(len(self.rec_gp_x)):
+        inter_algs = self.get_inter_algs()
+        inter_err, inter_results = [], []
+        for inter in inter_algs:
+            est_x = self.gp_x
+            est_y = self.gp_y
+            cov = self.gp_covariance
             inner_time = time.time()
-            old_cov = cov
-            rec_x, rec_y, rec_cov = self.rec_gp_x[i], self.rec_gp_y[i], self.rec_gp_covariance[i]
-            est_x, cov_x = cov_int.fuse(est_x, old_cov, rec_x, rec_cov)
-            est_y, cov = cov_int.fuse(est_y, old_cov, rec_y, rec_cov)
-            # print("Cov arrays are equal? %s" % str(np.array_equal(cov_x, cov)))
-            # print("Inner time: %s" % str(time.time() - inner_time))
-        self.set_gp_x(est_x)
-        self.set_gp_y(est_y)
-        self.set_gp_covariance(cov)
-        self.non_param_error = non_parametric_error( self, self.p )
-        # print("Non param error: %s" % str(self.non_param_error))
-        # print("Outer time: %s" % str(time.time() - outer_time))
+            for i in range(len(self.rec_gp_x)):
+                old_cov = cov
+                rec_x, rec_y, rec_cov = self.rec_gp_x[i], self.rec_gp_y[i], self.rec_gp_covariance[i]
+                est_x, cov_x = inter.fuse(est_x, old_cov, rec_x, rec_cov)
+                est_y, cov = inter.fuse(est_y, old_cov, rec_y, rec_cov)
+            inter_err.append( non_parametric_error( est_x, est_y, self.p ) )
+            inter_results.append( (est_x, est_y, cov) )
+            print("Inner time: %s" % str(time.time()-inner_time))
+
+        for err, result, alg in zip(inter_err, inter_results, inter_algs):
+            if alg.performance_version == 1:
+                inter_type = 'Trace'
+            else:
+                inter_type = 'Determinant'
+            print("Covariance Intersection version: %s %s" % (alg.algorithm_name, inter_type))
+            print("Error: %s" % str(err))
+
+        self.set_gp_x(inter_results[self.p['intersection']][0])
+        self.set_gp_y(inter_results[self.p['intersection']][1])
+        self.set_gp_covariance(inter_results[self.p['intersection']][2])
+        self.non_param_error = non_parametric_error( self.get_gp_x(), self.get_gp_y(), self.p )
+        print("Outer time: %s\n" % str(time.time()-outer_time))
         return
 
 

@@ -17,12 +17,15 @@ class PerformanceCriterion(Enum):
 
 class CovarianceIntersection(object):
     def __init__(self, performance_criterion=PerformanceCriterion.TRACE):
+        self.performance_version = performance_criterion
         self.performance_criterion = det if performance_criterion == PerformanceCriterion.DETERMINANT else np.trace
         self.algorithm_name = "Covariance Intersection"
         self.algorithm_abbreviation = "CI"
 
     def fuse(self, mean_a, cov_a, mean_b, cov_b):
         omega = self.optimize_omega(cov_a, cov_b)
+        # print("Omega: %s" % str(omega))
+        # print("Omega shape: %s" % str(omega.shape))
         cov = inv(np.multiply(omega, inv(cov_a)) + np.multiply(1 - omega, inv(cov_b)))
         mean = np.dot(cov, (np.dot(np.multiply(omega, inv(cov_a)), mean_a) + np.dot(np.multiply(1 - omega, inv(cov_b)), mean_b)))
         return mean, cov

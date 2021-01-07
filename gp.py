@@ -18,7 +18,7 @@ def decentral_update_wind_field( agent, p ):
     r = agent.get_position()
     x_hat2_r = agent.get_x_hat2_r()
     x_hat2_i = agent.get_x_hat2_i()
-    '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we 
+    '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we
     are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''
 
     #-------------NON-PARAMETRIC MODEL-------------
@@ -57,7 +57,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     '''
     print(colored("Updating Wind Field...", 'green'))
     num_vehicles = r.shape[0]
-    '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we 
+    '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we
     are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''
 
     #-------------NON-PARAMETRIC MODEL-------------
@@ -149,11 +149,13 @@ def GPR_calc( p, wind ):
         :param wind: either the wind field measures with or without info filter
         :return X estimate, Y estimate, wind variance:
     '''
+    print("wind: %s" % str(wind))
     if len(wind.shape) > 1:
         K_GPR = np.zeros((wind.shape[0], wind.shape[0]))
 
         for i in range( K_GPR.shape[0] ):                               # Why are we grabbing the position here in this for loop? Why not get the other f? **********************************************
             for j in range( K_GPR.shape[0] ):
+                print("wind[i][0]: %s" % str(wind[i][0]))
                 K_GPR[i, j] = np.exp( -p['lambda'] * np.abs( np.sqrt( ( wind[i][0] - wind[j][0] )**2 + ( wind[i][1] - wind[j][1] )**2 ) ) )
 
     else:   # Decentralized version where there is only one measurement...just skip until each agent as at least 2
@@ -168,6 +170,12 @@ def GPR_calc( p, wind ):
         Ks[i,:] = np.exp( -p['lambda'] * np.abs( np.sqrt( (p['want'][:,0] - wind[i][0])**2 +
                                                           ( p['want'][:,1] - wind[i][1])**2 ) ) )   # kernel function for the GP
 
+    print("K_GPR size: %s" % str(K_GPR.shape))
+    print("Ks size: %s" % str(Ks.shape))
+    print("Kss size: %s" % str(p['k_ss'].shape))
+    print("wind[:,2] size: %s" % str(wind[:,2].shape))
+    print("wind[:,3] size: %s" % str(wind[:,3].shape))
+    print("wind[:,2]: %s" % str(wind[:,2]))
     # Estimate Wind Velocities in X direction
     estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + p['wind_sensor_error']) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
 
@@ -187,7 +195,7 @@ def GPR_calc( p, wind ):
     # wind_variance is the resulting covariance matrix for the GP
 
     # Question: Why are we not adding error/noise to the two mean calculations? Eq. 18.6 page 398 in Marsland's Book Machine Learning An Algorithmic Perspective
-    
+
 
     # ONLY FOR RBF and we aren't using RBF so ignore
     # Question: Is lambda equal to the -(1/2*(l^2)) from Eq. 18.2 page 397? Why is it defaulted to 0.1?

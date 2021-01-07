@@ -14,14 +14,15 @@ def parametric_error( agent, p ):
     return np.sum(data)
 
 
-def non_parametric_error(agent, p):
+def non_parametric_error(gp_x, gp_y, p):
     bound = p['boundary']
     alen = bound.real
     alen_linspace = np.linspace(0, alen, int(alen / 2.5))
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
 
-    wind_est = agent.get_gp_x() + 1j * agent.get_gp_y()
+    # wind_est = agent.get_gp_x() + 1j * agent.get_gp_y()
+    wind_est = gp_x + 1j * gp_y
     wind_est_2 = wind_est.reshape(X.shape)
     data = np.abs(beta - wind_est_2)
     non_param_err = np.sum(data)

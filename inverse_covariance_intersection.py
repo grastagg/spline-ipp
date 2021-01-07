@@ -17,6 +17,7 @@ class PerformanceCriterion(Enum):
 
 class InverseCovarianceIntersection(object):
     def __init__(self, performance_criterion=PerformanceCriterion.TRACE):
+        self.performance_version = performance_criterion
         self.performance_criterion = det if performance_criterion == PerformanceCriterion.DETERMINANT else np.trace
         self.algorithm_name = "Inverse Covariance Intersection"
         self.algorithm_abbreviation = "ICI"
