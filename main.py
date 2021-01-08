@@ -16,6 +16,7 @@ def main(p):
     pretty_print_params(p)
 
     agents = create_agents(p)
+    # stream_agents = create_agents(p)
 
     cent_param_err, cent_non_param_err = [], []
     drop_counter, total_messages = 0,0
@@ -61,6 +62,11 @@ def main(p):
         agents, total_messages, drop_counter = decentralized_main(agents, r, z, p, total_messages, drop_counter)
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
+        # # ------------------------------ STREAM DECENTRALIZED ---------------------------------
+        # agents, total_messages, drop_counter = decentralized_main(agents, r, z, p, total_messages, drop_counter)
+        # # ------------------------------ STREAM DECENTRALIZED ---------------------------------
+        if p['after_first_time_step']:
+            p['after_second_time_step'] = True
         p['after_first_time_step'] = True
     # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total

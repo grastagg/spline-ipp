@@ -239,7 +239,7 @@ def versions_main():
     Y_train = np.sin(X_train).squeeze()
     mu_mid, cov_mid = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Middle", plot_plots)
 
-    X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4, 4.5]).reshape(-1, 1)
+    X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4]).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
     mu_all, cov_all = gp_calc(X_new, X_train, Y_train, n_samples, noise, "All", plot_plots)
 
@@ -320,19 +320,27 @@ def versions_main():
 
     ######################## Portion where we add a new measurement
     print("\nAdding another measurement and recalculating GP")
+    X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4, 4.5]).reshape(-1, 1)
+    Y_train = np.sin(X_train).squeeze()
+
+    mu_all_appended, cov_all_appended = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Appended All", plot_plots)
+
     X_train = np.array([-3, -2, -1, 1, 2, 3, 4, 4.5]).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
 
     mu_appended, cov_appended = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Streamed Measurement", plot_plots)
     fast_mu_appended, fast_cov_appended = fast_ci.fuse([fast_mu_fused, mu_appended], [fast_cov_fused, cov_appended])
+
+    mse_all_appended = np.mean((Y_new - mu_all_appended)**2)
     mse_appended = np.mean((Y_new - fast_mu_appended)**2)
+    print("Mse all appended: %s" % str(mse_all_appended))
     print("Mse appended: %s" % str(mse_appended))
 
     if plot_plots:
         samples = np.random.multivariate_normal(fast_mu_appended.ravel(), fast_cov_appended, n_samples)
         plot_gp(fast_mu_appended, fast_cov_appended, X_new, samples=samples, title_="Fast Appended GP")
         plt.plot(np.sin(X_new), label='Truth')
-        plt.plot(mu_all, label='mu_all')
+        plt.plot(mu_all_appended, label='mu_all_appended')
         plt.plot(fast_mu_fused, label='fast_mu_fused')
         plt.plot(fast_mu_appended, label='fast_mu_appended')
         plt.legend()

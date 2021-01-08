@@ -97,7 +97,8 @@ def get_params():
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41)
-    parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 3', default=0) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3)
+    parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
+    parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=50)
 
     # FLOATS
     parser.add_argument('--lambda', type=float, help='??', default=0.01)
@@ -128,7 +129,12 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--after_first_time_step", help="Whether or not its the first time step",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-
+    parser.add_argument("--after_second_time_step", help="Whether or not its the second time step",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--sliding_data_window", help="Whether or not to use a sliding window for streaming data",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--all_intersection_algs", help="Whether or not to use simulate all intersection algorithms",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 

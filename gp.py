@@ -1,9 +1,11 @@
+import time
 import numpy as np
 from termcolor import colored
 import matplotlib.pyplot as plt
 from scipy.interpolate import lagrange
 from visualize import plot_flow_field_info
 from ode import get_beta, get_estimated_beta
+from improved_fast_ci import ImprovedCovarianceIntersection
 
 def decentral_update_wind_field( agent, p ):
     '''
@@ -23,10 +25,21 @@ def decentral_update_wind_field( agent, p ):
 
     #-------------NON-PARAMETRIC MODEL-------------
     estimate_X, estimate_Y, wind_variance = dec_non_parametric(agent, p)
-
-    agent.set_gp_x( estimate_X )
-    agent.set_gp_y( estimate_Y )
-    agent.set_gp_covariance( wind_variance )
+    # We will merge covs and means every epoch so as to retain the information we gained from last epoch's message from neighbors, else we reset that info
+    if p['sliding_data_window'] and p['after_second_time_step']:
+        print("\nMerging an individual agent's GP window size is %s and data size is %s--------------" % (str(p['win_size']), str(agent.get_wind_field_meas().shape[0])))
+        start = time.time()
+        fast_ci = ImprovedCovarianceIntersection()  # determinant
+        old_gp_x = agent.get_gp_x()
+        old_gp_y = agent.get_gp_y()
+        old_gp_cov = agent.get_gp_covariance()
+        mu_x, x_cov = fast_ci.fuse([old_gp_x, estimate_X], [old_gp_cov, wind_variance])
+        mu_y, y_cov = fast_ci.fuse([old_gp_y, estimate_Y], [old_gp_cov, wind_variance])
+        assert y_cov.shape == wind_variance.shape
+        agent.set_all_gp( mu_x, mu_y, y_cov )
+        print("Total time for merging the old data gp with streamed data gp: %s seconds" % str(time.time() - start))
+    else:
+        agent.set_all_gp(estimate_X, estimate_Y, wind_variance)
 
     #-------------SEMI-PARAMETRIC MODEL-------------
     # estimate_X_res, estimate_Y_res, wind_variance_res = dec_semi_parametric( r, x_hat2_r, x_hat2_i, p)
@@ -119,7 +132,11 @@ def dec_non_parametric( agent, p ):
 
     wind_f_m = temp_wind
 
-    # wind_f_m = prune_measurements(p)
+    if p['sliding_data_window']:
+        if wind_f_m.shape[0] > p['win_size']: # meaning our measurements are bigger than our data window, we stop holding the oldest measurement
+            wind_f_m = np.delete(wind_f_m, 0, axis=0)
+            print("Deleted Measurement Data, size of wind_f_m is now: %s" % str(wind_f_m.shape))
+            # wind_f_m = prune_measurements(p)
 
     agent.set_wind_field_meas(wind_f_m)
 
@@ -149,13 +166,13 @@ def GPR_calc( p, wind ):
         :param wind: either the wind field measures with or without info filter
         :return X estimate, Y estimate, wind variance:
     '''
-    print("wind: %s" % str(wind))
+    # print("wind: %s" % str(wind))
     if len(wind.shape) > 1:
         K_GPR = np.zeros((wind.shape[0], wind.shape[0]))
 
         for i in range( K_GPR.shape[0] ):                               # Why are we grabbing the position here in this for loop? Why not get the other f? **********************************************
             for j in range( K_GPR.shape[0] ):
-                print("wind[i][0]: %s" % str(wind[i][0]))
+                # print("wind[i][0]: %s" % str(wind[i][0]))
                 K_GPR[i, j] = np.exp( -p['lambda'] * np.abs( np.sqrt( ( wind[i][0] - wind[j][0] )**2 + ( wind[i][1] - wind[j][1] )**2 ) ) )
 
     else:   # Decentralized version where there is only one measurement...just skip until each agent as at least 2
@@ -170,12 +187,12 @@ def GPR_calc( p, wind ):
         Ks[i,:] = np.exp( -p['lambda'] * np.abs( np.sqrt( (p['want'][:,0] - wind[i][0])**2 +
                                                           ( p['want'][:,1] - wind[i][1])**2 ) ) )   # kernel function for the GP
 
-    print("K_GPR size: %s" % str(K_GPR.shape))
-    print("Ks size: %s" % str(Ks.shape))
-    print("Kss size: %s" % str(p['k_ss'].shape))
-    print("wind[:,2] size: %s" % str(wind[:,2].shape))
-    print("wind[:,3] size: %s" % str(wind[:,3].shape))
-    print("wind[:,2]: %s" % str(wind[:,2]))
+    # print("K_GPR size: %s" % str(K_GPR.shape))
+    # print("Ks size: %s" % str(Ks.shape))
+    # print("Kss size: %s" % str(p['k_ss'].shape))
+    # print("wind[:,2] size: %s" % str(wind[:,2].shape))
+    # print("wind[:,3] size: %s" % str(wind[:,3].shape))
+    # print("wind[:,2]: %s" % str(wind[:,2]))
     # Estimate Wind Velocities in X direction
     estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + p['wind_sensor_error']) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
 

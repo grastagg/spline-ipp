@@ -1,8 +1,7 @@
-
-
 from enum import Enum
 from scipy.optimize import fminbound
 from numpy.linalg import inv, det
+from numpy.linalg import slogdet
 import numpy as np
 
 
@@ -30,7 +29,7 @@ class ImprovedCovarianceIntersection(object):
         else: # fusing more than 2 covariance matrices
             omegas = self.get_all_omegas( inv_covs )
 
-        print("Omegas: %s" % str(omegas))
+        # print("Omegas: %s" % str(omegas))
         cov = inv( np.asarray( [ np.multiply(omegas[i], inv_covs[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
 
         mean = np.dot(cov, np.asarray( [ np.dot(np.multiply(omegas[i], inv_covs[i]), means[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
@@ -42,15 +41,21 @@ class ImprovedCovarianceIntersection(object):
         return mean, cov
 
     def get_single_omega( self, inv_covs ):
-        double_det = det(inv_covs[0] + inv_covs[1])
-        det_1 = det(inv_covs[0])
-        det_2 = det(inv_covs[1])
+        double_det = slogdet(inv_covs[0] + inv_covs[1])
+        double_det = double_det[0] * double_det[1]
+        det_1 = slogdet(inv_covs[0])
+        det_1 = det_1[0] * det_1[1]
+        det_2 = slogdet(inv_covs[1])
+        det_2 = det_2[0] * det_2[1]
         omega_1 = ( ( double_det - det_2 + det_1 ) / ( 2 * double_det ) )
         omega_2 = ( ( double_det - det_1 + det_2 ) / ( 2 * double_det ) )
         # omega_1 = ( ( det(inv_covs[0] + inv_covs[1]) - det(inv_covs[1]) + det(inv_covs[0]) ) / ( 2 * det(inv_covs[0] + inv_covs[1]) ) )
         # omega_2 = ( ( det(inv_covs[1] + inv_covs[0]) - det(inv_covs[0]) + det(inv_covs[1]) ) / ( 2 * det(inv_covs[1] + inv_covs[0]) ) )
         return [omega_1, omega_2]
 
+
+
+    # PROBABLY NEED TO CHANGE THIS VERSION TO SLOGDET TOO
     def get_all_omegas( self, inv_covs ):
         n = len(inv_covs)
         big_i = np.asarray(inv_covs).sum(axis=0)
