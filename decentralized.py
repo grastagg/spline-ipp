@@ -27,6 +27,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
 
     for agent in agents:
         agent.reset_received_gp()
+    # messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
     messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
     # messages = []
     # for iter in range(len(agents)):

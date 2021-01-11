@@ -50,8 +50,9 @@ def decentral_update_wind_field( agent, p ):
 
     estimate_X_res, estimate_Y_res, wind_variance_res = 0+0j,0+0j,0+0j
 
+    t = "Agent " + str(agent.id)
     non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
-                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i )
+                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, t )
 
     agent.set_non_param_error( non_param_err )
     agent.set_semi_error( semi_param_err )
@@ -80,7 +81,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     estimate_X_res, estimate_Y_res, wind_variance_res = cen_semi_parametric( r, x_hat2_r, x_hat2_i, p)
 
     non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
-                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i )
+                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, "Central" )
 
     return non_param_err, semi_param_err, param_err
 

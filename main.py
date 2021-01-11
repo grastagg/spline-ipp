@@ -68,6 +68,7 @@ def main(p):
         if p['after_first_time_step']:
             p['after_second_time_step'] = True
         p['after_first_time_step'] = True
+
     # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
     non_parametric_decrease = (non_param_err_total - semi_param_err_total)/non_param_err_total
@@ -81,9 +82,11 @@ def main(p):
 
     param_error_plot_comparisons(cent_param_err, agents, p)
     non_param_error_plot_comparisons(cent_non_param_err, agents, p)
+
     if p['show_plots']:
         param_error_plot_comparisons( cent_param_err, agents, p )
         non_param_error_plot_comparisons(cent_non_param_err, agents, p)
+
     print("Elapse Time: %s" % str(time.time() - start))
     return
 

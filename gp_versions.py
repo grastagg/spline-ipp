@@ -1,4 +1,7 @@
 import time
+import csaps
+import bezier
+import random
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
@@ -82,9 +85,9 @@ def get_data( fun_type ):
     x = np.atleast_2d(np.linspace(0, 10, 1000)).T
     return X, y, x
 
-def universal_data( float_interval ):
+def universal_data( float_interval, list_ ):
     X_new = np.arange(-5, 5, float_interval).reshape(-1, 1)
-    X_train = np.array([-4, -3, -2, -1]).reshape(-1, 1)
+    X_train = np.array(list_).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
     return X_new, X_train, Y_train
 
@@ -192,7 +195,7 @@ def gp_calc( X, X_train, Y_train, n_samples, noise, title, plot_plots ):
         plot_gp(mu_s, cov_s, X, X_train=X_train, Y_train=Y_train, samples=samples, title_=title)
     return mu_s, cov_s
 
-def versions_main():
+def versions_main(plot_plots):
     # START of CODE
     np.random.seed(1)
     n_samples = 2
@@ -204,14 +207,13 @@ def versions_main():
     else:
         noise = 1e-8
 
-    plot_plots = True
     float_interval = 0.9 # 0.2
 
     all_mus, all_covs = [], []
 
     # X_train, Y_train, X_new = get_data( fun_one )
     # Finite number of points
-    X_new, X_train, Y_train = universal_data( float_interval )
+    X_new, X_train, Y_train = universal_data( float_interval, [-4, -3, -2, -1] )
 
     if plot_plots:
         plt.plot(X_train, Y_train, 'x')
@@ -346,5 +348,83 @@ def versions_main():
         plt.legend()
         plt.show()
 
+def splines_main(plot_plots):
+    # ###########################################################
+    # from scipy import interpolate
+    # import seaborn
+    # x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50]
+    # y = [ np.sin(i) for i in x ]
+    # nodes1 = np.asfortranarray( [x, y] )
+    # curve1 = bezier.Curve(nodes1, degree=49)
+    # ax = curve1.plot(num_pts=256)
+    #
+    # # curve1_p = bezier.CurvedPolygon(nodes1)
+    #
+    #
+    # # tck : tuple (t,c,k) a tuple containing the vector of knots,
+    # # the B-spline coefficients, and the degree of the spline.
+    # tck = interpolate.splrep(x, y)
+    #
+    # print(interpolate.splev(1.25, tck))  # Prints 15.203125000000002
+    # # print(interpolate.splev(...other_value_here..., tck))
+    # ###########################################################
+
+
+    # START of CODE
+    np.random.seed(1)
+    n_samples = 400
+    bottom = -5
+    top = 5
+    # fun_one = 'x_sin'
+    fun_one = 'sin'
+    add_noise = False
+    if add_noise:
+        noise = 0.4
+    else:
+        noise = 1e-8
+
+    plot_plots = True
+    float_interval = 0.1
+    smoother = 0.99 # higher means less smooth
+
+    all_mus, all_covs = [], []
+
+    # X_train, Y_train, X_new = get_data( fun_one )
+    # Finite number of points
+    list_ = []
+    for i in range(n_samples):
+        list_.append( random.uniform(bottom, top) )
+
+    list_ = np.arange(-5, 5, float_interval).reshape(-1, 1)
+    X_new, X_train, Y_train = universal_data(float_interval, list_)
+
+    Y_noise = Y_train + np.random.normal(0, 0.1, Y_train.shape)
+
+    if plot_plots:
+        plt.plot(X_train, Y_train, 'x')
+        plt.plot(X_train, Y_noise, '*')
+        plt.show()
+
+    sp = csaps.CubicSmoothingSpline(X_train.squeeze(), Y_train, smooth=smoother)
+    sp_noise = csaps.CubicSmoothingSpline(X_train.squeeze(), Y_noise, smooth=smoother)
+
+    print("sp shape: %s" % str(sp.spline.shape))
+    print("sp_noise shape: %s" % str(sp_noise.spline.shape))
+    xs = np.linspace(X_train[0], X_train[-1], 150)
+    ys = sp(xs)
+
+    plt.plot(X_train, Y_train, 'o', xs, ys, '-')
+    plt.show()
+
+
+    xs = np.linspace(X_train[0], X_train[-1], 150)
+    ys = sp_noise(xs)
+
+    plt.plot(X_train, Y_noise, 'o', xs, ys, '-')
+    plt.show()
+
+
 if __name__ == '__main__':
-    versions_main()
+    plot_plots = True
+    # versions_main(plot_plots)
+    splines_main(plot_plots)

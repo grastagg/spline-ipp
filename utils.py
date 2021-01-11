@@ -98,7 +98,7 @@ def get_params():
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41)
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
-    parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=50)
+    parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
 
     # FLOATS
     parser.add_argument('--lambda', type=float, help='??', default=0.01)
