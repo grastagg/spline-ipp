@@ -220,23 +220,21 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
     ax.add_collection(coll)
 
     ax.margins(0.01)
-    # plt.show()
 
-    # if p['show_plots']:
-    #     plt.show()
-    # plt.show()
     if p['save_plots']:
         if 'Non' in type_:
             if 'Central' in type_:
-                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Central/' + str(p['counter_']) + '.png'
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Central/' + str(p['counter_']) + '.png'
                 fig.savefig(name, format="png", dpi=fig.dpi)
             elif 'Agent 0' in type_:
-                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Agent_0/' + str(p['counter_']) + '.png'
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_0/' + str(p['counter_']) + '.png'
                 fig.savefig(name, format="png", dpi=fig.dpi)
             else:
-                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Agent_1/' + str(p['counter_']) + '.png'
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_1/' + str(p['counter_']) + '.png'
                 fig.savefig(name, format="png", dpi=fig.dpi)
 
+    if p['show_plots']:
+        plt.show()
 
     plt.clf()
     plt.close(fig)

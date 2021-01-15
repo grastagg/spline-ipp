@@ -112,8 +112,8 @@ def get_params():
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
                         default=[ -30 * math.pi / 180, 45 * math.pi / 180 ])
     parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
-                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ])
-
+                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
+                        # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
 
@@ -123,7 +123,7 @@ def get_params():
     parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
