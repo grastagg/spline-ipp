@@ -51,6 +51,7 @@ class Agent:
         self.param_err_post = []
         self.non_param_err_pre = []
         self.non_param_err_post = []
+        self.total_cov_sums = []
 
     def get_inter_algs(self):
         cov_int_tr = CovarianceIntersection(1) # trace

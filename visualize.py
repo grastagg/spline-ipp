@@ -1,8 +1,15 @@
 import sys
 import numpy as np
+import seaborn as sns
 from termcolor import colored
 import matplotlib.pyplot as plt
 from ode import get_beta, get_estimated_beta
+from matplotlib.collections import EllipseCollection
+from matplotlib.patches import Circle
+from matplotlib.collections import PatchCollection
+from matplotlib import cm
+from matplotlib import animation
+import matplotlib.collections
 
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):
@@ -16,6 +23,9 @@ def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_
     U = q_len * beta.real + 0 * X
     V = q_len * beta.imag + 0 * Y
 
+    # if p['counter_'] > 3:
+    #     cov_heatmap(wind_var, type_, p)
+
     #--------------Non-Parametric Version--------------
     if 'numpy' in str(type(est_X)):
         non_param_err = non_parametric_plots(X, Y, U, V, est_X, est_Y, r, beta, wind_var, p, type_)
@@ -28,10 +38,39 @@ def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_
     # semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)
 
     #--------------Parametric Version------------------
-    param_err = parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_)
+    param_err = parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_, wind_var)
 
     return non_param_err, semi_param_err, param_err
 
+def cov_heatmap(cov, type_, p):
+    # /Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs
+    # plt.figure(figsize=(10, 10))
+    # sns.set(font_scale=1.5)
+    # hm = sns.heatmap( cov, cbar=True, annot=True, square=True, fmt='.2f', annot_kws={'size': 12} )
+    title_ = 'Covariance Matrix for ' + type_ + ' ' + str(p['counter_'])
+    # plt.title(title_) # Central, Agent 0, Agent 1
+    # plt.tight_layout()
+    # plt.show()
+    d = np.diag(cov)
+    d_shape = d.reshape(p['flow_x'].shape)
+
+    plt.pcolor(p['flow_x'][0, :], p['flow_y'][:, 0], d_shape, shading='auto')  # , vmax=.25)
+
+    plt.title(title_)
+    plt.colorbar()
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+    if type_ == 'Central':
+        name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Central/' + str(p['counter_'])
+        plt.savefig(name)
+    elif type_ == 'Agent 0':
+        name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_0/' + str(p['counter_'])
+        plt.savefig(name)
+    else:
+        name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_1/' + str(p['counter_'])
+        plt.savefig(name)
+    plt.clf()
 
 def non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p, type_ ):
     wind_scalar = 2
@@ -41,10 +80,11 @@ def non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p, type_ 
     V_ = wind_scalar * p['wind_field_measures'][:, 3]
     p['title_'] = "Non-Parametric Field Estimate " + type_
 
+    typ = type_ + ' Non'
     if 'complex' in str(type(r)):
-        pass
+        quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, np.asarray([r]), p, p['want'][:,0], p['want'][:,1], wind_var, typ)
     else:
-        quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, r, p, p['want'][:,0], p['want'][:,1])
+        quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, r, p, p['want'][:,0], p['want'][:,1], wind_var, typ)
 
     wind_est = est_X + 1j * est_Y
     wind_est_2 = wind_est.reshape(X.shape)
@@ -76,7 +116,7 @@ def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_clos
     est_y_slot = (est_Y_res + f_param[:].imag)
     p['title_'] = "Semi-Parametric Field Estimate " + type_
 
-    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, p['want'][:,0], p['want'][:,1])
+    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, p['want'][:,0], p['want'][:,1], wind_var_res, type_)
 
     wind_est = est_X_res + 1j * est_Y_res
     wind_est_2 = wind_est.reshape(X.shape)
@@ -90,7 +130,7 @@ def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_clos
     return semi_param_err
 
 
-def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_):
+def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_, cov):
     wind_scalar = 2
     q_len = 7
     r_in = X + Y * 1j
@@ -110,7 +150,7 @@ def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_):
     V_ = wind_scalar * p['wind_field_measures'][:, 3]
     est_X_slot = q_len * beta_2.real
     est_Y_slot = q_len * beta_2.imag
-    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_X_slot, est_Y_slot, r, p, X[1,:], Y[:,1])
+    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_X_slot, est_Y_slot, r, p, X[1,:], Y[:,1], cov, type_)
 
     return param_err
 
@@ -145,28 +185,78 @@ def error_plot( X, Y, data, title_, p ):
 
 
 
-def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x, true_y):
+def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x, true_y, cov, type_):
     # q_len = 7
     wind_scalar = 2
+    fig, ax = plt.subplots()
+    t = p['title_'] + ' ' + str(p['counter_'])
+    plt.title(t)
+    plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
+    plt.quiver(X_, Y_, U_, V_, color='lime', scale=4) # the semi parametric needs scale to be 1 to look right
+    Qv = ax.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue', pivot='tip')#, scale=wind_scalar)
 
-    plt.title(p['title_'])
-    plt.quiver(X, Y, U, V, color='grey')  # , scale=wind_scalar)
-    plt.quiver(X_, Y_, U_, V_, color='lime', scale=wind_scalar) # the semi parametric needs scale to be 1 to look right
-    plt.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue')#, scale=wind_scalar)
-
-    for i in range( p['num_part'] ):
+    for i in range( r.shape[0] ):
         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
 
     # Those two plot commands I have skipped --- problem?????
+    x_tips = []
+    y_tips = []
+    for i in range(true_x.shape[0]):
+        x_tips.append( true_x[i] )#+ est_x_slot[i] )
+        y_tips.append(true_y[i] )#+ est_y_slot[i])
+    x_np = np.asarray(x_tips)
+    y_np = np.asarray(y_tips)
+    diags = cov.diagonal()
 
     plt.xlabel('East (m)')
     plt.ylabel('North (m)')
 
-    if p['show_plots']:
-        plt.show()
+    # Note that the patches won't be added to the axes, instead a collection will
+    # patches = [plt.Circle(center, size, color='black', fill=False) for center, size in zip(xy, sizes)]
+    patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
+
+
+    coll = matplotlib.collections.PatchCollection(patches, facecolors='none', edgecolors='black')
+    ax.add_collection(coll)
+
+    ax.margins(0.01)
+    # plt.show()
+
+    # if p['show_plots']:
+    #     plt.show()
+    # plt.show()
+    if p['save_plots']:
+        if 'Non' in type_:
+            if 'Central' in type_:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Central/' + str(p['counter_']) + '.png'
+                fig.savefig(name, format="png", dpi=fig.dpi)
+            elif 'Agent 0' in type_:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Agent_0/' + str(p['counter_']) + '.png'
+                fig.savefig(name, format="png", dpi=fig.dpi)
+            else:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Agent_1/' + str(p['counter_']) + '.png'
+                fig.savefig(name, format="png", dpi=fig.dpi)
+
+
     plt.clf()
+    plt.close(fig)
+
     # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)
 
+def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
+    plt.plot(cent_total_cov_sums, label='Centralized')
+    for agent in agents:
+        lab = 'Agent ' + str(agent.get_id())
+        plt.plot(agent.total_cov_sums, label=lab)
+
+    plt.ylabel('Cov Sum')
+    plt.xlabel('Time Steps')
+
+    title = "Total Uncertainty Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
 
 def param_error_plot_comparisons( cent_param_err, agents, p ):
     plt.plot(cent_param_err, label='Centralized')
@@ -187,11 +277,15 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
 
 def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
     plt.plot(cent_non_param_err, label='Centralized')
+    plt.plot(get_matlab_list(len(cent_non_param_err)), label='MatLab Centralized')
     for agent in agents:
         pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
         post = 'Agent ' + str(agent.get_id()) + ' Post Message'
-        plt.plot(agent.get_non_param_err_pre_list(), label=pre)
-        plt.plot(agent.get_non_param_err_post_list(), label=post)
+        # plt.plot(agent.get_non_param_err_pre_list(), label=pre)
+        if agent.get_id() == 0:
+            plt.plot(agent.get_non_param_err_post_list(), '-', label=post)
+        else:
+            plt.plot(agent.get_non_param_err_post_list(), '--', label=post)
 
     plt.ylabel('Loss')
     plt.xlabel('Time Steps')
@@ -201,3 +295,315 @@ def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
     plt.legend()
 
     plt.show()
+
+
+def get_matlab_list(l_len):
+    if l_len > 120:
+        matlab_list = [
+            146.8331,
+            147.0146,
+            146.9349,
+            146.5775,
+            145.9379,
+            145.0213,
+            143.8467,
+            142.4383,
+            140.8225,
+            139.0297,
+            137.0894,
+            135.0371,
+            132.9068,
+            130.7350,
+            128.5429,
+            126.3671,
+            124.2290,
+            122.1449,
+            120.1390,
+            118.2276,
+            116.4206,
+            114.7220,
+            113.1360,
+            111.6774,
+            110.3507,
+            109.1402,
+            108.0671,
+            107.1298,
+            106.2884,
+            105.5438,
+            104.8927,
+            104.3288,
+            103.8313,
+            103.3875,
+            102.9818,
+            102.6152,
+            102.2906,
+            101.9893,
+            101.7072,
+            101.4410,
+            101.1869,
+            100.9452,
+            100.7156,
+            100.4996,
+            100.2909,
+            100.0886,
+            99.8923,
+            99.6961,
+            99.5036,
+            99.3163,
+            99.1340,
+            98.9554,
+            98.7765,
+            98.5889,
+            98.4098,
+            98.2726,
+            98.0785,
+            97.8430,
+            97.5788,
+            97.2887,
+            96.9731,
+            96.6274,
+            96.2533,
+            95.8547,
+            95.4322,
+            94.9847,
+            94.5147,
+            94.0239,
+            93.5118,
+            92.9778,
+            92.4275,
+            91.8629,
+            91.2857,
+            90.6978,
+            90.1016,
+            89.4984,
+            88.8878,
+            88.2746,
+            87.6622,
+            87.0528,
+            86.4486,
+            85.8513,
+            85.2629,
+            84.6847,
+            84.1188,
+            83.5681,
+            83.0347,
+            82.5208,
+            82.0287,
+            81.5594,
+            81.1136,
+            80.6923,
+            80.2963,
+            79.9271,
+            79.5855,
+            79.2724,
+            78.9881,
+            78.7332,
+            78.5085,
+            78.3126,
+            78.1431,
+            77.9989,
+            77.8796,
+            77.7847,
+            77.7130,
+            77.6624,
+            77.6324,
+            77.6237,
+            77.6308,
+            77.6496,
+            77.6769,
+            77.7095,
+            77.7437,
+            77.7758,
+            77.8029,
+            77.8259,
+            77.8420,
+            77.8440,
+            77.8353,
+            77.8146,
+            77.7778,
+            77.7228,
+            77.6477,
+            77.5510,
+            77.4321,
+            77.2906,
+            77.1267,
+            76.9394,
+            76.7283,
+            76.4931,
+            76.2344,
+            75.9529,
+            75.6496,
+            75.3256,
+            74.9821,
+            74.6208,
+            74.2431,
+            73.8507,
+            73.4454,
+            73.0290,
+            72.6032,
+            72.1699,
+            71.7309,
+            71.2880,
+            70.8428,
+            70.3971,
+            69.9525,
+            69.5104,
+            69.0723,
+            68.6397,
+            68.2136,
+            67.7952,
+            67.3857,
+            66.9860,
+            66.5971,
+            66.2200,
+            65.8557,
+            65.5052,
+            65.1693,
+            64.8492,
+            64.5456,
+            64.2595,
+            63.9919,
+            63.7436,
+            63.5156,
+            63.3089,
+            63.1247,
+            62.9643,
+            62.8285,
+            62.7180,
+            62.6333,
+            62.5747,
+            62.5425,
+            62.5369,
+            62.5578,
+            62.6055,
+            62.6798,
+            62.7808,
+            62.9082,
+            63.0617,
+            63.2410,
+            63.4456,
+            63.6750,
+            63.9286,
+            64.2059,
+            64.5061,
+            64.8285,
+            65.1722,
+            65.5366,
+            65.9208,
+            66.3239,
+            66.7449,
+            67.1830,
+            67.6373,
+            68.1067,
+            68.5903,
+            69.0870,
+            69.5959,
+            70.1157,
+            70.6453,
+            71.1835
+        ]
+    else:
+        matlab_list = [
+            146.8331,
+            147.0146,
+            146.9349,
+            146.5775,
+            145.9379,
+            145.0213,
+            143.8467,
+            142.4383,
+            140.8225,
+            139.0297,
+            137.0894,
+            135.0371,
+            132.9068,
+            130.7350,
+            128.5429,
+            126.3671,
+            124.2290,
+            122.1449,
+            120.1390,
+            118.2276,
+            116.4206,
+            114.7220,
+            113.1360,
+            111.6774,
+            110.3507,
+            109.1402,
+            108.0671,
+            107.1298,
+            106.2884,
+            105.5438,
+            104.8927,
+            104.3288,
+            103.8313,
+            103.3875,
+            102.9818,
+            102.6152,
+            102.2906,
+            101.9893,
+            101.7072,
+            101.4410,
+            101.1869,
+            100.9452,
+            100.7156,
+            100.4996,
+            100.2909,
+            100.0886,
+            99.8923,
+            99.6961,
+            99.5036,
+            99.3163,
+            99.1340,
+            98.9554,
+            98.7765,
+            98.5889,
+            98.4098,
+            98.2726,
+            98.0785,
+            97.8430,
+            97.5788,
+            97.2887,
+            96.9731,
+            96.6274,
+            96.2533,
+            95.8547,
+            95.4322,
+            94.9847,
+            94.5147,
+            94.0239,
+            93.5118,
+            92.9778,
+            92.4275,
+            91.8629,
+            91.2857,
+            90.6978,
+            90.1016,
+            89.4984,
+            88.8878,
+            88.2746,
+            87.6622,
+            87.0528,
+            86.4486,
+            85.8513,
+            85.2629,
+            84.6847,
+            84.1188,
+            83.5681,
+            83.0347,
+            82.5208,
+            82.0287,
+            81.5594,
+            81.1136,
+            80.6923,
+            80.2963,
+            79.9271,
+            79.5855,
+            79.2724,
+            78.9881,
+            78.7332,
+            78.5085,
+            78.3126,
+            78.1431
+        ]
+    return matlab_list

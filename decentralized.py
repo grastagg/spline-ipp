@@ -1,3 +1,4 @@
+import numpy as np
 from dhif import dhif_main
 from message import Message
 from random import randrange
@@ -58,4 +59,9 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
     for agent in agents:
         agent.append_post_param(agent.get_param_error())
         agent.append_post_non_param(agent.get_non_param_error())
+        if 'numpy' in str(type(agent.get_gp_covariance())):
+            assert np.all(agent.get_gp_covariance()) > 0
+            agent.total_cov_sums.append( np.sum(agent.get_gp_covariance()) )
+        else:
+            agent.total_cov_sums.append( 62000 )
     return agents, total_messages, drop_counter

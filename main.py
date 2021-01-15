@@ -7,7 +7,7 @@ from ode import calc_ode45, get_beta
 from centralized import centralized_main
 from decentralized import decentralized_main
 from utils import get_params, pretty_print_params, adjust_params
-from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons
+from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, uncertainty_comparisons
 
 def main(p):
     start = time.time()
@@ -18,7 +18,7 @@ def main(p):
     agents = create_agents(p)
     # stream_agents = create_agents(p)
 
-    cent_param_err, cent_non_param_err = [], []
+    cent_param_err, cent_non_param_err, cent_total_cov_sums = [], [], []
     drop_counter, total_messages = 0,0
 
     t_span = np.asarray( [ i * p['time_step'] for i in range(1 + p['num_samples']) ] )
@@ -49,7 +49,9 @@ def main(p):
         p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
 
         # ------------------------------ CENTRALIZED ------------------------------------------
-        non_param_err_total, semi_param_err_total, param_err_total = centralized_main( r, z, p )
+        non_param_err_total, semi_param_err_total, param_err_total, non_cov = centralized_main( r, z, p )
+        assert np.all(non_cov) > 0
+        cent_total_cov_sums.append( np.sum(non_cov) )
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         cent_param_err.append(param_err_total)
@@ -68,7 +70,7 @@ def main(p):
         if p['after_first_time_step']:
             p['after_second_time_step'] = True
         p['after_first_time_step'] = True
-
+        p['counter_'] += 1
     # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
     non_parametric_decrease = (non_param_err_total - semi_param_err_total)/non_param_err_total
@@ -82,6 +84,7 @@ def main(p):
 
     param_error_plot_comparisons(cent_param_err, agents, p)
     non_param_error_plot_comparisons(cent_non_param_err, agents, p)
+    uncertainty_comparisons(cent_total_cov_sums, agents, p)
 
     if p['show_plots']:
         param_error_plot_comparisons( cent_param_err, agents, p )

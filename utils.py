@@ -88,11 +88,12 @@ def get_params():
     parser.add_argument('--R_i', type=complex, help='??', default=(0.01 + 0.01j))
 
     # INTS
+    parser.add_argument('--counter_', type=int, help='??', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20)
     parser.add_argument('--K', type=int, help='Gain Value', default=2)
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
-    parser.add_argument('--wind_sensor_error', type=int, help='??', default=1)
+    parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
@@ -119,7 +120,9 @@ def get_params():
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--show_plots", help="Whether or not to plots of the estimations",
+    parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
