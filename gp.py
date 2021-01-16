@@ -4,6 +4,7 @@ from termcolor import colored
 import matplotlib.pyplot as plt
 from scipy.interpolate import lagrange
 from visualize import plot_flow_field_info
+from calc_error import non_parametric_error
 from ode import get_beta, get_estimated_beta
 from improved_fast_ci import ImprovedCovarianceIntersection
 
@@ -82,6 +83,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
 
     non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
                                                         estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, "Central" )
+    # check_non_err = non_parametric_error( estimate_X, estimate_Y, p )
 
     return non_param_err, semi_param_err, param_err, wind_variance
 
@@ -153,6 +155,14 @@ def cen_non_parametric( r, p ):
                          np.asarray([r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose() )) \
         if p['wind_field_measures'].size else np.asarray(
         [r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose()
+    if p['swapped_central'] and p['num_part'] == 2:
+        first_agent, second_agent = [], []
+        for i in range(temp_wind.shape[0]):
+            if i % 2 == 0:  # if even
+                first_agent.append(temp_wind[i])
+            else:
+                second_agent.append(temp_wind[i])
+        temp_wind = np.concatenate( (np.asarray(first_agent), np.asarray(second_agent)), axis=0 )
     p['wind_field_measures'] = temp_wind
 
     # p['wind_field_measures'] = prune_measurements(p)
@@ -171,7 +181,7 @@ def GPR_calc( p, wind ):
     if len(wind.shape) > 1:
         K_GPR = np.zeros((wind.shape[0], wind.shape[0]))
 
-        for i in range( K_GPR.shape[0] ):                               # Why are we grabbing the position here in this for loop? Why not get the other f? **********************************************
+        for i in range( K_GPR.shape[0] ):
             for j in range( K_GPR.shape[0] ):
                 # print("wind[i][0]: %s" % str(wind[i][0]))
                 K_GPR[i, j] = np.exp( -p['lambda'] * np.abs( np.sqrt( ( wind[i][0] - wind[j][0] )**2 + ( wind[i][1] - wind[j][1] )**2 ) ) )

@@ -89,7 +89,7 @@ def get_params():
 
     # INTS
     parser.add_argument('--counter_', type=int, help='??', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=20)
+    parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2)
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
@@ -123,7 +123,7 @@ def get_params():
     parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
@@ -137,6 +137,8 @@ def get_params():
     parser.add_argument("--sliding_data_window", help="Whether or not to use a sliding window for streaming data",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--all_intersection_algs", help="Whether or not to use simulate all intersection algorithms",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--swapped_central", help="Whether or not to order wind_measurement matrix by blocks of agent instead of intertwined",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()

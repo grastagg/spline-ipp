@@ -16,7 +16,7 @@ def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_
     # print(colored("\n---Top of Plotting Wind Field Estimations---", 'blue'))
     bound = p['boundary']
     alen = bound.real
-    alen_linspace = np.linspace(0, alen, int(alen/2.5))
+    alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid( alen_linspace, alen_linspace )
     beta = get_beta( X + Y * 1j, bound, p ).reshape(X.shape)
     q_len = 7
