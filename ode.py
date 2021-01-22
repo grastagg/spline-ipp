@@ -130,8 +130,8 @@ def get_beta( r, boundary, p ):
 def get_estimated_beta( r, a, boundary ):
     '''
         Gets Estimated beta Beta
-        :param r: The current position of the particle in a complex number form?
-        :param boundary: The boundary of the windfield in complex number form?
+        :param r: The current position of the particle in a complex number form
+        :param boundary: The boundary of the windfield in complex number form
         :param p: The parameters of the whole run
         :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
     '''

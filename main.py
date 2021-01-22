@@ -18,7 +18,7 @@ def main(p):
     agents = create_agents(p)
     # stream_agents = create_agents(p)
 
-    cent_param_err, cent_non_param_err, cent_total_cov_sums = [], [], []
+    cent_param_err, cent_non_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], []
     drop_counter, total_messages = 0,0
 
     t_span = np.asarray( [ i * p['time_step'] for i in range(1 + p['num_samples']) ] )
@@ -30,6 +30,7 @@ def main(p):
 
         fixed_step_size = t_span[:2]
         t, y = calc_ode45( fixed_step_size, p )
+        write_y(i, y)
 
         # get r out of y
         r = y[:,:p['num_part']]
@@ -41,6 +42,8 @@ def main(p):
 
         r = r[-1]
         z = get_beta(r, p['boundary'], p)
+        all_r.append(r)
+        all_z.append(z)
         if p['add_noise']:
             noise = np.random.randn( p['num_part'], 1 ) * np.sqrt( p['R_i'].real ) + np.random.randn( p['num_part'], 1 ) * np.sqrt( p['R_i'].imag * 1j )
             z = (z.transpose() + noise).flatten()
@@ -71,6 +74,15 @@ def main(p):
             p['after_second_time_step'] = True
         p['after_first_time_step'] = True
         p['counter_'] += 1
+        # if i == 100:
+        #     print("we at 30 bruh")
+        #     sys.exit(0)
+        if cent_non_param_err[-1] > agents[0].non_param_err_post[-1] or cent_non_param_err[-1] > agents[1].non_param_err_post[-1]:
+            # raise Warning("The Centralized Version's error as been passed by the Decentralized Agents")
+            print("Post is better than Central!")
+        if cent_non_param_err[-1] > agents[0].non_param_err_pre[-1] or cent_non_param_err[-1] > agents[1].non_param_err_pre[-1]:
+            # raise Warning("The Centralized Version's error as been passed by the Decentralized Agents")
+            print("Pre was better than Central!")
     # Since we are working with error, we want to find the percentage decrease of the two error values
     parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
     non_parametric_decrease = (non_param_err_total - semi_param_err_total)/non_param_err_total
@@ -91,9 +103,14 @@ def main(p):
         non_param_error_plot_comparisons(cent_non_param_err, agents, p)
 
     print("Elapse Time: %s" % str(time.time() - start))
+    # print("All R: %s" % str(np.concatenate(all_r, axis=0)))
+    # print("All Z: %s" % str(np.concatenate(all_z, axis=0)))
     return
 
-
+def write_y(i, y):
+    name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/text_files/two/' + str(i) + '.txt'
+    with open(name, "w") as file1:
+        file1.write(str(y))
 
 
 if __name__ == '__main__':

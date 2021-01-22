@@ -89,7 +89,7 @@ def get_params():
 
     # INTS
     parser.add_argument('--counter_', type=int, help='??', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=10) #20
+    parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2)
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
@@ -97,7 +97,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
-    parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41)
+    parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41) #41
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
 
@@ -110,9 +110,11 @@ def get_params():
 
     # LISTS
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
-                        default=[ -30 * math.pi / 180, 45 * math.pi / 180 ])
+                        default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab
+                        # default=[-45 * math.pi / 180, 45 * math.pi / 180])
     parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
                         default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
+                        # default=[-0.5 + 1j * 1.5, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
@@ -123,7 +125,7 @@ def get_params():
     parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
@@ -135,7 +137,7 @@ def get_params():
     parser.add_argument("--after_second_time_step", help="Whether or not its the second time step",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--sliding_data_window", help="Whether or not to use a sliding window for streaming data",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--all_intersection_algs", help="Whether or not to use simulate all intersection algorithms",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--swapped_central", help="Whether or not to order wind_measurement matrix by blocks of agent instead of intertwined",
