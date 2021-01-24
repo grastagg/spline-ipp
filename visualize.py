@@ -192,7 +192,7 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
     t = p['title_'] + ' ' + str(p['counter_'])
     plt.title(t)
     plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
-    plt.quiver(X_, Y_, U_, V_, color='lime', scale=4) # the semi parametric needs scale to be 1 to look right
+    # plt.quiver(X_, Y_, U_, V_, color='lime', scale=4) # the semi parametric needs scale to be 1 to look right
     Qv = ax.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue', pivot='tip')#, scale=wind_scalar)
 
     for i in range( r.shape[0] ):
@@ -251,6 +251,27 @@ def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
     plt.xlabel('Time Steps')
 
     title = "Total Uncertainty Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+def mean_summed_comparisons( agents, p ):
+    for agent in agents:
+        lab = 'Agent ' + str(agent.get_id())
+        x_pre = "X Pre" + lab
+        y_pre = "Y Pre" + lab
+        x_post = "X Post" + lab
+        y_post = "Y Post" + lab
+        plt.plot(agent.mean_x_sum_pre, label=x_pre)
+        plt.plot(agent.mean_y_sum_pre, label=y_pre)
+        plt.plot(agent.mean_x_sum_post, label=x_post)
+        plt.plot(agent.mean_y_sum_post, label=y_post)
+
+    plt.ylabel('Mean Sums')
+    plt.xlabel('Time Steps')
+
+    title = "Overall Mean Sum Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
     plt.title(title)
     plt.legend()
 

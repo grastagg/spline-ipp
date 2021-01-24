@@ -25,11 +25,11 @@ class ImprovedCovarianceIntersection(object):
         inv_covs = [ inv(c) for c in covs ] # invert all so we can use them for IFCI
         omegas = []
         if len(covs) == 2: # only fusing two covariant matrices
-            omegas = self.get_single_omega( inv_covs )
+            omegas = self.get_two_omega( inv_covs )
         else: # fusing more than 2 covariance matrices
             omegas = self.get_all_omegas( inv_covs )
 
-        # print("Omegas: %s" % str(omegas))
+        print("Omegas: %s" % str(omegas))
         cov = inv( np.asarray( [ np.multiply(omegas[i], inv_covs[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
 
         mean = np.dot(cov, np.asarray( [ np.dot(np.multiply(omegas[i], inv_covs[i]), means[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
@@ -40,7 +40,7 @@ class ImprovedCovarianceIntersection(object):
 
         return mean, cov
 
-    def get_single_omega( self, inv_covs ):
+    def get_two_omega( self, inv_covs ):
         double_det = slogdet(inv_covs[0] + inv_covs[1])
         double_det = double_det[0] * double_det[1]
         det_1 = slogdet(inv_covs[0])

@@ -26,16 +26,16 @@ def decentral_update_wind_field( agent, p ):
 
     #-------------NON-PARAMETRIC MODEL-------------
     estimate_X, estimate_Y, wind_variance = dec_non_parametric(agent, p)
-    if p['counter_'] == 100:
-        title_ = "agent.id " + str(agent.id)
-        # print(title_)
-        # for x in estimate_X:
-        #     print("% 5.3f" % x)
-        x = [dd for dd in range(400)]
-        plt.plot(x, estimate_X, '.', color='black', label='X Mean')
-        plt.plot(x, estimate_Y, '.', color='red', label='Y Mean')
-        plt.title(title_)
-        plt.show()
+    # if p['counter_'] == 100:
+    #     title_ = "agent.id " + str(agent.id)
+    #     # print(title_)
+    #     # for x in estimate_X:
+    #     #     print("% 5.3f" % x)
+    #     x = [dd for dd in range(400)]
+    #     plt.plot(x, estimate_X, '.', color='black', label='X Mean')
+    #     plt.plot(x, estimate_Y, '.', color='red', label='Y Mean')
+    #     plt.title(title_)
+    #     plt.show()
     # We will merge covs and means every epoch so as to retain the information we gained from last epoch's message from neighbors, else we reset that info
     if p['sliding_data_window'] and p['after_second_time_step']:
         print("\nMerging an individual agent's GP window size is %s and data size is %s--------------" % (str(p['win_size']), str(agent.get_wind_field_meas().shape[0])))
@@ -87,27 +87,28 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
 
     #-------------NON-PARAMETRIC MODEL-------------
     estimate_X, estimate_Y, wind_variance = cen_non_parametric(r, p)
-    if p['counter_'] == 100:
+    # if p['counter_'] == 100:
         # print("CENTRAL")
         # for x in estimate_X:
         #     print("% 5.3f" % x)
-        x = [dd for dd in range(400)]
-        plt.plot(x, estimate_X, '.', color='black', label='X Mean')
-        plt.plot(x, estimate_Y, '.', color='red', label='Y Mean')
-        plt.title("CENTRAL")
-        plt.show()
-
-        bound = p['boundary']
-        alen = bound.real
-        alen_linspace = np.linspace(0, alen, p['n_2'])
-        [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
-        beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
-        true_x = [xx.real for xx in beta.reshape(400,)]
-        true_y = [yy.imag for yy in beta.reshape(400,)]
-        plt.plot(x, true_x, '.', color='black', label='X Mean')
-        plt.plot(x, true_y, '.', color='red', label='Y Mean')
-        plt.title("TRUE BETA")
-        plt.show()
+    # x = [dd for dd in range(400)]
+    # plt.plot(x, estimate_X, '.', color='black', label='X Mean')
+    # plt.plot(x, estimate_Y, '.', color='red', label='Y Mean')
+    # title_ = "Central for iteration " + str(p['counter_'])
+    # plt.title(title_)
+    # plt.show()
+    # #
+    # bound = p['boundary']
+    # alen = bound.real
+    # alen_linspace = np.linspace(0, alen, p['n_2'])
+    # [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    # beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    # true_x = [xx.real for xx in beta.reshape(400,)]
+    # true_y = [yy.imag for yy in beta.reshape(400,)]
+    # plt.plot(x, true_x, '.', color='black', label='X Mean')
+    # plt.plot(x, true_y, '.', color='red', label='Y Mean')
+    # plt.title("TRUE BETA")
+    # plt.show()
     #-------------SEMI-PARAMETRIC MODEL-------------
     estimate_X_res, estimate_Y_res, wind_variance_res = cen_semi_parametric( r, x_hat2_r, x_hat2_i, p)
 

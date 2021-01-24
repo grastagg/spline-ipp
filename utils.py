@@ -110,11 +110,12 @@ def get_params():
 
     # LISTS
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
-                        default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab
-                        # default=[-45 * math.pi / 180, 45 * math.pi / 180])
+                        # default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
+                        default=[135 * math.pi / 180, 45 * math.pi / 180])
+                        # default=[45 * math.pi / 180, 45 * math.pi / 180])
     parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
-                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
-                        # default=[-0.5 + 1j * 1.5, -0.5 + 1j * 0.5])
+                        default=[ 49.9 + 1j * 0.5, -0.5 + 1j * 0.5 ]) # original MatLab
+                        # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')

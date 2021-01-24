@@ -2,6 +2,7 @@ import numpy as np
 from dhif import dhif_main
 from message import Message
 from random import randrange
+import matplotlib.pyplot as plt
 from filters import dec_info_filter
 from gp import decentral_update_wind_field
 
@@ -47,8 +48,19 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
         else:
             drop_counter += 1
     if p['after_first_time_step']:
+        before_x, before_y, before_c = [], [], []
         for agent in agents:
+            # plot_means(agent, p['counter_'], 'before')
+            agent.mean_x_sum_pre.append(np.sum(agent.get_gp_x()))
+            agent.mean_y_sum_pre.append(np.sum(agent.get_gp_y()))
+            before_x.append(agent.get_gp_x())
+            before_y.append(agent.get_gp_y())
+            before_c.append(agent.get_gp_covariance())
             agent.cov_intersection_update()
+        # plot_means(agents[0], p['counter_'], 'after')
+        # detailed_plot(agents, before_x, before_y, before_c, p)
+        agent.mean_x_sum_post.append(np.sum(agent.get_gp_x()))
+        agent.mean_y_sum_post.append(np.sum(agent.get_gp_y()))
 
     print("\nAFTER MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
@@ -65,3 +77,31 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
         else:
             agent.total_cov_sums.append( 62000 )
     return agents, total_messages, drop_counter
+
+
+def detailed_plot( agents, before_x, before_y, before_c, p ):
+    title_ = "Compare mean differences between agents iteration " + str(p['counter_'])
+    cur_x = agents[0].get_gp_x()
+    cur_y = agents[0].get_gp_y()
+    cur_c = agents[0].get_gp_covariance()
+    x = [dd for dd in range(400)]
+    plt.plot(x, np.abs(cur_x - before_x[0]), '.', color='black', label='X Mean Difference for Agent 0')
+    plt.plot(x, np.abs(cur_x - before_x[1]), '.', color='red', label='X Mean Difference for Agent 1')
+    plt.title(title_)
+    plt.legend()
+    plt.show()
+
+    title_ = "Compare cov diag values for agents iteration " + str(p['counter_'])
+    plt.plot(x, np.diag(before_c[0]), '.', color='black', label='Cov Value for Agent 0')
+    plt.plot(x, np.diag(before_c[1]), '.', color='red', label='Cov Value for Agent 1')
+    plt.title(title_)
+    plt.legend()
+    plt.show()
+
+def plot_means(agent, iter, when):
+        title_ = "agent.id " + str(agent.id) + ' iteration ' + str(iter) + ' ' + when
+        x = [dd for dd in range(400)]
+        plt.plot(x, agent.get_gp_x(), '.', color='black', label='X Mean')
+        plt.plot(x, agent.get_gp_y(), '.', color='red', label='Y Mean')
+        plt.title(title_)
+        plt.show()

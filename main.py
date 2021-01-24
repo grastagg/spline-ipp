@@ -7,7 +7,8 @@ from ode import calc_ode45, get_beta
 from centralized import centralized_main
 from decentralized import decentralized_main
 from utils import get_params, pretty_print_params, adjust_params
-from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, uncertainty_comparisons
+from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
+    uncertainty_comparisons, mean_summed_comparisons
 
 def main(p):
     start = time.time()
@@ -30,7 +31,7 @@ def main(p):
 
         fixed_step_size = t_span[:2]
         t, y = calc_ode45( fixed_step_size, p )
-        write_y(i, y)
+        # write_y(i, y)
 
         # get r out of y
         r = y[:,:p['num_part']]
@@ -97,6 +98,7 @@ def main(p):
     param_error_plot_comparisons(cent_param_err, agents, p)
     non_param_error_plot_comparisons(cent_non_param_err, agents, p)
     uncertainty_comparisons(cent_total_cov_sums, agents, p)
+    mean_summed_comparisons(agents, p)
 
     if p['show_plots']:
         param_error_plot_comparisons( cent_param_err, agents, p )
