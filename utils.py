@@ -1,6 +1,6 @@
+import os
 import copy
 import math
-import cmath
 import random
 import argparse
 import numpy as np
@@ -11,6 +11,8 @@ def adjust_params(p):
     :param p: Parameters in dictionary form given by the user
     :return: returns a dictionary of the updated parameters
     '''
+
+    create_runs_dir(p)
 
     if p['num_part'] == 3:
         p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
@@ -110,15 +112,19 @@ def get_params():
 
     # LISTS
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
-                        # default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
-                        default=[135 * math.pi / 180, 45 * math.pi / 180])
+                        default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
+                        # default=[135 * math.pi / 180, 45 * math.pi / 180])
                         # default=[45 * math.pi / 180, 45 * math.pi / 180])
     parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
-                        default=[ 49.9 + 1j * 0.5, -0.5 + 1j * 0.5 ]) # original MatLab
+                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
                         # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
+    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+    parser.add_argument('--run_name', type=str, help='Unique run name',
+                        default='test_2_jan__26_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -142,6 +148,8 @@ def get_params():
     parser.add_argument("--all_intersection_algs", help="Whether or not to use simulate all intersection algorithms",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--swapped_central", help="Whether or not to order wind_measurement matrix by blocks of agent instead of intertwined",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--stdout_to_file", help="Whether or not we should write all stdout to a file instead",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
@@ -168,6 +176,14 @@ def pretty_print_params(params):
         print("{:<50} {:<25}".format(k, str(v)))
     print()
 
+
+def create_runs_dir(p):
+    path = p['runs_dir'] + p['run_name']
+    if os.path.isdir(path):
+        print("%s Directory already exists in the runs directory!" % p['run_name'])
+    else:
+        print("Creating %s in runs directory!" % p['run_name'])
+        os.mkdir(path)
 
 
 def set_random_seeds( p ):

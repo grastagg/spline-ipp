@@ -104,10 +104,10 @@ def cent_info_filter( r, z, p ):
         C_real = C_real + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real
 
     # Info filter update for y axis
-    x_hat2_i, p['Y_i_cen'], p['t_hat_i_cen'] = update_y( p, C_imag, y_imag, p['Y_i_cen'], p['t_hat_i_cen'] )
+    x_hat2_i, p['Y_i_cen'], p['t_hat_i_cen'] = update_y( p, C_imag, y_imag, p['Y_i_cen'], p['t_hat_i_cen'] ) # shape (1,nb)
 
     # Info filter update for the x axis
-    x_hat2_r, p['Y_r_cen'], p['t_hat_r_cen'] = update_x( p, C_real, y_real, p['Y_r_cen'], p['t_hat_r_cen'] )
+    x_hat2_r, p['Y_r_cen'], p['t_hat_r_cen'] = update_x( p, C_real, y_real, p['Y_r_cen'], p['t_hat_r_cen'] ) # shape (1,nb)
 
     # coefficients x_hat2_r and x_hat2_i give us the parameteric model
     return x_hat2_i, x_hat2_r
