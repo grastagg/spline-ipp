@@ -1,9 +1,5 @@
-import sys
-import math
 import numpy as np
-from scipy import integrate
 from termcolor import colored
-import matplotlib.pyplot as plt
 from ode import get_flow_field_basis, real_imag_conditional
 
 
@@ -78,8 +74,8 @@ def dec_info_filter( agent, p ):
 def cent_info_filter( r, z, p ):
     '''
         Calculation of the Centralized Information Filter
-        :param r: descr
-        :param z: descr
+        :param r: position in complex number form for all agents
+        :param z: corresponding measurements with the r positions
         :param p: Global Parameters for this run
         :return :
     '''

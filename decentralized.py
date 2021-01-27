@@ -5,27 +5,38 @@ from random import randrange
 import matplotlib.pyplot as plt
 from filters import dec_info_filter
 from gp import decentral_update_wind_field
+from consensus_filter import consensus_main
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
-    if p['dhif']:
-        print("\nDHIF Approximation")
-        agents = dhif_main( agents, r, z, p )
-
     print("\nDecentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
-    for jk in range(len(agents)):
-        agent = agents[jk]
-        agent.set_position(r[jk])
-        agent.set_z(z[jk])
 
-        # decentralized information filter method
-        agent = dec_info_filter(agent, p)
-        agent = decentral_update_wind_field(agent, p)
+    if p['decentralized_filter'] == 'dhif':
+        agents = dhif_main( agents, r, z, p )
+    elif p['decentralized_filter'] == 'consensus':
+        agents = consensus_main(agents, r, z, p)
+        # GP stuff
+        for jk in range(len(agents)):
+            agent = agents[jk]
+            agent.set_position(r[jk])
+            agent.set_z(z[jk])
+            agent = decentral_update_wind_field(agent, p)
+            print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
+            agent.append_pre_non_param(agent.get_non_param_error())
+    else:
+        for jk in range(len(agents)):
+            agent = agents[jk]
+            agent.set_position(r[jk])
+            agent.set_z(z[jk])
 
-        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(),
-                                                   agent.get_param_error()))
-        agent.append_pre_param(agent.get_param_error())
-        agent.append_pre_non_param(agent.get_non_param_error())
+            # decentralized information filter method
+            agent = dec_info_filter(agent, p)
+            agent = decentral_update_wind_field(agent, p)
+
+            print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
+            agent.append_pre_param(agent.get_param_error())
+            agent.append_pre_non_param(agent.get_non_param_error())
+
 
     for agent in agents:
         agent.reset_received_gp()
