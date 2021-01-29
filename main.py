@@ -10,7 +10,7 @@ from decentralized import decentralized_main
 from consensus_filter import consensus_initialization
 from utils import get_params, pretty_print_params, adjust_params
 from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
-    uncertainty_comparisons, mean_summed_comparisons
+    uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons
 
 def main(p):
     start = time.time()
@@ -20,7 +20,7 @@ def main(p):
     agents = create_agents(p)
     t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
     fixed_step_size = t_span[:2]
-    cent_param_err, cent_non_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], []
+    cent_param_err, cent_non_param_err, cent_semi_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], [], []
     non_param_err_total, semi_param_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
 
     cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
@@ -42,6 +42,7 @@ def main(p):
         cent_total_cov_sums.append( np.sum(non_cov) )
         cent_param_err.append(param_err_total)
         cent_non_param_err.append(non_param_err_total)
+        cent_semi_param_err.append(semi_param_err_total)
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         # ------------------------------ DECENTRALIZED ----------------------------------------
@@ -59,32 +60,45 @@ def main(p):
 
         error_comparison_conditional(cent_non_param_err, agents)
 
-    # Since we are working with error, we want to find the percentage decrease of the two error values
-    parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
-    non_parametric_decrease = (non_param_err_total - semi_param_err_total)/non_param_err_total
-
-    print("Error Decreased Compared to Parametric by %f%%" % (100 * parametric_decrease))
-    print("Error Decreased Compared to Non-Parametric by %f%%" % (100 * non_parametric_decrease))
+    error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents)
 
     print("Total Possible Messages: %s" % str(total_messages + drop_counter))
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
     param_error_plot_comparisons(cent_param_err, agents, p)
+    semi_param_error_plot_comparisons(cent_semi_param_err, agents, p)
     non_param_error_plot_comparisons(cent_non_param_err, agents, p)
     uncertainty_comparisons(cent_total_cov_sums, agents, p)
-    # mean_summed_comparisons(agents, p)
 
     if p['show_plots']:
-        param_error_plot_comparisons( cent_param_err, agents, p )
+        param_error_plot_comparisons(cent_param_err, agents, p)
+        semi_param_error_plot_comparisons(cent_semi_param_err, agents, p)
         non_param_error_plot_comparisons(cent_non_param_err, agents, p)
+        uncertainty_comparisons(cent_total_cov_sums, agents, p)
+        mean_summed_comparisons(agents, p)
 
     print("Elapse Time: %s" % str(time.time() - start))
     # print("All R: %s" % str(np.concatenate(all_r, axis=0)))
     # print("All Z: %s" % str(np.concatenate(all_z, axis=0)))
     return
 
+def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents):
+    # Since we are working with error, we want to find the percentage decrease of the two error values
+    # --------------------------------------------- CENTRALIZED --------------------------------------------------------
+    parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
+    non_parametric_decrease = (non_param_err_total - semi_param_err_total) / non_param_err_total
+    print("Centralized Error Decreased Compared to Parametric by %f%%" % (100 * parametric_decrease))
+    print("Centralized Error Decreased Compared to Non-Parametric by %f%%" % (100 * non_parametric_decrease))
+    # --------------------------------------------- CENTRALIZED --------------------------------------------------------
 
+    # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
+    for agent in agents:
+        parametric_decrease = (agent.get_param_error() - agent.get_semi_error()) / agent.get_param_error()
+        non_parametric_decrease = (agent.get_non_param_error() - agent.get_semi_error()) / agent.get_non_param_error()
+        print("Agent %d Error Decreased Compared to Parametric by %f%%" % (agent.get_id(), (100 * parametric_decrease)) )
+        print("Agent %d Error Decreased Compared to Non-Parametric by %f%%" % (agent.get_id(), (100 * non_parametric_decrease)) )
+    # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
 
 def position_calculations(p, t_span, fixed_step_size):
     t, y = calc_ode45(fixed_step_size, p)
@@ -102,7 +116,6 @@ def position_calculations(p, t_span, fixed_step_size):
         noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
         z = (z.transpose() + noise).flatten()
     return p, r, z, theta
-
 
 def error_comparison_conditional(cent_non_param_err, agents):
     if cent_non_param_err[-1] > agents[0].non_param_err_post[-1] or cent_non_param_err[-1] > agents[1].non_param_err_post[-1]:

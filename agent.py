@@ -1,8 +1,8 @@
 import time
 import numpy as np
-from calc_error import non_parametric_error
 from covariance_intersection import CovarianceIntersection
 from improved_fast_ci import ImprovedCovarianceIntersection
+from calc_error import non_parametric_error, semi_parametric_error
 from inverse_covariance_intersection import InverseCovarianceIntersection
 
 def create_agents(p):
@@ -36,6 +36,9 @@ class Agent:
         self.semi_gp_x = None
         self.semi_gp_y = None
         self.semi_gp_covariance = None
+        self.semi_rec_gp_x = []
+        self.semi_rec_gp_y = []
+        self.semi_rec_gp_covariance = []
         self.semi_error = None
         self.param_error = None
         self.non_param_error = None
@@ -49,6 +52,8 @@ class Agent:
         self.last_received = -1
         self.param_err_pre = []
         self.param_err_post = []
+        self.semi_err_pre = []
+        self.semi_err_post = []
         self.non_param_err_pre = []
         self.non_param_err_post = []
         self.total_cov_sums = []
@@ -66,7 +71,7 @@ class Agent:
 
     # fast_mu_appended, fast_cov_appended = fast_ci.fuse([fast_mu_fused, mu_appended], [fast_cov_fused, cov_appended])
     def cov_intersection_update(self):
-        outer_time = time.time()
+        # outer_time = time.time()
         fast_ci = ImprovedCovarianceIntersection()  # determinant
 
         if self.p['all_intersection_algs']:
@@ -121,9 +126,22 @@ class Agent:
             self.set_gp_y(fast_y)
             self.set_gp_covariance(fast_cov)
             self.non_param_error = non_parametric_error(self.get_gp_x(), self.get_gp_y(), self.p)
-            print("Covariance Intersection version: %s %s" % (fast_ci.algorithm_name, 'Determinant'))
-            print("Error: %s" % str(self.non_param_error))
-        print("Outer time: %s\n" % str(time.time()-outer_time))
+            # print("Covariance Intersection version: %s %s" % (fast_ci.algorithm_name, 'Determinant'))
+            # print("Error: %s" % str(self.non_param_error))
+        # print("Outer time: %s\n" % str(time.time()-outer_time))
+        return
+
+    def semi_cov_intersection_update(self):
+        fast_ci = ImprovedCovarianceIntersection()  # determinant
+        self.semi_rec_gp_x.append(self.semi_gp_x)
+        self.semi_rec_gp_y.append(self.semi_gp_y)
+        self.semi_rec_gp_covariance.append(self.semi_gp_covariance)
+        fast_x, _ = fast_ci.fuse(self.semi_rec_gp_x, self.semi_rec_gp_covariance)
+        fast_y, fast_cov = fast_ci.fuse(self.semi_rec_gp_y, self.semi_rec_gp_covariance)
+        self.set_semi_gp_x(fast_x)
+        self.set_semi_gp_y(fast_y)
+        self.set_semi_gp_covariance(fast_cov)
+        self.semi_error = semi_parametric_error(self.get_semi_gp_x(), self.get_semi_gp_y(), self.get_x_hat2_r(), self.get_x_hat2_i(), self.p)
         return
 
 
@@ -146,6 +164,10 @@ class Agent:
         self.param_err_pre.append(err)
     def append_post_param(self, err):
         self.param_err_post.append(err)
+    def append_pre_semi(self, err):
+        self.semi_err_pre.append(err)
+    def append_post_semi(self, err):
+        self.semi_err_post.append(err)
     def append_pre_non_param(self, err):
         self.non_param_err_pre.append(err)
     def append_post_non_param(self, err):
@@ -156,8 +178,16 @@ class Agent:
         self.rec_gp_y.append(y)
     def append_received_gp_cov(self, cov):
         self.rec_gp_covariance.append(cov)
+    def append_received_semi_gp_x(self, x):
+        self.semi_rec_gp_x.append(x)
+    def append_received_semi_gp_y(self, y):
+        self.semi_rec_gp_y.append(y)
+    def append_received_semi_gp_cov(self, cov):
+        self.semi_rec_gp_covariance.append(cov)
     def reset_received_gp(self):
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
+    def reset_received_semi_gp(self):
+        self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []
 
     # Getters
     def get_id(self):
@@ -216,6 +246,10 @@ class Agent:
         return self.param_err_pre
     def get_param_err_post_list(self):
         return self.param_err_post
+    def get_semi_param_err_pre_list(self):
+        return self.semi_err_pre
+    def get_semi_param_err_post_list(self):
+        return self.semi_err_post
     def get_non_param_err_pre_list(self):
         return self.non_param_err_pre
     def get_non_param_err_post_list(self):

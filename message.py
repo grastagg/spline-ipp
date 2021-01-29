@@ -16,12 +16,16 @@ class Message:
         self.gp_x = agent.get_gp_x()
         self.gp_y = agent.get_gp_y()
         self.gp_co = agent.get_gp_covariance()
+        self.semi_gp_x = agent.get_semi_gp_x()
+        self.semi_gp_y = agent.get_semi_gp_y()
+        self.semi_gp_co = agent.get_semi_gp_covariance()
 
     def send_message(self, dst_agent):
         # if dst_agent.get_last_received() >= self.seq:   # meaning this is a duplicate message and we don't want to this info
         #     return dst_agent
         if self.p['decentralized_filter'] == 'consensus':
-            pass
+            if self.p['after_first_time_step']:
+                dst_agent, gp_bytes = self.update_semi_gp(dst_agent)
         else:
             dst_agent = update_dec_filter( self, dst_agent, self.p)
             dst_agent.set_param_error( parametric_error( dst_agent, self.p ) )
@@ -49,4 +53,14 @@ class Message:
         dst_agent.append_received_gp_x(self.gp_x)
         dst_agent.append_received_gp_y(self.gp_y)
         dst_agent.append_received_gp_cov(self.gp_co)
+        return dst_agent, total_size
+
+    def update_semi_gp( self, dst_agent ):
+        x_size = sys.getsizeof(self.semi_gp_x)
+        y_size = sys.getsizeof(self.semi_gp_y)
+        co_size = sys.getsizeof(self.semi_gp_co)
+        total_size = x_size + y_size + co_size
+        dst_agent.append_received_semi_gp_x(self.semi_gp_x)
+        dst_agent.append_received_semi_gp_y(self.semi_gp_y)
+        dst_agent.append_received_semi_gp_cov(self.semi_gp_co)
         return dst_agent, total_size

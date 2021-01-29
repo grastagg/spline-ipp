@@ -8,10 +8,10 @@ from calc_error import semi_parametric_error
 from ode import get_beta, get_estimated_beta
 from improved_fast_ci import ImprovedCovarianceIntersection
 
-def semi_after(agents, p):
+def semi_after_consensus(agents, p):
     # -------------SEMI-PARAMETRIC MODEL-------------
     for agent in agents:
-        estimate_X_res, estimate_Y_res, wind_variance_res = dec_semi_parametric( agent.get_position(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p)
+        estimate_X_res, estimate_Y_res, wind_variance_res, agent = dec_semi_parametric( agent, p)
 
         agent.set_semi_gp_x( estimate_X_res )
         agent.set_semi_gp_y( estimate_Y_res )
@@ -130,22 +130,30 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     return non_param_err, semi_param_err, param_err, wind_variance
 
 
-def dec_semi_parametric( r, x_hat2_r, x_hat2_i, p):
-    temp_res = np.concatenate((p['dec_wind_field_measures_res'],
-                        np.asarray([r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose())) \
-        if p['dec_wind_field_measures_res'].size else np.asarray(
-        [r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose()
-    p['dec_wind_field_measures_res'] = temp_res
+def dec_semi_parametric( agent, p):
+    bound = p['boundary']
+    r = agent.get_position()
+    x_hat2_r = agent.get_x_hat2_r()
+    x_hat2_i = agent.get_x_hat2_i()
+    wind_f_m_r = agent.get_wind_field_meas_res()
+    temp_res = np.concatenate((wind_f_m_r, np.asarray([r.real, r.imag, 0.0, 0.0]).reshape(1,4))) \
+        if wind_f_m_r.size else np.asarray([r.real, r.imag, 0.0, 0.0]).transpose()
 
-    f_res = get_beta(p['dec_wind_field_measures_res'][:, 0] + p['dec_wind_field_measures_res'][:, 1] * 1j, p['boundary'], p)
-    parametric_f_all = (get_estimated_beta(p['dec_wind_field_measures_res'][:, 0] + p['dec_wind_field_measures_res'][:, 1] * 1j, x_hat2_r, p['boundary']) +
-                        get_estimated_beta(p['dec_wind_field_measures_res'][:, 0] + p['dec_wind_field_measures_res'][:, 1] * 1j, x_hat2_i, p['boundary']) * 1j)
+    if len(temp_res.shape) == 1:
+        temp_res = temp_res.reshape(1,temp_res.shape[0])
+
+    wind_f_m_r = temp_res
+
+    f_res = get_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, bound, p)
+    parametric_f_all = (get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_r, bound) +
+                        get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_i, bound) * 1j)
 
     z_hat = f_res - parametric_f_all  # this will look at the error rather than the straight measurement
-    p['dec_wind_field_measures_res'][:, 2] = z_hat.real
-    p['dec_wind_field_measures_res'][:, 3] = z_hat.imag
-    estimate_X_res, estimate_Y_res, wind_variance_res = GPR_calc(p, p['dec_wind_field_measures_res'])
-    return estimate_X_res, estimate_Y_res, wind_variance_res
+    wind_f_m_r[:, 2] = z_hat.real
+    wind_f_m_r[:, 3] = z_hat.imag
+    agent.set_wind_field_meas_res( wind_f_m_r )
+    estimate_X_res, estimate_Y_res, wind_variance_res = GPR_calc(p, agent.get_wind_field_meas_res())
+    return estimate_X_res, estimate_Y_res, wind_variance_res, agent
 
 def cen_semi_parametric( r, x_hat2_r, x_hat2_i, p):
     temp_res = np.concatenate((p['wind_field_measures_res'],

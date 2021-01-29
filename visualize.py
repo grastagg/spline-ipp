@@ -288,7 +288,7 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
     plt.ylabel('Loss')
     plt.xlabel('Time Steps')
 
-    title = "Parametric Error Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    title = "Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
     plt.title(title)
     plt.legend()
 
@@ -296,7 +296,7 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
 
 def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
     plt.plot(cent_non_param_err, label='Centralized')
-    plt.plot(get_matlab_list(len(cent_non_param_err)), label='MatLab Centralized')
+    # plt.plot(get_matlab_list(len(cent_non_param_err)), label='MatLab Centralized')
     for agent in agents:
         pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
         post = 'Agent ' + str(agent.get_id()) + ' Post Message'
@@ -309,7 +309,28 @@ def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
     plt.ylabel('Loss')
     plt.xlabel('Time Steps')
 
-    title = "Non-Parametric Error Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    title = "Non-Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+
+def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
+    plt.plot(cent_semi_param_err, label='Centralized')
+    for agent in agents:
+        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
+        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
+        plt.plot(agent.get_semi_param_err_pre_list(), label=pre)
+        if agent.get_id() == 0:
+            plt.plot(agent.get_semi_param_err_post_list(), '-', label=post)
+        else:
+            plt.plot(agent.get_semi_param_err_post_list(), '--', label=post)
+
+    plt.ylabel('Loss')
+    plt.xlabel('Time Steps')
+
+    title = "Semi-Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
     plt.title(title)
     plt.legend()
 

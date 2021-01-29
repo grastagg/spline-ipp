@@ -5,12 +5,9 @@ from random import randrange
 import matplotlib.pyplot as plt
 from filters import dec_info_filter
 from consensus_filter import consensus_main
-from gp import decentral_update_wind_field, semi_after
+from gp import decentral_update_wind_field, semi_after_consensus
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
-    print("\nDecentralized Total Errors")
-    print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
-
     if p['decentralized_filter'] == 'dhif':
         agents = dhif_main( agents, r, z, p )
     elif p['decentralized_filter'] == 'consensus':
@@ -23,26 +20,29 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.set_x_hat2_r(all_r[jk])
             agent.set_x_hat2_i(all_i[jk])
             agent = decentral_update_wind_field(agent, p)
-            print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
+        agents = semi_after_consensus(agents, p)  # calc local semi-param model
     else:
         for jk in range(len(agents)):
             agent = agents[jk]
             agent.set_position(r[jk])
             agent.set_z(z[jk])
-
             # decentralized information filter method
             agent = dec_info_filter(agent, p)
             agent = decentral_update_wind_field(agent, p)
-
-            print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
 
-
-    for agent in agents:
+    print("\nBEFORE MESSAGES Decentralized Total Errors")
+    print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
+    for jk in range(len(agents)):
+        agent = agents[jk]
         agent.reset_received_gp()
+        agent.reset_received_semi_gp()
+        agent.append_pre_semi(agent.get_semi_error())
+        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
+
     # messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
     messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
     # messages = []
@@ -71,13 +71,11 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             before_y.append(agent.get_gp_y())
             before_c.append(agent.get_gp_covariance())
             agent.cov_intersection_update()
+            agent.semi_cov_intersection_update()
         # plot_means(agents[0], p['counter_'], 'after')
         # detailed_plot(agents, before_x, before_y, before_c, p)
         agent.mean_x_sum_post.append(np.sum(agent.get_gp_x()))
         agent.mean_y_sum_post.append(np.sum(agent.get_gp_y()))
-
-    if p['decentralized_filter'] == 'consensus' and p['counter_'] >= 1:
-        agents = semi_after(agents, p)
 
     print("\nAFTER MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
@@ -85,6 +83,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         agent = agents[jk]
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
         agent.append_post_param(agent.get_param_error())
+        agent.append_post_semi(agent.get_semi_error())
         agent.append_post_non_param(agent.get_non_param_error())
         if 'numpy' in str(type(agent.get_gp_covariance())):
             assert np.all(agent.get_gp_covariance()) > 0

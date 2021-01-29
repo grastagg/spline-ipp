@@ -29,7 +29,7 @@ class ImprovedCovarianceIntersection(object):
         else: # fusing more than 2 covariance matrices
             omegas = self.get_all_omegas( inv_covs )
 
-        print("Omegas: %s" % str(omegas))
+        # print("Omegas: %s" % str(omegas))
         cov = inv( np.asarray( [ np.multiply(omegas[i], inv_covs[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
 
         mean = np.dot(cov, np.asarray( [ np.dot(np.multiply(omegas[i], inv_covs[i]), means[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
