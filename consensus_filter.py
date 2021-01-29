@@ -1,9 +1,9 @@
 import numpy as np
 from termcolor import colored
-from ode import get_flow_field_basis, real_imag_conditional
+from ode import get_flow_field_basis, real_imag_conditional, actual_ode, myfuncs
 
 
-def consensus_main( agents, r, z, p ):
+def consensus_main( r, z, p, cfp ):
     '''
         Calculation of the Kalman Information Filter and Consensus Filter
         :param agents: list of agent objects
@@ -13,30 +13,16 @@ def consensus_main( agents, r, z, p ):
         :return agents: updated version of the agents with the Kalman filtering accomplished
     '''
     print(colored("\nConsensus Filter...", 'green'))
-
-    '''combine information from the two vehicles to update the estimate of the flowfield coefficients. 
-       Remember that nb is the number of basis vectors'''
-
-    cfp = initialization( agents, r, z, p ) # returns dictionary of parameters for the consensus filter
-
-    C_imag = np.zeros((p['nb'], p['nb']))   # creates a 5 x 5 of zeros
-    C_real = np.zeros((p['nb'], p['nb']))   # creates a 5 x 5 of zeros
-    y_real = np.zeros((p['nb'],))           # creates a 5 x 1 of zeros
-    y_imag = np.zeros((p['nb'],))           # creates a 5 x 1 of zeros
+    all_i, all_r = [], []
     z = z.flatten()                         # flatten z
 
-    '''N is the number of particles traveling in the flow field and that Ri is the variance of the sensors'''
     for iter in range(p['num_part']):
         psi = get_psi_vector( p['nb'], r[iter], p['boundary'] ) # returns the basis vectors of the flowfield and we will estimate the coefficients
         cfp['ym1_i'][:, iter] = psi.transpose() * z[iter].imag / cfp['Ri'].imag
         temp_i = (psi.reshape((psi.shape[0], 1)) * psi) / cfp['Ri'].imag
-        # y_imag = y_imag + psi.transpose() * z[iter].imag / p['R_i'].imag
-        # C_imag = C_imag + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag
 
         cfp['ym1_r'][:, iter] = psi.transpose() * z[iter].real / cfp['Ri'].real
         temp_r = (psi.reshape((psi.shape[0], 1)) * psi) / cfp['Ri'].real
-        # y_real = y_real + psi.transpose() * z[iter].real / p['R_i'].real
-        # C_real = C_real + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real
 
         # ------------------------------------------- new phi portion --------------------------------------------------
         cfp['phi2_i'][:, iter][cfp['nb']**2:] = cfp['ym1_i'][:, iter]   # add the y portion to the bottom of the corresponding column
@@ -57,22 +43,68 @@ def consensus_main( agents, r, z, p ):
         for ss in range(uu,cfp['nb']):
             jj = (rr) * cfp['nb'] + ss
             inv_jj = (ss) * cfp['nb'] + rr
+
             y0_i = np.concatenate( (cfp['phi_i'][jj,:], cfp['eta_i'][jj,:]), axis=0 )
-            y_dot = my_ode_fun( y0_i, cfp['phi2_i'][jj,:], cfp )
+            t, y = get_consensus_ode(y0_i, p, cfp, jj, cfp['phi2_i'][jj, :])
 
+            cfp['phi_i'][jj,:] = y[-1][:cfp['N']]
+            cfp['eta_i'][jj, :] = y[-1][cfp['N']:]
+            cfp['phi_i'][inv_jj, :] = y[-1][:cfp['N']]
+            cfp['eta_i'][inv_jj, :] = y[-1][cfp['N']:]
 
+            y0_r = np.concatenate((cfp['phi_r'][jj, :], cfp['eta_r'][jj, :]), axis=0)
+            t, y = get_consensus_ode(y0_r, p, cfp, jj, cfp['phi2_r'][jj, :])
+
+            cfp['phi_r'][jj, :] = y[-1][:cfp['N']]
+            cfp['eta_r'][jj, :] = y[-1][cfp['N']:]
+            cfp['phi_r'][inv_jj, :] = y[-1][:cfp['N']]
+            cfp['eta_r'][inv_jj, :] = y[-1][cfp['N']:]
+        uu = uu + 1
     # --------------------------------------- compute upper triangle of matrix -----------------------------------------
 
-    # Info filter update for y axis
-    x_hat2_i, p['Y_i_cen'], p['t_hat_i_cen'] = update_y( p, C_imag, y_imag, p['Y_i_cen'], p['t_hat_i_cen'] ) # shape (1,nb)
+    # --------------------------------------- compute the ym measurements ----------------------------------------------
+    for jj in range(cfp['nb']**2, cfp['n']):
+        y0_i = np.concatenate((cfp['phi_i'][jj, :], cfp['eta_i'][jj, :]), axis=0)
+        t, y = get_consensus_ode(y0_i, p, cfp, jj, cfp['phi2_i'][jj, :])
 
-    # Info filter update for the x axis
-    x_hat2_r, p['Y_r_cen'], p['t_hat_r_cen'] = update_x( p, C_real, y_real, p['Y_r_cen'], p['t_hat_r_cen'] ) # shape (1,nb)
+        cfp['phi_i'][jj, :] = y[-1][:cfp['N']]
+        cfp['eta_i'][jj, :] = y[-1][cfp['N']:]
 
-    # coefficients x_hat2_r and x_hat2_i give us the parameteric model
-    return x_hat2_i, x_hat2_r
+        y0_r = np.concatenate((cfp['phi_r'][jj, :], cfp['eta_r'][jj, :]), axis=0)
+        t, y = get_consensus_ode(y0_r, p, cfp, jj, cfp['phi2_r'][jj, :])
 
-def my_ode_fun( y, phi, cfp ):      # eq 9 from Dr. Peterson Paper
+        cfp['phi_r'][jj, :] = y[-1][:cfp['N']]
+        cfp['eta_r'][jj, :] = y[-1][cfp['N']:]
+    # --------------------------------------- compute the ym measurements ----------------------------------------------
+
+    # --------------------------------------- averages loop and Kalman updates -----------------------------------------
+    for nn in range(cfp['N']):
+        ym2_i = cfp['phi_i'][:, nn][cfp['nb']**2:] * cfp['N'] # retrieves the y information vector for corresponding agent multiplies by N
+        ym2_r = cfp['phi_r'][:, nn][cfp['nb']**2:] * cfp['N']
+
+        Cm_i = (cfp['phi_i'][:, nn][0:cfp['nb']**2] * cfp['N']).reshape(cfp['nb'], cfp['nb']) # retrieves the info matrix for corresponding agent multiplies by N
+        Cm_r = (cfp['phi_r'][:, nn][0:cfp['nb']**2] * cfp['N']).reshape(cfp['nb'], cfp['nb'])
+
+        # Kalman Filter Update Steps
+        x_hat2_i, cfp['Y_i'], cfp['t_hat_i'] = update_y(cfp, Cm_i, ym2_i.reshape(cfp['nb'], 1), cfp['Y_i'], cfp['t_hat_i'])
+        x_hat2_r, cfp['Y_r'], cfp['t_hat_r'] = update_x(cfp, Cm_r, ym2_r.reshape(cfp['nb'] ,1), cfp['Y_r'], cfp['t_hat_r'])
+        all_i.append(x_hat2_i.squeeze())
+        all_r.append(x_hat2_r.squeeze())
+    # --------------------------------------- averages loop and Kalman updates -----------------------------------------
+    return all_i, all_r, cfp
+
+def get_consensus_ode(y0_, p, cfp, jj, phi2_):
+    t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
+    fixed_step_size = t_span[:2]
+    t0, t1 = fixed_step_size[0], fixed_step_size[1]  # start and end
+    t = np.linspace(t0, t1, len(cfp['ctime']))  # the points of evaluation of solution
+
+    case = myfuncs(my_ode_fun, fargs=[phi2_, cfp])
+    t, y = actual_ode(case, y0_, t0, t)
+    y = y.real  # get rid imags
+    return t, y
+
+def my_ode_fun( t, y, phi, cfp ):      # eq 9 from Dr. Peterson Paper
     nu = y[:cfp['N']]      # grabs the first N elements of y
     eta = y[cfp['N']:]     # grabs all elements of y after N
 
@@ -83,7 +115,7 @@ def my_ode_fun( y, phi, cfp ):      # eq 9 from Dr. Peterson Paper
     nu_dot = cfp['g'] * (phi - nu) - (cfp['Kp'] * np.matmul(cfp['L'], nu)) + (cfp['Ki'] * np.matmul(cfp['L'], eta))
     eta_dot = -cfp['Ki'] * np.matmul( cfp['L'], nu )
 
-    return np.concatenate( ( nu_dot, eta_dot), axis=0 )
+    return np.concatenate( ( nu_dot, eta_dot), axis=0 ).squeeze()
 
 
 def update_y( p, C_imag, y_imag, Y_i, t_hat_i ):
@@ -128,7 +160,7 @@ def get_psi_vector( j, r, boundary ):
 
     return np.asarray( H )
 
-def initialization(agents, r, z, p):
+def consensus_initialization(p):
     print("Initializing the consensus filter variables...")
     cfp = {}
     cfp['N'] = p['num_part']                           # 2

@@ -1,9 +1,6 @@
-import sys
 import math
 import numpy as np
 from scipy import integrate
-from termcolor import colored
-import matplotlib.pyplot as plt
 
 
 class myfuncs(object):
@@ -65,18 +62,22 @@ def ode45( f, step_size, p ):
 
     y = np.zeros((len(t), len(y0)), dtype=complex)   # array for solution
     y[0, :] = y0
-
     case = myfuncs(particle_ode, fargs=[N, theta_d, K, boundary, p])
+
+    return actual_ode(case, y0, t0, t)
+
+
+def actual_ode( case, y0, t0, t ):
     solver = integrate.complex_ode(case.f)
     solver.set_initial_value(y0, t0)
 
     t_, y_ = [], []
     t_.append(t0)
     y_.append(y0)
-    for i in range(1, t.size):         # we start at index 1 because we already input the intial value of y0 at index 0
-       solver.integrate(t[i])
-       y_.append(solver.y)
-       t_.append(solver.t)
+    for i in range(1, t.size):  # we start at index 1 because we already input the intial value of y0 at index 0
+        solver.integrate(t[i])
+        y_.append(solver.y)
+        t_.append(solver.t)
 
     y = np.asarray(y_)
     t = np.asarray(t_)
@@ -87,8 +88,6 @@ def ode45( f, step_size, p ):
     # print("y shape: %s" % str(y.shape))
     # print("y: %s" % str(y))
     return t, y
-
-
 
 def particle_ode( t, y, N, theta_d, K, boundary, p ):
     '''

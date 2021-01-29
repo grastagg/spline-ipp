@@ -4,24 +4,27 @@ from message import Message
 from random import randrange
 import matplotlib.pyplot as plt
 from filters import dec_info_filter
-from gp import decentral_update_wind_field
 from consensus_filter import consensus_main
+from gp import decentral_update_wind_field, semi_after
 
-def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
+def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     print("\nDecentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
 
     if p['decentralized_filter'] == 'dhif':
         agents = dhif_main( agents, r, z, p )
     elif p['decentralized_filter'] == 'consensus':
-        agents = consensus_main(agents, r, z, p)
+        all_i, all_r, cfp = consensus_main(r, z, p, cfp)
         # GP stuff
         for jk in range(len(agents)):
             agent = agents[jk]
             agent.set_position(r[jk])
             agent.set_z(z[jk])
+            agent.set_x_hat2_r(all_r[jk])
+            agent.set_x_hat2_i(all_i[jk])
             agent = decentral_update_wind_field(agent, p)
             print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
+            agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
     else:
         for jk in range(len(agents)):
@@ -73,21 +76,23 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter ):
         agent.mean_x_sum_post.append(np.sum(agent.get_gp_x()))
         agent.mean_y_sum_post.append(np.sum(agent.get_gp_y()))
 
+    if p['decentralized_filter'] == 'consensus' and p['counter_'] >= 1:
+        agents = semi_after(agents, p)
+
     print("\nAFTER MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):
         agent = agents[jk]
-        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(),
-                                                   agent.get_param_error()))
-    for agent in agents:
+        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
         agent.append_post_param(agent.get_param_error())
         agent.append_post_non_param(agent.get_non_param_error())
         if 'numpy' in str(type(agent.get_gp_covariance())):
             assert np.all(agent.get_gp_covariance()) > 0
-            agent.total_cov_sums.append( np.sum(agent.get_gp_covariance()) )
+            agent.total_cov_sums.append(np.sum(agent.get_gp_covariance()))
         else:
-            agent.total_cov_sums.append( 62000 )
-    return agents, total_messages, drop_counter
+            agent.total_cov_sums.append(62000)
+
+    return agents, total_messages, drop_counter, cfp
 
 
 def detailed_plot( agents, before_x, before_y, before_c, p ):

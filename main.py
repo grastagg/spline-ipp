@@ -7,6 +7,7 @@ from osvgpr_main import main_osvgpr
 from ode import calc_ode45, get_beta
 from centralized import centralized_main
 from decentralized import decentralized_main
+from consensus_filter import consensus_initialization
 from utils import get_params, pretty_print_params, adjust_params
 from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons
@@ -21,6 +22,8 @@ def main(p):
     fixed_step_size = t_span[:2]
     cent_param_err, cent_non_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], []
     non_param_err_total, semi_param_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
+
+    cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
 
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
@@ -42,11 +45,11 @@ def main(p):
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         # ------------------------------ DECENTRALIZED ----------------------------------------
-        agents, total_messages, drop_counter = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter)
+        agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
         # ------------------------------ OSVGPR -----------------------------------------------
-        non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
+        # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
         # ------------------------------ OSVGPR -----------------------------------------------
 
         if p['after_first_time_step']:
