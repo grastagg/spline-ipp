@@ -1,5 +1,9 @@
 import time
 import numpy as np
+import matplotlib.collections
+import matplotlib.pyplot as plt
+from ode import get_beta, get_estimated_beta
+from matplotlib.collections import EllipseCollection
 from covariance_intersection import CovarianceIntersection
 from improved_fast_ci import ImprovedCovarianceIntersection
 from calc_error import non_parametric_error, semi_parametric_error
@@ -61,6 +65,7 @@ class Agent:
         self.mean_y_sum_pre = []
         self.mean_x_sum_post = []
         self.mean_y_sum_post = []
+        self.my_dir = None
 
     def get_inter_algs(self):
         cov_int_tr = CovarianceIntersection(1) # trace
@@ -69,7 +74,6 @@ class Agent:
         inv_int_det = InverseCovarianceIntersection(2) # determinant
         return [cov_int_tr, cov_int_det, inv_int_tr, inv_int_det]
 
-    # fast_mu_appended, fast_cov_appended = fast_ci.fuse([fast_mu_fused, mu_appended], [fast_cov_fused, cov_appended])
     def cov_intersection_update(self):
         # outer_time = time.time()
         fast_ci = ImprovedCovarianceIntersection()  # determinant
@@ -157,6 +161,7 @@ class Agent:
         agent_str = agent_str + "\n\tsemi parametric error: " + str(self.semi_error)
         agent_str = agent_str + "\n\tparametric error: " + str(self.param_error)
         return agent_str
+
 
     def increment_message_counter(self):
         self.message_counter += 1
@@ -254,6 +259,8 @@ class Agent:
         return self.non_param_err_pre
     def get_non_param_err_post_list(self):
         return self.non_param_err_post
+    def get_my_dir(self):
+        return self.my_dir
 
     # Setters
     def set_y_r(self, y_r):
@@ -308,3 +315,101 @@ class Agent:
         self.set_gp_x(x)
         self.set_gp_y(y)
         self.set_gp_covariance(cov)
+    def set_all_semi_gp(self, x, y, cov):
+        self.set_semi_gp_x(x)
+        self.set_semi_gp_y(y)
+        self.set_semi_gp_covariance(cov)
+    def set_my_dir(self, dir):
+        self.my_dir = dir
+
+
+    # ----------------------------------------------- PLOTS ------------------------------------------------------------
+    def quiver_plots(self, est_x, est_y, cov, type_):
+        want_x = self.p['want'][:, 0]
+        want_y = self.p['want'][:, 1]
+        r = np.asarray( self.get_position() )
+        bound = self.p['boundary']
+        alen = bound.real
+        alen_linspace = np.linspace(0, alen, self.p['n_2'])
+        [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+        beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+        q_len = 7
+        U = q_len * beta.real + 0 * X
+        V = q_len * beta.imag + 0 * Y
+
+        fig, ax = plt.subplots()
+        t = type_ + ' Field Estimate Agent ' + str(self.get_id()) + ' ' + str(self.p['counter_'])
+        plt.title(t)
+        plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
+        Qv = ax.quiver(want_x, want_y, est_x, est_y, color='blue', pivot='tip')  # , scale=wind_scalar)
+
+        if len(r.shape) == 0:
+            plt.plot(r.real, r.imag, color='white', marker='o', markeredgecolor='red', markeredgewidth=2,markersize=12)
+        else:
+            for i in range(r.shape[0]):
+                plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+
+        # Those two plot commands I have skipped --- problem?????
+        x_tips = []
+        y_tips = []
+        for i in range(want_x.shape[0]):
+            x_tips.append(want_x[i])  # + est_x_slot[i] )
+            y_tips.append(want_y[i])  # + est_y_slot[i])
+        x_np = np.asarray(x_tips)
+        y_np = np.asarray(y_tips)
+        diags = cov.diagonal()
+
+        plt.xlabel('East (m)')
+        plt.ylabel('North (m)')
+
+        # Note that the patches won't be added to the axes, instead a collection will
+        patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
+
+        coll = matplotlib.collections.PatchCollection(patches, facecolors='none', edgecolors='black')
+        ax.add_collection(coll)
+
+        ax.margins(0.01)
+
+        if self.p['save_plots']:
+            if type_ == 'Non-Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Non/' + str(self.p['counter_']) + '.png'
+            elif type_ == 'Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Param/' + str(self.p['counter_']) + '.png'
+            elif type_ == 'Semi-Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Semi/' + str(self.p['counter_']) + '.png'
+            fig.savefig(name_, format="png", dpi=fig.dpi)
+
+        if self.p['show_plots']:
+            plt.show()
+
+        plt.clf()
+        plt.close(fig)
+
+    def cov_heatmap(self, cov, type_):
+        title_ = 'Covariance Matrix for ' + type_ + ' ' + str(self.p['counter_'])
+        d = np.diag(cov)
+        d_shape = d.reshape(self.p['flow_x'].shape)
+        plt.pcolor(self.p['flow_x'][0, :], self.p['flow_y'][:, 0], d_shape, shading='auto')  # , vmax=.25)
+        plt.title(title_)
+        plt.colorbar()
+        plt.xlabel('East (m)')
+        plt.ylabel('North (m)')
+
+        if self.p['save_plots']:
+            if type_ == 'Non-Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Non/' + str(self.p['counter_']) + '.png'
+            elif type_ == 'Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Param/' + str(self.p['counter_']) + '.png'
+            elif type_ == 'Semi-Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Semi/' + str(self.p['counter_']) + '.png'
+
+        if type_ == 'Central':
+            name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Central/' + str(self.p['counter_'])
+            plt.savefig(name)
+        elif type_ == 'Agent 0':
+            name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_0/' + str(self.p['counter_'])
+            plt.savefig(name)
+        else:
+            name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_1/' + str(self.p['counter_'])
+            plt.savefig(name)
+        plt.clf()

@@ -119,13 +119,15 @@ def get_params():
                         default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
                         # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
+    parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False,
+                        default=[])
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='test_2_jan__26_2021')
+                        default='test_5_jan_29_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -183,6 +185,36 @@ def create_runs_dir(p):
     else:
         print("Creating %s in runs directory!" % p['run_name'])
         os.mkdir(path)
+
+def create_dir(dir_name, p):
+    path = p['runs_dir'] + p['run_name'] + '/' + dir_name
+    if os.path.isdir(path):
+        print("%s Directory already exists in the runs directory!" % p['run_name'])
+    else:
+        os.mkdir(path)
+    p['created_dirs'].append(dir_name)
+    return p
+
+def add_agent_dirs(p, agents):
+    dirs = []
+    dirs.append('Central')
+    dirs.append('Central/Param')
+    dirs.append('Central/Semi')
+    dirs.append('Central/Non')
+    for ij in range(len(agents)):
+        name_ = "Agent_" + str(ij)
+        agents[ij].set_my_dir(name_)
+        param = name_ + '/Param'
+        semi = name_ + '/Semi'
+        non = name_ + '/Non'
+        dirs.append(name_)
+        dirs.append(param)
+        dirs.append(semi)
+        dirs.append(non)
+    for d in dirs:
+        p = create_dir(d, p)
+    return p, agents
+# ^^ need to add things like quiver and heatmap and error plot dirs
 
 
 def set_random_seeds( p ):

@@ -8,9 +8,9 @@ from ode import calc_ode45, get_beta
 from centralized import centralized_main
 from decentralized import decentralized_main
 from consensus_filter import consensus_initialization
-from utils import get_params, pretty_print_params, adjust_params
+from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs
 from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
-    uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons
+    uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors
 
 def main(p):
     start = time.time()
@@ -18,6 +18,7 @@ def main(p):
 
     # Initializations
     agents = create_agents(p)
+    p, agents = add_agent_dirs(p, agents)
     t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
     fixed_step_size = t_span[:2]
     cent_param_err, cent_non_param_err, cent_semi_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], [], []
@@ -69,6 +70,7 @@ def main(p):
     param_error_plot_comparisons(cent_param_err, agents, p)
     semi_param_error_plot_comparisons(cent_semi_param_err, agents, p)
     non_param_error_plot_comparisons(cent_non_param_err, agents, p)
+    plot_matlab_errors()
     uncertainty_comparisons(cent_total_cov_sums, agents, p)
 
     if p['show_plots']:
@@ -132,7 +134,6 @@ def print_details(p):
     print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
     np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
     pretty_print_params(p)
-
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
