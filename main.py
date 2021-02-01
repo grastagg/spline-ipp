@@ -59,13 +59,15 @@ def main(p):
         p['after_first_time_step'] = True
         p['counter_'] += 1
 
-        error_comparison_conditional(cent_non_param_err, agents)
+        error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
 
     error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents)
 
     print("Total Possible Messages: %s" % str(total_messages + drop_counter))
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
+
+    # ----------------------------------- ADD CODE FOR VIDEO OF PLOTTING OVER TIME -------------------------------------
 
     param_error_plot_comparisons(cent_param_err, agents, p)
     semi_param_error_plot_comparisons(cent_semi_param_err, agents, p)
@@ -119,11 +121,15 @@ def position_calculations(p, t_span, fixed_step_size):
         z = (z.transpose() + noise).flatten()
     return p, r, z, theta
 
-def error_comparison_conditional(cent_non_param_err, agents):
+def error_comparison_conditional(cent_non_param_err, cent_param_err, agents):
     if cent_non_param_err[-1] > agents[0].non_param_err_post[-1] or cent_non_param_err[-1] > agents[1].non_param_err_post[-1]:
-        print("Post is better than Central!")
+        print("Non Post is better than Central!")
     if cent_non_param_err[-1] > agents[0].non_param_err_pre[-1] or cent_non_param_err[-1] > agents[1].non_param_err_pre[-1]:
-        print("Pre was better than Central!")
+        print("Non Pre was better than Central!")
+    if cent_param_err[-1] > agents[0].param_err_post[-1] or cent_param_err[-1] > agents[1].param_err_post[-1]:
+        print("Param Post is better than Central!")
+    if cent_param_err[-1] > agents[0].param_err_pre[-1] or cent_param_err[-1] > agents[1].param_err_pre[-1]:
+        print("Param Pre was better than Central!")
 
 def write_y(i, y):
     name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/text_files/two/' + str(i) + '.txt'

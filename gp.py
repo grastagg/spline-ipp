@@ -7,6 +7,7 @@ from visualize import plot_flow_field_info
 from calc_error import semi_parametric_error
 from ode import get_beta, get_estimated_beta
 from improved_fast_ci import ImprovedCovarianceIntersection
+from calc_error import non_parametric_error, parametric_error, semi_parametric_error
 
 def semi_after_consensus(agents, p):
     # -------------SEMI-PARAMETRIC MODEL-------------
@@ -73,8 +74,17 @@ def decentral_update_wind_field( agent, p ):
     estimate_X_res, estimate_Y_res, wind_variance_res = 0+0j,0+0j,0+0j
 
     t = "Agent " + str(agent.id)
-    non_param_err, semi_param_err, param_err = plot_flow_field_info( r, agent.get_gp_x(), agent.get_gp_y(), agent.get_gp_covariance(), estimate_X_res,
+    if p['save_plots'] or p['show_plots']:
+        non_param_err, semi_param_err, param_err = plot_flow_field_info( r, agent.get_gp_x(), agent.get_gp_y(), agent.get_gp_covariance(), estimate_X_res,
                                                         estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, t )
+    else:
+        param_err = parametric_error( agent, p )
+        non_param_err = non_parametric_error( agent.get_gp_x(), agent.get_gp_y(), p )
+        semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
+    param_err = parametric_error(agent, p)
+    non_param_err = non_parametric_error(agent.get_gp_x(), agent.get_gp_y(), p)
+    semi_param_err = semi_parametric_error(agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(),
+                                           agent.get_x_hat2_i(), p)
 
     agent.set_non_param_error( non_param_err )
     agent.set_semi_error( semi_param_err )

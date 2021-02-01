@@ -323,6 +323,38 @@ class Agent:
         self.my_dir = dir
 
 
+    def error_plot(self, est_X, est_Y, type_):
+        bound = self.p['boundary']
+        alen = bound.real
+        alen_linspace = np.linspace(0, alen, self.p['n_2'])
+        [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+        beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+
+        wind_est = est_X + 1j * est_Y
+        wind_est_2 = wind_est.reshape(X.shape)
+        data = np.abs(beta - wind_est_2)
+
+        plt.pcolor(X, Y, data, shading='auto')#, vmax=.25)
+        title_ = type_ + " Error Plot Agent " + str(self.get_id()) + " " + str(self.p['counter_'])
+        plt.title(title_)
+        plt.colorbar()
+
+        plt.xlabel('East (m)')
+        plt.ylabel('North (m)')
+
+        if self.p['save_plots']:
+            if type_ == 'Non-Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Non/Error/' + str(self.p['counter_']) + '.png'
+            elif type_ == 'Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Param/Error/' + str(self.p['counter_']) + '.png'
+            elif type_ == 'Semi-Parametric':
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Semi/Error/' + str(self.p['counter_']) + '.png'
+            plt.savefig(name_)
+
+        if self.p['show_plots']:
+            plt.show()
+        plt.clf()
+
     # ----------------------------------------------- PLOTS ------------------------------------------------------------
     def quiver_plots(self, est_x, est_y, cov, type_):
         want_x = self.p['want'][:, 0]
@@ -361,6 +393,7 @@ class Agent:
 
         plt.xlabel('East (m)')
         plt.ylabel('North (m)')
+        # plt.grid()
 
         # Note that the patches won't be added to the axes, instead a collection will
         patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
@@ -372,11 +405,11 @@ class Agent:
 
         if self.p['save_plots']:
             if type_ == 'Non-Parametric':
-                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Non/' + str(self.p['counter_']) + '.png'
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Non/Quiver/' + str(self.p['counter_']) + '.png'
             elif type_ == 'Parametric':
-                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Param/' + str(self.p['counter_']) + '.png'
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Param/Quiver/' + str(self.p['counter_']) + '.png'
             elif type_ == 'Semi-Parametric':
-                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Semi/' + str(self.p['counter_']) + '.png'
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Semi/Quiver/' + str(self.p['counter_']) + '.png'
             fig.savefig(name_, format="png", dpi=fig.dpi)
 
         if self.p['show_plots']:
@@ -397,19 +430,13 @@ class Agent:
 
         if self.p['save_plots']:
             if type_ == 'Non-Parametric':
-                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Non/' + str(self.p['counter_']) + '.png'
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Non/Heat/' + str(self.p['counter_']) + '.png'
             elif type_ == 'Parametric':
-                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Param/' + str(self.p['counter_']) + '.png'
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Param/Heat/' + str(self.p['counter_']) + '.png'
             elif type_ == 'Semi-Parametric':
-                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Semi/' + str(self.p['counter_']) + '.png'
+                name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.get_my_dir() + '/Semi/Heat/' + str(self.p['counter_']) + '.png'
+            plt.savefig(name_)
+        if self.p['show_plots']:
+            plt.show()
 
-        if type_ == 'Central':
-            name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Central/' + str(self.p['counter_'])
-            plt.savefig(name)
-        elif type_ == 'Agent 0':
-            name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_0/' + str(self.p['counter_'])
-            plt.savefig(name)
-        else:
-            name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_1/' + str(self.p['counter_'])
-            plt.savefig(name)
         plt.clf()

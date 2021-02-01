@@ -91,8 +91,13 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         else:
             agent.total_cov_sums.append(62000)
         if p['counter_'] >= 1:
-            agent.quiver_plots( agent.get_gp_x(), agent.get_gp_y(), agent.get_gp_covariance(), "Non-Parametric")
-            agent.quiver_plots(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_semi_gp_covariance(), "Semi-Parametric")
+            if p['save_plots'] or p['show_plots']:
+                agent.quiver_plots( agent.get_gp_x(), agent.get_gp_y(), agent.get_gp_covariance(), "Non-Parametric")
+                agent.quiver_plots(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_semi_gp_covariance(), "Semi-Parametric")
+                agent.cov_heatmap(agent.get_gp_covariance(), "Non-Parametric")
+                agent.cov_heatmap(agent.get_semi_gp_covariance(), "Semi-Parametric")
+                agent.error_plot(agent.get_gp_x(), agent.get_gp_y(), "Non-Parametric")
+                agent.error_plot(agent.get_semi_gp_x(), agent.get_semi_gp_y(), "Semi-Parametric")
 
     return agents, total_messages, drop_counter, cfp
 

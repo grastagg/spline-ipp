@@ -71,6 +71,8 @@ def adjust_params(p):
     # hard code to match matlab version for rng(123)
     p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ])
     p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ])
+    # p['a_r'] = np.asarray([0.02, 0.20, 0.0889, 0.05, 0.14, 0.71, 0.03342])
+    # p['a_i'] = np.asarray([0.987, 0.0, 0.0, 0.034, 0.002336, 0.05190, 0.67])
 
     p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
     p['dec_wind_field_measures'], p['dec_wind_field_measures_res'] = np.asarray([]), np.asarray([])
@@ -113,10 +115,11 @@ def get_params():
     # LISTS
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
                         default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
-                        # default=[135 * math.pi / 180, 45 * math.pi / 180])
+                        # default=[135 * math.pi / 180, 45 * math.pi / 180]) # good for bottoms
                         # default=[45 * math.pi / 180, 45 * math.pi / 180])
     parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
                         default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
+                        # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
                         # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False,
@@ -127,7 +130,7 @@ def get_params():
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='test_5_jan_29_2021')
+                        default='test_9_feb_01_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -201,20 +204,46 @@ def add_agent_dirs(p, agents):
     dirs.append('Central/Param')
     dirs.append('Central/Semi')
     dirs.append('Central/Non')
+    dirs.append('Central/Param/Quiver')
+    dirs.append('Central/Semi/Quiver')
+    dirs.append('Central/Non/Quiver')
+    dirs.append('Central/Param/Heat')
+    dirs.append('Central/Semi/Heat')
+    dirs.append('Central/Non/Heat')
+    dirs.append('Central/Param/Error')
+    dirs.append('Central/Semi/Error')
+    dirs.append('Central/Non/Error')
     for ij in range(len(agents)):
         name_ = "Agent_" + str(ij)
         agents[ij].set_my_dir(name_)
         param = name_ + '/Param'
         semi = name_ + '/Semi'
         non = name_ + '/Non'
+        p_quiv = name_ + '/Param/Quiver'
+        s_quiv = name_ + '/Semi/Quiver'
+        n_quiv = name_ + '/Non/Quiver'
+        p_heat = name_ + '/Param/Heat'
+        s_heat = name_ + '/Semi/Heat'
+        n_heat = name_ + '/Non/Heat'
+        p_err = name_ + '/Param/Error'
+        s_err = name_ + '/Semi/Error'
+        n_err = name_ + '/Non/Error'
         dirs.append(name_)
         dirs.append(param)
         dirs.append(semi)
         dirs.append(non)
+        dirs.append(p_quiv)
+        dirs.append(s_quiv)
+        dirs.append(n_quiv)
+        dirs.append(p_heat)
+        dirs.append(s_heat)
+        dirs.append(n_heat)
+        dirs.append(p_err)
+        dirs.append(s_err)
+        dirs.append(n_err)
     for d in dirs:
         p = create_dir(d, p)
     return p, agents
-# ^^ need to add things like quiver and heatmap and error plot dirs
 
 
 def set_random_seeds( p ):

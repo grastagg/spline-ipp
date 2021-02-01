@@ -163,13 +163,19 @@ def wind_var_plot( wind_var, p, title_ ):
     plt.clf()
 
 def error_plot( X, Y, data, title_, p ):
-    plt.pcolor( X, Y, data, shading='auto', vmax=.25 )
+    plt.pcolor( X, Y, data, shading='auto')#, vmax=.25 )
 
     plt.title(title_)
     plt.colorbar()
 
     plt.xlabel('East (m)')
     plt.ylabel('North (m)')
+
+    if p['save_plots']:
+        if 'Non' in title_:
+            if 'Central' in title_:
+                name_ = p['runs_dir'] + p['run_name'] + '/Central/Non/Error/' + str(p['counter_']) + '.png'
+                plt.savefig(name_)
 
     if p['show_plots']:
         plt.show()
