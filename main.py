@@ -5,12 +5,14 @@ from termcolor import colored
 from agent import create_agents
 from osvgpr_main import main_osvgpr
 from ode import calc_ode45, get_beta
+import matplotlib.animation as animation
 from centralized import centralized_main
 from decentralized import decentralized_main
 from consensus_filter import consensus_initialization
 from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs
 from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
-    uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors
+    uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
+    animated_error_plots
 
 def main(p):
     start = time.time()
@@ -67,7 +69,16 @@ def main(p):
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
-    # ----------------------------------- ADD CODE FOR VIDEO OF PLOTTING OVER TIME -------------------------------------
+    # --------------------------------------------- ANIMATION ----------------------------------------------------------
+    if ['save_animations']:
+        print(colored("Animating Errors...\n", 'blue'))
+        Writer = animation.writers['ffmpeg']
+        writer = Writer(fps=20, metadata=dict(artist='Me'), bitrate=1800)
+        animated_error_plots(cent_param_err, post_param_agent_errors(agents), p, writer, 'Parametric')
+        animated_error_plots(cent_non_param_err, post_non_agent_errors(agents), p, writer, 'Non-Parametric')
+        animated_error_plots(cent_semi_param_err, post_semi_agent_errors(agents), p, writer, 'Semi-Parametric')
+
+    # --------------------------------------------- ANIMATION ----------------------------------------------------------
 
     param_error_plot_comparisons(cent_param_err, agents, p)
     semi_param_error_plot_comparisons(cent_semi_param_err, agents, p)
@@ -103,6 +114,16 @@ def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_t
         print("Agent %d Error Decreased Compared to Parametric by %f%%" % (agent.get_id(), (100 * parametric_decrease)) )
         print("Agent %d Error Decreased Compared to Non-Parametric by %f%%" % (agent.get_id(), (100 * non_parametric_decrease)) )
     # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
+
+def post_param_agent_errors(agents):
+    param_err = [agent.get_param_err_post_list() for agent in agents]
+    return param_err
+def post_non_agent_errors(agents):
+    non_param_err = [agent.get_non_param_err_post_list() for agent in agents]
+    return non_param_err
+def post_semi_agent_errors(agents):
+    semi_param_err = [agent.get_semi_param_err_post_list() for agent in agents]
+    return semi_param_err
 
 def position_calculations(p, t_span, fixed_step_size):
     t, y = calc_ode45(fixed_step_size, p)

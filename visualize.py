@@ -3,6 +3,10 @@ import matplotlib.collections
 import matplotlib.pyplot as plt
 from ode import get_beta, get_estimated_beta
 from matplotlib.collections import EllipseCollection
+import pandas as pd
+import seaborn as sns
+import matplotlib
+import matplotlib.animation as animation
 
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):
@@ -292,6 +296,71 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
     plt.legend()
 
     plt.show()
+
+def get_animated_max(cent_param_err, agents_err):
+    all_err, maxes = [], []
+    all_err.append(cent_param_err)
+    for err in agents_err:
+        all_err.append(err)
+    for err_list in all_err:
+        maxes.append(max(err_list))
+    max_y = max(maxes) + 10
+    return all_err, max_y
+
+def animated_error_plots( cent_param_err, agents_err, p, writer, name_ ):
+    title = name_ + " Error Comparison Animated"
+
+    all_err, max_y = get_animated_max(cent_param_err, agents_err)
+
+    fig = plt.figure()
+    ax1 = plt.axes(xlim=(0, p['counter_']), ylim=(0, max_y))
+    plt.xlabel('Time Steps')
+    plt.ylabel('Error')
+    plt.title(title)
+
+    num = len(all_err)
+    lines = []
+    for index in range(num):
+        lobj = ax1.plot([], [], lw=2)[0]
+        lines.append(lobj)
+
+    def init():
+        for line in lines:
+            line.set_data([], [])
+        return lines
+
+    y_s = [ [] for i in range(num) ]
+    x_s = []
+
+    frame_num = len(cent_param_err)
+
+    def animate(i):
+        x_s.append(i)
+        for jk in range(num):
+            y_s[jk].append(all_err[jk][i])
+
+        xlist = [ x_s for _ in range(num) ]
+        ylist = y_s
+
+        # for index in range(0,1):
+        for lnum, line in enumerate(lines):
+            line.set_data(xlist[lnum], ylist[lnum])  # set data for each line separately.
+            if lnum == 0:
+                line.set_label("Central")
+            else:
+                label_ = "Agent " + str(lnum)
+                line.set_label(label_)
+            plt.legend()
+
+        return lines
+
+    # call the animator.  blit=True means only re-draw the parts that have changed.
+    anim = animation.FuncAnimation(fig, animate, init_func=init,
+                                   frames=frame_num, interval=10, blit=True)
+    # plt.legend()
+    path = p['runs_dir'] + p['run_name'] + '/' + name_ + '_error_animation_' + str(p['counter_']) + '.mp4'
+    anim.save(path, writer=writer)
+
 
 def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
     plt.plot(cent_non_param_err, label='Centralized')

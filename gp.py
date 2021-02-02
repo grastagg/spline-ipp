@@ -78,13 +78,18 @@ def decentral_update_wind_field( agent, p ):
         non_param_err, semi_param_err, param_err = plot_flow_field_info( r, agent.get_gp_x(), agent.get_gp_y(), agent.get_gp_covariance(), estimate_X_res,
                                                         estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, t )
     else:
+
         param_err = parametric_error( agent, p )
-        non_param_err = non_parametric_error( agent.get_gp_x(), agent.get_gp_y(), p )
-        semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
-    param_err = parametric_error(agent, p)
-    non_param_err = non_parametric_error(agent.get_gp_x(), agent.get_gp_y(), p)
-    semi_param_err = semi_parametric_error(agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(),
-                                           agent.get_x_hat2_i(), p)
+        if 'numpy' in str(type(agent.get_gp_x())):
+            non_param_err = non_parametric_error( agent.get_gp_x(), agent.get_gp_y(), p )
+            semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
+        else:
+            non_param_err = 147
+            semi_param_err = 147
+    if 'numpy' in str(type(agent.get_gp_x())):
+        param_err = parametric_error(agent, p)
+        non_param_err = non_parametric_error(agent.get_gp_x(), agent.get_gp_y(), p)
+        semi_param_err = semi_parametric_error(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p)
 
     agent.set_non_param_error( non_param_err )
     agent.set_semi_error( semi_param_err )
