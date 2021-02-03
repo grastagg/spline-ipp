@@ -112,6 +112,7 @@ def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_clos
     est_x_slot = (est_X_res + f_param[:].real)
     est_y_slot = (est_Y_res + f_param[:].imag)
     p['title_'] = "Semi-Parametric Field Estimate " + type_
+    type_ = "Semi-Parametric Field Estimate " + type_
 
     quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, p['want'][:,0], p['want'][:,1], wind_var_res, type_)
 
@@ -228,13 +229,19 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
         if 'Non' in type_:
             if 'Central' in type_:
                 name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Central/' + str(p['counter_']) + '.png'
-                fig.savefig(name, format="png", dpi=fig.dpi)
             elif 'Agent 0' in type_:
                 name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_0/' + str(p['counter_']) + '.png'
-                fig.savefig(name, format="png", dpi=fig.dpi)
             else:
                 name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_1/' + str(p['counter_']) + '.png'
-                fig.savefig(name, format="png", dpi=fig.dpi)
+            fig.savefig(name, format="png", dpi=fig.dpi)
+        elif 'Semi' in type_:
+            if 'Central' in type_:
+                name = p['runs_dir'] + p['run_name'] + '/Central/Semi/Quiver/' + str(p['counter_']) + '.png'
+            elif 'Agent 0' in type_:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_0/' + str(p['counter_']) + '.png'
+            else:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_1/' + str(p['counter_']) + '.png'
+            fig.savefig(name, format="png", dpi=fig.dpi)
 
     if p['show_plots']:
         plt.show()

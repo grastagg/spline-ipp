@@ -176,13 +176,14 @@ def cen_semi_parametric( r, x_hat2_r, x_hat2_i, p):
         if p['wind_field_measures_res'].size else np.asarray(
         [r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose()
     p['wind_field_measures_res'] = temp_res
-
+    # f_res is the true wind-field measures that we would measure based on all positions we have recorded...f_res is a matrix of measurements
     f_res = get_beta(p['wind_field_measures_res'][:, 0] + p['wind_field_measures_res'][:, 1] * 1j, p['boundary'], p)
+    # parametric_f_all is the parametric estimation of the wind-field at our given positions r, basically its our model's guess at f_res
     parametric_f_all = (get_estimated_beta(p['wind_field_measures_res'][:, 0] + p['wind_field_measures_res'][:, 1] * 1j,
                                            x_hat2_r, p['boundary']) +
                         get_estimated_beta(p['wind_field_measures_res'][:, 0] + p['wind_field_measures_res'][:, 1] * 1j,
                                            x_hat2_i, p['boundary']) * 1j)
-    z_hat = f_res - parametric_f_all  # this will look at the error rather than the straight measurement
+    z_hat = f_res - parametric_f_all  # this will look at the error of parametric model vs true wind-field measures
     p['wind_field_measures_res'][:, 2] = z_hat.real
     p['wind_field_measures_res'][:, 3] = z_hat.imag
     estimate_X_res, estimate_Y_res, wind_variance_res = GPR_calc(p, p['wind_field_measures_res'])

@@ -70,7 +70,7 @@ def main(p):
     print("Total Messages Dropped: %s" % str(drop_counter))
 
     # --------------------------------------------- ANIMATION ----------------------------------------------------------
-    if ['save_animations']:
+    if p['save_animations']:
         print(colored("Animating Errors...\n", 'blue'))
         Writer = animation.writers['ffmpeg']
         writer = Writer(fps=20, metadata=dict(artist='Me'), bitrate=1800)
