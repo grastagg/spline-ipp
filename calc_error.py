@@ -2,14 +2,14 @@ import numpy as np
 from ode import get_estimated_beta, get_beta
 
 
-def parametric_error( agent, p ):
+def parametric_error( x_hat2_r, x_hat2_i, p ):
     bound = p['boundary']
     alen = bound.real
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     r_in = X + Y * 1j
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
-    beta_2 = (get_estimated_beta(r_in, agent.get_x_hat2_r(), bound) + get_estimated_beta(r_in, agent.get_x_hat2_i(), bound) * 1j)
+    beta_2 = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
     data = np.abs(beta - beta_2)
     return np.sum(data)
 

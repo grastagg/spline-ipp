@@ -28,7 +28,7 @@ class Message:
                 dst_agent, gp_bytes = self.update_semi_gp(dst_agent)
         else:
             dst_agent = update_dec_filter( self, dst_agent, self.p)
-            dst_agent.set_param_error( parametric_error( dst_agent, self.p ) )
+            dst_agent.set_param_error( parametric_error( dst_agent.get_x_hat2_r(), dst_agent.get_x_hat2_i(), self.p ) )
             dst_agent.set_last_received( self.seq )
         ## GP Recieved
         gp_bytes = 0

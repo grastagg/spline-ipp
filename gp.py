@@ -79,7 +79,7 @@ def decentral_update_wind_field( agent, p ):
                                                         estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, t )
     else:
 
-        param_err = parametric_error( agent, p )
+        param_err = parametric_error( agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
         if 'numpy' in str(type(agent.get_gp_x())):
             non_param_err = non_parametric_error( agent.get_gp_x(), agent.get_gp_y(), p )
             semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
@@ -87,7 +87,7 @@ def decentral_update_wind_field( agent, p ):
             non_param_err = 147
             semi_param_err = 147
     if 'numpy' in str(type(agent.get_gp_x())):
-        param_err = parametric_error(agent, p)
+        param_err = parametric_error(agent.get_x_hat2_r(), agent.get_x_hat2_i(), p)
         non_param_err = non_parametric_error(agent.get_gp_x(), agent.get_gp_y(), p)
         semi_param_err = semi_parametric_error(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p)
 
@@ -138,9 +138,13 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     #-------------SEMI-PARAMETRIC MODEL-------------
     estimate_X_res, estimate_Y_res, wind_variance_res = cen_semi_parametric( r, x_hat2_r, x_hat2_i, p)
 
-    non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
+    if p['save_plots'] or p['show_plots']:
+        non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
                                                         estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, "Central" )
-    # check_non_err = non_parametric_error( estimate_X, estimate_Y, p )
+    else:
+        param_err = parametric_error(x_hat2_r, x_hat2_i, p)
+        non_param_err = non_parametric_error(estimate_X, estimate_Y, p)
+        semi_param_err = semi_parametric_error(estimate_X_res, estimate_Y_res, x_hat2_r, x_hat2_i, p)
 
     return non_param_err, semi_param_err, param_err, wind_variance
 
