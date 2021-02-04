@@ -1,11 +1,11 @@
 import numpy as np
-from dhif import dhif_main
 from message import Message
 from random import randrange
 import matplotlib.pyplot as plt
-from filters import dec_info_filter
-from consensus_filter import consensus_main
-from gp import decentral_update_wind_field, semi_after_consensus
+from filters.dhif import dhif_main
+from filters.filters import dec_info_filter
+from filters.consensus_filter import consensus_main
+from gpr.gp import decentral_update_wind_field, semi_after_consensus
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     if p['decentralized_filter'] == 'dhif':

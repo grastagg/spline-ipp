@@ -1,7 +1,7 @@
 import sys
 import numpy as np
-from filters import update_dec_filter
 from calc_error import parametric_error
+from filters.filters import update_dec_filter
 
 class Message:
     def __init__(self, agent, dst_id, p):

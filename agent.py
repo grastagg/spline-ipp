@@ -4,10 +4,10 @@ import matplotlib.collections
 import matplotlib.pyplot as plt
 from ode import get_beta, get_estimated_beta
 from matplotlib.collections import EllipseCollection
-from covariance_intersection import CovarianceIntersection
-from improved_fast_ci import ImprovedCovarianceIntersection
 from calc_error import non_parametric_error, semi_parametric_error
-from inverse_covariance_intersection import InverseCovarianceIntersection
+from cov_intersection.covariance_intersection import CovarianceIntersection
+from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
+from cov_intersection.inverse_covariance_intersection import InverseCovarianceIntersection
 
 def create_agents(p):
     # Create Agent Objects

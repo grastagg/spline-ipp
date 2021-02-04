@@ -3,14 +3,14 @@ import time
 import numpy as np
 from termcolor import colored
 from agent import create_agents
-from osvgpr_main import main_osvgpr
 from ode import calc_ode45, get_beta
 import matplotlib.animation as animation
-from centralized import centralized_main
-from decentralized import decentralized_main
-from consensus_filter import consensus_initialization
+from osvgpr.osvgpr_main import main_osvgpr
+from centralized.main_centralized import centralized_main
+from filters.consensus_filter import consensus_initialization
+from decentralized.main_decentralized import decentralized_main
 from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs
-from visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
+from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     animated_error_plots
 

@@ -1,0 +1,783 @@
+import matplotlib
+import numpy as np
+import matplotlib.collections
+import matplotlib.pyplot as plt
+import matplotlib.animation as animation
+from ode import get_beta, get_estimated_beta
+
+
+def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):
+    # print(colored("\n---Top of Plotting Wind Field Estimations---", 'blue'))
+    bound = p['boundary']
+    alen = bound.real
+    alen_linspace = np.linspace(0, alen, p['n_2'])
+    [X, Y] = np.meshgrid( alen_linspace, alen_linspace )
+    beta = get_beta( X + Y * 1j, bound, p ).reshape(X.shape)
+    q_len = 7
+    U = q_len * beta.real + 0 * X
+    V = q_len * beta.imag + 0 * Y
+
+    # if p['counter_'] > 3:
+    #     cov_heatmap(wind_var, type_, p)
+
+    #--------------Non-Parametric Version--------------
+    if 'numpy' in str(type(est_X)):
+        non_param_err = non_parametric_plots(X, Y, U, V, est_X, est_Y, r, beta, wind_var, p, type_)
+        semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p, type_)
+    else:
+        non_param_err = 147
+        semi_param_err = 147
+
+    # #--------------Semi-Parametric Version-------------
+    # semi_param_err = semi_parametric_plots(X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p)
+
+    #--------------Parametric Version------------------
+    param_err = parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_, wind_var)
+
+    return non_param_err, semi_param_err, param_err
+
+def cov_heatmap(cov, type_, p):
+    # /Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs
+    # plt.figure(figsize=(10, 10))
+    # sns.set(font_scale=1.5)
+    # hm = sns.heatmap( cov, cbar=True, annot=True, square=True, fmt='.2f', annot_kws={'size': 12} )
+    title_ = 'Covariance Matrix for ' + type_ + ' ' + str(p['counter_'])
+    # plt.title(title_) # Central, Agent 0, Agent 1
+    # plt.tight_layout()
+    # plt.show()
+    d = np.diag(cov)
+    d_shape = d.reshape(p['flow_x'].shape)
+
+    plt.pcolor(p['flow_x'][0, :], p['flow_y'][:, 0], d_shape, shading='auto')  # , vmax=.25)
+
+    plt.title(title_)
+    plt.colorbar()
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+    if type_ == 'Central':
+        name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Central/' + str(p['counter_'])
+        plt.savefig(name)
+    elif type_ == 'Agent 0':
+        name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_0/' + str(p['counter_'])
+        plt.savefig(name)
+    else:
+        name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/cov_imgs/Agent_1/' + str(p['counter_'])
+        plt.savefig(name)
+    plt.clf()
+
+def non_parametric_plots( X, Y, U, V, est_X, est_Y, r, beta, wind_var, p, type_ ):
+    wind_scalar = 2
+    X_ = p['wind_field_measures'][:, 0]
+    Y_ = p['wind_field_measures'][:, 1]
+    U_ = wind_scalar * p['wind_field_measures'][:, 2]
+    V_ = wind_scalar * p['wind_field_measures'][:, 3]
+    p['title_'] = "Non-Parametric Field Estimate " + type_
+
+    typ = type_ + ' Non'
+    if 'complex' in str(type(r)):
+        quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, np.asarray([r]), p, p['want'][:,0], p['want'][:,1], wind_var, typ)
+    else:
+        quiver_plot(X, Y, U, V, X_, Y_, U_, V_, wind_scalar * est_X, wind_scalar * est_Y, r, p, p['want'][:,0], p['want'][:,1], wind_var, typ)
+
+    wind_est = est_X + 1j * est_Y
+    wind_est_2 = wind_est.reshape(X.shape)
+    data = np.abs(beta - wind_est_2)
+    t = "Non-Parametric Error " + type_
+    non_param_err = error_plot(X, Y, data, t, p)
+
+    t = 'GPR Estimated Field Variance for Non-Parametric ' + type_
+    wind_var_plot(wind_var, p, t)
+
+    return non_param_err
+
+def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_close, beta, wind_var_res, r, p, type_ ):
+    if 'complex' in str(type(r)):
+        return 99999
+    bound = p['boundary']
+    t = 'GPR Estimated Field Variance for Semi-Parametric ' + type_
+    wind_var_plot(wind_var_res, p, t)
+
+    wr = p['wind_field_measures_res']
+    f_params_points = (get_estimated_beta(wr[:, 0] + wr[:, 1] * 1j, a_r_close, bound) +
+                       get_estimated_beta(wr[:, 0] + wr[:, 1] * 1j, a_i_close, bound) * 1j)
+    X_, Y_ = wr[:, 0], wr[:, 1]
+    U_ = (wr[:, 2] + f_params_points.real)
+    V_ = (wr[:, 3] + f_params_points.imag)
+    f_param = (get_estimated_beta(p['want'][:, 0] + p['want'][:, 1] * 1j, a_r_close, bound) +
+               get_estimated_beta(p['want'][:, 0] + p['want'][:, 1] * 1j, a_i_close, bound) * 1j).transpose()
+    est_x_slot = (est_X_res + f_param[:].real)
+    est_y_slot = (est_Y_res + f_param[:].imag)
+    p['title_'] = "Semi-Parametric Field Estimate " + type_
+    type_ = "Semi-Parametric Field Estimate " + type_
+
+    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, p['want'][:,0], p['want'][:,1], wind_var_res, type_)
+
+    wind_est = est_X_res + 1j * est_Y_res
+    wind_est_2 = wind_est.reshape(X.shape)
+    r_in = X + Y * 1j
+    f_param_2 = (get_estimated_beta(r_in, a_r_close, bound) + get_estimated_beta(r_in, a_i_close, bound) * 1j)
+    wind_param = wind_est_2 + f_param_2
+    data = np.abs(beta - wind_param)
+    t = "Semi-Parametric Error " + type_
+    semi_param_err = error_plot(X, Y, data, t, p)
+
+    return semi_param_err
+
+
+def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_, cov):
+    wind_scalar = 2
+    q_len = 7
+    r_in = X + Y * 1j
+    bound = p['boundary']
+    beta_2 = ( get_estimated_beta( r_in, a_r_close, bound ) + get_estimated_beta( r_in, a_i_close, bound) * 1j)
+    data = np.abs(beta - beta_2)
+
+    t = "Parametric Error " + type_
+    param_err = error_plot( X, Y, data, t , p )
+    if 'complex' in str(type(r)):
+        return param_err
+
+    p['title_'] = "Parametric Field Estimate " + type_
+    X_ = p['wind_field_measures'][:,0]
+    Y_ = p['wind_field_measures'][:,1]
+    U_ = wind_scalar * p['wind_field_measures'][:,2]
+    V_ = wind_scalar * p['wind_field_measures'][:, 3]
+    est_X_slot = q_len * beta_2.real
+    est_Y_slot = q_len * beta_2.imag
+    quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_X_slot, est_Y_slot, r, p, X[1,:], Y[:,1], cov, type_)
+
+    return param_err
+
+def wind_var_plot( wind_var, p, title_ ):
+    d = np.diag( wind_var )
+    d_shape = d.reshape(p['flow_x'].shape)
+
+    plt.pcolor(p['flow_x'][0,:], p['flow_y'][:,0], d_shape, shading='auto')#, vmax=.25)
+
+    plt.title(title_)
+    plt.colorbar()
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+    if p['show_plots']:
+        plt.show()
+    plt.clf()
+
+def error_plot( X, Y, data, title_, p ):
+    plt.pcolor( X, Y, data, shading='auto')#, vmax=.25 )
+
+    plt.title(title_)
+    plt.colorbar()
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+
+    if p['save_plots']:
+        if 'Non' in title_:
+            if 'Central' in title_:
+                name_ = p['runs_dir'] + p['run_name'] + '/Central/Non/Error/' + str(p['counter_']) + '.png'
+                plt.savefig(name_)
+
+    if p['show_plots']:
+        plt.show()
+    plt.clf()
+    return np.sum(data)
+
+
+
+def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x, true_y, cov, type_):
+    # q_len = 7
+    wind_scalar = 2
+    fig, ax = plt.subplots()
+    t = p['title_'] + ' ' + str(p['counter_'])
+    plt.title(t)
+    plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
+    # plt.quiver(X_, Y_, U_, V_, color='lime', scale=4) # the semi parametric needs scale to be 1 to look right
+    Qv = ax.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue', pivot='tip')#, scale=wind_scalar)
+
+    for i in range( r.shape[0] ):
+        plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+
+    # Those two plot commands I have skipped --- problem?????
+    x_tips = []
+    y_tips = []
+    for i in range(true_x.shape[0]):
+        x_tips.append( true_x[i] )#+ est_x_slot[i] )
+        y_tips.append(true_y[i] )#+ est_y_slot[i])
+    x_np = np.asarray(x_tips)
+    y_np = np.asarray(y_tips)
+    diags = cov.diagonal()
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+
+    # Note that the patches won't be added to the axes, instead a collection will
+    # patches = [plt.Circle(center, size, color='black', fill=False) for center, size in zip(xy, sizes)]
+    patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
+
+
+    coll = matplotlib.collections.PatchCollection(patches, facecolors='none', edgecolors='black')
+    ax.add_collection(coll)
+
+    ax.margins(0.01)
+
+    if p['save_plots']:
+        if 'Non' in type_:
+            if 'Central' in type_:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Central/' + str(p['counter_']) + '.png'
+            elif 'Agent 0' in type_:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_0/' + str(p['counter_']) + '.png'
+            else:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_1/' + str(p['counter_']) + '.png'
+            fig.savefig(name, format="png", dpi=fig.dpi)
+        elif 'Semi' in type_:
+            if 'Central' in type_:
+                name = p['runs_dir'] + p['run_name'] + '/Central/Semi/Quiver/' + str(p['counter_']) + '.png'
+            elif 'Agent 0' in type_:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_0/' + str(p['counter_']) + '.png'
+            else:
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_1/' + str(p['counter_']) + '.png'
+            fig.savefig(name, format="png", dpi=fig.dpi)
+
+    if p['show_plots']:
+        plt.show()
+
+    plt.clf()
+    plt.close(fig)
+
+    # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)
+
+def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
+    plt.plot(cent_total_cov_sums, label='Centralized')
+    for agent in agents:
+        lab = 'Agent ' + str(agent.get_id())
+        plt.plot(agent.total_cov_sums, label=lab)
+
+    plt.ylabel('Cov Sum')
+    plt.xlabel('Time Steps')
+
+    title = "Total Uncertainty Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+def mean_summed_comparisons( agents, p ):
+    for agent in agents:
+        lab = 'Agent ' + str(agent.get_id())
+        x_pre = "X Pre" + lab
+        y_pre = "Y Pre" + lab
+        x_post = "X Post" + lab
+        y_post = "Y Post" + lab
+        plt.plot(agent.mean_x_sum_pre, label=x_pre)
+        plt.plot(agent.mean_y_sum_pre, label=y_pre)
+        plt.plot(agent.mean_x_sum_post, label=x_post)
+        plt.plot(agent.mean_y_sum_post, label=y_post)
+
+    plt.ylabel('Mean Sums')
+    plt.xlabel('Time Steps')
+
+    title = "Overall Mean Sum Comparison with " + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+def param_error_plot_comparisons( cent_param_err, agents, p ):
+    plt.plot(cent_param_err, label='Centralized')
+    for agent in agents:
+        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
+        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
+        plt.plot(agent.get_param_err_pre_list(), label=pre)
+        plt.plot(agent.get_param_err_post_list(), label=post)
+
+    plt.ylabel('Loss')
+    plt.xlabel('Time Steps')
+
+    title = "Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+def get_animated_max(cent_param_err, agents_err):
+    all_err, maxes = [], []
+    all_err.append(cent_param_err)
+    for err in agents_err:
+        all_err.append(err)
+    for err_list in all_err:
+        maxes.append(max(err_list))
+    max_y = max(maxes) + 10
+    return all_err, max_y
+
+def animated_error_plots( cent_param_err, agents_err, p, writer, name_ ):
+    title = name_ + " Error Comparison Animated"
+
+    all_err, max_y = get_animated_max(cent_param_err, agents_err)
+
+    fig = plt.figure()
+    ax1 = plt.axes(xlim=(0, p['counter_']), ylim=(0, max_y))
+    plt.xlabel('Time Steps')
+    plt.ylabel('Error')
+    plt.title(title)
+
+    num = len(all_err)
+    lines = []
+    for index in range(num):
+        lobj = ax1.plot([], [], lw=2)[0]
+        lines.append(lobj)
+
+    def init():
+        for line in lines:
+            line.set_data([], [])
+        return lines
+
+    y_s = [ [] for i in range(num) ]
+    x_s = []
+
+    frame_num = len(cent_param_err)
+
+    def animate(i):
+        x_s.append(i)
+        for jk in range(num):
+            y_s[jk].append(all_err[jk][i])
+
+        xlist = [ x_s for _ in range(num) ]
+        ylist = y_s
+
+        # for index in range(0,1):
+        for lnum, line in enumerate(lines):
+            line.set_data(xlist[lnum], ylist[lnum])  # set data for each line separately.
+            if lnum == 0:
+                line.set_label("Central")
+            else:
+                label_ = "Agent " + str(lnum)
+                line.set_label(label_)
+            plt.legend()
+
+        return lines
+
+    # call the animator.  blit=True means only re-draw the parts that have changed.
+    anim = animation.FuncAnimation(fig, animate, init_func=init,
+                                   frames=frame_num, interval=10, blit=True)
+    # plt.legend()
+    path = p['runs_dir'] + p['run_name'] + '/' + name_ + '_error_animation_' + str(p['counter_']) + '.mp4'
+    anim.save(path, writer=writer)
+
+
+def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
+    plt.plot(cent_non_param_err, label='Centralized')
+    # plt.plot(get_matlab_list(len(cent_non_param_err)), label='MatLab Centralized')
+    for agent in agents:
+        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
+        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
+        plt.plot(agent.get_non_param_err_pre_list(), label=pre)
+        if agent.get_id() == 0:
+            plt.plot(agent.get_non_param_err_post_list(), '-', label=post)
+        else:
+            plt.plot(agent.get_non_param_err_post_list(), '--', label=post)
+
+    plt.ylabel('Loss')
+    plt.xlabel('Time Steps')
+
+    title = "Non-Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+
+def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
+    plt.plot(cent_semi_param_err, label='Centralized')
+    for agent in agents:
+        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
+        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
+        plt.plot(agent.get_semi_param_err_pre_list(), label=pre)
+        if agent.get_id() == 0:
+            plt.plot(agent.get_semi_param_err_post_list(), '-', label=post)
+        else:
+            plt.plot(agent.get_semi_param_err_post_list(), '--', label=post)
+
+    plt.ylabel('Loss')
+    plt.xlabel('Time Steps')
+
+    title = "Semi-Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+def plot_matlab_errors():
+    param_err = get_matlab_param()
+    semi_err = get_matlab_semi()
+    non_err = get_matlab_non()
+    plt.plot(param_err, label='Parametric Error')
+    plt.plot(semi_err, label='Semi-Parametric Error')
+    plt.plot(non_err, label='Non-Parametric Error')
+
+    plt.ylabel('Loss')
+    plt.xlabel('Time Steps')
+
+    title = "Matlab Error Comparison"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+
+def get_matlab_param():
+    param_err = [
+        100.0654, 92.87378, 77.43788, 73.27118, 65.97569, 63.18511, 63.82845, 65.13179, 66.57149, 68.40105, 71.23391,
+        76.08801, 84.47108, 98.04572, 117.5478, 141.6552, 166.9515, 189.2169, 205.2496, 213.9068, 215.8825, 212.7743,
+        206.2769, 197.7764, 188.2624, 178.3846, 168.5501, 158.9889, 149.8257, 141.1236, 132.9025, 125.1608, 117.8867,
+        111.0656, 104.6685, 98.668, 93.03601, 87.74915, 82.78571, 78.12288, 73.74123, 69.62452, 65.75747, 62.12244,
+        58.70799, 55.50003, 52.4883, 49.66553, 47.02687, 44.57439, 42.32407, 40.30692, 38.54126, 37.0136, 35.70042,
+        34.57318, 33.60602, 32.77449, 32.0449, 31.38569, 30.7706, 30.16652, 29.54336, 28.87902, 28.16202, 27.391,
+        26.56965, 25.70576, 24.81139, 23.89961, 22.9876, 22.08699, 21.20949, 20.36533, 19.55666, 18.78548, 18.05632,
+        17.36861, 16.72229, 16.11475, 15.54875, 15.02709, 14.5457, 14.09787, 13.6795, 13.28844, 12.92367, 12.58559,
+        12.27201, 11.9804, 11.71227, 11.46691, 11.2496, 11.05795, 10.88532, 10.72827, 10.58553, 10.45769, 10.3461,
+        10.24853, 10.1647
+    ]
+    return param_err
+
+def get_matlab_semi():
+    semi_err = [
+        100.108, 92.86677, 77.43035, 73.28697, 66.008, 63.22099, 63.85742, 65.15818, 66.59686, 68.4287, 71.26655,
+        76.12743, 84.51679, 98.09908, 117.6066, 141.7151, 167.0072, 189.2646, 205.2863, 213.9309, 215.8944, 212.7765,
+        206.2722, 197.7676, 188.2513, 178.3716, 168.5346, 158.9688, 149.7977, 141.084, 132.8464, 125.0822, 117.7793,
+        110.9222, 104.4815, 98.42693, 92.73105, 87.37223, 82.32658, 77.57158, 73.09345, 68.87036, 64.88791, 61.12953,
+        57.57943, 54.22761, 51.0667, 48.09223, 45.2934, 42.67784, 40.26761, 38.09835, 36.19291, 34.53348, 33.09198,
+        31.8405, 30.75403, 29.79846, 28.94898, 28.18222, 27.45864, 26.74644, 26.02674, 25.28392, 24.50258, 23.67414,
+        22.80227, 21.89742, 20.97209, 20.04021, 19.11646, 18.21429, 17.34425, 16.51226, 15.72116, 14.97405, 14.27151,
+        13.61127, 12.99173, 12.41168, 11.8704, 11.36821, 10.90506, 10.47941, 10.08722, 9.726184, 9.394303, 9.091792,
+        8.815913, 8.564684, 8.339137, 8.139653, 7.969616, 7.830743, 7.73334, 7.678852, 7.651488, 7.642336, 7.645986,
+        7.662435, 7.687281
+    ]
+    return semi_err
+
+def get_matlab_non():
+    non_err = [
+        146.8331, 147.0146, 146.9349, 146.5775, 145.9379, 145.0213, 143.8467, 142.4383, 140.8225, 139.0297, 137.0894,
+        135.0371, 132.9068, 130.735, 128.5429, 126.3671, 124.229, 122.1449, 120.139, 118.2276, 116.4206, 114.722,
+        113.136, 111.6774, 110.3507, 109.1402, 108.0671, 107.1298, 106.2884, 105.5438, 104.8927, 104.3288, 103.8313,
+        103.3875, 102.9818, 102.6152, 102.2906, 101.9893, 101.7072, 101.441, 101.1869, 100.9452, 100.7156, 100.4996,
+        100.2909, 100.0886, 99.89233, 99.69612, 99.5036, 99.31632, 99.13396, 98.95538, 98.77655, 98.58894, 98.40983,
+        98.27258, 98.07849, 97.84302, 97.57883, 97.28873, 96.9731, 96.62741, 96.25325, 95.8547, 95.43223, 94.98474,
+        94.51466, 94.02395, 93.5118, 92.97776, 92.42747, 91.86288, 91.28565, 90.6978, 90.10159, 89.49842, 88.88784,
+        88.27462, 87.66217, 87.05283, 86.44858, 85.85132, 85.26293, 84.68466, 84.11876, 83.56814, 83.03471, 82.52084,
+        82.02872, 81.55942, 81.11365, 80.69225, 80.29634, 79.92708, 79.5855, 79.27238, 78.98811, 78.73318, 78.50854,
+        78.31258, 78.14306
+    ]
+    return non_err
+
+def get_matlab_list(l_len):
+    if l_len > 120:
+        matlab_list = [
+            146.8331,
+            147.0146,
+            146.9349,
+            146.5775,
+            145.9379,
+            145.0213,
+            143.8467,
+            142.4383,
+            140.8225,
+            139.0297,
+            137.0894,
+            135.0371,
+            132.9068,
+            130.7350,
+            128.5429,
+            126.3671,
+            124.2290,
+            122.1449,
+            120.1390,
+            118.2276,
+            116.4206,
+            114.7220,
+            113.1360,
+            111.6774,
+            110.3507,
+            109.1402,
+            108.0671,
+            107.1298,
+            106.2884,
+            105.5438,
+            104.8927,
+            104.3288,
+            103.8313,
+            103.3875,
+            102.9818,
+            102.6152,
+            102.2906,
+            101.9893,
+            101.7072,
+            101.4410,
+            101.1869,
+            100.9452,
+            100.7156,
+            100.4996,
+            100.2909,
+            100.0886,
+            99.8923,
+            99.6961,
+            99.5036,
+            99.3163,
+            99.1340,
+            98.9554,
+            98.7765,
+            98.5889,
+            98.4098,
+            98.2726,
+            98.0785,
+            97.8430,
+            97.5788,
+            97.2887,
+            96.9731,
+            96.6274,
+            96.2533,
+            95.8547,
+            95.4322,
+            94.9847,
+            94.5147,
+            94.0239,
+            93.5118,
+            92.9778,
+            92.4275,
+            91.8629,
+            91.2857,
+            90.6978,
+            90.1016,
+            89.4984,
+            88.8878,
+            88.2746,
+            87.6622,
+            87.0528,
+            86.4486,
+            85.8513,
+            85.2629,
+            84.6847,
+            84.1188,
+            83.5681,
+            83.0347,
+            82.5208,
+            82.0287,
+            81.5594,
+            81.1136,
+            80.6923,
+            80.2963,
+            79.9271,
+            79.5855,
+            79.2724,
+            78.9881,
+            78.7332,
+            78.5085,
+            78.3126,
+            78.1431,
+            77.9989,
+            77.8796,
+            77.7847,
+            77.7130,
+            77.6624,
+            77.6324,
+            77.6237,
+            77.6308,
+            77.6496,
+            77.6769,
+            77.7095,
+            77.7437,
+            77.7758,
+            77.8029,
+            77.8259,
+            77.8420,
+            77.8440,
+            77.8353,
+            77.8146,
+            77.7778,
+            77.7228,
+            77.6477,
+            77.5510,
+            77.4321,
+            77.2906,
+            77.1267,
+            76.9394,
+            76.7283,
+            76.4931,
+            76.2344,
+            75.9529,
+            75.6496,
+            75.3256,
+            74.9821,
+            74.6208,
+            74.2431,
+            73.8507,
+            73.4454,
+            73.0290,
+            72.6032,
+            72.1699,
+            71.7309,
+            71.2880,
+            70.8428,
+            70.3971,
+            69.9525,
+            69.5104,
+            69.0723,
+            68.6397,
+            68.2136,
+            67.7952,
+            67.3857,
+            66.9860,
+            66.5971,
+            66.2200,
+            65.8557,
+            65.5052,
+            65.1693,
+            64.8492,
+            64.5456,
+            64.2595,
+            63.9919,
+            63.7436,
+            63.5156,
+            63.3089,
+            63.1247,
+            62.9643,
+            62.8285,
+            62.7180,
+            62.6333,
+            62.5747,
+            62.5425,
+            62.5369,
+            62.5578,
+            62.6055,
+            62.6798,
+            62.7808,
+            62.9082,
+            63.0617,
+            63.2410,
+            63.4456,
+            63.6750,
+            63.9286,
+            64.2059,
+            64.5061,
+            64.8285,
+            65.1722,
+            65.5366,
+            65.9208,
+            66.3239,
+            66.7449,
+            67.1830,
+            67.6373,
+            68.1067,
+            68.5903,
+            69.0870,
+            69.5959,
+            70.1157,
+            70.6453,
+            71.1835
+        ]
+    else:
+        matlab_list = [
+            146.8331,
+            147.0146,
+            146.9349,
+            146.5775,
+            145.9379,
+            145.0213,
+            143.8467,
+            142.4383,
+            140.8225,
+            139.0297,
+            137.0894,
+            135.0371,
+            132.9068,
+            130.7350,
+            128.5429,
+            126.3671,
+            124.2290,
+            122.1449,
+            120.1390,
+            118.2276,
+            116.4206,
+            114.7220,
+            113.1360,
+            111.6774,
+            110.3507,
+            109.1402,
+            108.0671,
+            107.1298,
+            106.2884,
+            105.5438,
+            104.8927,
+            104.3288,
+            103.8313,
+            103.3875,
+            102.9818,
+            102.6152,
+            102.2906,
+            101.9893,
+            101.7072,
+            101.4410,
+            101.1869,
+            100.9452,
+            100.7156,
+            100.4996,
+            100.2909,
+            100.0886,
+            99.8923,
+            99.6961,
+            99.5036,
+            99.3163,
+            99.1340,
+            98.9554,
+            98.7765,
+            98.5889,
+            98.4098,
+            98.2726,
+            98.0785,
+            97.8430,
+            97.5788,
+            97.2887,
+            96.9731,
+            96.6274,
+            96.2533,
+            95.8547,
+            95.4322,
+            94.9847,
+            94.5147,
+            94.0239,
+            93.5118,
+            92.9778,
+            92.4275,
+            91.8629,
+            91.2857,
+            90.6978,
+            90.1016,
+            89.4984,
+            88.8878,
+            88.2746,
+            87.6622,
+            87.0528,
+            86.4486,
+            85.8513,
+            85.2629,
+            84.6847,
+            84.1188,
+            83.5681,
+            83.0347,
+            82.5208,
+            82.0287,
+            81.5594,
+            81.1136,
+            80.6923,
+            80.2963,
+            79.9271,
+            79.5855,
+            79.2724,
+            78.9881,
+            78.7332,
+            78.5085,
+            78.3126,
+            78.1431
+        ]
+    return matlab_list
