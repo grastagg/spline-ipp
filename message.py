@@ -23,7 +23,7 @@ class Message:
     def send_message(self, dst_agent):
         # if dst_agent.get_last_received() >= self.seq:   # meaning this is a duplicate message and we don't want to this info
         #     return dst_agent
-        if self.p['decentralized_filter'] == 'consensus' or self.p['decentralized_filter'] == 'no_filter':
+        if self.p['decentralized_filter'] == 'consensus' or self.p['decentralized_filter'] == 'no_filter' or self.p['decentralized_filter'] == 'dhif':
             if self.p['after_first_time_step']:
                 dst_agent, gp_bytes = self.update_semi_gp(dst_agent)
         else:

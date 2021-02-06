@@ -1,4 +1,5 @@
 import sys
+import time
 import cvxpy as cy
 import numpy as np
 from filters.filters import get_psi_vector
@@ -6,34 +7,86 @@ from filters.filters import get_psi_vector
 
 def dhif_main( agents, r, z, p ):
     print("\nTop of DHIF Main")
+    for agent in agents:
+        agent.reset_dhif()
 
+    # DHIF Algorithm from Wang Ren Paper
+    # Performed by each agent individually at time k
+    for jk in range(len(agents)):
+        agent = agents[jk]
+        agent.set_position(r[jk])
+        agent.set_z(z[jk])
+        # if k == 1 then initialize state vector x and covariance matrix P
+        if p['counter_'] == 0:
+            agent.set_x_hat2_r( np.zeros((p['nb'],)) )
+            agent.set_x_hat2_i( np.zeros((p['nb'],)) )
+        # computes Xi and xi from prior state cov matrix and prior state vector
+        Xi_r = agent.get_y_r()    # algorithm line 3 says to compute inverse prior P
+        Xi_i = agent.get_y_i()
+        xi_r = np.matmul(Xi_r, agent.get_x_hat2_r())
+        xi_i = np.matmul(Xi_i, agent.get_x_hat2_i())
+        # takes local measurement z (already done at this point)
+        # compute S and y # I think this is the equivalent to the S and y
+        psi = get_psi_vector(p['nb'], agent.get_position(), p['boundary'])
+        y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                                   # y_imag shape is 5 x 1
+        S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                     # C_imag shape is 5 x 5
+        y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                                   # y_real shape is 5 x 1
+        S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                     # C_real shape is 5 x 5
 
+        # send to all other agents
+        for lm in range(len(agents)):
+            if jk == lm:
+                continue
+            else:
+                agents[lm].rec_S_r.append(S_real)
+                agents[lm].rec_S_i.append(S_imag)
+                agents[lm].rec_y_i.append(y_imag)
+                agents[lm].rec_y_r.append(y_real)
+                agents[lm].rec_Xi_r.append(Xi_r)
+                agents[lm].rec_Xi_i.append(Xi_i)
+                agents[lm].rec_xi_r.append(xi_r)
+                agents[lm].rec_xi_i.append(xi_i)
 
+    # Send and Receive messages
+    for i in range(len(agents)):
+        agent = agents[i]
+        # select set of weights for those in neighborhood
+        r_weights, i_weights = [], []
+        for j in range(len(agent.rec_Xi_r)):
+            r_weights.append( minimize_trace( agent.rec_Xi_r[j] ) )
+            i_weights.append( minimize_trace( agent.rec_Xi_i[j] ) )
+        # print("R weights: %s" % str(r_weights))
+        # print("I weights: %s" % str(i_weights))
 
-    # get the C matrix which is the information version of the covariance matrix for the measurement...I hope
-    C_imag = np.zeros((p['nb'], p['nb']))  # creates a 5 x 5 of zeros
-    C_real = np.zeros((p['nb'], p['nb']))  # creates a 5 x 5 of zeros
-    y_real = np.zeros((p['nb'],))  # creates a 5 x 1 of zeros
-    y_imag = np.zeros((p['nb'],))  # creates a 5 x 1 of zeros
-    z = z.flatten()  # flatten z
+        sum_Xi_r, sum_Xi_i, sum_xi_r, sum_xi_i = [], [], [], []
+        for j in range(len(agent.rec_Xi_r)):
+            sum_Xi_r.append( np.matmul( r_weights[j], agent.rec_Xi_r[j] ) )
+            sum_Xi_i.append( np.matmul( i_weights[j], agent.rec_Xi_i[j] ) )
+            sum_xi_r.append( np.matmul( r_weights[j], agent.rec_xi_r[j] ) )
+            sum_xi_i.append( np.matmul( i_weights[j], agent.rec_xi_i[j] ) )
+        summed_Xi_r = np.sum( np.asarray(sum_Xi_r), axis=0 )
+        summed_Xi_i = np.sum( np.asarray(sum_Xi_i), axis=0 )
+        summed_xi_r = np.sum( np.asarray(sum_xi_r), axis=0 )
+        summed_xi_i = np.sum( np.asarray(sum_xi_i), axis=0 )
+        summed_S_r = np.sum( np.asarray(agent.rec_S_r), axis=0 )
+        summed_S_i = np.sum( np.asarray(agent.rec_S_i), axis=0 )
+        summed_y_r = np.sum( np.asarray(agent.rec_y_r), axis=0 )
+        summed_y_i = np.sum( np.asarray(agent.rec_y_i), axis=0 )
+        # update agent parametric model
 
-    '''N is the number of particles traveling in the flow field and that Ri is the variance of the sensors'''
-    for iter in range(p['num_part']):
-        psi = get_psi_vector(p['nb'], r[iter], p[
-            'boundary'])  # returns the basis vectors of the flowfield and we will estimate the coefficients
-        y_imag = y_imag + psi.transpose() * z[iter].imag / p['R_i'].imag
-        C_imag = C_imag + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag
+        added_P_r = summed_S_r + summed_Xi_r
+        added_P_i = summed_S_i + summed_Xi_i
+        if np.linalg.det(added_P_r) == 0.0 or np.linalg.det(added_P_r) == 0.0:
+            added_P_r = 1e-9 + added_P_r
+            added_P_i = 1e-9 + added_P_i
 
-        # psi_r = get_psi_vector( p['nb'], r[iter], p['boundary'] )
-        y_real = y_real + psi.transpose() * z[iter].real / p['R_i'].real
-        C_real = C_real + (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real
+        P_r = np.linalg.inv( added_P_r )
+        P_i = np.linalg.inv( added_P_i )
 
-
-    print("Shape of C_real: %s" % str(C_real.shape))
-    print("Value of C_real: %s" % str(C_real))
-    w = minimize_trace( C_real )
-    print("Optimal values of w: %s" % str(w))
-
+        agent.set_y_r( summed_S_r + summed_Xi_r )
+        agent.set_y_i( summed_S_i + summed_Xi_i )
+        agent.set_x_hat2_r( np.matmul( P_r, (summed_y_r + summed_xi_r) ) )
+        agent.set_x_hat2_i( np.matmul( P_i, (summed_y_i + summed_xi_i) ) )
 
     return agents
 

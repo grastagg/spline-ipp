@@ -10,6 +10,13 @@ from gpr.gp import decentral_update_wind_field, semi_after_consensus, single_sem
 def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     if p['decentralized_filter'] == 'dhif':
         agents = dhif_main( agents, r, z, p )
+        # GP stuff
+        for jk in range(len(agents)):
+            agent = agents[jk]
+            agent = decentral_update_wind_field(agent, p)
+            agent.append_pre_param(agent.get_param_error())
+            agent.append_pre_non_param(agent.get_non_param_error())
+        agents = semi_after_consensus(agents, p)  # calc local semi-param model
     elif p['decentralized_filter'] == 'consensus':
         all_i, all_r, cfp = consensus_main(r, z, p, cfp)
         # GP stuff

@@ -46,7 +46,7 @@ class Agent:
         self.semi_error = None
         self.param_error = None
         self.non_param_error = None
-        self.Y_r = np.eye(p['nb']) * 0.01
+        self.Y_r = np.eye(p['nb']) * 0.01 # parametric prior for (P)^-1 matrix
         self.Y_i = np.eye(p['nb']) * 0.01
         self.t_hat_r = np.zeros((p['nb'],))
         self.t_hat_i = np.zeros((p['nb'],))
@@ -66,6 +66,15 @@ class Agent:
         self.mean_x_sum_post = []
         self.mean_y_sum_post = []
         self.my_dir = None
+        # dhif init
+        self.rec_Xi_r = []
+        self.rec_Xi_i = []
+        self.rec_xi_r = []
+        self.rec_xi_i = []
+        self.rec_S_r = []
+        self.rec_S_i = []
+        self.rec_y_r = []
+        self.rec_y_i = []
 
     def get_inter_algs(self):
         cov_int_tr = CovarianceIntersection(1) # trace
@@ -193,6 +202,8 @@ class Agent:
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
     def reset_received_semi_gp(self):
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []
+    def reset_dhif(self):
+        self.rec_Xi_r, self.rec_Xi_i, self.rec_xi_r, self.rec_xi_i, self.rec_S_r, self.rec_S_i, self.rec_y_r, self.rec_y_i = [], [], [], [], [], [], [], []
 
     # Getters
     def get_id(self):
