@@ -12,13 +12,17 @@ from calc_error import non_parametric_error, parametric_error, semi_parametric_e
 def semi_after_consensus(agents, p):
     # -------------SEMI-PARAMETRIC MODEL-------------
     for agent in agents:
-        estimate_X_res, estimate_Y_res, wind_variance_res, agent = dec_semi_parametric( agent, p)
-
-        agent.set_semi_gp_x( estimate_X_res )
-        agent.set_semi_gp_y( estimate_Y_res )
-        agent.set_semi_gp_covariance( wind_variance_res )
-        agent.set_semi_error( semi_parametric_error(estimate_X_res, estimate_Y_res, agent.get_x_hat2_r(), agent.get_x_hat2_i(), p) )
+        agent = single_semi(agent, p)
     return agents
+
+def single_semi(agent, p):
+    estimate_X_res, estimate_Y_res, wind_variance_res, agent = dec_semi_parametric(agent, p)
+
+    agent.set_semi_gp_x(estimate_X_res)
+    agent.set_semi_gp_y(estimate_Y_res)
+    agent.set_semi_gp_covariance(wind_variance_res)
+    agent.set_semi_error(semi_parametric_error(estimate_X_res, estimate_Y_res, agent.get_x_hat2_r(), agent.get_x_hat2_i(), p))
+    return agent
 
 def decentral_update_wind_field( agent, p ):
     '''

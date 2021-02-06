@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from filters.dhif import dhif_main
 from filters.filters import dec_info_filter
 from filters.consensus_filter import consensus_main
-from gpr.gp import decentral_update_wind_field, semi_after_consensus
+from gpr.gp import decentral_update_wind_field, semi_after_consensus, single_semi
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     if p['decentralized_filter'] == 'dhif':
@@ -23,6 +23,16 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
         agents = semi_after_consensus(agents, p)  # calc local semi-param model
+    elif p['decentralized_filter'] == 'no_filter':
+        for jk in range(len(agents)):
+            agent = agents[jk]
+            agent.set_position(r[jk])
+            agent.set_z(z[jk])
+            agent = dec_info_filter(agent, p)
+            agent = decentral_update_wind_field(agent, p)
+            agent = single_semi(agent, p) # run semi-parametric for local agent and get local semi-parametric model only
+            agent.append_pre_param(agent.get_param_error())
+            agent.append_pre_non_param(agent.get_non_param_error())
     else:
         for jk in range(len(agents)):
             agent = agents[jk]
