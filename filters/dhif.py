@@ -37,15 +37,15 @@ def dhif_main( agents, r, z, p ):
         # takes local measurement z (already done at this point)
         # compute S and y # I think this is the equivalent to the S and y
         psi = get_psi_vector(p['nb'], agent.get_position(), p['boundary'])
-        y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                            # y_imag shape is 5 x 1
-        S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                          # C_imag shape is 5 x 5
-        y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                            # y_real shape is 5 x 1
-        S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                          # C_real shape is 5 x 5
-        # H_j = np.eye(p['nb'])
-        # y_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), (psi.transpose() * agent.get_z().imag) )
-        # y_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), (psi.transpose() * agent.get_z().real) )
-        # S_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), H_j )
-        # S_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), H_j )
+        # y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                            # y_imag shape is 5 x 1
+        # S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                          # C_imag shape is 5 x 5
+        # y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                            # y_real shape is 5 x 1
+        # S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                          # C_real shape is 5 x 5
+        H_j = np.eye(p['nb'])
+        y_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), (psi.transpose() * agent.get_z().imag) )
+        y_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), (psi.transpose() * agent.get_z().real) )
+        S_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), H_j )
+        S_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), H_j )
 
         lst_Xi_r.append(Xi_r)
         lst_Xi_i.append(Xi_i)
@@ -66,37 +66,22 @@ def dhif_main( agents, r, z, p ):
             agents[lm].rec_Xi_i.append(Xi_i)
             agents[lm].rec_xi_r.append(xi_r)
             agents[lm].rec_xi_i.append(xi_i)
-            # if jk == lm:
-            #     continue
-            # else:
-            #     agents[lm].rec_S_r.append(S_real)
-            #     agents[lm].rec_S_i.append(S_imag)
-            #     agents[lm].rec_y_i.append(y_imag)
-            #     agents[lm].rec_y_r.append(y_real)
-            #     agents[lm].rec_Xi_r.append(Xi_r)
-            #     agents[lm].rec_Xi_i.append(Xi_i)
-            #     agents[lm].rec_xi_r.append(xi_r)
-            #     agents[lm].rec_xi_i.append(xi_i)
 
     # Send and Receive messages
-    r_weight = determine_weights( lst_Xi_r )
-    i_weight = determine_weights( lst_Xi_i )
     for i in range(len(agents)):
         agent = agents[i]
+        r_weights = determine_weights(agent.rec_Xi_r)
+        i_weights = determine_weights(agent.rec_Xi_i)
         # select set of weights for those in neighborhood
-        r_weights, i_weights = [], []
-        for j in range(len(agent.rec_Xi_r)):
-            r_weights.append( minimize_trace( agent.rec_Xi_r[j] + [agent.Xi_r] ) )
-            i_weights.append( minimize_trace( agent.rec_Xi_i[j] + [agent.Xi_i] ) )
         # print("R weights: %s" % str(r_weights))
         # print("I weights: %s" % str(i_weights))
 
         sum_Xi_r, sum_Xi_i, sum_xi_r, sum_xi_i = [], [], [], []
         for j in range(len(agent.rec_Xi_r)):
-            sum_Xi_r.append( np.matmul( r_weights[j], agent.rec_Xi_r[j] ) )
-            sum_Xi_i.append( np.matmul( i_weights[j], agent.rec_Xi_i[j] ) )
-            sum_xi_r.append( np.matmul( r_weights[j], agent.rec_xi_r[j] ) )
-            sum_xi_i.append( np.matmul( i_weights[j], agent.rec_xi_i[j] ) )
+            sum_Xi_r.append(r_weights[j] * agent.rec_Xi_r[j])
+            sum_Xi_i.append(i_weights[j] * agent.rec_Xi_i[j])
+            sum_xi_r.append(r_weights[j] * agent.rec_xi_r[j])
+            sum_xi_i.append(i_weights[j] * agent.rec_xi_i[j])
         summed_Xi_r = np.sum( np.asarray(sum_Xi_r), axis=0 )
         summed_Xi_i = np.sum( np.asarray(sum_Xi_i), axis=0 )
         summed_xi_r = np.sum( np.asarray(sum_xi_r), axis=0 )
@@ -149,7 +134,7 @@ def determine_weights( info_matrix_lst ):
     #         constraints.append(w > 0)                                   # each weight must be greater than 0
 
     prob = cy.Problem(objective, constraints)
-    result = prob.solve()
+    result = prob.solve(solver=cy.SCS) #, verbose=True) # SCS with bottom does exact same as central, ECOS with top does exact same as central
     w_value = w_vec.value
     print("W value: %s" % str(w_value))
     return w_vec.value
