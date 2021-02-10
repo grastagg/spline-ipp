@@ -114,10 +114,10 @@ def semi_parametric_plots( X, Y, U, V, est_X_res, est_Y_res, a_r_close, a_i_clos
     quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, p['want'][:,0], p['want'][:,1], wind_var_res, type_)
 
     wind_est = est_X_res + 1j * est_Y_res
-    wind_est_2 = wind_est.reshape(X.shape)
+    wind_est_err = wind_est.reshape(X.shape)
     r_in = X + Y * 1j
     f_param_2 = (get_estimated_beta(r_in, a_r_close, bound) + get_estimated_beta(r_in, a_i_close, bound) * 1j)
-    wind_param = wind_est_2 + f_param_2
+    wind_param = wind_est_err + f_param_2
     data = np.abs(beta - wind_param)
     t = "Semi-Parametric Error " + type_
     semi_param_err = error_plot(X, Y, data, t, p)
@@ -213,7 +213,6 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
     plt.ylabel('North (m)')
 
     # Note that the patches won't be added to the axes, instead a collection will
-    # patches = [plt.Circle(center, size, color='black', fill=False) for center, size in zip(xy, sizes)]
     patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
 
 

@@ -10,6 +10,15 @@ def dhif_main( agents, r, z, p ):
     for agent in agents:
         agent.reset_dhif()
 
+    lst_Xi_r = []
+    lst_Xi_i = []
+    lst_xi_r = []
+    lst_xi_i = []
+    lst_S_r = []
+    lst_S_i = []
+    lst_y_r = []
+    lst_y_i = []
+
     # DHIF Algorithm from Wang Ren Paper
     # Performed by each agent individually at time k
     for jk in range(len(agents)):
@@ -28,33 +37,57 @@ def dhif_main( agents, r, z, p ):
         # takes local measurement z (already done at this point)
         # compute S and y # I think this is the equivalent to the S and y
         psi = get_psi_vector(p['nb'], agent.get_position(), p['boundary'])
-        y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                                   # y_imag shape is 5 x 1
-        S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                     # C_imag shape is 5 x 5
-        y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                                   # y_real shape is 5 x 1
-        S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                     # C_real shape is 5 x 5
+        y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                            # y_imag shape is 5 x 1
+        S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                          # C_imag shape is 5 x 5
+        y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                            # y_real shape is 5 x 1
+        S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                          # C_real shape is 5 x 5
+        # H_j = np.eye(p['nb'])
+        # y_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), (psi.transpose() * agent.get_z().imag) )
+        # y_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), (psi.transpose() * agent.get_z().real) )
+        # S_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), H_j )
+        # S_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), H_j )
+
+        lst_Xi_r.append(Xi_r)
+        lst_Xi_i.append(Xi_i)
+        lst_xi_r.append(xi_r)
+        lst_xi_i.append(xi_i)
+        lst_S_r.append(S_real)
+        lst_S_i.append(S_imag)
+        lst_y_r.append(y_real)
+        lst_y_i.append(y_imag)
 
         # send to all other agents
         for lm in range(len(agents)):
-            if jk == lm:
-                continue
-            else:
-                agents[lm].rec_S_r.append(S_real)
-                agents[lm].rec_S_i.append(S_imag)
-                agents[lm].rec_y_i.append(y_imag)
-                agents[lm].rec_y_r.append(y_real)
-                agents[lm].rec_Xi_r.append(Xi_r)
-                agents[lm].rec_Xi_i.append(Xi_i)
-                agents[lm].rec_xi_r.append(xi_r)
-                agents[lm].rec_xi_i.append(xi_i)
+            agents[lm].rec_S_r.append(S_real)
+            agents[lm].rec_S_i.append(S_imag)
+            agents[lm].rec_y_i.append(y_imag)
+            agents[lm].rec_y_r.append(y_real)
+            agents[lm].rec_Xi_r.append(Xi_r)
+            agents[lm].rec_Xi_i.append(Xi_i)
+            agents[lm].rec_xi_r.append(xi_r)
+            agents[lm].rec_xi_i.append(xi_i)
+            # if jk == lm:
+            #     continue
+            # else:
+            #     agents[lm].rec_S_r.append(S_real)
+            #     agents[lm].rec_S_i.append(S_imag)
+            #     agents[lm].rec_y_i.append(y_imag)
+            #     agents[lm].rec_y_r.append(y_real)
+            #     agents[lm].rec_Xi_r.append(Xi_r)
+            #     agents[lm].rec_Xi_i.append(Xi_i)
+            #     agents[lm].rec_xi_r.append(xi_r)
+            #     agents[lm].rec_xi_i.append(xi_i)
 
     # Send and Receive messages
+    r_weight = determine_weights( lst_Xi_r )
+    i_weight = determine_weights( lst_Xi_i )
     for i in range(len(agents)):
         agent = agents[i]
         # select set of weights for those in neighborhood
         r_weights, i_weights = [], []
         for j in range(len(agent.rec_Xi_r)):
-            r_weights.append( minimize_trace( agent.rec_Xi_r[j] ) )
-            i_weights.append( minimize_trace( agent.rec_Xi_i[j] ) )
+            r_weights.append( minimize_trace( agent.rec_Xi_r[j] + [agent.Xi_r] ) )
+            i_weights.append( minimize_trace( agent.rec_Xi_i[j] + [agent.Xi_i] ) )
         # print("R weights: %s" % str(r_weights))
         # print("I weights: %s" % str(i_weights))
 
@@ -90,6 +123,36 @@ def dhif_main( agents, r, z, p ):
 
     return agents
 
+
+def determine_weights( info_matrix_lst ):
+    # w = cy.Variable( info_matrix_xi_lower.shape, PSD=True )
+    rows = info_matrix_lst[0].shape[0]
+    cols = info_matrix_lst[0].shape[1]
+    eye_x = np.eye(rows)
+    # info_matrix = np.concatenate(info_matrix_lst, axis=0) # Turns this into a matrix of shape (len(info_matrix_list)*5, 5) (10,5) for two agents
+    # objective = cy.Minimize(cy.trace(cy.cumsum(cy.reshape(cy.multiply(w_matrix, info_matrix), (int(info_matrix.shape[0] / rows), rows, cols)), axis=0)))
+    # info_matrix.reshape( ( int(info_matrix.shape[0]/rows), rows, cols) ) # cumsum(X, axis=0) # reshape(X, (m,n,o))
+    # w_matrix = cy.Variable(info_matrix.shape) # creates vector variable with shape ( len(info_matrix_lst), )
+    # constraints = [cy.sum(w_matrix[0::rows][:, 0]) == 1]
+    w_vec = cy.Variable( len(info_matrix_lst) )
+    expression_lst = [ cy.multiply(w_vec[i], info_matrix_lst[i]) for i in range(len(info_matrix_lst)) ]
+    summed_expressions = sum(expression_lst)
+
+    # objective = cy.Minimize(cy.matrix_frac(eye_x, summed_expressions))
+    objective = cy.Minimize( cy.trace( summed_expressions ) )
+    # objective = cy.Minimize(cy.trace( cy.multiply(w_matrix, info_matrix) ))
+    constraints = [cy.sum(w_vec) == 1]                 # all distinct weights must sum to 1
+    for w in w_vec:
+        constraints.append(w >= 0)  # each weight must be greater than 0
+    # for row in w_matrix:
+    #     for w in row:
+    #         constraints.append(w > 0)                                   # each weight must be greater than 0
+
+    prob = cy.Problem(objective, constraints)
+    result = prob.solve()
+    w_value = w_vec.value
+    print("W value: %s" % str(w_value))
+    return w_vec.value
 
 
 def minimize_trace( info_matrix_xi_lower ):
