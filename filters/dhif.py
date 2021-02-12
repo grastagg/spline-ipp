@@ -37,15 +37,15 @@ def dhif_main( agents, r, z, p ):
         # takes local measurement z (already done at this point)
         # compute S and y # I think this is the equivalent to the S and y
         psi = get_psi_vector(p['nb'], agent.get_position(), p['boundary'])
-        # y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                            # y_imag shape is 5 x 1
-        # S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                          # C_imag shape is 5 x 5
-        # y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                            # y_real shape is 5 x 1
-        # S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                          # C_real shape is 5 x 5
-        H_j = np.eye(p['nb'])
-        y_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), (psi.transpose() * agent.get_z().imag) )
-        y_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), (psi.transpose() * agent.get_z().real) )
-        S_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), H_j )
-        S_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), H_j )
+        y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                            # y_imag shape is 5 x 1
+        S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                          # C_imag shape is 5 x 5
+        y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                            # y_real shape is 5 x 1
+        S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                          # C_real shape is 5 x 5
+        # H_j = np.eye(p['nb'])
+        # y_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), (psi.transpose() * agent.get_z().imag) )
+        # y_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), (psi.transpose() * agent.get_z().real) )
+        # S_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), H_j )
+        # S_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), H_j )
 
         lst_Xi_r.append(Xi_r)
         lst_Xi_i.append(Xi_i)
@@ -70,11 +70,8 @@ def dhif_main( agents, r, z, p ):
     # Send and Receive messages
     for i in range(len(agents)):
         agent = agents[i]
-        r_weights = determine_weights(agent.rec_Xi_r)
-        i_weights = determine_weights(agent.rec_Xi_i)
-        # select set of weights for those in neighborhood
-        # print("R weights: %s" % str(r_weights))
-        # print("I weights: %s" % str(i_weights))
+        r_weights = sdp_weights(agent.rec_Xi_r)
+        i_weights = sdp_weights(agent.rec_Xi_i)
 
         sum_Xi_r, sum_Xi_i, sum_xi_r, sum_xi_i = [], [], [], []
         for j in range(len(agent.rec_Xi_r)):
@@ -109,6 +106,44 @@ def dhif_main( agents, r, z, p ):
     return agents
 
 
+def sdp_weights( info_matrix_lst ):
+    rows = info_matrix_lst[0].shape[0]
+    eye_x = np.eye(rows)
+    ones = np.ones(rows)
+    u_vec = cy.Variable(rows)
+    w_vec = cy.Variable(len(info_matrix_lst))
+    small_w = np.asarray( [ 0.001 for _ in range(len(info_matrix_lst)) ] )
+
+    expression_lst = [ cy.multiply(w_vec[i], info_matrix_lst[i]) for i in range(len(info_matrix_lst)) ]
+    summed_expressions = sum(expression_lst)
+
+    built_matrices = []
+    for i in range(rows):
+        e = eye_x[i].reshape((1,rows))
+        e_t = e.transpose()
+        u = cy.reshape(u_vec[i], (1,1))
+        add_row = cy.vstack([summed_expressions, e])
+        create_col = cy.vstack([e_t, u])
+        built = cy.hstack([add_row, create_col])
+        built_matrices.append(built)
+
+    objective = cy.Minimize( u_vec.T @ ones )
+
+    constraints = [cy.sum(w_vec) == 1]                 # all distinct weights must sum to 1
+    for ii in range(len(info_matrix_lst)):
+        constraints.append(small_w[ii] <= w_vec[ii])  # each weight must be greater than 0
+        constraints.append(w_vec[ii] <= 1)
+
+    constraints += [ (mat) >> 0 for mat in built_matrices ]
+
+
+    prob = cy.Problem(objective, constraints)
+    result = prob.solve()
+    w_value = w_vec.value
+    print("W values: %s" % str(w_value))
+    return w_value
+
+
 def determine_weights( info_matrix_lst ):
     # w = cy.Variable( info_matrix_xi_lower.shape, PSD=True )
     rows = info_matrix_lst[0].shape[0]
@@ -122,6 +157,7 @@ def determine_weights( info_matrix_lst ):
     w_vec = cy.Variable( len(info_matrix_lst) )
     expression_lst = [ cy.multiply(w_vec[i], info_matrix_lst[i]) for i in range(len(info_matrix_lst)) ]
     summed_expressions = sum(expression_lst)
+    # inverted = cy.matrix_frac(eye_x, summed_expressions)
 
     # objective = cy.Minimize(cy.matrix_frac(eye_x, summed_expressions))
     objective = cy.Minimize( cy.trace( summed_expressions ) )
@@ -134,7 +170,7 @@ def determine_weights( info_matrix_lst ):
     #         constraints.append(w > 0)                                   # each weight must be greater than 0
 
     prob = cy.Problem(objective, constraints)
-    result = prob.solve(solver=cy.SCS) #, verbose=True) # SCS with bottom does exact same as central, ECOS with top does exact same as central
+    result = prob.solve(solver=cy.SCS, verbose=True) #, verbose=True) # SCS with bottom does exact same as central, ECOS with top does exact same as central
     w_value = w_vec.value
     print("W value: %s" % str(w_value))
     return w_vec.value
@@ -166,3 +202,33 @@ def minimize_trace( info_matrix_xi_lower ):
 
     # print("Results: %s" % str(result))
     return w.value
+
+
+def cvxpy_example():
+    # Generate a random SDP.
+    n = 3
+    p = 3
+    np.random.seed(1)
+    C = np.random.randn(n, n)
+    A = []
+    b = []
+    for i in range(p):
+        A.append(np.random.randn(n, n))
+        b.append(np.random.randn())
+
+    # Define and solve the CVXPY problem.
+    # Create a symmetric matrix variable.
+    X = cy.Variable((n, n), symmetric=True)
+    # The operator >> denotes matrix inequality.
+    constraints = [X >> 0]
+    constraints += [
+        cy.trace(A[i] @ X) == b[i] for i in range(p)
+    ]
+    prob = cy.Problem(cy.Minimize(cy.trace(C @ X)),
+                      constraints)
+    prob.solve()
+
+    # Print result.
+    print("The optimal value is", prob.value)
+    print("A solution X is")
+    print(X.value)
