@@ -126,7 +126,7 @@ def get_params():
                         default=[])
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
-    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter
+    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif or no_filter
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',

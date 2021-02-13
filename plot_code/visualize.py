@@ -291,10 +291,40 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
         plt.plot(agent.get_param_err_pre_list(), label=pre)
         plt.plot(agent.get_param_err_post_list(), label=post)
 
-    plt.ylabel('Loss')
+    plt.ylabel('Error')
     plt.xlabel('Time Steps')
 
     title = "Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+def all_methods_error_comparison(cent_param, cent_semi, cent_non, agents, p):
+    plt.plot(cent_param, label='Centralized Parametric')
+    plt.plot(cent_non, label='Centralized Non-Parametric')
+    plt.plot(cent_semi, label='Centralized Semi-Parametric')
+
+    params, semis, nons = [], [], []
+    for agent in agents:
+        params.append(agent.get_param_err_post_list())
+        semis.append(agent.get_semi_param_err_post_list())
+        nons.append(agent.get_non_param_err_post_list())
+    param_avg = np.mean(np.asarray(params), axis=0)
+    semi_avg = np.mean(np.asarray(semis), axis=0)
+    non_avg = np.mean(np.asarray(nons), axis=0)
+    post = 'Average '
+    p_t = post + 'Parametric Agent'
+    n_t = post + 'Non-Parametric Agent'
+    s_t = post + 'Semi-Parametric Agent'
+    plt.plot(param_avg, label=p_t)
+    plt.plot(non_avg, label=n_t)
+    plt.plot(semi_avg, label=s_t)
+
+    plt.ylabel('Error')
+    plt.xlabel('Time Steps')
+
+    title = "All Methods Error Comparison"  # + str(100 * p['message_drop_perc']) + "% Drop Rate"
     plt.title(title)
     plt.legend()
 
@@ -377,7 +407,7 @@ def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
         else:
             plt.plot(agent.get_non_param_err_post_list(), '--', label=post)
 
-    plt.ylabel('Loss')
+    plt.ylabel('Error')
     plt.xlabel('Time Steps')
 
     title = "Non-Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
@@ -398,7 +428,7 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
         else:
             plt.plot(agent.get_semi_param_err_post_list(), '--', label=post)
 
-    plt.ylabel('Loss')
+    plt.ylabel('Error')
     plt.xlabel('Time Steps')
 
     title = "Semi-Parametric Error Comparison " #+ str(100 * p['message_drop_perc']) + "% Drop Rate"
@@ -415,7 +445,7 @@ def plot_matlab_errors():
     plt.plot(semi_err, label='Semi-Parametric Error')
     plt.plot(non_err, label='Non-Parametric Error')
 
-    plt.ylabel('Loss')
+    plt.ylabel('Error')
     plt.xlabel('Time Steps')
 
     title = "Matlab Error Comparison"

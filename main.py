@@ -12,7 +12,7 @@ from decentralized.main_decentralized import decentralized_main
 from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
-    animated_error_plots
+    animated_error_plots, all_methods_error_comparison
 
 def main(p):
     start = time.time()
@@ -85,6 +85,7 @@ def main(p):
     non_param_error_plot_comparisons(cent_non_param_err, agents, p)
     plot_matlab_errors()
     uncertainty_comparisons(cent_total_cov_sums, agents, p)
+    all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
 
     if p['show_plots']:
         param_error_plot_comparisons(cent_param_err, agents, p)
