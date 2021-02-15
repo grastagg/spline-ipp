@@ -4,6 +4,7 @@ from random import randrange
 import matplotlib.pyplot as plt
 from filters.dhif import dhif_main
 from filters.filters import dec_info_filter
+from calc_error import parametric_covariance
 from filters.consensus_filter import consensus_main
 from gpr.gp import decentral_update_wind_field, semi_after_consensus, single_semi
 
@@ -116,7 +117,18 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
                 agent.error_plot(agent.get_gp_x(), agent.get_gp_y(), "Non-Parametric")
                 agent.error_plot(agent.get_semi_gp_x(), agent.get_semi_gp_y(), "Semi-Parametric")
 
+    for agent in agents:
+        cov = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )
+
     return agents, total_messages, drop_counter, cfp
+
+
+
+
+
+
+
+
 
 
 def detailed_plot( agents, before_x, before_y, before_c, p ):
