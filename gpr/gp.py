@@ -178,6 +178,50 @@ def dec_semi_parametric( agent, p):
     estimate_X_res, estimate_Y_res, wind_variance_res = GPR_calc(p, agent.get_wind_field_meas_res())
     return estimate_X_res, estimate_Y_res, wind_variance_res, agent
 
+def dec_super_semi_parametric( agent, p):
+    bound = p['boundary']
+    alen = bound.real
+    alen_linspace = np.linspace(0, alen, p['n_2'])
+    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+
+    r = agent.get_position()
+    x_hat2_r = agent.get_x_hat2_r()
+    x_hat2_i = agent.get_x_hat2_i()
+    param_cov_r = agent.get_param_spatial_cov_r()
+    param_cov_i = agent.get_param_spatial_cov_i()
+    semi_X = agent.get_semi_gp_x()
+    semi_Y = agent.get_semi_gp_y()
+    semi_cov = agent.get_semi_gp_covariance()
+
+
+    # wind_f_m_r = agent.get_added_wind_field()
+    # temp_res = np.concatenate((wind_f_m_r, np.asarray([r.real, r.imag, 0.0, 0.0]).reshape(1,4))) \
+    #     if wind_f_m_r.size else np.asarray([r.real, r.imag, 0.0, 0.0]).transpose()
+    #
+    # if len(temp_res.shape) == 1:
+    #     temp_res = temp_res.reshape(1,temp_res.shape[0])
+    #
+    # wind_f_m_r = temp_res
+    #
+    # f_res = get_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, bound, p)
+    # parametric_f_all = (get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_r, bound) +
+    #                     get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_i, bound) * 1j)
+    #
+    # z_hat = f_res - parametric_f_all  # this will look at the error rather than the straight measurement
+    # wind_f_m_r[:, 2] = z_hat.real
+    # wind_f_m_r[:, 3] = z_hat.imag
+
+    wind_est = semi_X + 1j * semi_Y
+    gpr_est_err = wind_est.reshape(X.shape)
+    r_in = X + Y * 1j
+    param_estimated_flow_field = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
+    added_wind_field = gpr_est_err + param_estimated_flow_field
+    agent.set_added_wind_field(added_wind_field)
+
+    added_est_X, added_est_Y, added_cov_matrix = GPR_calc(p, agent.get_added_wind_field())
+
+    return added_est_X, added_est_Y, added_cov_matrix, agent
+
 def cen_semi_parametric( r, x_hat2_r, x_hat2_i, p):
     temp_res = np.concatenate((p['wind_field_measures_res'],
                         np.asarray([r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose())) \

@@ -54,6 +54,7 @@ class Agent:
         self.t_hat_i = np.zeros((p['nb'],))
         self.wind_field_meas = np.asarray([])
         self.wind_field_meas_res = np.asarray([])
+        self.added_wind_field = np.asarray([])
         self.message_counter = 0
         self.last_received = -1
         self.param_err_pre = []
@@ -252,6 +253,8 @@ class Agent:
         return self.wind_field_meas
     def get_wind_field_meas_res(self):
         return self.wind_field_meas_res
+    def get_added_wind_field(self):
+        return self.added_wind_field
     def get_message_counter(self):
         return self.message_counter
     def get_C_i(self):
@@ -322,6 +325,8 @@ class Agent:
         self.wind_field_meas = wind_field_meas
     def set_wind_field_meas_res(self, wind_field_meas_res):
         self.wind_field_meas_res = wind_field_meas_res
+    def set_added_wind_field(self, added_wind_field):
+        self.added_wind_field = added_wind_field
     def set_C_i(self, C_i):
         self.C_i = C_i
     def set_C_r(self, C_r):
