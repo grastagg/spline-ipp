@@ -19,7 +19,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.append_pre_non_param(agent.get_non_param_error())
         agents = semi_after_consensus(agents, p)  # calc local semi-param model
     elif p['decentralized_filter'] == 'consensus':
-        all_i, all_r, cfp = consensus_main(r, z, p, cfp)
+        all_i, all_r, all_Yi, all_Yr, cfp = consensus_main(r, z, p, cfp)
         # GP stuff
         for jk in range(len(agents)):
             agent = agents[jk]
@@ -27,6 +27,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.set_z(z[jk])
             agent.set_x_hat2_r(all_r[jk])
             agent.set_x_hat2_i(all_i[jk])
+            agent.set_y_i(all_Yi[jk])
+            agent.set_y_r(all_Yr[jk])
             agent = decentral_update_wind_field(agent, p)
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
@@ -117,9 +119,10 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
                 agent.error_plot(agent.get_gp_x(), agent.get_gp_y(), "Non-Parametric")
                 agent.error_plot(agent.get_semi_gp_x(), agent.get_semi_gp_y(), "Semi-Parametric")
 
-    for agent in agents:
-        cov = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )
-        print("Cov shape: %s" % str(cov.shape)) #TODO need to add the capability for consensus filter to update the Y_i and Y_r for each agent respectively
+    for agent in agents: # these cov values will be after message passing and consensus stuff has occurred
+        cov_r, cov_i = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )
+        agent.set_param_spatial_cov_r(cov_r)
+        agent.set_param_spatial_cov_i(cov_i)
 
     return agents, total_messages, drop_counter, cfp
 

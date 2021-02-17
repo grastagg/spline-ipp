@@ -31,6 +31,8 @@ class Agent:
         self.y_r_vec = None
         self.x_hat2_r = None
         self.x_hat2_i = None
+        self.param_spatial_cov_r = None
+        self.param_spatial_cov_i = None
         self.gp_x = None
         self.gp_y = None
         self.gp_covariance = None
@@ -224,6 +226,10 @@ class Agent:
         return self.x_hat2_r
     def get_x_hat2_i(self):
         return self.x_hat2_i
+    def get_param_spatial_cov_r(self):
+        return self.param_spatial_cov_r
+    def get_param_spatial_cov_i(self):
+        return self.param_spatial_cov_i
     def get_semi_error(self):
         return self.semi_error
     def get_param_error(self):
@@ -290,6 +296,10 @@ class Agent:
         self.x_hat2_r = x_hat2_r
     def set_x_hat2_i(self, x_hat2_i):
         self.x_hat2_i = x_hat2_i
+    def set_param_spatial_cov_r(self, param_spatial_cov_r):
+        self.param_spatial_cov_r = param_spatial_cov_r
+    def set_param_spatial_cov_i(self, param_spatial_cov_i):
+        self.param_spatial_cov_i = param_spatial_cov_i
     def set_semi_error(self, semi_error):
         self.semi_error = semi_error
     def set_param_error(self, param_error):
@@ -429,9 +439,12 @@ class Agent:
         plt.clf()
         plt.close(fig)
 
-    def cov_heatmap(self, cov, type_):
+    def cov_heatmap(self, cov, type_, diag=True):
         title_ = 'Covariance Matrix for ' + type_ + ' ' + str(self.p['counter_'])
-        d = np.diag(cov)
+        if diag:
+            d = np.diag(cov)
+        else:
+            d= cov
         d_shape = d.reshape(self.p['flow_x'].shape)
         plt.pcolor(self.p['flow_x'][0, :], self.p['flow_y'][:, 0], d_shape, shading='auto')  # , vmax=.25)
         plt.title(title_)

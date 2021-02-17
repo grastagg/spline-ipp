@@ -35,7 +35,7 @@ def parametric_covariance( x_hat2_r, x_hat2_i, Y_r, Y_i, p ):
     beta_2 = np.reshape( np.asarray(beta_2), beta.shape )
     diff = np.abs(beta - beta_2)
     print("Big diff: %s" % str(np.sum(diff)))
-    return np.asarray(cov_rs).reshape(beta_2.shape)
+    return np.asarray(cov_rs).reshape(beta_2.shape), np.asarray(cov_is).reshape(beta_2.shape)
 
 def get_basis_and_cov( cos_vec, Y_r, Y_i, x_hat2_r, x_hat2_i ):
     vect_r = np.matmul(x_hat2_r, cos_vec)

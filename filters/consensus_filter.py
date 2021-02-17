@@ -13,7 +13,7 @@ def consensus_main( r, z, p, cfp ):
         :return agents: updated version of the agents with the Kalman filtering accomplished
     '''
     print(colored("\nConsensus Filter...", 'green'))
-    all_i, all_r = [], []
+    all_i, all_r, all_Yi, all_Yr = [], [], [], []
     z = z.flatten()                         # flatten z
 
     for iter in range(p['num_part']):
@@ -90,8 +90,10 @@ def consensus_main( r, z, p, cfp ):
         x_hat2_r, cfp['Y_r'], cfp['t_hat_r'] = update_x(cfp, Cm_r, ym2_r.reshape(cfp['nb'] ,1), cfp['Y_r'], cfp['t_hat_r'])
         all_i.append(x_hat2_i.squeeze())
         all_r.append(x_hat2_r.squeeze())
+        all_Yi.append(cfp['Y_i'])
+        all_Yr.append(cfp['Y_r'])
     # --------------------------------------- averages loop and Kalman updates -----------------------------------------
-    return all_i, all_r, cfp
+    return all_i, all_r, all_Yi, all_Yr, cfp
 
 def get_consensus_ode(y0_, p, cfp, jj, phi2_):
     t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
