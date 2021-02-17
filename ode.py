@@ -138,18 +138,14 @@ def get_estimated_beta( r, a, boundary ):
     len_ = a.shape[0]
     b2 = np.zeros( r.shape )
 
-    max_ = 0
-    r_count = 0
-    i_count = 0
+    max_, r_count, i_count, total = 0, 0, 0, 0
     counting_i = False
-    total = 0
 
     while total < len_:
         b2 = b2 + a[total] * get_flow_field_basis( r, boundary, r_count, i_count )
         total = total + 1
 
         max_, i_count, r_count, counting_i = real_imag_conditional(max_, i_count, r_count, counting_i)
-
     return b2
 
 def get_flow_field_basis( r, boundary, r_count, i_count ):

@@ -69,8 +69,10 @@ def adjust_params(p):
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
     # hard code to match matlab version for rng(123)
-    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ])
-    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ])
+    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
+    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
+    # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
+    # p['a_i'] = np.asarray([0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167, 0.123, 0.65, 0.0, 0.5, 0.4, 0.3, 0.2, 0.1])
     # p['a_r'] = np.asarray([0.02, 0.20, 0.0889, 0.05, 0.14, 0.71, 0.03342])
     # p['a_i'] = np.asarray([0.987, 0.0, 0.0, 0.034, 0.002336, 0.05190, 0.67])
 
@@ -88,14 +90,14 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # COMPLEX
-    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))
+    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(100 + 1j*100))#(50 + 1j*50))
     parser.add_argument('--R_i', type=complex, help='??', default=(0.01 + 0.01j))
 
     # INTS
     parser.add_argument('--counter_', type=int, help='??', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2)
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=150)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -118,7 +120,8 @@ def get_params():
                         # default=[135 * math.pi / 180, 45 * math.pi / 180]) # good for bottoms
                         # default=[45 * math.pi / 180, 45 * math.pi / 180])
     parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
-                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
+                        # default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
+                        default=[-0.5 + 1j * 90, -0.5 + 1j * 0.5]) # for the 100 x 100 boundary
                         # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
                         # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
@@ -126,11 +129,11 @@ def get_params():
                         default=[])
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
-    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif or no_filter
+    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='test_12_feb_03_2021')
+                        default='test_24_feb_16_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",

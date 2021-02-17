@@ -119,6 +119,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
 
     for agent in agents:
         cov = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )
+        print("Cov shape: %s" % str(cov.shape)) #TODO need to add the capability for consensus filter to update the Y_i and Y_r for each agent respectively
 
     return agents, total_messages, drop_counter, cfp
 

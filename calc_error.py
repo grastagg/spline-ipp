@@ -1,6 +1,6 @@
 import math
 import numpy as np
-from ode import get_estimated_beta, get_beta
+from ode import get_estimated_beta, get_beta, real_imag_conditional
 
 
 def parametric_error( x_hat2_r, x_hat2_i, p ):
@@ -23,41 +23,55 @@ def parametric_covariance( x_hat2_r, x_hat2_i, Y_r, Y_i, p ):
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     r_in = X + Y * 1j
     beta = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
-    # r_in = r_in[1][2]
-    # beta = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
-    # beta_r = beta.real
-    # beta_i = beta.imag
 
-    beta_2, cov_rs, cov_is, info_rs, info_is = [], [], [], [], []
-    for r_in in np.reshape(beta, (beta.shape[0] * beta.shape[1])):
-        basis, info_cov_r, cov_r, info_cov_i, cov_i = get_basis_and_cov(r_in, factor_r, factor_i, Y_r, Y_i, x_hat2_r, x_hat2_i)
+    beta_2, cov_rs, cov_is = [], [], []
+    for r_in in np.reshape(r_in, (beta.shape[0] * beta.shape[1])):
+        cos_vec = get_cos_vector(r_in, factor_r, factor_i, x_hat2_r.shape[0])  # the last is the shape that represents num of basis vectors
+        basis, cov_r, cov_i = get_basis_and_cov(cos_vec, Y_r, Y_i, x_hat2_r, x_hat2_i)
         beta_2.append(basis)
         cov_rs.append(cov_r)
-        info_rs.append(info_cov_r)
+        cov_is.append(cov_i)
 
     beta_2 = np.reshape( np.asarray(beta_2), beta.shape )
     diff = np.abs(beta - beta_2)
-    # print("Big diff: %s" % str(np.sum(diff)))
-    # print("Info cov r: %s" % str(info_cov_r))
-    # print("Cov r: %s" % str(cov_r))
-    return []
+    print("Big diff: %s" % str(np.sum(diff)))
+    return np.asarray(cov_rs).reshape(beta_2.shape)
 
-def get_basis_and_cov( r_in, factor_r, factor_i, Y_r, Y_i, x_hat2_r, x_hat2_i ):
-    f_r_r = factor_r * r_in.real
-    f_r_i = factor_i * r_in.imag
-    mult_cos = np.cos(f_r_r) * np.cos(f_r_i)
-    cos_vec = np.repeat(mult_cos, x_hat2_r.shape[0])
-
+def get_basis_and_cov( cos_vec, Y_r, Y_i, x_hat2_r, x_hat2_i ):
     vect_r = np.matmul(x_hat2_r, cos_vec)
     vect_i = np.matmul(x_hat2_i, cos_vec)
 
-    info_cov_r = np.matmul(np.matmul(cos_vec, Y_r), np.reshape(cos_vec, (x_hat2_r.shape[0], 1)))
+    # info_cov_r = np.matmul(np.matmul(cos_vec, Y_r), np.reshape(cos_vec, (x_hat2_r.shape[0], 1)))
     cov_r = np.matmul(np.matmul(cos_vec, np.linalg.inv(Y_r)), np.reshape(cos_vec, (x_hat2_r.shape[0], 1)))
 
-    info_cov_i = np.matmul(np.matmul(cos_vec, Y_i), np.reshape(cos_vec, (x_hat2_r.shape[0], 1)))
+    # info_cov_i = np.matmul(np.matmul(cos_vec, Y_i), np.reshape(cos_vec, (x_hat2_r.shape[0], 1)))
     cov_i = np.matmul(np.matmul(cos_vec, np.linalg.inv(Y_i)), np.reshape(cos_vec, (x_hat2_r.shape[0], 1)))
 
-    return (vect_r + vect_i * 1j), info_cov_r, cov_r, info_cov_i, cov_i
+    return (vect_r + vect_i * 1j), cov_r, cov_i #info_cov_r, cov_r, info_cov_i, cov_i
+
+def get_cos_vector( r_in, factor_r, factor_i, nb ):
+    # these take on differing values, we basically have to hit an
+    # ordered combination of the ways that i and r can interact,
+    # we count the reals first and then count the imags, the ordering
+    # does matter, we only use the number of combinations for the
+    # number of basis vectors we are allowed to use, we just stop counting
+    # once we hit that number of basis vectors, here is an example of the
+    # i & r count ordering for 5 basis vectors (it must be these exact values
+    # (0, 0) (0, 1), (1, 1), (1, 0), (0, 2)
+    # bigger one
+    # (0,0) (0,1), (1,1), (1,0), (0,2), (1,2), (2,2), (2,0), (2,1), (0,3), (1,3), (2,3), (3,3), (3,0), (3,1), (3,2)
+    # Imags 0, 0, 1, 1, 0, 1, 2, 2, 2, 0, 1, 2, 3, 3, 3, 3
+    # Reals 0, 1, 1, 0, 2, 2, 2, 0, 1, 3, 3, 3, 3, 0, 1, 2
+    max_, r_count, i_count, total = 0, 0, 0, 0
+    counting_i = False
+    cos_vec = []
+    while total < nb:
+        cos_vec.append(np.cos(factor_i * i_count * r_in.imag) * np.cos(factor_r * r_count * r_in.real))
+        total = total + 1
+        max_, i_count, r_count, counting_i = real_imag_conditional(max_, i_count, r_count, counting_i)
+
+    return np.asarray(cos_vec)
+
 
 def non_parametric_error(gp_x, gp_y, p):
     bound = p['boundary']
