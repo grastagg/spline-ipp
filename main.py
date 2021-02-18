@@ -1,11 +1,13 @@
 import sys
 import time
 import numpy as np
+from simple_pid import PID
 from termcolor import colored
 from agent import create_agents
 from ode import calc_ode45, get_beta
 import matplotlib.animation as animation
 from osvgpr.osvgpr_main import main_osvgpr
+from path_planning.Controller import get_theta_from_controller
 from centralized.main_centralized import centralized_main
 from filters.consensus_filter import consensus_initialization
 from decentralized.main_decentralized import decentralized_main
@@ -26,13 +28,14 @@ def main(p):
     cent_param_err, cent_non_param_err, cent_semi_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], [], []
     non_param_err_total, semi_param_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
 
+    pids = [ PID(10, 0.01, 0.1) for _ in range(p['num_part']) ]
     cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
 
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
         print("Iteration value: %s" % str(i))
-
-        p, r, z, theta = position_calculations(p, t_span, fixed_step_size)
+        theta_in = get_theta_from_controller(pids, p)
+        p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
 
         all_r.append(r)
         all_z.append(z)
@@ -126,8 +129,8 @@ def post_semi_agent_errors(agents):
     semi_param_err = [agent.get_semi_param_err_post_list() for agent in agents]
     return semi_param_err
 
-def position_calculations(p, t_span, fixed_step_size):
-    t, y = calc_ode45(fixed_step_size, p)
+def position_calculations(p, t_span, fixed_step_size, theta_in):
+    t, y = calc_ode45(fixed_step_size, theta_in, p)
     # write_y(i, y)
     # get r out of y
     r = y[:, :p['num_part']]

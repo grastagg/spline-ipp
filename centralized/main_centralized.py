@@ -1,5 +1,8 @@
+import numpy as np
 from filters.filters import cent_info_filter
 from gpr.gp import central_update_wind_field
+from ode import get_beta, get_estimated_beta
+from plot_code.visualize import simple_quiver_plot
 
 
 
@@ -7,9 +10,23 @@ def centralized_main( r, z, p):
     # centralized information filter method
     cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
 
-    non_param_err_total, semi_param_err_total, param_err_total, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
+    non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
+
+    if p['show_central_quiver']:
+        p['show_plots'] = True
+        bound = p['boundary']
+        alen = bound.real
+        alen_linspace = np.linspace(0, alen, p['n_2'])
+        [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+        beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+        q_len = 7
+        U = q_len * beta.real + 0 * X
+        V = q_len * beta.imag + 0 * Y
+        p['title_'] = "Non-Parametric Central"
+        simple_quiver_plot(X, Y, U, V, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1])
+        p['show_plots'] = False
 
     print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
-    print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err_total, semi_param_err_total, param_err_total))
+    print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err))
 
-    return non_param_err_total, semi_param_err_total, param_err_total, non_cov
+    return non_param_err, semi_param_err, param_err, non_cov

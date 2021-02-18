@@ -17,7 +17,7 @@ class myfuncs(object):
         return self._f(t, y, *self.fargs)
 
 
-def calc_ode45( step_size, p ):
+def calc_ode45( step_size, theta_in, p ):
     '''
         Descr
         :param step_size: Also known as tspan, this is the total time span we cover for this whole ode45
@@ -40,10 +40,10 @@ def calc_ode45( step_size, p ):
     # print("K: %s" % str(p['K']))
     # print("Boundary: %s" % str(p['boundary']))
 
-    return ode45( f, step_size, p )
+    return ode45( f, step_size, theta_in, p )
 
 
-def ode45( f, step_size, p ):
+def ode45( f, step_size, theta_in, p ):
     '''
         Descr
         :param f: The function that will be used during the integration process
@@ -54,7 +54,7 @@ def ode45( f, step_size, p ):
     '''
     y0 = p['y_0']
     N = p['num_part']
-    theta_d = np.asarray( p['theta_d'] )
+    theta_d = theta_in
     K = p['K']
     boundary = p['boundary']
     t0, t1 = step_size[0], step_size[1]                # start and end

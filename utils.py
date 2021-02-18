@@ -130,6 +130,7 @@ def get_params():
                         default=[ 25 + 1j * 50, 75 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
+    parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif or no_filter
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
@@ -143,6 +144,8 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--show_central_quiver", help="Whether or not to show central quiver plot only",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_animations", help="Whether or not to save error animations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",

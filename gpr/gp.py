@@ -150,7 +150,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
         non_param_err = non_parametric_error(estimate_X, estimate_Y, p)
         semi_param_err = semi_parametric_error(estimate_X_res, estimate_Y_res, x_hat2_r, x_hat2_i, p)
 
-    return non_param_err, semi_param_err, param_err, wind_variance
+    return non_param_err, semi_param_err, param_err, estimate_X, estimate_Y, wind_variance
 
 
 def dec_semi_parametric( agent, p):

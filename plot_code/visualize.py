@@ -247,6 +247,30 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
 
     # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)
 
+def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y):
+    # q_len = 7
+    wind_scalar = 2
+    fig, ax = plt.subplots()
+    t = p['title_'] + ' ' + str(p['counter_'])
+    plt.title(t)
+    plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
+    # plt.quiver(X_, Y_, U_, V_, color='lime', scale=4) # the semi parametric needs scale to be 1 to look right
+    Qv = ax.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue', pivot='tip')#, scale=wind_scalar)
+
+    for i in range( r.shape[0] ):
+        plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+
+
+    if p['show_plots']:
+        plt.show()
+
+    plt.clf()
+    plt.close(fig)
+
+
 def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
     plt.plot(cent_total_cov_sums, label='Centralized')
     for agent in agents:
