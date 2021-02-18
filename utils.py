@@ -125,8 +125,9 @@ def get_params():
                         # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
                         # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
-    parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False,
-                        default=[])
+    parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False, default=[])
+    parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
+                        default=[ 25 + 1j * 50, 75 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif or no_filter

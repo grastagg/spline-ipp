@@ -22,19 +22,16 @@ def parametric_covariance( x_hat2_r, x_hat2_i, Y_r, Y_i, p ):
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     r_in = X + Y * 1j
-    beta = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
 
     beta_2, cov_rs, cov_is = [], [], []
-    for r_in in np.reshape(r_in, (beta.shape[0] * beta.shape[1])):
+    for r_in in np.reshape(r_in, (X.shape[0] * X.shape[1])):
         cos_vec = get_cos_vector(r_in, factor_r, factor_i, x_hat2_r.shape[0])  # the last is the shape that represents num of basis vectors
         basis, cov_r, cov_i = get_basis_and_cov(cos_vec, Y_r, Y_i, x_hat2_r, x_hat2_i)
         beta_2.append(basis)
         cov_rs.append(cov_r)
         cov_is.append(cov_i)
 
-    beta_2 = np.reshape( np.asarray(beta_2), beta.shape )
-    diff = np.abs(beta - beta_2)
-    print("Big diff: %s" % str(np.sum(diff)))
+    beta_2 = np.reshape( np.asarray(beta_2), X.shape )
     return np.asarray(cov_rs).reshape(beta_2.shape), np.asarray(cov_is).reshape(beta_2.shape)
 
 def get_basis_and_cov( cos_vec, Y_r, Y_i, x_hat2_r, x_hat2_i ):

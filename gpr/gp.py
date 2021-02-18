@@ -7,7 +7,7 @@ from calc_error import semi_parametric_error
 from ode import get_beta, get_estimated_beta
 from plot_code.visualize import plot_flow_field_info
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
-from calc_error import non_parametric_error, parametric_error, semi_parametric_error
+from calc_error import non_parametric_error, parametric_error, semi_parametric_error, parametric_covariance
 
 def semi_after_consensus(agents, p):
     # -------------SEMI-PARAMETRIC MODEL-------------
@@ -193,24 +193,6 @@ def dec_super_semi_parametric( agent, p):
     semi_Y = agent.get_semi_gp_y()
     semi_cov = agent.get_semi_gp_covariance()
 
-
-    # wind_f_m_r = agent.get_added_wind_field()
-    # temp_res = np.concatenate((wind_f_m_r, np.asarray([r.real, r.imag, 0.0, 0.0]).reshape(1,4))) \
-    #     if wind_f_m_r.size else np.asarray([r.real, r.imag, 0.0, 0.0]).transpose()
-    #
-    # if len(temp_res.shape) == 1:
-    #     temp_res = temp_res.reshape(1,temp_res.shape[0])
-    #
-    # wind_f_m_r = temp_res
-    #
-    # f_res = get_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, bound, p)
-    # parametric_f_all = (get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_r, bound) +
-    #                     get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_i, bound) * 1j)
-    #
-    # z_hat = f_res - parametric_f_all  # this will look at the error rather than the straight measurement
-    # wind_f_m_r[:, 2] = z_hat.real
-    # wind_f_m_r[:, 3] = z_hat.imag
-
     wind_est = semi_X + 1j * semi_Y
     gpr_est_err = wind_est.reshape(X.shape)
     r_in = X + Y * 1j
@@ -218,8 +200,9 @@ def dec_super_semi_parametric( agent, p):
     added_wind_field = gpr_est_err + param_estimated_flow_field
     agent.set_added_wind_field(added_wind_field)
 
-    added_est_X, added_est_Y, added_cov_matrix = GPR_calc(p, agent.get_added_wind_field())
-
+    added_est_X, added_est_Y, added_cov_matrix = GPR_calc(p, agent.get_added_wind_field(), w_sensor_err=param_cov_r)
+    super_error = non_parametric_error(added_est_X, added_est_Y, p)
+    print("SUPER ERROR: %s" % str(super_error))
     return added_est_X, added_est_Y, added_cov_matrix, agent
 
 def cen_semi_parametric( r, x_hat2_r, x_hat2_i, p):
@@ -286,7 +269,7 @@ def cen_non_parametric( r, p ):
     estimate_X, estimate_Y, wind_variance = GPR_calc(p, p['wind_field_measures'])
     return estimate_X, estimate_Y, wind_variance
 
-def GPR_calc( p, wind ):
+def GPR_calc( p, wind, w_sensor_err=None ):
     '''
         Description
         :param p: Global Parameters for this run
@@ -294,6 +277,8 @@ def GPR_calc( p, wind ):
         :return X estimate, Y estimate, wind variance:
     '''
     # print("wind: %s" % str(wind))
+    if w_sensor_err is None:
+        w_sensor_err = p['wind_sensor_error']
     if len(wind.shape) > 1:
         K_GPR = np.zeros((wind.shape[0], wind.shape[0]))
 
@@ -321,14 +306,15 @@ def GPR_calc( p, wind ):
     # print("wind[:,3] size: %s" % str(wind[:,3].shape))
     # print("wind[:,2]: %s" % str(wind[:,2]))
     # Estimate Wind Velocities in X direction
-    estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + p['wind_sensor_error']) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
+    estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
+                                                                        # should we be adding the param cov here as an error???
 
     # Estimate Wind Velocities in Y direction
-    estimate_Y = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + p['wind_sensor_error']) ), wind[:, 3] )
+    estimate_Y = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:, 3] )
 
     # Variance of estimate Uncertainty
     wind_variance = np.matmul(
-            (np.matmul( -Ks.transpose(), np.linalg.inv( ( K_GPR + p['wind_sensor_error'] * np.eye(K_GPR.shape[0]) ) ) )),
+            (np.matmul( -Ks.transpose(), np.linalg.inv( ( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ) ) )),
             Ks) + p['k_ss']
 
     # k_ss is the covariance matrix between the points in the test set is k**

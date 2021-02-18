@@ -6,7 +6,7 @@ from filters.dhif import dhif_main
 from filters.filters import dec_info_filter
 from calc_error import parametric_covariance
 from filters.consensus_filter import consensus_main
-from gpr.gp import decentral_update_wind_field, semi_after_consensus, single_semi
+from gpr.gp import decentral_update_wind_field, semi_after_consensus, single_semi, dec_super_semi_parametric
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     if p['decentralized_filter'] == 'dhif':
@@ -119,10 +119,11 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
                 agent.error_plot(agent.get_gp_x(), agent.get_gp_y(), "Non-Parametric")
                 agent.error_plot(agent.get_semi_gp_x(), agent.get_semi_gp_y(), "Semi-Parametric")
 
-    for agent in agents: # these cov values will be after message passing and consensus stuff has occurred
-        cov_r, cov_i = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )
-        agent.set_param_spatial_cov_r(cov_r)
-        agent.set_param_spatial_cov_i(cov_i)
+    # for agent in agents: # these cov values will be after message passing and consensus stuff has occurred
+    #     cov_r, cov_i = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )
+    #     agent.set_param_spatial_cov_r(cov_r)
+    #     agent.set_param_spatial_cov_i(cov_i)
+    #     _, _, _, _ = dec_super_semi_parametric(agent, p)
 
     return agents, total_messages, drop_counter, cfp
 
