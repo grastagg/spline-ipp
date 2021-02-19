@@ -28,7 +28,7 @@ def main(p):
     cent_param_err, cent_non_param_err, cent_semi_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], [], []
     non_param_err_total, semi_param_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
 
-    pids = [ PID(10, 0.01, 0.1) for _ in range(p['num_part']) ]
+    pids = [ PID(1, 0.01, 0.1) for _ in range(p['num_part']) ]
     cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
 
     print("Loop %s Times" % str(t_span.shape[0]))

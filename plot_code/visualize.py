@@ -259,9 +259,17 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
 
     for i in range( r.shape[0] ):
         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+    for pos in p['goal_positions']:
+        plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)
 
     plt.xlabel('East (m)')
     plt.ylabel('North (m)')
+
+    if p['save_plots']:
+        if 'Non' in t:
+            if 'Central' in t:
+                name_ = p['runs_dir'] + p['run_name'] + '/Central/Non/Simple_Quiver/' + str(p['counter_']) + '.png'
+                plt.savefig(name_)
 
 
     if p['show_plots']:

@@ -13,7 +13,8 @@ def centralized_main( r, z, p):
     non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
 
     if p['show_central_quiver']:
-        p['show_plots'] = True
+        p['show_plots'] = False
+        p['save_plots'] = True
         bound = p['boundary']
         alen = bound.real
         alen_linspace = np.linspace(0, alen, p['n_2'])
@@ -25,6 +26,7 @@ def centralized_main( r, z, p):
         p['title_'] = "Non-Parametric Central"
         simple_quiver_plot(X, Y, U, V, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1])
         p['show_plots'] = False
+        p['save_plots'] = False
 
     print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
     print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err))

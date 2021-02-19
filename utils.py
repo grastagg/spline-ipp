@@ -97,7 +97,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='??', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2)
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=150)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -113,6 +113,7 @@ def get_params():
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
     parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
+    parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)
 
     # LISTS
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
@@ -127,7 +128,9 @@ def get_params():
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False, default=[])
     parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
-                        default=[ 25 + 1j * 50, 75 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D
+                        default=[ 85 + 1j * 50, 75 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D
+    parser.add_argument('--2nd_goal_positions', nargs='*', help='goal positions for each agent', required=False,
+                        default=[1 + 1j * 1, 98 + 1j * 98])  # remember that Real is x and Imag is y in 2D
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
@@ -135,7 +138,7 @@ def get_params():
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='test_24_feb_16_2021')
+                        default='test_2323_feb_19_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -222,6 +225,7 @@ def add_agent_dirs(p, agents):
     dirs.append('Central/Param/Error')
     dirs.append('Central/Semi/Error')
     dirs.append('Central/Non/Error')
+    dirs.append('Central/Non/Simple_Quiver')
     for ij in range(len(agents)):
         name_ = "Agent_" + str(ij)
         agents[ij].set_my_dir(name_)
