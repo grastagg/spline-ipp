@@ -16,7 +16,7 @@ def get_theta_from_controller(pids, p):
         for c_p, g_p, c_h, pid in zip(current_positions, goal_positions, current_headings, pids):
             distance = ((c_p.real - g_p.real) ** 2 + (c_p.imag - g_p.imag) ** 2) ** (1 / 2)
             print("*-*-*-*- Distance from goal: %s" % str(distance))
-            if distance < p['goal_radius']:
+            if distance < p['goal_radius']: # Here we will add the high level path planning algorithm
                 print("Switching to new Goal position for agent: %s" % str(counter))
                 p['goal_positions'][counter] = p['2nd_goal_positions'][counter]
                 g_p = p['2nd_goal_positions'][counter]
