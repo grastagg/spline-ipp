@@ -16,6 +16,11 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     animated_error_plots, all_methods_error_comparison
 
+#
+# Methods for the whole file in order:
+# main() - error_decrease_values() - post_param_agent_errors() - post_non_agent_errors() - post_semi_agent_errors()
+# position_calculations() - error_comparison_conditional() - write_y() - print_details()
+#
 def main(p):
     start = time.time()
     print_details(p)
@@ -34,7 +39,7 @@ def main(p):
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
         print("Iteration value: %s" % str(i))
-        theta_in = get_theta_from_controller(pids, p)
+        theta_in = get_theta_from_controller(agents, pids, p)
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
 
         all_r.append(r)

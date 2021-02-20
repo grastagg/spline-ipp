@@ -5,6 +5,12 @@ import random
 import argparse
 import numpy as np
 
+#
+# Methods for the whole file in order:
+# adjust_params() - get_params() - pretty_print_params() - create_runs_dir()
+# create_dir() - add_agent_dirs() - set_random_seeds()
+#
+
 def adjust_params(p):
     '''
     This will compute certain values based off of given input params
@@ -101,6 +107,7 @@ def get_params():
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
+    parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41) #41
@@ -128,7 +135,7 @@ def get_params():
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False, default=[])
     parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
-                        default=[ 85 + 1j * 50, 75 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D
+                        default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D
     parser.add_argument('--2nd_goal_positions', nargs='*', help='goal positions for each agent', required=False,
                         default=[1 + 1j * 1, 98 + 1j * 98])  # remember that Real is x and Imag is y in 2D
     # STRINGS
@@ -167,6 +174,8 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--stdout_to_file", help="Whether or not we should write all stdout to a file instead",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--PID", help="Whether or not we should move towards goal states",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 

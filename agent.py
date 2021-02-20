@@ -78,6 +78,13 @@ class Agent:
         self.rec_S_i = []
         self.rec_y_r = []
         self.rec_y_i = []
+        # Path Planning
+        self.goal_position = self.p['goal_positions'][self.id]
+        self.current_position = self.p['r_0'][self.id]
+        self.current_heading = self.p['theta_d'][self.id]
+
+    def get_distance_to_goal(self):
+        return ( (self.current_position.real - self.goal_position.real)**2 + (self.current_position.imag - self.goal_position.imag)**2 )**(1 / 2)
 
     def get_inter_algs(self):
         cov_int_tr = CovarianceIntersection(1) # trace
@@ -281,6 +288,12 @@ class Agent:
         return self.non_param_err_post
     def get_my_dir(self):
         return self.my_dir
+    def get_goal_position(self):
+        return self.goal_position
+    def get_current_position(self):
+        return self.current_position
+    def get_current_heading(self):
+        return self.current_heading
 
     # Setters
     def set_y_r(self, y_r):
@@ -347,6 +360,12 @@ class Agent:
         self.set_semi_gp_covariance(cov)
     def set_my_dir(self, dir):
         self.my_dir = dir
+    def set_goal_position(self, pos):
+        self.goal_position = pos
+    def set_current_position(self, pos):
+        self.current_position = pos
+    def set_current_heading(self, heading):
+        self.current_heading = heading
 
 
     def error_plot(self, est_X, est_Y, type_):

@@ -1,8 +1,10 @@
+import math
 import matplotlib
 import numpy as np
 import matplotlib.collections
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
+from matplotlib.patches import Rectangle
 from ode import get_beta, get_estimated_beta
 
 
@@ -468,6 +470,107 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
     plt.legend()
 
     plt.show()
+
+def plot_n_2_space( agent, title_, p ):
+    agent_colors = ['purple', 'green']
+    bound = p['boundary']
+    alen = bound.real
+    alen_linspace = np.linspace(0, alen, p['n_2'])
+    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    fig, ax = plt.subplots()
+    plt.scatter(X, Y, s=10, linewidths=0.5)
+    plt.title( title_ )
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+
+    plt.plot( agent.get_current_position().real, agent.get_current_position().imag, color='none',
+              marker='o', markeredgecolor=agent_colors[agent.get_id()], markeredgewidth=2, markersize=12)
+    # add grid lines around points to create squares
+    x_row = X[0]
+    x_half = x_row[1] / 2
+    # ticks = (x_row - x_half)
+    # ticks = np.concatenate( (ticks, np.asarray( [x_row[-1] + x_half] )) )
+    # ax.set_xticks(ticks)
+    # ax.set_yticks(ticks)
+    # ax.xaxis.grid()
+    # ax.yaxis.grid()
+
+    # # Note that the patches won't be added to the axes, instead a collection will
+    w, h = X[0][1], X[0][1]
+    rects = [Rectangle((x, y), width=w, height=h, edgecolor='black', facecolor='none', fill=False) for x, y in zip(X.flatten()-x_half, Y.flatten()-x_half)]
+
+    points_and_rects = []
+    for rect, x, y in zip(rects, X.flatten(), Y.flatten()):
+        points_and_rects.append( [ (x,y), rect ] )
+
+    # highlight old goal and corresponding square
+    goal = p['goal_positions'][agent.get_id()]
+    goal_point = (goal.real, goal.imag)
+
+    goal_index = find_index_of_closest_square( goal_point, points_and_rects )
+
+    points_and_rects[goal_index][1].fill = True
+    points_and_rects[goal_index][1].set_fc('darkgray')
+
+    # Find potential new goals i.e. squares with highest uncertainty
+    points_and_rects = find_potential_goals( agent, points_and_rects, p )
+
+    rects = [ points_and_rects[jj][1] for jj in range(len(points_and_rects))]
+    for rect in rects:
+        ax.add_patch(rect)
+    ax.margins(0.01)
+    p['show_plots'] = True
+    if p['show_plots']:
+        plt.show()
+        p['show_plots'] = False
+    plt.clf()
+    return points_and_rects, goal_index
+
+    # Important Rectangle Object Methods to Know
+    # def get_path(self):
+    #     """Return the vertices of the rectangle."""
+    #     return Path.unit_rectangle()
+    # def get_x(self):
+    #     """Return the left coordinate of the rectangle."""
+    #     return self._x0
+    # def get_y(self):
+    #     """Return the bottom coordinate of the rectangle."""
+    #     return self._y0
+    # def get_xy(self):
+    #     """Return the left and bottom coords of the rectangle as a tuple."""
+    #     return self._x0, self._y0
+    # def get_width(self):
+    #     """Return the width of the rectangle."""
+    #     return self._width
+    # def get_height(self):
+    #     """Return the height of the rectangle."""
+    #     return self._height
+
+def find_potential_goals( agent, points_and_rects, p ):
+    diag = agent.get_gp_covariance().diagonal()
+    potentials = np.argpartition(diag, p['num_potential_goals'])[:p['num_potential_goals']]
+    potential_ind = np.argsort( diag )[diag.shape[0]-p['num_potential_goals']:].tolist() # gets indices for N largest values
+    potential_ind.reverse() # puts the largest one first
+    uncertain_values = diag[potential_ind]
+    # TODO: Find the squares that these points belong to and then add color to those rectangles so we can see where the agent can possibly go next
+    return points_and_rects
+
+
+def find_index_of_closest_square( chosen_point, points_and_rects ):
+    min_dist = math.inf
+    index = None
+    for jk, p_r in enumerate(points_and_rects):
+        point = p_r[0] # indexes into the tuple of x,y points
+        dist = get_distance_to_goal(point, chosen_point)
+        if dist < min_dist:
+            min_dist = dist
+            index = jk
+    return index
+
+def get_distance_to_goal(p1, p2):
+    return ( (p1[0] - p2[0])**2 + (p1[1] - p2[1])**2 )**(1 / 2)
+
+
 
 def plot_matlab_errors():
     param_err = get_matlab_param()

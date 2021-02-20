@@ -74,7 +74,7 @@ def actual_ode( case, y0, t0, t ):
     t_, y_ = [], []
     t_.append(t0)
     y_.append(y0)
-    for i in range(1, t.size):  # we start at index 1 because we already input the intial value of y0 at index 0
+    for i in range(1, t.size):  # we start at index 1 because we already input the initial value of y0 at index 0
         solver.integrate(t[i])
         y_.append(solver.y)
         t_.append(solver.t)

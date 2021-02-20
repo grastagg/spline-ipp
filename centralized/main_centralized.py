@@ -14,7 +14,7 @@ def centralized_main( r, z, p):
 
     if p['show_central_quiver']:
         p['show_plots'] = False
-        p['save_plots'] = True
+        p['save_plots'] = False
         bound = p['boundary']
         alen = bound.real
         alen_linspace = np.linspace(0, alen, p['n_2'])
