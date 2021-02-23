@@ -13,7 +13,7 @@ def centralized_main( r, z, p):
     non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
 
     if p['show_central_quiver']:
-        p['show_plots'] = False
+        p['show_plots'] = True
         p['save_plots'] = False
         bound = p['boundary']
         alen = bound.real

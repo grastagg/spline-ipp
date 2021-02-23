@@ -472,7 +472,7 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
     plt.show()
 
 def plot_n_2_space( agent, title_, p ):
-    agent_colors = ['purple', 'green']
+    agent_colors = ['salmon', 'cyan']
     bound = p['boundary']
     alen = bound.real
     alen_linspace = np.linspace(0, alen, p['n_2'])
@@ -513,7 +513,16 @@ def plot_n_2_space( agent, title_, p ):
     points_and_rects[goal_index][1].set_fc('darkgray')
 
     # Find potential new goals i.e. squares with highest uncertainty
-    points_and_rects = find_potential_goals( agent, points_and_rects, p )
+    squares = find_potential_goals( agent, points_and_rects, p, X.shape )
+    for sq_index in squares:
+        points_and_rects[sq_index][1].fill = True
+        points_and_rects[sq_index][1].set_fc('lightgreen')
+
+    closest_index = find_closest_index( agent.get_current_position(), squares, points_and_rects)
+    goal_point_xy = points_and_rects[closest_index][0] # gets xy point of closest high uncertainty index to agent's cur pos
+    goal_point_complex = (goal_point_xy[0] + 1j * goal_point_xy[1])
+    points_and_rects[closest_index][1].fill = True
+    points_and_rects[closest_index][1].set_fc('navajowhite')
 
     rects = [ points_and_rects[jj][1] for jj in range(len(points_and_rects))]
     for rect in rects:
@@ -524,7 +533,7 @@ def plot_n_2_space( agent, title_, p ):
         plt.show()
         p['show_plots'] = False
     plt.clf()
-    return points_and_rects, goal_index
+    return points_and_rects, goal_point_complex
 
     # Important Rectangle Object Methods to Know
     # def get_path(self):
@@ -546,17 +555,33 @@ def plot_n_2_space( agent, title_, p ):
     #     """Return the height of the rectangle."""
     #     return self._height
 
-def find_potential_goals( agent, points_and_rects, p ):
+
+def find_closest_index( position, squares, points_and_rects):
+    position_point = (position.real, position.imag)
+    dists = []
+    for i, sq in enumerate(squares):
+        sq_point = points_and_rects[sq][0] # accesses (x,y) point of the corresponding square
+        dists.append( get_distance_to_goal(position_point, sq_point) )
+    min_dist_arg = dists.index(min(dists))
+    return squares[min_dist_arg]
+
+def find_potential_goals( agent, points_and_rects, p, overall_shape ):
     diag = agent.get_gp_covariance().diagonal()
     potentials = np.argpartition(diag, p['num_potential_goals'])[:p['num_potential_goals']]
     potential_ind = np.argsort( diag )[diag.shape[0]-p['num_potential_goals']:].tolist() # gets indices for N largest values
     potential_ind.reverse() # puts the largest one first
     uncertain_values = diag[potential_ind]
-    # TODO: Find the squares that these points belong to and then add color to those rectangles so we can see where the agent can possibly go next
-    return points_and_rects
+    return potential_ind
 
+def convert_point_to_2D(ind, overall_shape):
+    # ind is the flattened indice to convert to a 2D point
+    # overall_shape is a tuple of the shape we need to match for our conversion
+    rows = int( ind / overall_shape[0] ) # gets how many rows we've passed to get to this indice
+    elements = ind - (rows * overall_shape[1])
+    return (rows, elements)
 
 def find_index_of_closest_square( chosen_point, points_and_rects ):
+    # chosen point comes in as (x,y) tuple
     min_dist = math.inf
     index = None
     for jk, p_r in enumerate(points_and_rects):

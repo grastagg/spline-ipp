@@ -12,12 +12,16 @@ def determine_goal_position( agents, p ):
         if dist < p['goal_radius']:
             print(colored("Goal has been reached", 'green'))
             agent.set_goal_position( determine_new_goal( agent, p ) )
+            p['goal_positions'][agent.get_id()] = agent.get_goal_position()
 
     return [ agent.get_goal_position() for agent in agents ], agents
 
 def determine_new_goal( agent, p ):
     print("Determine a new goal")
     # print("Shape of want matrix: %s" % str(p['want'].shape))
-    plot_n_2_space( agent, "Grid Space", p )
-    return p['2nd_goal_positions'][agent.get_id()]
+    points_and_rects, goal_point_complex = plot_n_2_space( agent, "Grid Space", p )
+    # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect matplot object
+    # goal_point_complex is the closest highest uncertainty complex point in our boundary space
+    # return p['2nd_goal_positions'][agent.get_id()]
+    return goal_point_complex
 
