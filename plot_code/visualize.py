@@ -3,17 +3,15 @@ import matplotlib
 import numpy as np
 import matplotlib.collections
 import matplotlib.pyplot as plt
+from utils import get_spaced_X_Y
 import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
 from ode import get_beta, get_estimated_beta
 
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):
-    # print(colored("\n---Top of Plotting Wind Field Estimations---", 'blue'))
     bound = p['boundary']
-    alen = bound.real
-    alen_linspace = np.linspace(0, alen, p['n_2'])
-    [X, Y] = np.meshgrid( alen_linspace, alen_linspace )
+    [X, Y] = get_spaced_X_Y(p)
     beta = get_beta( X + Y * 1j, bound, p ).reshape(X.shape)
     q_len = 7
     U = q_len * beta.real + 0 * X
@@ -473,10 +471,7 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
 
 def plot_n_2_space( agent, title_, p ):
     agent_colors = ['salmon', 'cyan']
-    bound = p['boundary']
-    alen = bound.real
-    alen_linspace = np.linspace(0, alen, p['n_2'])
-    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    [X, Y] = get_spaced_X_Y(p)
     fig, ax = plt.subplots()
     plt.scatter(X, Y, s=10, linewidths=0.5)
     plt.title( title_ )

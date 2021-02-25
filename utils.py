@@ -96,21 +96,21 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # COMPLEX
-    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(100 + 1j*100))#(50 + 1j*50))
+    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
     parser.add_argument('--R_i', type=complex, help='??', default=(0.01 + 0.01j))
 
     # INTS
     parser.add_argument('--counter_', type=int, help='??', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
-    parser.add_argument('--K', type=int, help='Gain Value', default=2)
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
+    parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=300)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
-    parser.add_argument('--point_evaluation', type=int, help='Number of points for evalution to solution for ode45', default=41) #41
+    parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
 
@@ -128,24 +128,26 @@ def get_params():
                         # default=[135 * math.pi / 180, 45 * math.pi / 180]) # good for bottoms
                         # default=[45 * math.pi / 180, 45 * math.pi / 180])
     parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
-                        # default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
-                        default=[-0.5 + 1j * 90, -0.5 + 1j * 0.5]) # for the 100 x 100 boundary
+                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
+                        # default=[-0.5 + 1j * 90, -0.5 + 1j * 0.5]) # for the 100 x 100 boundary
                         # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
                         # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
                         # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False, default=[])
+    # parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
+    #                     default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D # FOR LARGE 100 x 100
     parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
-                        default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D
-    parser.add_argument('--2nd_goal_positions', nargs='*', help='goal positions for each agent', required=False,
-                        default=[1 + 1j * 1, 98 + 1j * 98])  # remember that Real is x and Imag is y in 2D
+                        default=[4 + 1j * 35, 4 + 1j * 4])  # remember that Real is x and Imag is y in 2D
+
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
+    parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif or no_filter
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='test_2323_feb_19_2021')
+                        default='run_04_feb_24_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -185,6 +187,13 @@ def get_params():
         p[arg] = getattr(args, arg)
 
     return p
+
+def get_spaced_X_Y(p):
+    bound = p['boundary']
+    alen = bound.real
+    alen_linspace = np.linspace(0, alen, p['n_2'])
+    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    return X, Y
 
 
 def pretty_print_params(params):

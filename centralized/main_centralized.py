@@ -6,15 +6,15 @@ from plot_code.visualize import simple_quiver_plot
 
 
 
-def centralized_main( r, z, p):
+def centralized_main( r, z, p ):
     # centralized information filter method
     cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
 
     non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
 
     if p['show_central_quiver']:
-        p['show_plots'] = True
-        p['save_plots'] = False
+        p['show_plots'] = False
+        p['save_plots'] = True
         bound = p['boundary']
         alen = bound.real
         alen_linspace = np.linspace(0, alen, p['n_2'])

@@ -1,13 +1,12 @@
 import math
 import numpy as np
+from utils import get_spaced_X_Y
 from ode import get_estimated_beta, get_beta, real_imag_conditional
 
 
 def parametric_error( x_hat2_r, x_hat2_i, p ):
     bound = p['boundary']
-    alen = bound.real
-    alen_linspace = np.linspace(0, alen, p['n_2'])
-    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    [X, Y] = get_spaced_X_Y(p)
     r_in = X + Y * 1j
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
     beta_2 = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
@@ -18,9 +17,7 @@ def parametric_covariance( x_hat2_r, x_hat2_i, Y_r, Y_i, p ):
     bound = p['boundary']
     factor_r = math.pi / bound.real
     factor_i = math.pi / bound.imag
-    alen = bound.real
-    alen_linspace = np.linspace(0, alen, p['n_2'])
-    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    [X, Y] = get_spaced_X_Y(p)
     r_in = X + Y * 1j
 
     beta_2, cov_rs, cov_is = [], [], []
@@ -72,9 +69,7 @@ def get_cos_vector( r_in, factor_r, factor_i, nb ):
 
 def non_parametric_error(gp_x, gp_y, p):
     bound = p['boundary']
-    alen = bound.real
-    alen_linspace = np.linspace(0, alen, p['n_2'])
-    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    [X, Y] = get_spaced_X_Y(p)
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
 
     # wind_est = agent.get_gp_x() + 1j * agent.get_gp_y()
@@ -87,9 +82,7 @@ def non_parametric_error(gp_x, gp_y, p):
 
 def semi_parametric_error(est_X, est_Y, a_r_close, a_i_close, p):
     bound = p['boundary']
-    alen = bound.real
-    alen_linspace = np.linspace(0, alen, p['n_2'])
-    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    [X, Y] = get_spaced_X_Y(p)
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
 
     wind_est = est_X + 1j * est_Y
