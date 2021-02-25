@@ -13,7 +13,7 @@ def determine_goal_position( agents, p ):
         print("Agent %s at position %s has a distance of %s from goal position %s" % (str(i), pos, str(dist), goal_p))
         if dist < p['goal_radius']:
             print(colored("Goal has been reached", 'green'))
-            agent = determine_goal_position(agent, p)
+            agent = determine_new_goal(agent, p)
             p['goal_positions'][agent.get_id()] = agent.get_goal_position()
 
     return [ agent.get_goal_position() for agent in agents ], agents
