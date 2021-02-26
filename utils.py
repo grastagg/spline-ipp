@@ -147,7 +147,7 @@ def get_params():
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='run_04_feb_24_2021')
+                        default='run_01_feb_25_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -247,6 +247,7 @@ def add_agent_dirs(p, agents):
     for ij in range(len(agents)):
         name_ = "Agent_" + str(ij)
         agents[ij].set_my_dir(name_)
+        rrt = name_ + '/RRT'
         param = name_ + '/Param'
         semi = name_ + '/Semi'
         non = name_ + '/Non'
@@ -260,6 +261,7 @@ def add_agent_dirs(p, agents):
         s_err = name_ + '/Semi/Error'
         n_err = name_ + '/Non/Error'
         dirs.append(name_)
+        dirs.append(rrt)
         dirs.append(param)
         dirs.append(semi)
         dirs.append(non)
