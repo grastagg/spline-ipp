@@ -1,8 +1,9 @@
-
+import sys
+import time
 from termcolor import colored
 from path_planning.RRT import RRT_Class
 
-def path_main( agent, points_and_rects, p ):
+def path_main( agent, p ):
     print(colored("\n--- Finding Path ---", 'blue'))
     cur_position = agent.get_current_position()
     goal_position = agent.get_goal_position()
@@ -12,5 +13,7 @@ def path_main( agent, points_and_rects, p ):
         path_planner = RRT_Class( p, agent.get_id() )
     else:
         raise Warning("No path planning algorithm defined!")
-
-    path = path_planner.plan_path(x_y_position, x_y_goal)
+    start = time.time()
+    path_coords = path_planner.plan_path(x_y_position, x_y_goal)
+    print("Path Planning for agent %s took %s seconds" % (str(agent.get_id()), str(time.time()-start)))
+    return path_coords

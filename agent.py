@@ -82,6 +82,7 @@ class Agent:
         self.goal_position = self.p['goal_positions'][self.id]
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
+        self.path_coords = []
 
     def get_distance_to_goal(self):
         return ( (self.current_position.real - self.goal_position.real)**2 + (self.current_position.imag - self.goal_position.imag)**2 )**(1 / 2)
@@ -290,10 +291,14 @@ class Agent:
         return self.my_dir
     def get_goal_position(self):
         return self.goal_position
+    def get_goal_position_as_xy(self):
+        return (self.goal_position.real, self.goal_position.imag)
     def get_current_position(self):
         return self.current_position
     def get_current_heading(self):
         return self.current_heading
+    def get_path_coords(self):
+        return self.path_coords
 
     # Setters
     def set_y_r(self, y_r):
@@ -362,10 +367,14 @@ class Agent:
         self.my_dir = dir
     def set_goal_position(self, pos):
         self.goal_position = pos
+    def set_goal_position_from_xy_tup(self, xy_tup):
+        self.goal_position = (xy_tup[0] + 1j * xy_tup[1])
     def set_current_position(self, pos):
         self.current_position = pos
     def set_current_heading(self, heading):
         self.current_heading = heading
+    def set_path_coords(self, path_coords):
+        self.path_coords = path_coords
 
 
     def error_plot(self, est_X, est_Y, type_):

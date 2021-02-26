@@ -1,3 +1,4 @@
+import sys
 import math
 import random
 import numpy as np
@@ -22,9 +23,11 @@ class RRT_Class:
         self.random_float_round = 2
         self.obstacles = [(35,30),(20,20),(10,40),(40,10),(25,25),(30,30),(30,20),(25,30),(35,20),(40,22),(25,20),(20,30),(30,15),(30,25),(35,25)]
         self.obstacle_radius = [3 for _ in self.obstacles]
-        self.xy_pos, self.xy_goal, self.root_node = None, None, None
+        self.xy_pos, self.xy_goal, self.root_node, self.seed_point = None, None, None, None
         self.tree = Tree()
         self.node_counter = 1
+        self.exploring_factor = 0.7
+        self.use_seed_point = True
 
     def plan_path(self, xy_pos, xy_goal):
         '''
@@ -38,7 +41,7 @@ class RRT_Class:
         self.end_node = None
         self.counter = 0
         while not(self.goal_reached):
-            random_xy = self.generate_random_point()
+            random_xy = self.generate_random_point(seeded_point=self.seed_point)
             if self.is_point_in_boundary(random_xy):
                 if self.is_point_free(random_xy):
                     closest_node_id = self.find_closest_node(random_xy)
@@ -48,13 +51,17 @@ class RRT_Class:
                         self.goal_reached = self.check_if_goal(short_node_xy)
                         if self.goal_reached:
                             self.end_node = self.get_node( self.node_counter - 1 )
-                        # self.plot_tree(show_plot=False, save_plot=True)
+                        if self.use_seed_point:
+                            self.check_for_line_of_sight(short_node_xy)
             self.counter += 1
         # self.tree.show(line_type="ascii-em")
-        print("End node: %s" % str(self.end_node))
+        # print("End node: %s" % str(self.end_node))
+        print("Path Found using %s nodes" % str(len(self.tree.all_nodes())))
         path_to_end_node = self.calc_path_end_node() # returns list of node ids
-        self.plot_tree(final_path=path_to_end_node, show_plot=True, save_plot=True)
-        return [self.get_node(id).data for id in path_to_end_node] # returns list of (x,y) coordinates
+        self.plot_tree(final_path=path_to_end_node, show_plot=True, save_plot=False)
+        coord_lst = [self.get_node(id).data for id in path_to_end_node]
+        coord_lst[-1] = xy_goal
+        return coord_lst # returns list of (x,y) coordinates
 
     # -------------------------------------------------- Tree Operations -----------------------------------------------
     def create_root_node(self):
@@ -110,7 +117,7 @@ class RRT_Class:
     # -------------------------------------------------- Check Points --------------------------------------------------
     def is_point_in_boundary(self, xy_tup):
         x, y = xy_tup
-        if x >= self.x_bound or y >= self.y_bound:
+        if x > self.x_bound or y > self.y_bound:
             return False
         return True
     def is_point_free(self, xy_tup):
@@ -126,6 +133,12 @@ class RRT_Class:
         self.obstacle_radius.append(radius)
     def no_obstacle_in_way(self, node_id, xy_tup):
         node_xy = self.get_node( node_id ).data
+        for obs, rad in zip(self.obstacles, self.obstacle_radius):
+            dist = self.dist_between_point_and_line(xy_tup, node_xy, obs)
+            if dist <= rad: # meaning the obstacle's radius will push it onto the line
+                return False
+        return True
+    def coords_no_obstacle_in_way(self, node_xy, xy_tup):
         for obs, rad in zip(self.obstacles, self.obstacle_radius):
             dist = self.dist_between_point_and_line(xy_tup, node_xy, obs)
             if dist <= rad: # meaning the obstacle's radius will push it onto the line
@@ -166,20 +179,41 @@ class RRT_Class:
         segment line AB, point P, where each one is an array([x, y])
         from: https://gist.github.com/nim65s/5e9902cd67f094ce65b0
         '''
-        if all(A == P) or all(B == P):
+        if all(A == P) or all(B == P) or all(A == B): # this is to avoid dividing by 0
             return 0
         if arccos(dot((P - A) / norm(P - A), (B - A) / norm(B - A))) > pi / 2:
             return norm(P - A)
         if arccos(dot((P - B) / norm(P - B), (A - B) / norm(A - B))) > pi / 2:
             return norm(P - B)
         return norm(cross(A - B, A - P)) / norm(B - A)
-    def generate_random_point(self):
+    def generate_random_point(self, seeded_point=None):
         '''
         return (x, y): random x and random y inside the boundary space
         '''
-        x = round(random.uniform(0.0, self.x_bound), self.random_float_round)
-        y = round(random.uniform(0.0, self.y_bound), self.random_float_round)
-        return (x, y)
+        if seeded_point is None:
+            random_prob = random.random()
+            if random_prob <= self.exploring_factor:
+                x = round(random.uniform(0.0, self.x_bound), self.random_float_round)
+                y = round(random.uniform(0.0, self.y_bound), self.random_float_round)
+            else:                                   # biased towards the goal random points
+                dist = self.get_distance(self.xy_pos, self.xy_goal)
+                rand_num = random.randrange( 0, int(dist) )
+                x, y = self.calc_shortened_xy(self.xy_pos, self.xy_goal, rand_num)
+                # ^^ this will get me xy coords for a point between position and goal with a rand dist between the two
+            return (x, y)
+        else:
+            self.seed_point = None
+            return seeded_point
+    def check_for_line_of_sight(self, xy_tup):
+        '''
+        xy_tup: comes in as (x,y) tuple, we are going to check to see if this point has a direct line of sight to goal
+        action: if there is a clear line of sight to goal then set seeded point to goal xy coords
+        no return
+        '''
+        if self.coords_no_obstacle_in_way(xy_tup, self.xy_goal): # means there is direct line of sight from this node to goal
+            self.seed_point = self.xy_goal
+        else:
+            return
 
     # -------------------------------------------------- Setters -------------------------------------------------------
     def set_pos_and_goal(self, xy_pos, xy_goal):
@@ -195,7 +229,7 @@ class RRT_Class:
             return
         agent_colors = ['crimson', 'cyan']
         fig, ax = plt.subplots()
-        title_ = "RRT Path Planning Agent " + str(self.agent_id) + " Loop " + str(self.counter)
+        title_ = "RRT Path Planning Agent " + str(self.agent_id)
         plt.title(title_)
         plt.xlabel('East (m)')
         plt.ylabel('North (m)')
@@ -236,8 +270,7 @@ class RRT_Class:
                 break  # this prevents us from overstepping the list
             f_x, f_y = self.get_node(final_path[i]).data
             s_x, s_y = self.get_node(final_path[i + 1]).data
-            plt.plot([f_x, s_x], [f_y, s_y], color='blue', linewidth='1')
-
+            plt.plot([f_x, s_x], [f_y, s_y], color='blue', linewidth='1.5')
 
         # Rectangle Portion
         x_row = X[0]
