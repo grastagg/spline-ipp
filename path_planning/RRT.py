@@ -40,6 +40,8 @@ class RRT_Class:
         self.goal_reached = False
         self.end_node = None
         self.counter = 0
+        if self.use_seed_point: # this would be to ensure that our first node will be towards the goal if there are no obs in way
+            self.seed_point = self.xy_goal
         while not(self.goal_reached):
             random_xy = self.generate_random_point(seeded_point=self.seed_point)
             if self.is_point_in_boundary(random_xy):

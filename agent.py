@@ -295,6 +295,8 @@ class Agent:
         return (self.goal_position.real, self.goal_position.imag)
     def get_current_position(self):
         return self.current_position
+    def get_current_position_as_xy(self):
+        return (self.current_position.real, self.current_position.imag)
     def get_current_heading(self):
         return self.current_heading
     def get_path_coords(self):

@@ -1,5 +1,7 @@
+import math
 import numpy as np
 from termcolor import colored
+from utils import get_spaced_X_Y
 from path_planning.Main_Path import path_main
 from plot_code.visualize import plot_n_2_space
 
@@ -21,7 +23,16 @@ def determine_goal_position( agents, p ):
     return [ agent.get_goal_position() for agent in agents ], agents
 
 def determine_new_goal( agent, p ):
-    points_and_rects, goal_point_complex = plot_n_2_space( agent, "Grid Space", p )
+    # if p['show_plots'] is True or p['save_plots'] is True:
+    #     points_and_rects, goal_point_complex = plot_n_2_space( agent, "Grid Space", p )
+    # else:
+    #     points_and_rects, goal_point_complex = plot_n_2_space( agent, "Grid Space", p )
+    #     goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p)
+    goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p)
+    p['show_plots'] = True
+    if p['show_plots'] is True or p['save_plots'] is True:
+        plot_n_2_space( agent, data_tup, "Grid Space", p, goal_point_complex )
+    p['show_plots'] = False
     # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect matplot object
     # goal_point_complex is the closest highest uncertainty complex point in our boundary space
     agent.set_goal_position(goal_point_complex)
@@ -41,3 +52,67 @@ def update_agent_goal(agent):
             next_is_goal = True
     return agent
 
+def calc_goal_through_uncertainty(agent, p):
+    [X, Y] = get_spaced_X_Y(p)
+    x_row = X[0]
+    x_half = x_row[1] / 2
+    w, h = X[0][1], X[0][1]
+    rect_x = [x for x in (X.flatten() - x_half)]
+    rect_y = [y for y in (Y.flatten() - x_half)]
+
+    want_points_xy = []
+    for x, y in zip(X.flatten(), Y.flatten()):
+        want_points_xy.append( (x, y) )
+
+    # highlight old goal and corresponding square
+    goal_xy = agent.get_goal_position_as_xy()
+
+    old_goal_index = find_index_of_closest_square(goal_xy, want_points_xy)
+
+    # Find potential new goals i.e. squares with highest uncertainty (squares is list of indices)
+    squares = find_potential_goals(agent, p)
+
+    closest_index = find_closest_index(agent.get_current_position_as_xy(), squares, want_points_xy)
+    goal_point_xy = want_points_xy[closest_index]  # gets xy point of closest high uncertainty index to agent's cur pos
+    goal_point_complex = (goal_point_xy[0] + 1j * goal_point_xy[1])
+    return goal_point_complex, (w, h, rect_x, rect_y, old_goal_index, squares, closest_index)
+
+def find_potential_goals( agent, p ):
+    '''
+    return: list of indices that represent want points of highest uncertainty
+    '''
+    # TODO: Add time since visited factor onto each uncertainty anchor, un-visited anchors could have a maxed out
+    # TODO: time factor added on, we can determine an anchor visited if it falls within range of some agent radius
+    diag = agent.get_gp_covariance().diagonal()
+    potentials = np.argpartition(diag, p['num_potential_goals'])[:p['num_potential_goals']]
+    potential_ind = np.argsort( diag )[diag.shape[0]-p['num_potential_goals']:].tolist() # gets indices for N largest values
+    potential_ind.reverse() # puts the largest one first
+    uncertain_values = diag[potential_ind]
+    return potential_ind
+
+def find_closest_index( pos_xy, squares, all_points):
+    '''
+    pos_xy: comes in as (x,y) tuple of agent's current position
+    squares: comes in as a list of potential goal indices i.e. indices of most uncertain want points
+    all_points: comes in as list of (x,y) points that represents all want points
+    '''
+    dists = []
+    for i, sq in enumerate(squares):
+        sq_point = all_points[sq] # access (x,y) point of the corresponding square
+        dists.append( get_distance_to_goal(pos_xy, sq_point) )
+    min_dist_arg = dists.index(min(dists))
+    return squares[min_dist_arg]
+
+def find_index_of_closest_square( chosen_point, points_xy ):
+    # chosen point comes in as (x,y) tuple
+    min_dist = math.inf
+    index = None
+    for jk, p_xy in enumerate(points_xy):
+        dist = get_distance_to_goal(p_xy, chosen_point)
+        if dist < min_dist:
+            min_dist = dist
+            index = jk
+    return index
+
+def get_distance_to_goal(p1, p2):
+    return ( (p1[0] - p2[0])**2 + (p1[1] - p2[1])**2 )**(1 / 2)
