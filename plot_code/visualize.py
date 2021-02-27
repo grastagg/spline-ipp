@@ -469,7 +469,7 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
 
     plt.show()
 
-def plot_n_2_space( agent, data_tup, title_, p, goal_point_complex ):
+def plot_n_2_space( agent, data_tup, title_, p ):
     w, h, rect_x, rect_y, old_goal_index, squares, closest_index = data_tup
     [X, Y] = get_spaced_X_Y(p)
     agent_colors = ['salmon', 'cyan']
@@ -481,37 +481,20 @@ def plot_n_2_space( agent, data_tup, title_, p, goal_point_complex ):
 
     plt.plot( agent.get_current_position().real, agent.get_current_position().imag, color='none',
               marker='o', markeredgecolor=agent_colors[agent.get_id()], markeredgewidth=2, markersize=12)
-    # # add grid lines around points to create squares
-    # x_row = X[0]
-    # x_half = x_row[1] / 2
 
-    # # Note that the patches won't be added to the axes, instead a collection will
-    # w, h = X[0][1], X[0][1]
-    # rects = [Rectangle((x, y), width=w, height=h, edgecolor='black', facecolor='none', fill=False) for x, y in zip(X.flatten()-x_half, Y.flatten()-x_half)]
     rects = [Rectangle((x, y), width=w, height=h, edgecolor='black', facecolor='none', fill=False) for x, y in zip(rect_x, rect_y)]
 
     points_and_rects = []
     for rect, x, y in zip(rects, X.flatten(), Y.flatten()):
         points_and_rects.append( [ (x,y), rect ] )
 
-    # highlight old goal and corresponding square
-    # goal = p['goal_positions'][agent.get_id()]
-    # goal_point = (goal.real, goal.imag)
-    #
-    # goal_index = find_index_of_closest_square( goal_point, points_and_rects )
-
     points_and_rects[old_goal_index][1].fill = True
     points_and_rects[old_goal_index][1].set_fc('darkgray')
 
-    # Find potential new goals i.e. squares with highest uncertainty
-    # squares = find_potential_goals( agent, points_and_rects, p, X.shape )
     for sq_index in squares:
         points_and_rects[sq_index][1].fill = True
         points_and_rects[sq_index][1].set_fc('lightgreen')
 
-    # closest_index = find_closest_index( agent.get_current_position(), squares, points_and_rects)
-    # goal_point_xy = points_and_rects[closest_index][0] # gets xy point of closest high uncertainty index to agent's cur pos
-    # goal_point_complex = (goal_point_xy[0] + 1j * goal_point_xy[1])
     points_and_rects[closest_index][1].fill = True
     points_and_rects[closest_index][1].set_fc('navajowhite')
 
@@ -519,12 +502,10 @@ def plot_n_2_space( agent, data_tup, title_, p, goal_point_complex ):
     for rect in rects:
         ax.add_patch(rect)
     ax.margins(0.01)
-    # p['show_plots'] = True
     if p['show_plots']:
         plt.show()
-        # p['show_plots'] = False
     plt.clf()
-    return points_and_rects, goal_point_complex
+    # return points_and_rects, goal_point_complex
 
     # Important Rectangle Object Methods to Know
     # def get_path(self):
@@ -545,33 +526,6 @@ def plot_n_2_space( agent, data_tup, title_, p, goal_point_complex ):
     # def get_height(self):
     #     """Return the height of the rectangle."""
     #     return self._height
-
-
-def find_closest_index( position, squares, points_and_rects):
-    position_point = (position.real, position.imag)
-    dists = []
-    for i, sq in enumerate(squares):
-        sq_point = points_and_rects[sq][0] # accesses (x,y) point of the corresponding square
-        dists.append( get_distance_to_goal(position_point, sq_point) )
-    min_dist_arg = dists.index(min(dists))
-    return squares[min_dist_arg]
-
-def find_potential_goals( agent, points_and_rects, p, overall_shape ):
-    # TODO: Add time since visited factor onto each uncertainty anchor, un-visited anchors could have a maxed out
-    # TODO: time factor added on, we can determine an anchor visited if it falls within range of some agent radius
-    diag = agent.get_gp_covariance().diagonal()
-    potentials = np.argpartition(diag, p['num_potential_goals'])[:p['num_potential_goals']]
-    potential_ind = np.argsort( diag )[diag.shape[0]-p['num_potential_goals']:].tolist() # gets indices for N largest values
-    potential_ind.reverse() # puts the largest one first
-    uncertain_values = diag[potential_ind]
-    return potential_ind
-
-def convert_point_to_2D(ind, overall_shape):
-    # ind is the flattened indice to convert to a 2D point
-    # overall_shape is a tuple of the shape we need to match for our conversion
-    rows = int( ind / overall_shape[0] ) # gets how many rows we've passed to get to this indice
-    elements = ind - (rows * overall_shape[1])
-    return (rows, elements)
 
 def find_index_of_closest_square( chosen_point, points_and_rects ):
     # chosen point comes in as (x,y) tuple

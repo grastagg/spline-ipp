@@ -23,16 +23,9 @@ def determine_goal_position( agents, p ):
     return [ agent.get_goal_position() for agent in agents ], agents
 
 def determine_new_goal( agent, p ):
-    # if p['show_plots'] is True or p['save_plots'] is True:
-    #     points_and_rects, goal_point_complex = plot_n_2_space( agent, "Grid Space", p )
-    # else:
-    #     points_and_rects, goal_point_complex = plot_n_2_space( agent, "Grid Space", p )
-    #     goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p)
     goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p)
-    p['show_plots'] = True
     if p['show_plots'] is True or p['save_plots'] is True:
-        plot_n_2_space( agent, data_tup, "Grid Space", p, goal_point_complex )
-    p['show_plots'] = False
+        plot_n_2_space( agent, data_tup, "Grid Space", p )
     # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect matplot object
     # goal_point_complex is the closest highest uncertainty complex point in our boundary space
     agent.set_goal_position(goal_point_complex)
@@ -40,6 +33,9 @@ def determine_new_goal( agent, p ):
     agent.set_path_coords(path_coords)
     agent.set_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
     return agent
+
+
+
 
 def update_agent_goal(agent):
     g_p_xy = agent.get_goal_position_as_xy()

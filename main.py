@@ -39,14 +39,19 @@ def main(p):
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
         print("Iteration value: %s" % str(i))
+        start = time.time()
         theta_in = get_theta_from_controller(agents, pids, p)
+        print("Elapse Time for get_theta: %s" % str(time.time() - start))
+        start = time.time()
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
+        print("Elapse Time for ODE: %s" % str(time.time() - start))
 
         all_r.append(r)
         all_z.append(z)
         # save off the position and wind measurement in a vector
         p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
 
+        start = time.time()
         # ------------------------------ CENTRALIZED ------------------------------------------
         non_param_err_total, semi_param_err_total, param_err_total, non_cov = centralized_main( r, z, p )
         assert np.all(non_cov) > 0
@@ -63,7 +68,7 @@ def main(p):
         # ------------------------------ OSVGPR -----------------------------------------------
         # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
         # ------------------------------ OSVGPR -----------------------------------------------
-
+        print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
         if p['after_first_time_step']:
             p['after_second_time_step'] = True
         p['after_first_time_step'] = True
