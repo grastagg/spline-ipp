@@ -23,31 +23,13 @@ class Agent:
     def __init__(self, p, id):
         self.p = p
         self.id = id
-        self.r = None
-        self.z = None
-        self.C_i = None
-        self.C_r = None
-        self.y_i_vec = None
-        self.y_r_vec = None
-        self.x_hat2_r = None
-        self.x_hat2_i = None
-        self.param_spatial_cov_r = None
-        self.param_spatial_cov_i = None
-        self.gp_x = None
-        self.gp_y = None
-        self.gp_covariance = None
-        self.rec_gp_x = []
-        self.rec_gp_y = []
-        self.rec_gp_covariance = []
-        self.semi_gp_x = None
-        self.semi_gp_y = None
-        self.semi_gp_covariance = None
-        self.semi_rec_gp_x = []
-        self.semi_rec_gp_y = []
-        self.semi_rec_gp_covariance = []
-        self.semi_error = None
-        self.param_error = None
-        self.non_param_error = None
+        self.r, self.z, self.C_i, self.C_r, self.y_i_vec, self.y_r_vec = None, None, None, None, None, None
+        self.x_hat2_r, self.x_hat2_i, self.param_spatial_cov_r, self.param_spatial_cov_i = None, None, None, None
+        self.gp_x, self.gp_y, self.gp_covariance = None, None, None
+        self.semi_gp_x, self.semi_gp_y, self.semi_gp_covariance = None, None, None
+        self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
+        self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []
+        self.semi_error, self.param_error, self.non_param_error = None, None, None
         self.Y_r = np.eye(p['nb']) * 0.01 # parametric prior for (P)^-1 matrix
         self.Y_i = np.eye(p['nb']) * 0.01
         self.t_hat_r = np.zeros((p['nb'],))
@@ -57,36 +39,65 @@ class Agent:
         self.added_wind_field = np.asarray([])
         self.message_counter = 0
         self.last_received = -1
-        self.param_err_pre = []
-        self.param_err_post = []
-        self.semi_err_pre = []
-        self.semi_err_post = []
-        self.non_param_err_pre = []
-        self.non_param_err_post = []
-        self.total_cov_sums = []
-        self.mean_x_sum_pre = []
-        self.mean_y_sum_pre = []
-        self.mean_x_sum_post = []
-        self.mean_y_sum_post = []
+        self.param_err_pre, self.param_err_post, self.semi_err_pre, self.semi_err_post = [], [], [], []
+        self.non_param_err_pre, self.non_param_err_post, self.total_cov_sums, self.mean_x_sum_pre = [], [], [], []
+        self.mean_y_sum_pre, self.mean_x_sum_post, self.mean_y_sum_post = [], [], []
         self.my_dir = None
         # dhif init
-        self.rec_Xi_r = []
-        self.rec_Xi_i = []
-        self.rec_xi_r = []
-        self.rec_xi_i = []
-        self.rec_S_r = []
-        self.rec_S_i = []
-        self.rec_y_r = []
-        self.rec_y_i = []
+        self.rec_Xi_r, self.rec_Xi_i, self.rec_xi_r, self.rec_xi_i, self.rec_S_r = [], [], [], [], []
+        self.rec_S_i, self.rec_y_r, self.rec_y_i = [], [], []
         # Path Planning
         self.goal_position = self.p['goal_positions'][self.id]
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
         self.path_coords = []
+        self.known_obstacles = [] # This is (x,y) coords of where the obstacles are
+        self.obstacle_radii = [] # floats that describe the radius of each obstacle
+        # From Other Agents
+        self.rec_paths = {} # this is a dict that has all the received paths from other agents with their id as key
 
+    # ------------------------------------------------- PATH PLANNING --------------------------------------------------
     def get_distance_to_goal(self):
         return ( (self.current_position.real - self.goal_position.real)**2 + (self.current_position.imag - self.goal_position.imag)**2 )**(1 / 2)
+    def update_obstacles(self):
+        self.reset_obstacles()
+        for key in self.rec_paths.keys():
+            path = self.rec_paths[key]
+            # if len(path) == 1:
+            #     self.add_known_obstacles( path[0], self.p['obs_radius'] )
+            # else:
+            pos_xy = path[0]
+            goal_xy = path[1]
+            dist = self.get_distance(pos_xy, goal_xy)
+            even_dists_on_line = np.linspace( 0, dist, num=int(dist) ) # so we can make this line an obstacle
+            for d in even_dists_on_line:
+                line_point_xy = self.calc_shortened_xy( pos_xy, goal_xy, d )
+                self.add_known_obstacles( line_point_xy, self.p['obs_radius'] )
+        for obs in self.p['preset_obs']:
+            self.add_known_obstacles(obs, self.p['obs_radius'])
+        return
 
+    def calc_shortened_xy(self, base_xy, long_xy, dist_d):
+        ''' base_xy and long_xy are (x,y) tuples and dist_d is an integer '''
+        base_x, base_y = base_xy
+        long_x, long_y = long_xy
+        x_diff = long_x - base_x    # x2 - x1
+        y_diff = long_y - base_y    # y2 - y1
+        dist_between_points = self.get_distance(base_xy, long_xy)
+        short_x = base_x + ( (dist_d / dist_between_points) * x_diff )
+        short_y = base_y + ( (dist_d / dist_between_points) * y_diff )
+        return (short_x, short_y)
+    def get_distance(self, p1, p2):
+        '''
+        p1: comes in as (x,y) tuple
+        p2: comes in as (x,y) tuple
+        return dist: returns the Euclidean distance between the two points
+        '''
+        return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)
+
+    # ------------------------------------------------- PATH PLANNING --------------------------------------------------
+
+    # ------------------------------------------------- ESTIMATION -----------------------------------------------------
     def get_inter_algs(self):
         cov_int_tr = CovarianceIntersection(1) # trace
         cov_int_det = CovarianceIntersection(2) # determinant
@@ -168,6 +179,7 @@ class Agent:
         self.semi_error = semi_parametric_error(self.get_semi_gp_x(), self.get_semi_gp_y(), self.get_x_hat2_r(), self.get_x_hat2_i(), self.p)
         return
 
+    # ------------------------------------------------- ESTIMATION -----------------------------------------------------
 
     def __str__(self):
         agent_str = "Agent Summary: "
@@ -215,6 +227,13 @@ class Agent:
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []
     def reset_dhif(self):
         self.rec_Xi_r, self.rec_Xi_i, self.rec_xi_r, self.rec_xi_i, self.rec_S_r, self.rec_S_i, self.rec_y_r, self.rec_y_i = [], [], [], [], [], [], [], []
+    def add_rec_path(self, id, path):
+        self.rec_paths[id] = path
+    def add_known_obstacles(self, obs, rad):
+        self.known_obstacles.append(obs)
+        self.obstacle_radii.append(rad)
+    def reset_obstacles(self):
+        self.known_obstacles, self.obstacle_radii = [], []
 
     # Getters
     def get_id(self):
@@ -301,6 +320,14 @@ class Agent:
         return self.current_heading
     def get_path_coords(self):
         return self.path_coords
+    def get_rec_paths(self):
+        return self.rec_paths
+    def get_rec_path_by_id(self, id):
+        return self.rec_paths[id]
+    def get_known_obstacles(self):
+        return self.known_obstacles
+    def get_obstacle_radii(self):
+        return self.obstacle_radii
 
     # Setters
     def set_y_r(self, y_r):

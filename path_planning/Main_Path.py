@@ -10,7 +10,7 @@ def path_main( agent, p ):
     x_y_position = (cur_position.real, cur_position.imag)
     x_y_goal = (goal_position.real, goal_position.imag)
     if p['which_path'] == "RRT":
-        path_planner = RRT_Class( p, agent.get_id() )
+        path_planner = RRT_Class( p, agent.get_id(), obstacles_=agent.get_known_obstacles(), obs_radii=agent.get_obstacle_radii() )
     else:
         raise Warning("No path planning algorithm defined!")
     start = time.time()

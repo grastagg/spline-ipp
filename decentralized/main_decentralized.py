@@ -118,6 +118,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
                 agent.cov_heatmap(agent.get_semi_gp_covariance(), "Semi-Parametric")
                 agent.error_plot(agent.get_gp_x(), agent.get_gp_y(), "Non-Parametric")
                 agent.error_plot(agent.get_semi_gp_x(), agent.get_semi_gp_y(), "Semi-Parametric")
+        # update path planning obstacles
+        agent.update_obstacles()
 
     # for agent in agents: # these cov values will be after message passing and consensus stuff has occurred
     #     cov_r, cov_i = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )

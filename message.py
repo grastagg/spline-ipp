@@ -19,6 +19,9 @@ class Message:
         self.semi_gp_x = agent.get_semi_gp_x()
         self.semi_gp_y = agent.get_semi_gp_y()
         self.semi_gp_co = agent.get_semi_gp_covariance()
+        # Path Planning
+        self.sending_agent_path = agent.get_path_coords()
+        self.sending_agent_pos_xy = agent.get_current_position_as_xy()
 
     def send_message(self, dst_agent):
         # if dst_agent.get_last_received() >= self.seq:   # meaning this is a duplicate message and we don't want to this info
@@ -34,6 +37,12 @@ class Message:
         gp_bytes = 0
         if self.p['after_first_time_step']:
             dst_agent, gp_bytes = self.update_gp( dst_agent )
+
+        # Path Planning Message Portion
+        if len(self.sending_agent_path) == 0:
+            dst_agent.add_rec_path( self.src_id, [self.sending_agent_pos_xy] )
+        else:
+            dst_agent.add_rec_path(self.src_id, self.sending_agent_path)
 
         message_bytes = gp_bytes
         print("Total Size of Message: %s MB" % str(message_bytes / 1e6))

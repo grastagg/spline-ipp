@@ -12,6 +12,12 @@ def determine_goal_position( agents, p ):
         dist = agent.get_distance_to_goal()
         pos = str(agent.get_current_position())
         goal_p = str(agent.get_goal_position())
+        if len(agent.path_coords) == 0:
+            agent.path_coords.append( agent.get_current_position_as_xy() )
+            agent.path_coords.append( agent.get_goal_position_as_xy() )
+        else:
+            agent.path_coords[0] = agent.get_current_position_as_xy()
+            # ^^ Update coord path every time step, index[0] is cur pos and index[1] is next goal
         print("Agent %s at position %s has a distance of %s from goal position %s" % (str(i), pos, str(dist), goal_p))
         if dist < p['goal_radius']:
             if (len(agent.get_path_coords()) == 0) or (agent.get_goal_position_as_xy() == agent.get_path_coords()[-1]):
@@ -34,19 +40,29 @@ def determine_new_goal( agent, p ):
     agent.set_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
     return agent
 
-
-
-
 def update_agent_goal(agent):
-    g_p_xy = agent.get_goal_position_as_xy()
-    next_is_goal = False
-    for coords in agent.get_path_coords():
-        if next_is_goal:
-            agent.set_goal_position_from_xy_tup(coords)
-            return agent
-        if coords == g_p_xy:
-            next_is_goal = True
+    new_path_coords = []
+    for i, coord in enumerate(agent.get_path_coords()):
+        if i != 1: # meaning we skip the old local goal
+            new_path_coords.append(coord)
+    agent.set_path_coords(new_path_coords)
+    agent.set_goal_position_from_xy_tup( new_path_coords[1] ) # set new agent goal to local goal
     return agent
+
+# def update_agent_goal(agent):
+#     g_p_xy = agent.get_goal_position_as_xy()
+#     next_is_goal = False
+#     for coords in agent.get_path_coords():
+#         if next_is_goal:
+#             agent.set_goal_position_from_xy_tup(coords)
+#             return agent
+#         if coords == g_p_xy:
+#             next_is_goal = True
+#     return agent
+
+
+
+
 
 def calc_goal_through_uncertainty(agent, p):
     [X, Y] = get_spaced_X_Y(p)

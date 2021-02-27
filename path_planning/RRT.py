@@ -12,7 +12,7 @@ from numpy import arccos, array, dot, pi, cross
 from plot_code.visualize import find_index_of_closest_square
 
 class RRT_Class:
-    def __init__(self, p, agent_id):
+    def __init__(self, p, agent_id, obstacles_=None, obs_radii=None):
         self.p = p
         self.agent_id = agent_id
         self.bound = self.p['boundary']
@@ -21,8 +21,10 @@ class RRT_Class:
         self.y_bound = self.bound.imag
         self.branch_step = int(self.x_bound / 5)
         self.random_float_round = 2
-        self.obstacles = [(35,30),(20,20),(10,40),(40,10),(25,25),(30,30),(30,20),(25,30),(35,20),(40,22),(25,20),(20,30),(30,15),(30,25),(35,25)]
-        self.obstacle_radius = [3 for _ in self.obstacles]
+        self.obstacles = obstacles_
+        self.obstacle_radius = obs_radii
+        # self.obstacles = [(35,30),(20,20),(10,40),(40,10),(25,25),(30,30),(30,20),(25,30),(35,20),(40,22),(25,20),(20,30),(30,15),(30,25),(35,25)]
+        # self.obstacle_radius = [3 for _ in self.obstacles]
         self.xy_pos, self.xy_goal, self.root_node, self.seed_point = None, None, None, None
         self.tree = Tree()
         self.node_counter = 1

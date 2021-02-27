@@ -121,6 +121,7 @@ def get_params():
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
     parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
     parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)
+    parser.add_argument('--obs_radius', type=float, help='Default radius for all obstacles', default=3)
 
     # LISTS
     parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
@@ -138,6 +139,8 @@ def get_params():
     #                     default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D # FOR LARGE 100 x 100
     parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
                         default=[4 + 1j * 35, 4 + 1j * 4])  # remember that Real is x and Imag is y in 2D
+    parser.add_argument('--preset_obs', nargs='*', help='Obstacles fed into the system, (x,y) coords', required=False,
+                        default=[])  # [ (25,25) ]
 
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
@@ -147,7 +150,7 @@ def get_params():
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='run_02_feb_26_2021')
+                        default='run_03_feb_26_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
