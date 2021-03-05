@@ -62,7 +62,7 @@ class RRT_Class:
         # print("End node: %s" % str(self.end_node))
         print("Path Found using %s nodes" % str(len(self.tree.all_nodes())))
         path_to_end_node = self.calc_path_end_node() # returns list of node ids
-        self.plot_tree(final_path=path_to_end_node, show_plot=True, save_plot=False)
+        self.plot_tree(final_path=path_to_end_node, show_plot=False, save_plot=False)
         coord_lst = [self.get_node(id).data for id in path_to_end_node]
         coord_lst[-1] = xy_goal
         return coord_lst # returns list of (x,y) coordinates
@@ -233,7 +233,7 @@ class RRT_Class:
             return
         agent_colors = ['crimson', 'cyan']
         fig, ax = plt.subplots()
-        title_ = "RRT Path Planning Agent " + str(self.agent_id)
+        title_ = "RRT Path Planning Agent " + str(self.agent_id) + " Iter: " + str(self.p['counter_'])
         plt.title(title_)
         plt.xlabel('East (m)')
         plt.ylabel('North (m)')
@@ -296,7 +296,7 @@ class RRT_Class:
 
         # Viewing the plots
         if save_plot:
-            name_ = self.p['runs_dir'] + self.p['run_name'] + '/Agent_' + str(self.agent_id) + '/RRT/' + str(self.counter) + '.png'
+            name_ = self.p['runs_dir'] + self.p['run_name'] + '/Agent_' + str(self.agent_id) + '/RRT/' + str(self.p['counter_']) + '.png'
             plt.savefig(name_)
         if show_plot:
             plt.show()

@@ -176,7 +176,7 @@ class Agent:
         self.set_semi_gp_x(fast_x)
         self.set_semi_gp_y(fast_y)
         self.set_semi_gp_covariance(fast_cov)
-        self.semi_error = semi_parametric_error(self.get_semi_gp_x(), self.get_semi_gp_y(), self.get_x_hat2_r(), self.get_x_hat2_i(), self.p)
+        self.semi_error = semi_parametric_error(self.get_semi_gp_x(), self.get_semi_gp_y(), self.get_x_hat2_r(), self.get_x_hat2_i(), self.p, murphy_check=self.p['murphy_semi'])
         return
 
     # ------------------------------------------------- ESTIMATION -----------------------------------------------------

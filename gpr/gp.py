@@ -1,11 +1,13 @@
 import time
+import math
 import numpy as np
 from termcolor import colored
 import matplotlib.pyplot as plt
+from utils import get_spaced_X_Y
 from scipy.interpolate import lagrange
-from calc_error import semi_parametric_error
 from ode import get_beta, get_estimated_beta
 from plot_code.visualize import plot_flow_field_info
+from calc_error import semi_parametric_error, get_cos_vector
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
 from calc_error import non_parametric_error, parametric_error, semi_parametric_error, parametric_covariance
 
@@ -16,12 +18,15 @@ def semi_after_consensus(agents, p):
     return agents
 
 def single_semi(agent, p):
-    estimate_X_res, estimate_Y_res, wind_variance_res, agent = dec_semi_parametric(agent, p)
+    if p['murphy_semi']: # the murphy semi creates a full model GP including parametric and GPR on residuals
+        estimate_X_res, estimate_Y_res, wind_variance_res, agent = murphy_semi_method(agent, p)
+    else:
+        estimate_X_res, estimate_Y_res, wind_variance_res, agent = dec_semi_parametric(agent, p)
 
     agent.set_semi_gp_x(estimate_X_res)
     agent.set_semi_gp_y(estimate_Y_res)
     agent.set_semi_gp_covariance(wind_variance_res)
-    agent.set_semi_error(semi_parametric_error(estimate_X_res, estimate_Y_res, agent.get_x_hat2_r(), agent.get_x_hat2_i(), p))
+    agent.set_semi_error(semi_parametric_error(estimate_X_res, estimate_Y_res, agent.get_x_hat2_r(), agent.get_x_hat2_i(), p, murphy_check=p['murphy_semi']))
     return agent
 
 def decentral_update_wind_field( agent, p ):
@@ -86,14 +91,14 @@ def decentral_update_wind_field( agent, p ):
         param_err = parametric_error( agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
         if 'numpy' in str(type(agent.get_gp_x())):
             non_param_err = non_parametric_error( agent.get_gp_x(), agent.get_gp_y(), p )
-            semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
+            semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p, murphy_check=p['murphy_semi'] )
         else:
             non_param_err = 147
             semi_param_err = 147
     if 'numpy' in str(type(agent.get_gp_x())):
         param_err = parametric_error(agent.get_x_hat2_r(), agent.get_x_hat2_i(), p)
         non_param_err = non_parametric_error(agent.get_gp_x(), agent.get_gp_y(), p)
-        semi_param_err = semi_parametric_error(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p)
+        semi_param_err = semi_parametric_error(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p, murphy_check=p['murphy_semi'])
 
     agent.set_non_param_error( non_param_err )
     agent.set_semi_error( semi_param_err )
@@ -151,6 +156,32 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
         semi_param_err = semi_parametric_error(estimate_X_res, estimate_Y_res, x_hat2_r, x_hat2_i, p)
 
     return non_param_err, semi_param_err, param_err, estimate_X, estimate_Y, wind_variance
+
+def murphy_semi_method(agent, p):
+    bound = p['boundary']
+    r = agent.get_position()
+    x_hat2_r = agent.get_x_hat2_r()
+    x_hat2_i = agent.get_x_hat2_i()
+    Y_i = agent.get_y_i()
+    Y_r = agent.get_y_r()
+    wind_f_m_r = agent.get_wind_field_meas_res()
+    temp_res = np.concatenate((wind_f_m_r, np.asarray([r.real, r.imag, 0.0, 0.0]).reshape(1, 4))) \
+        if wind_f_m_r.size else np.asarray([r.real, r.imag, 0.0, 0.0]).transpose()
+
+    if len(temp_res.shape) == 1:
+        temp_res = temp_res.reshape(1, temp_res.shape[0])
+    wind_f_m_r = temp_res
+    f_res = get_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, bound, p)
+    parametric_f_all = (get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_r, bound) +
+                        get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_i, bound) * 1j)
+
+    z_hat = f_res - parametric_f_all  # this will look at the error rather than the straight measurement
+    wind_f_m_r[:, 2] = z_hat.real
+    wind_f_m_r[:, 3] = z_hat.imag
+    agent.set_wind_field_meas_res(wind_f_m_r)
+    wind = agent.get_wind_field_meas_res()
+    estX_res, estY_res, wind_var_res = murphy_semi_GPR_calc(p, wind, x_hat2_r, x_hat2_i, Y_r, Y_i)
+    return estX_res, estY_res, wind_var_res, agent
 
 
 def dec_semi_parametric( agent, p):
@@ -337,6 +368,113 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     # poly = lagrange_approx(wind[:, :2])
 
     return estimate_X, estimate_Y, wind_variance
+
+
+def create_K_GPR_matrix( wind, p ):
+    K_GPR = np.zeros((wind.shape[0], wind.shape[0]))
+    for i in range(K_GPR.shape[0]):
+        for j in range(K_GPR.shape[0]):
+            K_GPR[i, j] = np.exp(-p['lambda'] * np.abs(np.sqrt((wind[i][0] - wind[j][0]) ** 2 + (wind[i][1] - wind[j][1]) ** 2)))
+    return K_GPR
+def create_Ks_matrix(wind, p):
+    Ks = np.zeros((wind.shape[0], p['want'].shape[0]))
+    for i in range(wind.shape[0]):
+        Ks[i, :] = np.exp(-p['lambda'] * np.abs(np.sqrt((p['want'][:, 0] - wind[i][0]) ** 2 +
+                                                        (p['want'][:, 1] - wind[i][1]) ** 2)))  # kernel function for the GP
+    return Ks
+
+def get_phi_s(b_coeffs_r, p):
+    '''
+    b_coeffs_r: this is the x_hat_r values that are the coefficients from the parametric model, only need the SHAPE
+    return: the basis vectors for our want points or **test points
+    '''
+    bound = p['boundary']
+    factor_r = math.pi / bound.real
+    factor_i = math.pi / bound.imag
+    [X, Y] = get_spaced_X_Y(p)
+    r_in = X + Y * 1j
+    phi_s_lst = []
+    for rr in np.reshape(r_in, (X.shape[0] * X.shape[1])):
+        cos_vec = get_cos_vector(rr, factor_r, factor_i, b_coeffs_r.shape[0])
+        phi_s_lst.append(cos_vec)
+    return np.stack(phi_s_lst)
+def get_phi(positions, b_coeffs_r, p):
+    '''
+    positions: needs to come in as a np array of complex numbers that represent positions
+    b_coeffs_r: this is the x_hat_r values that are the coefficients from the parametric model, only need the SHAPE
+    return: the basis vectors that represent the positions we've already been to
+    '''
+    bound = p['boundary']
+    factor_r = math.pi / bound.real
+    factor_i = math.pi / bound.imag
+    phi_lst = []
+    for r in positions:
+        cos_vec = get_cos_vector(r, factor_r, factor_i, b_coeffs_r.shape[0])
+        phi_lst.append(cos_vec)
+    return np.stack(phi_lst)
+
+
+def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_sensor_err=None):
+    '''
+        Description
+        :param p: Global Parameters for this run
+        :param wind: either the wind field measures with or without info filter
+        :return X estimate, Y estimate, wind variance:
+    '''
+    if w_sensor_err is None:
+        w_sensor_err = p['wind_sensor_error']
+    if len(wind.shape) > 1:
+        K_GPR = create_K_GPR_matrix(wind, p) # num_entries x num_entries shape
+    else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
+        return 0, 0, 0
+
+    # ----- Get phi vars -----
+    wind_pos_complex = (wind[:, 0] + 1j * wind[:, 1])   # gets complex value for the positions we've been
+    phi = get_phi(wind_pos_complex, b_coeffs_r, p) # num_entries x 5 shape
+    phi_s = get_phi_s(b_coeffs_r, p)    # 400x5 shape
+
+    # Relationship between measurement points and the grid points
+    Ks = create_Ks_matrix(wind, p) # num_entries x 400 shape
+
+    K_GPR_inv = np.linalg.inv(K_GPR + w_sensor_err) # I think we should add sensor error here but maybe not...?
+    Ks_t = Ks.transpose()
+    # in murphy's equations the B is inverted; our B_covs are already inverted for information so we don't invert here
+
+    # ------------------- These are the equations from section 15.2.6 from Murphy's book -----------------
+    # mean_X = phi_s^T * mean_beta + Ks_t * K_GPR_inv * (wind[:,2] - phi * mean_beta)
+    # mean_beta = (phi^T * K_GPR_inv * phi + B_cov_r)^(-1) * (phi * K_GPR_inv * wind[:,2] + B_cov_r * b_coeffs_r)
+    # full_cov = p['k_ss'] - Ks_t * K_GPR_inv * Ks + R^T * (B_cov_r + phi * K_GPR_inv * phi^T)^(-1) * R
+    # R = phi_s - phi * K_GPR_inv * K_s
+    # ^^ Murphy has the equation wrong, got correct one from Rasmussen and William's book Gaussian Processes for
+    # Machine Learning 2006 section 2.7, under equation 2.41 for R
+    # ------------------- These are the equations from section 15.2.6 from Murphy's book -----------------
+
+    mean_beta_left = np.linalg.inv( ( np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi)) ) + B_cov_r ) # 5x5 shape
+    mean_beta_right = np.matmul(phi.transpose(), np.matmul(K_GPR_inv, wind[:, 2])) + np.matmul(B_cov_r, b_coeffs_r)
+    # ^^ 5 x entries shape
+    # ^^ I added phi.transpose() to this equation and it doesn't show up in Murphy's equations
+    # ^^ I think this is correct because of what the left half of the equation has
+    mean_beta = np.matmul( mean_beta_left, mean_beta_right )
+
+    mean_X = np.matmul(phi_s, mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 2] - np.matmul(phi, mean_beta))))
+    # mean_X has a resulting shape of (400,)
+    # ^^ took off the transpose for phi_s to get the sizes to work
+    mean_Y = np.matmul(phi_s, mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 3] - np.matmul(phi, mean_beta))))
+    # mean_Y has a resulting shape of (400,)
+    # ^^ took off the transpose for phi_s to get the sizes to work
+
+    R = phi_s.transpose() - ( np.matmul( phi.transpose(), np.matmul( K_GPR_inv, Ks ) ) ) # R should be 5 x 400 in shape
+    # ^^ added transposes to phi_s and phi
+
+    cov_left = p['k_ss']
+    cov_mid = np.matmul( Ks_t, np.matmul( K_GPR_inv, Ks ) )
+    cov_right = np.matmul(R.transpose(), np.matmul( np.linalg.inv( B_cov_r + np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi)) ), R ))
+    # ^^ switched the phi's transposes in this one
+    # cov_right seems like it has to be 400 x 400 in shape
+
+    full_cov = cov_left - cov_mid + cov_right
+    return mean_X, mean_Y, full_cov
+
 
 
 def prune_measurements( p ):

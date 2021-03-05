@@ -7,7 +7,7 @@ from plot_code.visualize import plot_n_2_space
 
 def determine_goal_position( agents, p ):
     print(colored("\n--- Determining Goals ---", 'blue'))
-
+    goals = []
     for i, agent in enumerate(agents):
         dist = agent.get_distance_to_goal()
         pos = str(agent.get_current_position())
@@ -19,13 +19,19 @@ def determine_goal_position( agents, p ):
             agent.path_coords[0] = agent.get_current_position_as_xy()
             # ^^ Update coord path every time step, index[0] is cur pos and index[1] is next goal
         print("Agent %s at position %s has a distance of %s from goal position %s" % (str(i), pos, str(dist), goal_p))
-        if dist < p['goal_radius']:
-            if (len(agent.get_path_coords()) == 0) or (agent.get_goal_position_as_xy() == agent.get_path_coords()[-1]):
-                print(colored("Goal has been reached", 'green'))
-                agent = determine_new_goal(agent, p)
-            else: # we are still working through local goals
-                agent = update_agent_goal(agent) # sets agents goal position var
-            p['goal_positions'][agent.get_id()] = agent.get_goal_position()
+
+        if p['counter_'] > 2:
+            agent = determine_new_goal(agent, p)
+        p['goal_positions'][agent.get_id()] = agent.get_goal_position()
+        # if dist < p['goal_radius']:
+        #     if (len(agent.get_path_coords()) == 0) or (agent.get_goal_position_as_xy() == agent.get_path_coords()[-1]):
+        #         print(colored("Goal has been reached", 'green'))
+        #         agent = determine_new_goal(agent, p)
+        #     else: # we are still working through local goals
+        #         agent = update_agent_goal(agent) # sets agents goal position var
+        #     p['goal_positions'][agent.get_id()] = agent.get_goal_position()
+
+
     return [ agent.get_goal_position() for agent in agents ], agents
 
 def determine_new_goal( agent, p ):
