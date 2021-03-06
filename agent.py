@@ -439,7 +439,7 @@ class Agent:
         plt.clf()
 
     # ----------------------------------------------- PLOTS ------------------------------------------------------------
-    def quiver_plots(self, est_x, est_y, cov, type_):
+    def quiver_plots(self, est_x, est_y, cov, type_, cov_on=True, semi=False):
         want_x = self.p['want'][:, 0]
         want_y = self.p['want'][:, 1]
         r = np.asarray( self.get_position() )
@@ -451,6 +451,15 @@ class Agent:
         q_len = 7
         U = q_len * beta.real + 0 * X
         V = q_len * beta.imag + 0 * Y
+
+        if semi:
+            wind_est = est_x + 1j * est_y
+            wind_est_2 = wind_est.reshape(X.shape)
+            r_in = X + Y * 1j
+            f_param_2 = (get_estimated_beta(r_in, self.get_x_hat2_r(), bound) + get_estimated_beta(r_in, self.get_x_hat2_r(), bound) * 1j)
+            wind_param = (wind_est_2 + f_param_2).reshape((wind_est_2.shape[0] * f_param_2.shape[0]))
+            est_x = wind_param.real
+            est_y = wind_param.imag
 
         fig, ax = plt.subplots()
         t = type_ + ' Field Estimate Agent ' + str(self.get_id()) + ' ' + str(self.p['counter_'])
@@ -464,27 +473,27 @@ class Agent:
             for i in range(r.shape[0]):
                 plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
 
-        # Those two plot commands I have skipped --- problem?????
-        x_tips = []
-        y_tips = []
-        for i in range(want_x.shape[0]):
-            x_tips.append(want_x[i])  # + est_x_slot[i] )
-            y_tips.append(want_y[i])  # + est_y_slot[i])
-        x_np = np.asarray(x_tips)
-        y_np = np.asarray(y_tips)
-        diags = cov.diagonal()
-
         plt.xlabel('East (m)')
         plt.ylabel('North (m)')
-        # plt.grid()
 
-        # Note that the patches won't be added to the axes, instead a collection will
-        patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
+        # Those two plot commands I have skipped --- problem?????
+        if cov_on:
+            x_tips = []
+            y_tips = []
+            for i in range(want_x.shape[0]):
+                x_tips.append(want_x[i])  # + est_x_slot[i] )
+                y_tips.append(want_y[i])  # + est_y_slot[i])
+            x_np = np.asarray(x_tips)
+            y_np = np.asarray(y_tips)
+            diags = cov.diagonal()
 
-        coll = matplotlib.collections.PatchCollection(patches, facecolors='none', edgecolors='black')
-        ax.add_collection(coll)
+            # Note that the patches won't be added to the axes, instead a collection will
+            patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
 
-        ax.margins(0.01)
+            coll = matplotlib.collections.PatchCollection(patches, facecolors='none', edgecolors='black')
+            ax.add_collection(coll)
+
+            ax.margins(0.01)
 
         if self.p['save_plots']:
             if type_ == 'Non-Parametric':

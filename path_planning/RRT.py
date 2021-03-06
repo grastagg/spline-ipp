@@ -30,6 +30,8 @@ class RRT_Class:
         self.node_counter = 1
         self.exploring_factor = 0.7
         self.use_seed_point = True
+        self.show_RRT_plot = False
+        self.save_RRT_plot = False
 
     def plan_path(self, xy_pos, xy_goal):
         '''
@@ -62,7 +64,7 @@ class RRT_Class:
         # print("End node: %s" % str(self.end_node))
         print("Path Found using %s nodes" % str(len(self.tree.all_nodes())))
         path_to_end_node = self.calc_path_end_node() # returns list of node ids
-        self.plot_tree(final_path=path_to_end_node, show_plot=False, save_plot=False)
+        self.plot_tree(final_path=path_to_end_node, show_plot=self.show_RRT_plot, save_plot=self.save_RRT_plot)
         coord_lst = [self.get_node(id).data for id in path_to_end_node]
         coord_lst[-1] = xy_goal
         return coord_lst # returns list of (x,y) coordinates
