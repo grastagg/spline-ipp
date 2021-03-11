@@ -307,7 +307,6 @@ def GPR_calc( p, wind, w_sensor_err=None ):
         :param wind: either the wind field measures with or without info filter
         :return X estimate, Y estimate, wind variance:
     '''
-    # print("wind: %s" % str(wind))
     if w_sensor_err is None:
         w_sensor_err = p['wind_sensor_error']
     if len(wind.shape) > 1:
@@ -330,23 +329,28 @@ def GPR_calc( p, wind, w_sensor_err=None ):
         Ks[i,:] = np.exp( -p['lambda'] * np.abs( np.sqrt( (p['want'][:,0] - wind[i][0])**2 +
                                                           ( p['want'][:,1] - wind[i][1])**2 ) ) )   # kernel function for the GP
 
-    # print("K_GPR size: %s" % str(K_GPR.shape))
-    # print("Ks size: %s" % str(Ks.shape))
-    # print("Kss size: %s" % str(p['k_ss'].shape))
-    # print("wind[:,2] size: %s" % str(wind[:,2].shape))
-    # print("wind[:,3] size: %s" % str(wind[:,3].shape))
-    # print("wind[:,2]: %s" % str(wind[:,2]))
-    # Estimate Wind Velocities in X direction
-    estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
-                                                                        # should we be adding the param cov here as an error???
+    if p['use_cholesky']:
+        # start_time = time.time()
+        L = np.linalg.cholesky(K_GPR + w_sensor_err)
+        alpha_r = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 2]))
+        alpha_i = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 3]))
+        estimate_X = np.matmul( Ks.transpose(), alpha_r )
+        estimate_Y = np.matmul( Ks.transpose(), alpha_i )
+        v = np.linalg.solve(L, Ks)
+        wind_variance = p['k_ss'] - np.matmul( v.transpose(), v )
+        # print("Cholesky time: %s" % str(time.time()-start_time))
+    else:
+        # start_time = time.time()
+        # Estimate Wind Velocities in X direction
+        estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
 
-    # Estimate Wind Velocities in Y direction
-    estimate_Y = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:, 3] )
+        # Estimate Wind Velocities in Y direction
+        estimate_Y = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:, 3] )
 
-    # Variance of estimate Uncertainty
-    wind_variance = np.matmul(
-            (np.matmul( -Ks.transpose(), np.linalg.inv( ( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ) ) )),
-            Ks) + p['k_ss']
+        # Variance of estimate Uncertainty
+        wind_variance = np.matmul((np.matmul( -Ks.transpose(),
+                                              np.linalg.inv( ( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ) ) )), Ks) + p['k_ss']
+        # print("Normal time: %s" % str(time.time() - start_time))
 
     # k_ss is the covariance matrix between the points in the test set is k**
     # K_GPR is the covariance matrix for the training data is K
@@ -435,9 +439,14 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
 
     # Relationship between measurement points and the grid points
     Ks = create_Ks_matrix(wind, p) # num_entries x 400 shape
-
-    K_GPR_inv = np.linalg.inv(K_GPR + w_sensor_err) # I think we should add sensor error here but maybe not...?
     Ks_t = Ks.transpose()
+    K_GPR_inv = np.linalg.inv(K_GPR + w_sensor_err)  # Error adds about 20 error points more to semi-param version
+    # if p['use_cholesky']:
+    #     # K_GPR_inv = np.linalg.inv(K_GPR + w_sensor_err)
+    #     K_L = np.linalg.cholesky( K_GPR + w_sensor_err )
+    # else:
+    #     K_GPR_inv = np.linalg.inv(K_GPR + w_sensor_err) # Error adds about 20 error points more to semi-param version
+
     # in murphy's equations the B is inverted; our B_covs are already inverted for information so we don't invert here
 
     # ------------------- These are the equations from section 15.2.6 from Murphy's book -----------------
@@ -448,18 +457,23 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
     # ^^ Murphy has the equation wrong, got correct one from Rasmussen and William's book Gaussian Processes for
     # Machine Learning 2006 section 2.7, under equation 2.41 for R
     # ------------------- These are the equations from section 15.2.6 from Murphy's book -----------------
+    # mean_beta_left = np.linalg.inv( ( np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi)) ) + B_cov_r ) # 5x5 shape
+    # mean_beta_right = np.matmul(phi.transpose(), np.matmul(K_GPR_inv, wind[:, 2])) + np.matmul(B_cov_r, b_coeffs_r)
+    # # ^^ 5 x entries shape
+    # # ^^ I added phi.transpose() to this equation and it doesn't show up in Murphy's equations
+    # # ^^ I think this is correct because of what the left half of the equation has
+    # mean_beta = np.matmul( mean_beta_left, mean_beta_right )
+    r_mean_beta_left = np.linalg.inv((np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi))) + B_cov_r)  # 5x5 shape
+    r_mean_beta_right = np.matmul(phi.transpose(), np.matmul(K_GPR_inv, wind[:, 2])) + np.matmul(B_cov_r, b_coeffs_r)
+    r_mean_beta = np.matmul(r_mean_beta_left, r_mean_beta_right)
+    i_mean_beta_left = np.linalg.inv((np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi))) + B_cov_i)  # 5x5 shape
+    i_mean_beta_right = np.matmul(phi.transpose(), np.matmul(K_GPR_inv, wind[:, 2])) + np.matmul(B_cov_i,b_coeffs_i)
+    i_mean_beta = np.matmul(i_mean_beta_left, i_mean_beta_right)
 
-    mean_beta_left = np.linalg.inv( ( np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi)) ) + B_cov_r ) # 5x5 shape
-    mean_beta_right = np.matmul(phi.transpose(), np.matmul(K_GPR_inv, wind[:, 2])) + np.matmul(B_cov_r, b_coeffs_r)
-    # ^^ 5 x entries shape
-    # ^^ I added phi.transpose() to this equation and it doesn't show up in Murphy's equations
-    # ^^ I think this is correct because of what the left half of the equation has
-    mean_beta = np.matmul( mean_beta_left, mean_beta_right )
-
-    mean_X = np.matmul(phi_s, mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 2] - np.matmul(phi, mean_beta))))
+    mean_X = np.matmul(phi_s, r_mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 2] - np.matmul(phi, r_mean_beta))))
     # mean_X has a resulting shape of (400,)
     # ^^ took off the transpose for phi_s to get the sizes to work
-    mean_Y = np.matmul(phi_s, mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 3] - np.matmul(phi, mean_beta))))
+    mean_Y = np.matmul(phi_s, i_mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 3] - np.matmul(phi, i_mean_beta))))
     # mean_Y has a resulting shape of (400,)
     # ^^ took off the transpose for phi_s to get the sizes to work
 

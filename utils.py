@@ -153,7 +153,7 @@ def get_params():
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='run_07_mar_05_2021')
+                        default='run_01_mar_11_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -185,7 +185,12 @@ def get_params():
     parser.add_argument("--PID", help="Whether or not we should move towards goal states",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--murphy_semi", help="Whether or not to use the semi-param model from murphy text book",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--turn_off_B", help="Whether or not to turn off the B term, murphy_semi must be True",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--use_cholesky", help="Whether or not to do cholesky decomposition instead of inversion",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+
 
     args = parser.parse_args()
 
