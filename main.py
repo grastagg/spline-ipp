@@ -98,7 +98,7 @@ def main(p):
     # non_param_error_plot_comparisons(cent_non_param_err, agents, p)
     # plot_matlab_errors()
     # uncertainty_comparisons(cent_total_cov_sums, agents, p)
-    # all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
+    all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
 
     if p['show_plots']:
         param_error_plot_comparisons(cent_param_err, agents, p)
