@@ -127,43 +127,26 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
 
     #-------------SEMI-PARAMETRIC MODEL-------------
     if p['murphy_semi']:
-        estimate_X_res, estimate_Y_res, wind_variance_res = central_murphy_semi_method(r, x_hat2_r, x_hat2_i, p)
+        estimate_X_semi, estimate_Y_semi, wind_variance_res = central_murphy_semi_method(r, x_hat2_r, x_hat2_i, p)
     else:
-        estimate_X_res, estimate_Y_res, wind_variance_res = cen_semi_parametric( r, x_hat2_r, x_hat2_i, p)
+        estimate_X_semi, estimate_Y_semi, wind_variance_res = cen_semi_parametric( r, x_hat2_r, x_hat2_i, p)
 
     if p['save_plots'] or p['show_plots']:
-        non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_res,
-                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, "Central" )
+        non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_semi,
+                                                        estimate_Y_semi, wind_variance_res, p, x_hat2_r, x_hat2_i, "Central" )
     else:
         param_err = parametric_error(x_hat2_r, x_hat2_i, p)
         non_param_err = non_parametric_error(estimate_X, estimate_Y, p)
-        semi_param_err = semi_parametric_error(estimate_X_res, estimate_Y_res, x_hat2_r, x_hat2_i, p)
+        semi_param_err = semi_parametric_error(estimate_X_semi, estimate_Y_semi, x_hat2_r, x_hat2_i, p, murphy_check=p['murphy_semi'])
 
     return non_param_err, semi_param_err, param_err, estimate_X, estimate_Y, wind_variance
 
 def murphy_semi_method(agent, p):
-    # bound = p['boundary']
-    # r = agent.get_position()
     x_hat2_r = agent.get_x_hat2_r()
     x_hat2_i = agent.get_x_hat2_i()
     Y_i = agent.get_y_i()
     Y_r = agent.get_y_r()
-    # wind_f_m_r = agent.get_wind_field_meas_res()
-    # temp_res = np.concatenate((wind_f_m_r, np.asarray([r.real, r.imag, 0.0, 0.0]).reshape(1, 4))) \
-    #     if wind_f_m_r.size else np.asarray([r.real, r.imag, 0.0, 0.0]).transpose()
-    #
-    # if len(temp_res.shape) == 1:
-    #     temp_res = temp_res.reshape(1, temp_res.shape[0])
-    # wind_f_m_r = temp_res
-    # f_res = get_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, bound, p)
-    # parametric_f_all = (get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_r, bound) +
-    #                     get_estimated_beta(wind_f_m_r[:, 0] + wind_f_m_r[:, 1] * 1j, x_hat2_i, bound) * 1j)
-    #
-    # z_hat = f_res - parametric_f_all  # this will look at the error rather than the straight measurement
-    # wind_f_m_r[:, 2] = z_hat.real
-    # wind_f_m_r[:, 3] = z_hat.imag
-    # agent.set_wind_field_meas_res(wind_f_m_r)
-    # wind = agent.get_wind_field_meas_res()
+
     wind = agent.get_wind_field_meas()
     if len(wind.shape) == 1:
         wind = wind.reshape(1,4)
@@ -243,24 +226,9 @@ def cen_semi_parametric( r, x_hat2_r, x_hat2_i, p ):
     return estimate_X_res, estimate_Y_res, wind_variance_res
 
 def central_murphy_semi_method(r, x_hat2_r, x_hat2_i, p):
-    # bound = p['boundary']
     Y_i = p['Y_i_cen']
     Y_r = p['Y_r_cen']
-    # temp_res = np.concatenate((p['wind_field_measures_res'],
-    #                            np.asarray([r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose())) \
-    #     if p['wind_field_measures_res'].size else np.asarray(
-    #     [r.real, r.imag, np.zeros(r.shape[0]), np.zeros(r.shape[0])]).transpose()
-    # p['wind_field_measures_res'] = temp_res
-    # wind_f_m = p['wind_field_measures_res']
-    #
-    # f_res = get_beta(wind_f_m[:, 0] + wind_f_m[:, 1] * 1j, bound, p)
-    #
-    # parametric_f_all = (get_estimated_beta(wind_f_m[:, 0] + wind_f_m[:, 1] * 1j, x_hat2_r, bound) +
-    #                     get_estimated_beta(wind_f_m[:, 0] + wind_f_m[:, 1] * 1j, x_hat2_i, bound) * 1j)
-    # z_hat = f_res - parametric_f_all
-    # p['wind_field_measures_res'][:, 2] = z_hat.real
-    # p['wind_field_measures_res'][:, 3] = z_hat.imag
-    # wind = p['wind_field_measures_res']
+
     wind = p['wind_field_measures']
     estX_res, estY_res, wind_var_res = murphy_semi_GPR_calc(p, wind, x_hat2_r, x_hat2_i, Y_r, Y_i)
     return estX_res, estY_res, wind_var_res
@@ -410,7 +378,7 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
         :param wind: either the wind field measures with or without info filter
         :return X estimate, Y estimate, wind variance:
     '''
-    eps = np.finfo(float).eps**2
+    eps = np.finfo(float).eps
     if w_sensor_err is None:
         w_sensor_err = p['wind_sensor_error']
     if len(wind.shape) > 1:
