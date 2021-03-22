@@ -93,7 +93,18 @@ def consensus_main( r, z, p, cfp ):
         all_Yi.append(cfp['Y_i'])
         all_Yr.append(cfp['Y_r'])
     # --------------------------------------- averages loop and Kalman updates -----------------------------------------
+    # eps = np.finfo(float).eps
+    for y_r, y_i in zip(all_Yr, all_Yi):
+        # y_r = y_r + np.eye(y_r.shape[0], y_r.shape[1]) * eps
+        # y_i = y_i + np.eye(y_i.shape[0], y_i.shape[1]) * eps
+        if is_pos_def(y_r) and is_pos_def(y_i):
+            pass
+        else:
+            print("One of the resulting consensus covariance matrices is NOT positive definite*************")
     return all_i, all_r, all_Yi, all_Yr, cfp
+
+def is_pos_def(x):
+    return np.all(np.linalg.eigvals(x) > 0)
 
 def get_consensus_ode(y0_, p, cfp, jj, phi2_):
     t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])

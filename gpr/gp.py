@@ -296,29 +296,57 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     Ks = create_Ks_matrix(wind, p)  # num_entries x 400 shape
 
     if p['use_cholesky']:
-        # start_time = time.time()
-        L = np.linalg.cholesky(K_GPR + w_sensor_err)
+        # L = np.linalg.cholesky(K_GPR + w_sensor_err)
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+        L = np.linalg.cholesky( (K_GPR + w_sensor_err * np.eye(K_GPR.shape[0])) )
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         alpha_r = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 2]))
         alpha_i = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 3]))
-        estimate_X = np.matmul( Ks.transpose(), alpha_r )
-        estimate_Y = np.matmul( Ks.transpose(), alpha_i )
+        estimate_X = np.matmul(Ks.transpose(), alpha_r)
+        estimate_Y = np.matmul(Ks.transpose(), alpha_i)
+
         v = np.linalg.solve(L, Ks)
-        wind_variance = p['k_ss'] - np.matmul( v.transpose(), v )
-        # print("Cholesky time: %s" % str(time.time()-start_time))
+        chol_cov_right = np.matmul( v.transpose(), v )
+        wind_variance = p['k_ss'] - chol_cov_right
+
+        if p['asserts']: # this checks and makes sure that the cholesky is performing the same way as the orig version
+            K_ = (K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]))
+            LL = np.matmul(L, L.transpose())
+            assert np.allclose(K_, LL)
+            inv_K_ = np.linalg.inv(K_)
+            inv_L = np.linalg.inv(L)
+            inv_LL = np.matmul(inv_L.transpose(), inv_L)
+            assert np.allclose(inv_K_, inv_LL)
+            full_right_r = np.matmul(inv_K_, wind[:, 2])
+            full_right_i = np.matmul(inv_K_, wind[:, 3])
+            assert np.allclose(full_right_r, alpha_r)
+            assert np.allclose(full_right_i, alpha_i)
+            full_cov_right = np.matmul( Ks.transpose(), np.matmul(inv_K_, Ks) )
+            assert np.allclose(full_cov_right, chol_cov_right)
+
     else:
-        # start_time = time.time()
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+        inv_K_GPR_w_err = np.linalg.inv(( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ))
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+
         # Estimate Wind Velocities in X direction
-        # estimate_X = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:,2] ) # k_star.transpose() * K_GPR^(-1) * target.....* in this case meaning matmul
-        estimate_X = np.matmul( Ks.transpose(), np.matmul( np.linalg.inv(K_GPR + w_sensor_err), wind[:, 2]) )
+        # estimate_X = np.matmul( Ks.transpose(), np.matmul( np.linalg.inv(K_GPR + w_sensor_err), wind[:, 2]) )
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+        estimate_X = np.matmul(Ks.transpose(), np.matmul(inv_K_GPR_w_err, wind[:, 2]))
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
 
         # Estimate Wind Velocities in Y direction
-        # estimate_Y = np.matmul( np.matmul( Ks.transpose(), np.linalg.inv(K_GPR + w_sensor_err) ), wind[:, 3] )
-        estimate_Y = np.matmul( Ks.transpose(), np.matmul(np.linalg.inv(K_GPR + w_sensor_err), wind[:, 3]) )
+        # estimate_Y = np.matmul( Ks.transpose(), np.matmul(np.linalg.inv(K_GPR + w_sensor_err), wind[:, 3]) )
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+        estimate_Y = np.matmul(Ks.transpose(), np.matmul(inv_K_GPR_w_err, wind[:, 3]))
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
 
         # Variance of estimate Uncertainty
-        wind_variance = np.matmul((np.matmul( -Ks.transpose(),
-                                              np.linalg.inv( ( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ) ) )), Ks) + p['k_ss']
-        # print("Normal time: %s" % str(time.time() - start_time))
+        # wind_variance = np.matmul((np.matmul( -Ks.transpose(),
+        #                                       np.linalg.inv( ( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ) ) )), Ks) + p['k_ss']
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+        wind_variance = np.matmul((np.matmul(-Ks.transpose(), inv_K_GPR_w_err)), Ks) + p['k_ss']
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
 
     # k_ss is the covariance matrix between the points in the test set is k**
     # K_GPR is the covariance matrix for the training data is K
@@ -407,7 +435,10 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
         # remember that v = Ks.transpose() * L.transpose().inverse()
         # remember that v.transpose() * v = Ks.transpose() * K_GPR_inv * Ks
         # -------------------------- PREPARATION  -----------------------------
-        L = np.linalg.cholesky(K_GPR + w_sensor_err) # Error adds about 20 error points more to semi-param version
+        # L = np.linalg.cholesky(K_GPR + w_sensor_err) # Error adds about 20 error points more to semi-param version
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+        L = np.linalg.cholesky((K_GPR + w_sensor_err * np.eye(K_GPR.shape[0])))
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         alpha_r = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 2]))
         alpha_i = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 3]))
         v = np.linalg.solve(L, Ks)
@@ -452,8 +483,59 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
         cov_right = np.matmul( R_v.transpose(), R_v )
         full_cov = cov_left - cov_mid + cov_right
 
-    else:
-        K_GPR_inv = np.linalg.inv(K_GPR + w_sensor_err) # Error adds about 20 error points more to semi-param version
+        if p['asserts']:  # this checks and makes sure that the cholesky is performing the same way as the orig version
+            K_ = (K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]))
+            LL = np.matmul(L, L.transpose())
+            assert np.allclose(K_, LL)
+            inv_K_ = np.linalg.inv(K_)
+            inv_L = np.linalg.inv(L)
+            inv_LL = np.matmul(inv_L.transpose(), inv_L)
+            assert np.allclose(inv_K_, inv_LL)
+            # r_orig_mean_beta_right = np.matmul(phi.transpose(), np.matmul(inv_K_, wind[:, 2])) + np.matmul(B_cov_r, b_coeffs_r)
+            # i_orig_mean_beta_right = np.matmul(phi.transpose(), np.matmul(inv_K_, wind[:, 3])) + np.matmul(B_cov_i, b_coeffs_i)
+            # assert np.allclose(r_orig_mean_beta_right, r_mean_beta_right)
+            # assert np.allclose(i_orig_mean_beta_right, i_mean_beta_right)
+            og_K_GPR_inv = np.linalg.inv((K_GPR + w_sensor_err * np.eye(K_GPR.shape[0])))
+            og_r_inner = (np.matmul(phi.transpose(), np.matmul(og_K_GPR_inv, phi))) + B_cov_r
+            og_i_inner = (np.matmul(phi.transpose(), np.matmul(og_K_GPR_inv, phi))) + B_cov_i
+            try:
+                og_r_mean_beta_left = np.linalg.inv(og_r_inner)  # 5x5 shape
+            except:
+                np.fill_diagonal(og_r_inner, og_r_inner.diagonal() + eps)
+                og_r_mean_beta_left = np.linalg.inv(og_r_inner)
+            og_r_mean_beta_right = np.matmul(phi.transpose(), np.matmul(og_K_GPR_inv, wind[:, 2])) + np.matmul(B_cov_r, b_coeffs_r)
+            og_r_mean_beta = np.matmul(og_r_mean_beta_left, og_r_mean_beta_right)
+            try:
+                og_i_mean_beta_left = np.linalg.inv(og_i_inner)  # 5x5 shape
+            except:
+                np.fill_diagonal(og_i_inner, og_i_inner.diagonal() + eps)
+                og_i_mean_beta_left = np.linalg.inv(og_i_inner)
+            og_i_mean_beta_right = np.matmul(phi.transpose(), np.matmul(og_K_GPR_inv, wind[:, 3])) + np.matmul(B_cov_i, b_coeffs_i)
+            og_i_mean_beta = np.matmul(og_i_mean_beta_left, og_i_mean_beta_right)
+            og_mean_X = np.matmul(phi_s, og_r_mean_beta) + np.matmul(Ks_t, np.matmul(og_K_GPR_inv, (wind[:, 2] - np.matmul(phi, og_r_mean_beta))))
+            og_mean_Y = np.matmul(phi_s, og_i_mean_beta) + np.matmul(Ks_t, np.matmul(og_K_GPR_inv, (wind[:, 3] - np.matmul(phi, og_i_mean_beta))))
+            og_R = phi_s.transpose() - (np.matmul(phi.transpose(), np.matmul(og_K_GPR_inv, Ks)))
+            og_cov_left = p['k_ss']
+            og_cov_mid = np.matmul(Ks_t, np.matmul(og_K_GPR_inv, Ks))
+            og_cov_right_inner = B_cov_r + np.matmul(phi.transpose(), np.matmul(og_K_GPR_inv, phi))
+            try:
+                og_cov_right = np.matmul(og_R.transpose(), np.matmul(np.linalg.inv(og_cov_right_inner), og_R))
+            except:
+                np.fill_diagonal(og_cov_right_inner, og_cov_right_inner.diagonal() + eps)
+                og_cov_right = np.matmul(og_R.transpose(), np.matmul(np.linalg.inv(og_cov_right_inner), og_R))
+            og_full_cov = og_cov_left - og_cov_mid + og_cov_right
+            assert np.allclose(og_mean_X, mean_X, rtol=1e-5, atol=1e-5)
+            assert np.allclose(og_mean_Y, mean_Y, rtol=1e-5, atol=1e-5)
+            assert np.allclose(og_full_cov, full_cov, rtol=1e-5, atol=1e-5)
+
+
+
+
+    else: # normal version i.e. non-cholesky version
+        # K_GPR_inv = np.linalg.inv(K_GPR + w_sensor_err) # Error adds about 20 error points more to semi-param version
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+        K_GPR_inv = np.linalg.inv((K_GPR + w_sensor_err * np.eye(K_GPR.shape[0])))
+        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         r_inner = (np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi))) + B_cov_r
         i_inner = (np.matmul(phi.transpose(), np.matmul(K_GPR_inv, phi))) + B_cov_i
         try:
@@ -468,7 +550,7 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
         except:
             np.fill_diagonal(i_inner, i_inner.diagonal() + eps)
             i_mean_beta_left = np.linalg.inv(i_inner)
-        i_mean_beta_right = np.matmul(phi.transpose(), np.matmul(K_GPR_inv, wind[:, 2])) + np.matmul(B_cov_i,b_coeffs_i)
+        i_mean_beta_right = np.matmul(phi.transpose(), np.matmul(K_GPR_inv, wind[:, 3])) + np.matmul(B_cov_i,b_coeffs_i)
         i_mean_beta = np.matmul(i_mean_beta_left, i_mean_beta_right)
         mean_X = np.matmul(phi_s, r_mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 2] - np.matmul(phi, r_mean_beta))))
         mean_Y = np.matmul(phi_s, i_mean_beta) + np.matmul(Ks_t, np.matmul(K_GPR_inv, (wind[:, 3] - np.matmul(phi, i_mean_beta))))

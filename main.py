@@ -36,6 +36,8 @@ def main(p):
     pids = [ PID(1, 0.01, 0.1) for _ in range(p['num_part']) ]
     cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
 
+    agent_1_pos = []
+
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
         print("Iteration value: %s" % str(i))
@@ -44,6 +46,12 @@ def main(p):
         print("Elapse Time for get_theta: %s" % str(time.time() - start))
         start = time.time()
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
+
+        agent_1_x = str(r[1].real)
+        agent_1_y = str(r[1].imag)
+        point = agent_1_x + " " + agent_1_y
+        agent_1_pos.append(point)
+
         print("Elapse Time for ODE: %s" % str(time.time() - start))
 
         all_r.append(r)
@@ -110,6 +118,11 @@ def main(p):
     print("Elapse Time: %s" % str(time.time() - start))
     # print("All R: %s" % str(np.concatenate(all_r, axis=0)))
     # print("All Z: %s" % str(np.concatenate(all_z, axis=0)))
+    pos_file_ = p['runs_dir'] + p['run_name'] + "/agent_1_position.txt"
+    with open(pos_file_, "w") as file__:
+        for p in agent_1_pos:
+            file__.write(p)
+            file__.write("\n")
     return
 
 def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents):

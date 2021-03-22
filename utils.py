@@ -189,7 +189,9 @@ def get_params():
     parser.add_argument("--turn_off_B", help="Whether or not to turn off the B term, murphy_semi must be True",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--use_cholesky", help="Whether or not to do cholesky decomposition instead of inversion",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--asserts", help="Whether or not to have asserts on (more computation)",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
     args = parser.parse_args()
