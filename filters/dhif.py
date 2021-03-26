@@ -138,7 +138,7 @@ def sdp_weights( info_matrix_lst ):
 
 
     prob = cy.Problem(objective, constraints)
-    result = prob.solve()
+    result = prob.solve(verbose=False, max_iters=7000)
     w_value = w_vec.value
     print("W values: %s" % str(w_value))
     return w_value

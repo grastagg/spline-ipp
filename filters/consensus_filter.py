@@ -100,11 +100,15 @@ def consensus_main( r, z, p, cfp ):
         if is_pos_def(y_r) and is_pos_def(y_i):
             pass
         else:
-            print("One of the resulting consensus covariance matrices is NOT positive definite*************")
+            print("One of the resulting consensus covariance matrices does NOT have all eigen values positive*************") # (P^T * P) / 2
+            if not(check_symmetric(y_r)) and not(check_symmetric(y_i)):
+                print("The matrices are not symmetric")
     return all_i, all_r, all_Yi, all_Yr, cfp
 
 def is_pos_def(x):
     return np.all(np.linalg.eigvals(x) > 0)
+def check_symmetric(a, rtol=1e-05, atol=1e-08):
+    return np.allclose(a, a.T, rtol=rtol, atol=atol)
 
 def get_consensus_ode(y0_, p, cfp, jj, phi2_):
     t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
@@ -205,8 +209,8 @@ def consensus_initialization(p):
     cfp['Y_i'] = np.eye(cfp['nb']) * 0.01
     cfp['F_r'] = np.eye(cfp['nb'])
     cfp['F_i'] = np.eye(cfp['nb'])
-    cfp['Q_r'] = np.eye(cfp['nb']) * 0.00
-    cfp['Q_i'] = np.eye(cfp['nb']) * 0.00
+    cfp['Q_r'] = np.eye(cfp['nb']) * 0
+    cfp['Q_i'] = np.eye(cfp['nb']) * 0
     cfp['t_hat_r'] = np.zeros((cfp['nb'], 1))
     cfp['t_hat_i'] = np.zeros((cfp['nb'], 1))
     cfp['ym1_r'] = np.zeros((cfp['nb'], cfp['N']))
