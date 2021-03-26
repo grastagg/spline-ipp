@@ -4,6 +4,8 @@ import numpy as np
 from scipy import interpolate
 import matplotlib.pyplot as plt
 from scipy.linalg import cholesky, cho_solve
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import PolynomialFeatures
 
 
 def get_coords(path):
@@ -55,6 +57,25 @@ def scipy_interpolate( coords ):
     print("Memory size of numpy arrays in bytes: %s" % str(maths))
     return diff, results
 
+def polynomial_regression( coords, n_deg=3 ):
+    x_points, y_points = separate_coords(coords)
+    poly = PolynomialFeatures(degree=n_deg)
+    X_poly = poly.fit_transform(coords)
+
+    poly.fit(X_poly, y_points)
+    lin = LinearRegression()
+    lin.fit(X_poly, y_points)
+
+    return coords, lin, poly
+
+def np_polyfit( coords, n_deg=3 ):
+    x_points, y_points = separate_coords(coords)
+    x_points = np.asarray(x_points)
+    y_points = np.asarray(y_points)
+
+    z = np.polyfit(x_points, y_points, n_deg)
+    return z
+
 
 # 100 Points 1680 bytes
 # 200 Points 3296 bytes
@@ -68,33 +89,93 @@ def scipy_interpolate( coords ):
 def main():
     path = "/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/run_01_mar_11_2021/agent_1_position.txt"
     coords = get_coords(path)
-    # coords = multiply_length_by(144, coords)
+    print("Number of original positions are are: %s" % str(len(coords)))
+    # coords = multiply_length_by(2, coords)
     x_ = [(i, p[0]) for i, p in enumerate(coords)]
     y_ = [(i, p[1]) for i, p in enumerate(coords)]
+    method = 'np_polyfit' # can be 'scipy', 'sklearn_poly', 'np_polyfit'
+    n_deg = 15
 
-    x_diff, x_results = scipy_interpolate(x_)
+    if method == 'scipy':
+        x_diff, x_results = scipy_interpolate(x_)
 
-    x_axis = [i for i in range(len(x_diff))]
-    y_axis = [d for d in x_diff]
-    plt.bar(x_axis, y_axis)
-    plt.title("X Points")
-    plt.show()
+        x_axis = [i for i in range(len(x_diff))]
+        y_axis = [d for d in x_diff]
+        plt.bar(x_axis, y_axis)
+        plt.title("X Points")
+        plt.show()
 
 
-    y_diff, y_results = scipy_interpolate(y_)
+        y_diff, y_results = scipy_interpolate(y_)
 
-    x_axis = [i for i in range(len(y_diff))]
-    y_axis = [d for d in y_diff]
-    plt.bar(x_axis, y_axis)
-    plt.title("Y Points")
-    plt.show()
+        x_axis = [i for i in range(len(y_diff))]
+        y_axis = [d for d in y_diff]
+        plt.bar(x_axis, y_axis)
+        plt.title("Y Points")
+        plt.show()
 
-    plot_scatter(x_, "X points")
-    plot_scatter(y_, "Y points")
-    plt.plot(x_results, label="X Results", color='yellow', linewidth=0.5)
-    plt.plot(y_results, label="Y Results", color='black', linewidth=0.5)
-    plt.legend()
-    plt.show()
+        plot_scatter(x_, "X points")
+        plot_scatter(y_, "Y points")
+        plt.plot(x_results, label="X Results", color='yellow', linewidth=0.5)
+        plt.plot(y_results, label="Y Results", color='black', linewidth=0.5)
+        plt.legend()
+        plt.show()
+
+    elif method == 'sklearn_poly':
+        X, lin_x, poly_x = polynomial_regression( x_, n_deg )
+        Y, lin_y, poly_y = polynomial_regression( y_, n_deg )
+
+        plot_scatter(x_, "X points")
+        plot_scatter(y_, "Y points")
+        plt.plot(lin_x.predict(poly_x.fit_transform(X)), label="X Poly Curve", color='red', linewidth=0.8)
+        plt.plot(lin_y.predict(poly_y.fit_transform(Y)), label="Y Poly Curve", color='black', linewidth=0.8)
+        plt.legend()
+        plt.show()
+
+        print("Params for lin_x: %s" % str(poly_x.get_params(deep=True)))
+        print("Params for lin_y: %s" % str(poly_y.get_params(deep=True)))
+        feat_x = poly_x.get_feature_names()
+        print("lin_x feature names: %s" % str(feat_x))
+        print("lin_y feature names: %s" % str(poly_y.get_feature_names()))
+
+    else:
+        x_co = np_polyfit( x_, n_deg )
+        y_co = np_polyfit( y_, n_deg )
+        x_eq = np.poly1d(x_co)
+        y_eq = np.poly1d(y_co)
+        print(np.poly1d(x_eq))
+        print(np.poly1d(y_eq))
+        points, all_x = separate_coords(x_)
+        points, all_y = separate_coords(y_)
+        x_results = [ x_eq(x_in) for x_in in points ]
+        y_results = [ y_eq(y_in) for y_in in points ]
+
+        x_diff, y_diff = [], []
+        for d_x, e_x, d_y, e_y in zip(all_x, x_results, all_y, y_results):
+            x_diff.append(abs(d_x - e_x))
+            y_diff.append(abs(d_y - e_y))
+
+        x_axis = [i for i in range(len(x_diff))]
+        y_axis = [d for d in x_diff]
+        plt.bar(x_axis, y_axis)
+        plt.title("X Points")
+        plt.show()
+
+        x_axis = [i for i in range(len(y_diff))]
+        y_axis = [d for d in y_diff]
+        plt.bar(x_axis, y_axis)
+        plt.title("Y Points")
+        plt.show()
+
+
+        plot_scatter(x_, "X points")
+        plot_scatter(y_, "Y points")
+        plt.plot(points, x_results, label="X Results", color='red', linewidth=0.5)
+        plt.plot(points, y_results, label="Y Results", color='black', linewidth=0.5)
+        plt.legend()
+        plt.show()
+
+
 
 def get_A(a_size):
     mat = np.random.rand(a_size, a_size)
@@ -156,5 +237,5 @@ def chol_main():
 
 
 if __name__ == '__main__':
-    # main()
-    chol_main()
+    main()
+    # chol_main()
