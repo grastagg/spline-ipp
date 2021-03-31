@@ -7,9 +7,11 @@ from utils import get_spaced_X_Y
 from scipy.interpolate import lagrange
 from ode import get_beta, get_estimated_beta
 from plot_code.visualize import plot_flow_field_info
+from filters.dhif import dhif_compute_received_messages
 from calc_error import semi_parametric_error, get_cos_vector
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
 from calc_error import non_parametric_error, parametric_error, semi_parametric_error, parametric_covariance
+
 
 def semi_after_consensus(agents, p):
     # -------------SEMI-PARAMETRIC MODEL-------------
@@ -28,7 +30,8 @@ def single_semi(agent, p):
     agent.set_semi_gp_x(estimate_X_res)
     agent.set_semi_gp_y(estimate_Y_res)
     agent.set_semi_gp_covariance(wind_variance_res)
-    agent.set_semi_error(semi_parametric_error(estimate_X_res, estimate_Y_res, agent.get_x_hat2_r(), agent.get_x_hat2_i(), p, murphy_check=p['murphy_semi']))
+    agent.set_semi_error(semi_parametric_error(estimate_X_res, estimate_Y_res, agent.get_global_x_hat2_r(),
+                                               agent.get_global_x_hat2_i(), p, murphy_check=p['murphy_semi']))
     return agent
 
 def decentral_update_wind_field( agent, p ):
@@ -40,10 +43,15 @@ def decentral_update_wind_field( agent, p ):
         :param p: Global Parameters for this run
         :return :
     '''
-    # print(colored("Updating Wind Field...", 'green'))
+    # ----------- Portion where we do the global dhif based on past messages -----------
+    agent = dhif_compute_received_messages( agent )
+    # ----------------------------------------------------------------------------------
+
     r = agent.get_position()
-    x_hat2_r = agent.get_x_hat2_r()
-    x_hat2_i = agent.get_x_hat2_i()
+    # x_hat2_r = agent.get_x_hat2_r()
+    # x_hat2_i = agent.get_x_hat2_i()
+    global_x_hat2_r = agent.get_global_x_hat2_r()
+    global_x_hat2_i = agent.get_global_x_hat2_i()
     '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we
     are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''
 
@@ -87,20 +95,20 @@ def decentral_update_wind_field( agent, p ):
     t = "Agent " + str(agent.id)
     if p['save_plots'] or p['show_plots']:
         non_param_err, semi_param_err, param_err = plot_flow_field_info( r, agent.get_gp_x(), agent.get_gp_y(), agent.get_gp_covariance(), estimate_X_res,
-                                                        estimate_Y_res, wind_variance_res, p, x_hat2_r, x_hat2_i, t )
+                                                        estimate_Y_res, wind_variance_res, p, global_x_hat2_r, global_x_hat2_i, t )
     else:
 
-        param_err = parametric_error( agent.get_x_hat2_r(), agent.get_x_hat2_i(), p )
+        param_err = parametric_error( agent.get_global_x_hat2_r(), agent.get_global_x_hat2_i(), p )
         if 'numpy' in str(type(agent.get_gp_x())):
             non_param_err = non_parametric_error( agent.get_gp_x(), agent.get_gp_y(), p )
-            semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p, murphy_check=p['murphy_semi'] )
+            semi_param_err = semi_parametric_error( agent.get_gp_x(), agent.get_gp_y(), agent.get_global_x_hat2_r(), agent.get_global_x_hat2_i(), p, murphy_check=p['murphy_semi'] )
         else:
             non_param_err = 147
             semi_param_err = 147
     if 'numpy' in str(type(agent.get_gp_x())):
-        param_err = parametric_error(agent.get_x_hat2_r(), agent.get_x_hat2_i(), p)
+        param_err = parametric_error(agent.get_global_x_hat2_r(), agent.get_global_x_hat2_i(), p)
         non_param_err = non_parametric_error(agent.get_gp_x(), agent.get_gp_y(), p)
-        semi_param_err = semi_parametric_error(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_x_hat2_r(), agent.get_x_hat2_i(), p, murphy_check=p['murphy_semi'])
+        semi_param_err = semi_parametric_error(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_global_x_hat2_r(), agent.get_global_x_hat2_i(), p, murphy_check=p['murphy_semi'])
 
     agent.set_non_param_error( non_param_err )
     agent.set_semi_error( semi_param_err )
@@ -142,15 +150,19 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     return non_param_err, semi_param_err, param_err, estimate_X, estimate_Y, wind_variance
 
 def murphy_semi_method(agent, p):
-    x_hat2_r = agent.get_x_hat2_r()
-    x_hat2_i = agent.get_x_hat2_i()
-    Y_i = agent.get_y_i()
-    Y_r = agent.get_y_r()
+    # x_hat2_r = agent.get_x_hat2_r()
+    # x_hat2_i = agent.get_x_hat2_i()
+    # Y_i = agent.get_y_i()
+    # Y_r = agent.get_y_r()
+    global_x_hat2_r = agent.get_global_x_hat2_r()
+    global_x_hat2_i = agent.get_global_x_hat2_i()
+    global_Y_i = agent.get_global_Y_i()
+    global_Y_r = agent.get_global_Y_r()
 
     wind = agent.get_wind_field_meas()
     if len(wind.shape) == 1:
         wind = wind.reshape(1,4)
-    estX_res, estY_res, wind_var_res = murphy_semi_GPR_calc(p, wind, x_hat2_r, x_hat2_i, Y_r, Y_i)
+    estX_res, estY_res, wind_var_res = murphy_semi_GPR_calc(p, wind, global_x_hat2_r, global_x_hat2_i, global_Y_r, global_Y_i)
     return estX_res, estY_res, wind_var_res, agent
 
 

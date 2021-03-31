@@ -4,12 +4,22 @@ from random import randrange
 import matplotlib.pyplot as plt
 from filters.dhif import dhif_main
 from filters.filters import dec_info_filter
-from calc_error import parametric_covariance
 from filters.consensus_filter import consensus_main
+from calc_error import parametric_covariance, parametric_error
 from gpr.gp import decentral_update_wind_field, semi_after_consensus, single_semi, dec_super_semi_parametric
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
-    if p['decentralized_filter'] == 'dhif':
+    if p['decentralized_filter'] == 'dhif' and p['pass_dhif_later']: # this is our main decentralized version
+        agents = dhif_main(agents, r, z, p) # perfrom dhif locally
+        # GP stuff
+        for jk in range(len(agents)):
+            agent = agents[jk]
+            agent = decentral_update_wind_field(agent, p) # calc the gp and the semi gp and do the global dhif
+            # agent.set_param_error( parametric_error(agent.get_local_x_hat2_r(), agent.get_local_x_hat2_i(), p) )
+            agent.append_pre_param(agent.get_param_error())
+            agent.append_pre_non_param(agent.get_non_param_error())
+        agents = semi_after_consensus(agents, p)  # calc local semi-param model
+    elif p['decentralized_filter'] == 'dhif':
         agents = dhif_main( agents, r, z, p )
         # GP stuff
         for jk in range(len(agents)):
@@ -63,24 +73,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         agent.append_pre_semi(agent.get_semi_error())
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
 
-    # messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
-    messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
-    # messages = []
-    # for iter in range(len(agents)):
-    #     for ii in range(len(agents)):
-    #         if ii == iter:
-    #             continue
-    #         else:
-    #             messages.append( Message(agents[ii], iter, p) )
-    r_range = 100
-    for message in messages:
-        rand_num = randrange(r_range)
-        if rand_num > p['message_drop_perc'] * r_range:
-            agents[message.dst_id] = message.send_message(agents[message.dst_id])
-            agents[message.src_id].increment_message_counter()
-            total_messages += 1
-        else:
-            drop_counter += 1
+    agents = create_and_send_messages(agents, total_messages, drop_counter, p) # method for message creation and passing
+
     if p['after_first_time_step']:
         before_x, before_y, before_c = [], [], []
         for agent in agents:
@@ -96,6 +90,10 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         # detailed_plot(agents, before_x, before_y, before_c, p)
         agent.mean_x_sum_post.append(np.sum(agent.get_gp_x()))
         agent.mean_y_sum_post.append(np.sum(agent.get_gp_y()))
+
+    if p['decentralized_filter'] == 'dhif' and p['pass_dhif_later']: # this is our novel dec dhif framework
+        for iter, agent in enumerate(agents):
+            agent.update_global_dhif()
 
     print("\nAFTER MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
@@ -136,8 +134,26 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     return agents, total_messages, drop_counter, cfp
 
 
-
-
+def create_and_send_messages(agents, total_messages, drop_counter, p):
+    # messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
+    messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
+    # messages = []
+    # for iter in range(len(agents)):
+    #     for ii in range(len(agents)):
+    #         if ii == iter:
+    #             continue
+    #         else:
+    #             messages.append( Message(agents[ii], iter, p) )
+    r_range = 100
+    for message in messages:
+        rand_num = randrange(r_range)
+        if rand_num > p['message_drop_perc'] * r_range:
+            agents[message.dst_id] = message.send_message(agents[message.dst_id])
+            agents[message.src_id].increment_message_counter()
+            total_messages += 1
+        else:
+            drop_counter += 1
+    return agents
 
 
 

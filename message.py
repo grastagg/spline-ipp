@@ -19,6 +19,14 @@ class Message:
         self.semi_gp_x = agent.get_semi_gp_x()
         self.semi_gp_y = agent.get_semi_gp_y()
         self.semi_gp_co = agent.get_semi_gp_covariance()
+        self.dhif_Xi_r = agent.my_Xi_r
+        self.dhif_Xi_i = agent.my_Xi_i
+        self.dhif_xi_r = agent.my_xi_r
+        self.dhif_xi_i = agent.my_xi_i
+        self.dhif_S_r = agent.my_S_r
+        self.dhif_S_i = agent.my_S_i
+        self.dhif_y_r = agent.my_y_r
+        self.dhif_y_i = agent.my_y_i
         # Path Planning
         self.sending_agent_path = agent.get_path_coords()
         self.sending_agent_pos_xy = agent.get_current_position_as_xy()
@@ -27,6 +35,10 @@ class Message:
         # if dst_agent.get_last_received() >= self.seq:   # meaning this is a duplicate message and we don't want to this info
         #     return dst_agent
         if self.p['decentralized_filter'] == 'consensus' or self.p['decentralized_filter'] == 'no_filter' or self.p['decentralized_filter'] == 'dhif':
+            if self.p['decentralized_filter'] == 'dhif' and self.p['pass_dhif_later']:
+                dst_agent.dhif_dict[self.src_id] = (self.dhif_Xi_r, self.dhif_Xi_i, self.dhif_xi_r, self.dhif_xi_i,
+                                                    self.dhif_S_r, self.dhif_S_i, self.dhif_y_r, self.dhif_y_i)
+                # ^^ creates tuple of values as entry in dict for specific agents given by their agent id, replaces old messages
             if self.p['after_first_time_step']:
                 dst_agent, gp_bytes = self.update_semi_gp(dst_agent)
         else:

@@ -13,8 +13,12 @@ def create_agents(p):
     # Create Agent Objects
     agents = [Agent(p, i) for i in range(p['num_part'])]
     for agent in agents:
-        agent.set_y_i(p['Y_i_dec'])
-        agent.set_y_r(p['Y_r_dec'])
+        # agent.set_y_i(p['Y_i_dec'])
+        # agent.set_y_r(p['Y_r_dec'])
+        agent.set_local_Y_i(p['Y_i_dec'])
+        agent.set_local_Y_r(p['Y_r_dec'])
+        agent.set_global_Y_i(p['Y_i_dec'])
+        agent.set_global_Y_r(p['Y_r_dec'])
         agent.set_t_hat_i(p['t_hat_i_dec'])
         agent.set_t_hat_r(p['t_hat_r_dec'])
     return agents
@@ -24,14 +28,15 @@ class Agent:
         self.p = p
         self.id = id
         self.r, self.z, self.C_i, self.C_r, self.y_i_vec, self.y_r_vec = None, None, None, None, None, None
-        self.x_hat2_r, self.x_hat2_i, self.param_spatial_cov_r, self.param_spatial_cov_i = None, None, None, None
+        # self.x_hat2_r, self.x_hat2_i, self.param_spatial_cov_r, self.param_spatial_cov_i = None, None, None, None
+        self.param_spatial_cov_r, self.param_spatial_cov_i = None, None
         self.gp_x, self.gp_y, self.gp_covariance = None, None, None
         self.semi_gp_x, self.semi_gp_y, self.semi_gp_covariance = None, None, None
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []
         self.semi_error, self.param_error, self.non_param_error = None, None, None
-        self.Y_r = np.eye(p['nb']) * 0.01 # parametric prior for (P)^-1 matrix
-        self.Y_i = np.eye(p['nb']) * 0.01
+        # self.Y_r = np.eye(p['nb']) * 0.01 # parametric prior for (P)^-1 matrix
+        # self.Y_i = np.eye(p['nb']) * 0.01
         self.t_hat_r = np.zeros((p['nb'],))
         self.t_hat_i = np.zeros((p['nb'],))
         self.wind_field_meas = np.asarray([])
@@ -46,6 +51,8 @@ class Agent:
         # dhif init
         self.rec_Xi_r, self.rec_Xi_i, self.rec_xi_r, self.rec_xi_i, self.rec_S_r = [], [], [], [], []
         self.rec_S_i, self.rec_y_r, self.rec_y_i = [], [], []
+        self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i, self.my_S_r = None, None, None, None, None
+        self.my_S_i, self.my_y_r, self.my_y_i = None, None, None
         # Path Planning
         self.goal_position = self.p['goal_positions'][self.id]
         self.current_position = self.p['r_0'][self.id]
@@ -55,6 +62,12 @@ class Agent:
         self.obstacle_radii = [] # floats that describe the radius of each obstacle
         # From Other Agents
         self.rec_paths = {} # this is a dict that has all the received paths from other agents with their id as key
+
+        # Decentralized DHIF Stuff
+        self.local_x_hat2_r, self.local_x_hat2_i, self.local_Y_r, self.local_Y_i = None, None, None, None
+        self.global_x_hat2_r, self.global_x_hat2_i, self.global_Y_r, self.global_Y_i = None, None, None, None
+        self.dhif_dict = {} # this is a dictionary of received messages from other agents by agent id
+
 
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
     def get_distance_to_goal(self):
@@ -94,10 +107,28 @@ class Agent:
         return dist: returns the Euclidean distance between the two points
         '''
         return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)
-
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
 
     # ------------------------------------------------- ESTIMATION -----------------------------------------------------
+    def update_global_dhif(self):
+        '''
+        This will turn the dhif dict i.e. memory into the lists of received dhif values to be run on next iteration
+        The dhif_dict contains a tuple of eight values (Xi_r, Xi_i, xi_r, xi_i, S_r, S_i, y_r, y_i)
+        '''
+        self.reset_dhif_rec() # this resets the self.rec_ vars for this agent but does not change the self.dhif_dict var
+        self.dhif_dict[self.id] = (self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i, self.my_S_r, self.my_S_i, self.my_y_r, self.my_y_i)
+        for key in self.dhif_dict: # populates the self.rec_ vars for any agents we've received messages from at any time not just the previous time-step
+            self.rec_Xi_r.append(self.dhif_dict[key][0])
+            self.rec_Xi_i.append(self.dhif_dict[key][1])
+            self.rec_xi_r.append(self.dhif_dict[key][2])
+            self.rec_xi_i.append(self.dhif_dict[key][3])
+            self.rec_S_r.append(self.dhif_dict[key][4])
+            self.rec_S_i.append(self.dhif_dict[key][5])
+            self.rec_y_r.append(self.dhif_dict[key][6])
+            self.rec_y_i.append(self.dhif_dict[key][7])
+        self.reset_dhif_local()
+        return
+
     def get_inter_algs(self):
         cov_int_tr = CovarianceIntersection(1) # trace
         cov_int_det = CovarianceIntersection(2) # determinant
@@ -176,7 +207,9 @@ class Agent:
         self.set_semi_gp_x(fast_x)
         self.set_semi_gp_y(fast_y)
         self.set_semi_gp_covariance(fast_cov)
-        self.semi_error = semi_parametric_error(self.get_semi_gp_x(), self.get_semi_gp_y(), self.get_x_hat2_r(), self.get_x_hat2_i(), self.p, murphy_check=self.p['murphy_semi'])
+        # self.semi_error = semi_parametric_error(self.get_semi_gp_x(), self.get_semi_gp_y(), self.get_x_hat2_r(), self.get_x_hat2_i(), self.p, murphy_check=self.p['murphy_semi'])
+        self.semi_error = semi_parametric_error(self.get_semi_gp_x(), self.get_semi_gp_y(), self.get_global_x_hat2_r(),
+                                                self.get_global_x_hat2_i(), self.p, murphy_check=self.p['murphy_semi'])
         return
 
     # ------------------------------------------------- ESTIMATION -----------------------------------------------------
@@ -185,8 +218,8 @@ class Agent:
         agent_str = "Agent Summary: "
         agent_str = agent_str + "\n\tPosition: " + str(self.r)
         agent_str = agent_str + "\n\tz: " + str(self.z)
-        agent_str = agent_str + "\n\tx_hat2_r: " + str(self.x_hat2_r)
-        agent_str = agent_str + "\n\tx_hat2_i: " + str(self.x_hat2_i)
+        agent_str = agent_str + "\n\tlocal_x_hat2_r: " + str(self.local_x_hat2_r)
+        agent_str = agent_str + "\n\tlocal_x_hat2_i: " + str(self.local_x_hat2_i)
         agent_str = agent_str + "\n\tgp_x: " + str(self.gp_x)
         agent_str = agent_str + "\n\tgp_y: " + str(self.gp_y)
         agent_str = agent_str + "\n\tnon parametric error: " + str(self.non_param_error)
@@ -225,8 +258,11 @@ class Agent:
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
     def reset_received_semi_gp(self):
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []
-    def reset_dhif(self):
+    def reset_dhif_rec(self):
         self.rec_Xi_r, self.rec_Xi_i, self.rec_xi_r, self.rec_xi_i, self.rec_S_r, self.rec_S_i, self.rec_y_r, self.rec_y_i = [], [], [], [], [], [], [], []
+    def reset_dhif_local(self):
+        self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i = None, None, None, None
+        self.my_S_r, self.my_S_i, self.my_y_r, self.my_y_i = None, None, None, None
     def add_rec_path(self, id, path):
         self.rec_paths[id] = path
     def add_known_obstacles(self, obs, rad):
@@ -238,10 +274,10 @@ class Agent:
     # Getters
     def get_id(self):
         return self.id
-    def get_y_r(self):
-        return self.Y_r
-    def get_y_i(self):
-        return self.Y_i
+    # def get_y_r(self):
+    #     return self.Y_r
+    # def get_y_i(self):
+    #     return self.Y_i
     def get_t_hat_r(self):
         return self.t_hat_r
     def get_t_hat_i(self):
@@ -250,10 +286,10 @@ class Agent:
         return self.r
     def get_z(self):
         return self.z
-    def get_x_hat2_r(self):
-        return self.x_hat2_r
-    def get_x_hat2_i(self):
-        return self.x_hat2_i
+    # def get_x_hat2_r(self):
+    #     return self.x_hat2_r
+    # def get_x_hat2_i(self):
+    #     return self.x_hat2_i
     def get_param_spatial_cov_r(self):
         return self.param_spatial_cov_r
     def get_param_spatial_cov_i(self):
@@ -328,12 +364,30 @@ class Agent:
         return self.known_obstacles
     def get_obstacle_radii(self):
         return self.obstacle_radii
+    # Decentralized DHIF
+    def get_local_x_hat2_r(self):
+        return self.local_x_hat2_r
+    def get_local_x_hat2_i(self):
+        return self.local_x_hat2_i
+    def get_global_x_hat2_r(self):
+        return self.global_x_hat2_r
+    def get_global_x_hat2_i(self):
+        return self.global_x_hat2_i
+    def get_local_Y_r(self):
+        return self.local_Y_r
+    def get_local_Y_i(self):
+        return self.local_Y_i
+    def get_global_Y_r(self):
+        return self.global_Y_r
+    def get_global_Y_i(self):
+        return self.global_Y_i
+
 
     # Setters
-    def set_y_r(self, y_r):
-        self.Y_r = y_r
-    def set_y_i(self, y_i):
-        self.Y_i = y_i
+    # def set_y_r(self, y_r):
+    #     self.Y_r = y_r
+    # def set_y_i(self, y_i):
+    #     self.Y_i = y_i
     def set_t_hat_r(self, t_hat_r):
         self.t_hat_r = t_hat_r
     def set_t_hat_i(self, t_hat_i):
@@ -342,10 +396,10 @@ class Agent:
         self.r = r
     def set_z(self, z):
         self.z = z
-    def set_x_hat2_r(self, x_hat2_r):
-        self.x_hat2_r = x_hat2_r
-    def set_x_hat2_i(self, x_hat2_i):
-        self.x_hat2_i = x_hat2_i
+    # def set_x_hat2_r(self, x_hat2_r):
+    #     self.x_hat2_r = x_hat2_r
+    # def set_x_hat2_i(self, x_hat2_i):
+    #     self.x_hat2_i = x_hat2_i
     def set_param_spatial_cov_r(self, param_spatial_cov_r):
         self.param_spatial_cov_r = param_spatial_cov_r
     def set_param_spatial_cov_i(self, param_spatial_cov_i):
@@ -382,6 +436,15 @@ class Agent:
         self.y_i_vec = y_i_vec
     def set_y_r_vec(self, y_r_vec):
         self.y_r_vec = y_r_vec
+    def set_my_local_dhif(self, Xi_r, Xi_i, xi_r, xi_i, S_r, S_i, y_r, y_i):
+        self.my_Xi_r = Xi_r
+        self.my_Xi_i = Xi_i
+        self.my_xi_r = xi_r
+        self.my_xi_i = xi_i
+        self.my_S_r = S_r
+        self.my_S_i = S_i
+        self.my_y_r = y_r
+        self.my_y_i = y_i
     def set_last_received(self, seq):
         self.last_received = seq
     def set_all_gp(self, x, y, cov):
@@ -405,6 +468,23 @@ class Agent:
     def set_path_coords(self, path_coords):
         self.path_coords = path_coords
 
+    # Decentralized DHIF
+    def set_local_x_hat2_r(self, local_x_hat_r):
+        self.local_x_hat2_r = local_x_hat_r
+    def set_local_x_hat2_i(self, local_x_hat_i):
+        self.local_x_hat2_i = local_x_hat_i
+    def set_global_x_hat2_r(self, global_x_hat_r):
+        self.global_x_hat2_r = global_x_hat_r
+    def set_global_x_hat2_i(self, global_x_hat_i):
+        self.global_x_hat2_i = global_x_hat_i
+    def set_local_Y_r(self, local_Y_r):
+        self.local_Y_r = local_Y_r
+    def set_local_Y_i(self, local_Y_i):
+        self.local_Y_i = local_Y_i
+    def set_global_Y_r(self, global_Y_r):
+        self.global_Y_r = global_Y_r
+    def set_global_Y_i(self, global_Y_i):
+        self.global_Y_i = global_Y_i
 
     def error_plot(self, est_X, est_Y, type_):
         bound = self.p['boundary']
@@ -456,7 +536,7 @@ class Agent:
             wind_est = est_x + 1j * est_y
             wind_est_2 = wind_est.reshape(X.shape)
             r_in = X + Y * 1j
-            f_param_2 = (get_estimated_beta(r_in, self.get_x_hat2_r(), bound) + get_estimated_beta(r_in, self.get_x_hat2_r(), bound) * 1j)
+            f_param_2 = (get_estimated_beta(r_in, self.get_global_x_hat2_r(), bound) + get_estimated_beta(r_in, self.get_global_x_hat2_i(), bound) * 1j)
             wind_param = (wind_est_2 + f_param_2).reshape((wind_est_2.shape[0] * f_param_2.shape[0]))
             est_x = wind_param.real
             est_y = wind_param.imag
