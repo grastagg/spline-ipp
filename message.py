@@ -1,5 +1,6 @@
 import sys
 import numpy as np
+from scipy import sparse
 from calc_error import parametric_error
 from filters.filters import update_dec_filter
 
@@ -15,7 +16,8 @@ class Message:
         self.y_r_vec = agent.get_y_r_vec()
         self.gp_x = agent.get_gp_x()
         self.gp_y = agent.get_gp_y()
-        self.gp_co = agent.get_gp_covariance()
+        # self.gp_co = agent.get_gp_covariance()
+        self.gp_co = np.round(agent.get_gp_covariance(), 5)
         self.semi_gp_x = agent.get_semi_gp_x()
         self.semi_gp_y = agent.get_semi_gp_y()
         self.semi_gp_co = agent.get_semi_gp_covariance()
@@ -27,6 +29,9 @@ class Message:
         self.dhif_S_i = agent.my_S_i
         self.dhif_y_r = agent.my_y_r
         self.dhif_y_i = agent.my_y_i
+        if self.p['after_first_time_step']:
+            self.gp_single_row = self.collapse_symmetric_matrix(agent.get_gp_covariance())
+            self.semi_gp_single_row = self.collapse_symmetric_matrix(agent.get_semi_gp_covariance())
         # Path Planning
         self.sending_agent_path = agent.get_path_coords()
         self.sending_agent_pos_xy = agent.get_current_position_as_xy()
@@ -34,19 +39,21 @@ class Message:
     def send_message(self, dst_agent):
         # if dst_agent.get_last_received() >= self.seq:   # meaning this is a duplicate message and we don't want to this info
         #     return dst_agent
+        p_bytes, sgp_bytes, gp_bytes = 0, 0, 0
         if self.p['decentralized_filter'] == 'consensus' or self.p['decentralized_filter'] == 'no_filter' or self.p['decentralized_filter'] == 'dhif':
             if self.p['decentralized_filter'] == 'dhif' and self.p['pass_dhif_later']:
                 dst_agent.dhif_dict[self.src_id] = (self.dhif_Xi_r, self.dhif_Xi_i, self.dhif_xi_r, self.dhif_xi_i,
                                                     self.dhif_S_r, self.dhif_S_i, self.dhif_y_r, self.dhif_y_i)
+
                 # ^^ creates tuple of values as entry in dict for specific agents given by their agent id, replaces old messages
+                p_bytes = self.find_p_message_size()
             if self.p['after_first_time_step']:
-                dst_agent, gp_bytes = self.update_semi_gp(dst_agent)
+                dst_agent, sgp_bytes = self.update_semi_gp(dst_agent)
         else:
             dst_agent = update_dec_filter( self, dst_agent, self.p)
             dst_agent.set_param_error( parametric_error( dst_agent.get_x_hat2_r(), dst_agent.get_x_hat2_i(), self.p ) )
             dst_agent.set_last_received( self.seq )
         ## GP Recieved
-        gp_bytes = 0
         if self.p['after_first_time_step']:
             dst_agent, gp_bytes = self.update_gp( dst_agent )
 
@@ -56,17 +63,19 @@ class Message:
         else:
             dst_agent.add_rec_path(self.src_id, self.sending_agent_path)
 
-        message_bytes = gp_bytes
-        print("Total Size of Message: %s MB" % str(message_bytes / 1e6))
+        message_bytes = gp_bytes + p_bytes + sgp_bytes
+        print("Total Size of Message all 3: %s MB" % str(message_bytes / 1e6))
+        print("Total Size of Message P and SGP: %s MB" % str((message_bytes-gp_bytes) / 1e6))
         return dst_agent
 
     def update_gp( self, dst_agent ):
         # print("Updating gp for dst agent %s" % str(dst_agent.get_id()))
         # print("Size of gp_x: %s\tgp_y: %s\tgp_cov: %s" % (str(self.gp_x.shape), str(self.gp_y.shape), str(self.gp_co.shape)))
-        x_size = sys.getsizeof(self.gp_x)
-        y_size = sys.getsizeof(self.gp_y)
-        co_size = sys.getsizeof(self.gp_co)
-        total_size = x_size + y_size + co_size
+        # x_size = sys.getsizeof(self.gp_x)
+        # y_size = sys.getsizeof(self.gp_y)
+        # co_size = sys.getsizeof(self.gp_co)
+        # total_size = x_size + y_size + co_size
+        total_size = self.get_np_size(self.gp_x) + self.get_np_size(self.gp_y) + self.get_np_size(self.gp_single_row) #+ (self.gp_y.size * self.gp_y.itemsize) + (self.gp_co.size * self.gp_co.itemsize)
         # print("Size of gp_x: %s bytes" % str(x_size))
         # print("Size of gp_y: %s bytes" % str(y_size))
         # print("Size of gp_cov: %s bytes" % str(co_size))
@@ -77,11 +86,45 @@ class Message:
         return dst_agent, total_size
 
     def update_semi_gp( self, dst_agent ):
-        x_size = sys.getsizeof(self.semi_gp_x)
-        y_size = sys.getsizeof(self.semi_gp_y)
-        co_size = sys.getsizeof(self.semi_gp_co)
-        total_size = x_size + y_size + co_size
+        # x_size = sys.getsizeof(self.semi_gp_x)
+        # y_size = sys.getsizeof(self.semi_gp_y)
+        # co_size = sys.getsizeof(self.semi_gp_co)
+        # total_size = x_size + y_size + co_size
+        total_size = self.get_np_size(self.semi_gp_x) + self.get_np_size(self.semi_gp_y) + self.get_np_size(self.semi_gp_single_row)
         dst_agent.append_received_semi_gp_x(self.semi_gp_x)
         dst_agent.append_received_semi_gp_y(self.semi_gp_y)
         dst_agent.append_received_semi_gp_cov(self.semi_gp_co)
         return dst_agent, total_size
+
+    def find_p_message_size(self): # total number of elements is a fixed 120
+        Xi_ = self.get_np_size(self.dhif_Xi_r) + self.get_np_size(self.dhif_Xi_i)
+        xi_ = self.get_np_size(self.dhif_xi_r) + self.get_np_size(self.dhif_xi_i)
+        S_ = self.get_np_size(self.dhif_S_r) + self.get_np_size(self.dhif_S_i)
+        y_ = self.get_np_size(self.dhif_y_r) + self.get_np_size(self.dhif_y_i)
+        return (Xi_ + xi_ + S_ + y_)
+
+    def get_np_size(self, np_in):
+        return (np_in.size * np_in.itemsize)
+
+    def collapse_symmetric_matrix(self, mat):
+        assert self.check_symmetric(mat)
+        rows = np.asarray([])
+        for i, row in enumerate(mat):
+            rows = np.concatenate((rows, row[i:]), axis=0)
+        return rows
+
+    def check_symmetric(self, a, tol=1e-8):
+        return np.all(np.abs(a - a.T) < tol)
+
+
+
+    def list_duplicates(self, seq):
+        from collections import defaultdict
+        tally = defaultdict(list)
+        for i, item in enumerate(seq):
+            tally[item].append(i)
+        return ((key, locs) for key, locs in tally.items()
+                if len(locs) > 1)
+
+    # for dup in sorted(list_duplicates(source)):
+    #     print(dup)

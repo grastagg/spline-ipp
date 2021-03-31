@@ -215,22 +215,23 @@ def versions_main(plot_plots):
     # Finite number of points
     X_new, X_train, Y_train = universal_data( float_interval, [-4, -3, -2, -1] )
 
-    if plot_plots:
-        plt.plot(X_train, Y_train, 'x')
-        plt.show()
+    # if plot_plots:
+    #     plt.plot(X_train, Y_train, 'x')
+    #     plt.show()
 
     ### SCIPY VERSION
     kernel = get_kernel()
     gp = get_scipy_gp(kernel)
     y_pred, sigma = fit_prediction( X_train, Y_train, X_new, gp, 'scipy' )
-    if plot_plots:
-        plot_it( X_train, Y_train, X_new, y_pred, sigma, fun_one )
+    # if plot_plots:
+    #     plot_it( X_train, Y_train, X_new, y_pred, sigma, fun_one )
 
     ### SCRATCH VERSION
     # sample_prior( X_new, n_samples )
 
     X_train = np.array([-4, -3, -2, -1]).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
+    plot_plots = False
     mu_left, cov_left = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Left", plot_plots)
 
     X_train = np.array([1, 2, 3, 4]).reshape(-1, 1)
@@ -244,7 +245,7 @@ def versions_main(plot_plots):
     X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4]).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
     mu_all, cov_all = gp_calc(X_new, X_train, Y_train, n_samples, noise, "All", plot_plots)
-
+    plot_plots = True
     times = []
 
     cov_int = CovarianceIntersection()
@@ -270,18 +271,18 @@ def versions_main(plot_plots):
         print("Time for algorithm: %s" % str(times[i]))
 
     if plot_plots:
-        samples = np.random.multivariate_normal(mu_fused.ravel(), cov_fused, n_samples)
-        plot_gp(mu_fused, cov_fused, X_new, samples=samples, title_="Fused GP")
+        # samples = np.random.multivariate_normal(mu_fused.ravel(), cov_fused, n_samples)
+        # plot_gp(mu_fused, cov_fused, X_new, samples=samples, title_="Fused GP")
         samples = np.random.multivariate_normal(fast_mu_fused.ravel(), fast_cov_fused, n_samples)
         plot_gp(fast_mu_fused, fast_cov_fused, X_new, samples=samples, title_="Fast Fused GP")
-        samples = np.random.multivariate_normal(three_fast_mu_fused.ravel(), three_fast_cov_fused, n_samples)
-        plot_gp(three_fast_mu_fused, three_fast_cov_fused, X_new, samples=samples, title_="Three Fast Fused GP")
-        samples = np.random.multivariate_normal(mu_double.ravel(), cov_double, n_samples)
-        plot_gp(mu_double, cov_double, X_new, samples=samples, title_="Double Fused All GP Model")
-        samples = np.random.multivariate_normal(mu_inv_fused.ravel(), cov_inv_fused, n_samples)
-        plot_gp(mu_inv_fused, cov_inv_fused, X_new, samples=samples, title_="Inverse Fused GP")
-        samples = np.random.multivariate_normal(mu_fused_2.ravel(), cov_fused_2, n_samples)
-        plot_gp(mu_fused_2, cov_fused_2, X_new, samples=samples, title_="Fused GP 2")
+        # samples = np.random.multivariate_normal(three_fast_mu_fused.ravel(), three_fast_cov_fused, n_samples)
+        # plot_gp(three_fast_mu_fused, three_fast_cov_fused, X_new, samples=samples, title_="Three Fast Fused GP")
+        # samples = np.random.multivariate_normal(mu_double.ravel(), cov_double, n_samples)
+        # plot_gp(mu_double, cov_double, X_new, samples=samples, title_="Double Fused All GP Model")
+        # samples = np.random.multivariate_normal(mu_inv_fused.ravel(), cov_inv_fused, n_samples)
+        # plot_gp(mu_inv_fused, cov_inv_fused, X_new, samples=samples, title_="Inverse Fused GP")
+        # samples = np.random.multivariate_normal(mu_fused_2.ravel(), cov_fused_2, n_samples)
+        # plot_gp(mu_fused_2, cov_fused_2, X_new, samples=samples, title_="Fused GP 2")
 
     Y_new = np.sin(X_new).squeeze()
     mse_all = np.mean( ( Y_new - mu_all )**2 )
@@ -305,26 +306,27 @@ def versions_main(plot_plots):
     print("Three Fast Mse fused: %s" % str(mse_three_fast_fused))
     print("Double Mse fused: %s" % str(mse_double))
 
-    if plot_plots:
-        plt.plot( np.sin(X_new), label='Truth')
-        plt.plot(mu_all, label='mu_all')
-        plt.plot(mu_left, label='mu_left')
-        plt.plot(mu_right, label='mu_right')
-        plt.plot(mu_mid, label='mu_mid')
-        plt.plot(mu_fused, label='mu_fused')
-        plt.plot(mu_inv_fused, label='mu_inv_fused')
-        plt.plot(mu_fused_2, label='mu_fused_2')
-        plt.plot(fast_mu_fused, label='fast_mu_fused')
-        plt.plot(three_fast_mu_fused, label='three_fast_mu_fused')
-        plt.plot(mu_double, label='mu_double')
-        plt.legend()
-        plt.show()
+    # if plot_plots:
+    #     plt.plot( np.sin(X_new), label='Truth')
+    #     # plt.plot(mu_all, label='mu_all')
+    #     # plt.plot(mu_left, label='mu_left')
+    #     # plt.plot(mu_right, label='mu_right')
+    #     # plt.plot(mu_mid, label='mu_mid')
+    #     # plt.plot(mu_fused, label='mu_fused')
+    #     # plt.plot(mu_inv_fused, label='mu_inv_fused')
+    #     # plt.plot(mu_fused_2, label='mu_fused_2')
+    #     plt.plot(fast_mu_fused, label='fast_mu_fused')
+    #     # plt.plot(three_fast_mu_fused, label='three_fast_mu_fused')
+    #     # plt.plot(mu_double, label='mu_double')
+    #     plt.legend()
+    #     plt.show()
 
     ######################## Portion where we add a new measurement
     print("\nAdding another measurement and recalculating GP")
     X_train = np.array([-4, -3, -2, -1, 1, 2, 3, 4, 4.5]).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
 
+    plot_plots = False
     mu_all_appended, cov_all_appended = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Appended All", plot_plots)
 
     X_train = np.array([-3, -2, -1, 1, 2, 3, 4, 4.5]).reshape(-1, 1)
@@ -332,12 +334,14 @@ def versions_main(plot_plots):
 
     mu_appended, cov_appended = gp_calc(X_new, X_train, Y_train, n_samples, noise, "Streamed Measurement", plot_plots)
     fast_mu_appended, fast_cov_appended = fast_ci.fuse([fast_mu_fused, mu_appended], [fast_cov_fused, cov_appended])
+    plot_plots = True
 
     mse_all_appended = np.mean((Y_new - mu_all_appended)**2)
     mse_appended = np.mean((Y_new - fast_mu_appended)**2)
     print("Mse all appended: %s" % str(mse_all_appended))
     print("Mse appended: %s" % str(mse_appended))
 
+    plot_plots = False
     if plot_plots:
         samples = np.random.multivariate_normal(fast_mu_appended.ravel(), fast_cov_appended, n_samples)
         plot_gp(fast_mu_appended, fast_cov_appended, X_new, samples=samples, title_="Fast Appended GP")
@@ -347,6 +351,17 @@ def versions_main(plot_plots):
         plt.plot(fast_mu_appended, label='fast_mu_appended')
         plt.legend()
         plt.show()
+    plot_plots = True
+
+
+
+
+
+
+
+
+
+
 
 def splines_main(plot_plots):
     # ###########################################################
@@ -426,5 +441,5 @@ def splines_main(plot_plots):
 
 if __name__ == '__main__':
     plot_plots = True
-    # versions_main(plot_plots)
-    splines_main(plot_plots)
+    versions_main(plot_plots)
+    # splines_main(plot_plots)
