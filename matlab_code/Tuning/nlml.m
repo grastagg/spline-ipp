@@ -7,7 +7,7 @@ k = kernel(X,X,var_f,lambda);
 L = chol(k + var_n*eye(size(X,1)), 'lower'); 
 a = L.'\(L\y);
 
-f = -(-0.5*y'*a-trace(log(L))-(size(X,1)*log(2*pi)/2));
+f = -(-0.5*y'*a-trace(log(L))-(size(X,1)*log(2*pi)/2)); % equation 2.30 from Rasmussen and Williams
 %J = dfx(var_f, lambda, var_n, X, y, x_star);
 end
 
