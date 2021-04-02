@@ -16,7 +16,7 @@ def universal_data( float_interval, list_ ):
     X_train = np.array(list_).reshape(-1, 1)
     Y_train = np.sin(X_train).squeeze()
     return X_new, X_train, Y_train
-def lots_of_data( float_interval, num_train=100, list_=None, boundary=(-20, 20) ):
+def lots_of_data( float_interval, num_train=10, list_=None, boundary=(-20, 20) ):
     X_new = np.arange(boundary[0], boundary[1], float_interval).reshape(-1, 1)
     if list_ is None:
         X_train = np.asarray( [random.randrange(boundary[0], boundary[1]) for _ in range(num_train)] ).reshape(-1,1)
@@ -235,7 +235,7 @@ def min_func_with_ret(initials, *params):
     X_train, Y_train, noise, X_new, Y_new, n_samples = params
     res = minimize(nll_fn(X_train, Y_train, noise, naive=False), initials,
                    bounds=((1e-5, None), (1e-5, None)),
-                   method='L-BFGS-B')
+                   method='L-BFGS-B') # local minimizer
     l_opt, sigma_f_opt = res.x
 
     # Compute posterior mean and covariance with optimized kernel parameters and plot the results
@@ -261,10 +261,14 @@ def versions_main(plot_plots):
 
     X_new, X_train, Y_train = lots_of_data( float_interval )
 
+    start = time.time()
+
     mu_all, cov_all = gp_calc(X_new, X_train, Y_train, n_samples, noise, length, sigma_f, "All", plot_plots)
     Y_new = np.sin(X_new).squeeze()
     before_mse = np.mean((Y_new - mu_all) ** 2)
     print("No Tuning MSE: %s" % str(before_mse))
+
+    print("Time for no tuning: %s" % str(time.time()-start))
 
     # # log_marg_lik = calculate_marginal_likelihood(X_train, Y_train, length, sigma_f, noise)
     # log_marg_lik = christine_log(X_train, Y_train, length, sigma_f, noise)
@@ -281,11 +285,12 @@ def versions_main(plot_plots):
     # print("AFTER Tuning MSE: %s" % str(mse_all))
 
     # ------------ NEW ------------
+    start = time.time()
     noise = 0.5
     lowest = math.inf
     best_l, best_f = None, None
     Y_new = np.sin(X_new).squeeze()
-    lower_b, upper_b = (-1.12, 10.12)
+    lower_b, upper_b = (1e-5, 10.12)
 
     for i in range(1000):
         # print("\nIteration: %s" % str(i))
@@ -305,6 +310,7 @@ def versions_main(plot_plots):
     print("Best l: %s" % str(best_l))
     print("Best f: %s" % str(best_f))
     mu_all, cov_all = gp_calc(X_new, X_train, Y_train, n_samples, noise, best_l, best_f, "NEW All", True)
+    print("Time for NEW Tuning: %s" % str(time.time() - start))
     # ------------ NEW ------------
 
     # ------------------------ VANILLA ANNEALING -------------------- # doesn't work great
@@ -320,8 +326,9 @@ def versions_main(plot_plots):
     # ------------------------ VANILLA ANNEALING --------------------
 
     # ------------------------ ANNEALING ------------------------
+    start = time.time()
     params = (X_train, Y_train, noise, X_new, Y_new, n_samples)
-    l_init = [-1.12] * 2
+    l_init = [1e-5] * 2
     u_init = [10.12] * 2
     ret = dual_annealing( min_func, bounds=list(zip(l_init, u_init)), seed=1234, args=params)
 
@@ -334,6 +341,7 @@ def versions_main(plot_plots):
     print("Anneal Best l: %s" % str(l_opt))
     print("Anneal Best f: %s" % str(sigma_f_opt))
     mu_all, cov_all = gp_calc(X_new, X_train, Y_train, n_samples, noise, l_opt, sigma_f_opt, "Annealed All", True)
+    print("Time for Annealing Tuning: %s" % str(time.time() - start))
     # ------------------------ ANNEALING ------------------------
 
 if __name__ == '__main__':
