@@ -1,3 +1,4 @@
+import time
 import numpy as np
 from message import Message
 from random import randrange
@@ -73,7 +74,9 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         agent.append_pre_semi(agent.get_semi_error())
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
 
+    start = time.time()
     agents = create_and_send_messages(agents, total_messages, drop_counter, p) # method for message creation and passing
+    print("Time to send all messages: %s" % str(time.time() - start))
 
     if p['after_first_time_step']:
         before_x, before_y, before_c = [], [], []

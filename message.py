@@ -1,4 +1,5 @@
 import sys
+import time
 import numpy as np
 from scipy import sparse
 from calc_error import parametric_error
@@ -76,14 +77,16 @@ class Message:
         # co_size = sys.getsizeof(self.gp_co)
         # total_size = x_size + y_size + co_size
         total_size = self.get_np_size(self.gp_x) + self.get_np_size(self.gp_y) + self.get_np_size(self.gp_single_row) #+ (self.gp_y.size * self.gp_y.itemsize) + (self.gp_co.size * self.gp_co.itemsize)
-        expanded_gp_co = self.expand_collapsed_symmetric(self.gp_single_row)
+        expanded_gp_co = self.expand_collapsed_symmetric( self.gp_single_row, (self.gp_x.shape[0], self.gp_x.shape[0]) )
+        assert np.allclose(expanded_gp_co, self.gp_co, rtol=1e-05, atol=1e-05)
         # print("Size of gp_x: %s bytes" % str(x_size))
         # print("Size of gp_y: %s bytes" % str(y_size))
         # print("Size of gp_cov: %s bytes" % str(co_size))
         # print("Total Size of GP Portion of message: %s bytes" % str(total_size))
         dst_agent.append_received_gp_x(self.gp_x)
         dst_agent.append_received_gp_y(self.gp_y)
-        dst_agent.append_received_gp_cov(self.gp_co)
+        # dst_agent.append_received_gp_cov(self.gp_co)
+        dst_agent.append_received_gp_cov(expanded_gp_co)
         return dst_agent, total_size
 
     def update_semi_gp( self, dst_agent ):
@@ -92,9 +95,12 @@ class Message:
         # co_size = sys.getsizeof(self.semi_gp_co)
         # total_size = x_size + y_size + co_size
         total_size = self.get_np_size(self.semi_gp_x) + self.get_np_size(self.semi_gp_y) + self.get_np_size(self.semi_gp_single_row)
+        expanded_semi_gp_co = self.expand_collapsed_symmetric(self.semi_gp_single_row, (self.semi_gp_x.shape[0], self.semi_gp_x.shape[0]))
+        assert np.allclose(expanded_semi_gp_co, self.semi_gp_co, rtol=1e-05, atol=1e-05)
         dst_agent.append_received_semi_gp_x(self.semi_gp_x)
         dst_agent.append_received_semi_gp_y(self.semi_gp_y)
-        dst_agent.append_received_semi_gp_cov(self.semi_gp_co)
+        # dst_agent.append_received_semi_gp_cov(self.semi_gp_co)
+        dst_agent.append_received_semi_gp_cov(expanded_semi_gp_co)
         return dst_agent, total_size
 
     def find_p_message_size(self): # total number of elements is a fixed 120
@@ -119,14 +125,15 @@ class Message:
         vector: comes in as a single row which is only one of the corners of the full symmetric matrices
         size_: tuple that shows what the full symmetric size will be after expansion
         '''
-        mat = np.empty(size_)
+        mat = np.zeros(size_)
+        counter = 0
         for i in range(size_[0]):
-            for j in range(size_[1]):
-                vec_idx = (i * j) + j # this tranlates to the vector index
-                if i > j: # this forces us only to create the upper triangle matrix for now
-                    mat[i][j] = 0
-                else:
-                    mat[i][j] = vector[vec_idx]
+            for j in range(i, size_[1]): # this way we only loop through the indices we need...skip the other half
+                mat[i][j] = vector[counter]
+                counter += 1
+        expanded = mat.transpose() + mat
+        np.fill_diagonal(expanded, mat.diagonal())
+        return expanded
 
 
     def check_symmetric(self, a, tol=1e-8):
