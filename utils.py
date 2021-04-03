@@ -263,7 +263,7 @@ def add_agent_dirs(p, agents):
     dirs.append('Central/Non/Simple_Quiver')
     for ij in range(len(agents)):
         name_ = "Agent_" + str(ij)
-        agents[ij].set_my_dir(name_)
+        agents[ij].my_dir = name_
         rrt = name_ + '/RRT'
         param = name_ + '/Param'
         semi = name_ + '/Semi'

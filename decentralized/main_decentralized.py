@@ -16,9 +16,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         for jk in range(len(agents)):
             agent = agents[jk]
             agent = decentral_update_wind_field(agent, p) # calc the gp and the semi gp and do the global dhif
-            # agent.set_param_error( parametric_error(agent.get_local_x_hat2_r(), agent.get_local_x_hat2_i(), p) )
-            agent.append_pre_param(agent.get_param_error())
-            agent.append_pre_non_param(agent.get_non_param_error())
+            agent.param_err_pre.append(agent.param_error)
+            agent.non_param_err_pre.append(agent.non_param_error)
         agents = semi_after_consensus(agents, p)  # calc local semi-param model
     elif p['decentralized_filter'] == 'dhif':
         agents = dhif_main( agents, r, z, p )
@@ -71,8 +70,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         agent = agents[jk]
         agent.reset_received_gp()
         agent.reset_received_semi_gp()
-        agent.append_pre_semi(agent.get_semi_error())
-        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
+        agent.semi_err_pre.append(agent.semi_error)
+        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
 
     start = time.time()
     agents = create_and_send_messages(agents, total_messages, drop_counter, p) # method for message creation and passing
@@ -82,17 +81,17 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         before_x, before_y, before_c = [], [], []
         for agent in agents:
             # plot_means(agent, p['counter_'], 'before')
-            agent.mean_x_sum_pre.append(np.sum(agent.get_gp_x()))
-            agent.mean_y_sum_pre.append(np.sum(agent.get_gp_y()))
-            before_x.append(agent.get_gp_x())
-            before_y.append(agent.get_gp_y())
-            before_c.append(agent.get_gp_covariance())
+            agent.mean_x_sum_pre.append(np.sum(agent.gp_x))
+            agent.mean_y_sum_pre.append(np.sum(agent.gp_y))
+            before_x.append(agent.gp_x)
+            before_y.append(agent.gp_y)
+            before_c.append(agent.gp_covariance)
             agent.cov_intersection_update()
             agent.semi_cov_intersection_update()
         # plot_means(agents[0], p['counter_'], 'after')
         # detailed_plot(agents, before_x, before_y, before_c, p)
-        agent.mean_x_sum_post.append(np.sum(agent.get_gp_x()))
-        agent.mean_y_sum_post.append(np.sum(agent.get_gp_y()))
+        agent.mean_x_sum_post.append(np.sum(agent.gp_x))
+        agent.mean_y_sum_post.append(np.sum(agent.gp_y))
 
     if p['decentralized_filter'] == 'dhif' and p['pass_dhif_later']: # this is our novel dec dhif framework
         for iter, agent in enumerate(agents):
@@ -102,31 +101,31 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):
         agent = agents[jk]
-        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.get_non_param_error(), agent.get_semi_error(), agent.get_param_error()))
-        agent.append_post_param(agent.get_param_error())
-        agent.append_post_semi(agent.get_semi_error())
-        agent.append_post_non_param(agent.get_non_param_error())
-        if 'numpy' in str(type(agent.get_gp_covariance())):
-            assert np.all(agent.get_gp_covariance()) > 0
-            agent.total_cov_sums.append(np.sum(agent.get_gp_covariance()))
+        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
+        agent.param_err_post.append(agent.param_error)
+        agent.semi_err_post.append(agent.semi_error)
+        agent.non_param_err_post.append(agent.non_param_error)
+        if 'numpy' in str(type(agent.gp_covariance)):
+            assert np.all(agent.gp_covariance) > 0
+            agent.total_cov_sums.append(np.sum(agent.gp_covariance))
         else:
             agent.total_cov_sums.append(62000)
         if p['counter_'] >= 1:
             if p['save_plots'] or p['show_plots']:
-                agent.quiver_plots( agent.get_gp_x(), agent.get_gp_y(), agent.get_gp_covariance(), "Non-Parametric")
-                agent.quiver_plots(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_semi_gp_covariance(), "Semi-Parametric")
-                agent.cov_heatmap(agent.get_gp_covariance(), "Non-Parametric")
-                agent.cov_heatmap(agent.get_semi_gp_covariance(), "Semi-Parametric")
-                agent.error_plot(agent.get_gp_x(), agent.get_gp_y(), "Non-Parametric")
-                agent.error_plot(agent.get_semi_gp_x(), agent.get_semi_gp_y(), "Semi-Parametric")
+                agent.quiver_plots( agent.gp_x, agent.gp_y, agent.gp_covariance, "Non-Parametric")
+                agent.quiver_plots(agent.semi_gp_x, agent.semi_gp_y, agent.semi_gp_covariance, "Semi-Parametric")
+                agent.cov_heatmap(agent.gp_covariance, "Non-Parametric")
+                agent.cov_heatmap(agent.semi_gp_covariance, "Semi-Parametric")
+                agent.error_plot(agent.gp_x, agent.gp_y, "Non-Parametric")
+                agent.error_plot(agent.semi_gp_x, agent.semi_gp_y, "Semi-Parametric")
         # update path planning obstacles
         if p['PID']:
             agent.update_obstacles()
-        p['show_plots'] = False
-        p['save_plots'] = False
-        agent.quiver_plots(agent.get_semi_gp_x(), agent.get_semi_gp_y(), agent.get_semi_gp_covariance(), "Semi-Parametric", cov_on=False, semi=True)
-        p['show_plots'] = False
-        p['save_plots'] = False
+        # p['show_plots'] = False
+        # p['save_plots'] = False
+        # agent.quiver_plots(agent.semi_gp_x, agent.semi_gp_y, agent.semi_gp_covariance, "Semi-Parametric", cov_on=False, semi=True)
+        # p['show_plots'] = False
+        # p['save_plots'] = False
 
     # for agent in agents: # these cov values will be after message passing and consensus stuff has occurred
     #     cov_r, cov_i = parametric_covariance( agent.get_x_hat2_r(), agent.get_x_hat2_i(), agent.get_y_r(), agent.get_y_i(), p )
@@ -152,7 +151,7 @@ def create_and_send_messages(agents, total_messages, drop_counter, p):
         rand_num = randrange(r_range)
         if rand_num > p['message_drop_perc'] * r_range:
             agents[message.dst_id] = message.send_message(agents[message.dst_id])
-            agents[message.src_id].increment_message_counter()
+            agents[message.src_id].message_counter += 1
             total_messages += 1
         else:
             drop_counter += 1

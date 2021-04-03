@@ -8,20 +8,20 @@ from filters.filters import update_dec_filter
 class Message:
     def __init__(self, agent, dst_id, p):
         self.p = p
-        self.src_id = agent.get_id()
+        self.src_id = agent.id
         self.dst_id = dst_id
-        self.seq = agent.get_message_counter()
-        self.C_i = agent.get_C_i()
-        self.C_r = agent.get_C_r()
-        self.y_i_vec = agent.get_y_i_vec()
-        self.y_r_vec = agent.get_y_r_vec()
-        self.gp_x = agent.get_gp_x()
-        self.gp_y = agent.get_gp_y()
-        # self.gp_co = agent.get_gp_covariance()
-        self.gp_co = np.round(agent.get_gp_covariance(), 5)
-        self.semi_gp_x = agent.get_semi_gp_x()
-        self.semi_gp_y = agent.get_semi_gp_y()
-        self.semi_gp_co = agent.get_semi_gp_covariance()
+        self.seq = agent.message_counter
+        self.C_i = agent.C_i
+        self.C_r = agent.C_r
+        self.y_i_vec = agent.y_i_vec
+        self.y_r_vec = agent.y_r_vec
+        self.gp_x = agent.gp_x
+        self.gp_y = agent.gp_y
+        # self.gp_co = agent.gp_covariance)
+        self.gp_co = np.round(agent.gp_covariance, 5)
+        self.semi_gp_x = agent.semi_gp_x
+        self.semi_gp_y = agent.semi_gp_y
+        self.semi_gp_co = agent.semi_gp_covariance
         self.dhif_Xi_r = agent.my_Xi_r
         self.dhif_Xi_i = agent.my_Xi_i
         self.dhif_xi_r = agent.my_xi_r
@@ -31,10 +31,10 @@ class Message:
         self.dhif_y_r = agent.my_y_r
         self.dhif_y_i = agent.my_y_i
         if self.p['after_first_time_step']:
-            self.gp_single_row = self.collapse_symmetric_matrix(agent.get_gp_covariance())
-            self.semi_gp_single_row = self.collapse_symmetric_matrix(agent.get_semi_gp_covariance())
+            self.gp_single_row = self.collapse_symmetric_matrix(agent.gp_covariance)
+            self.semi_gp_single_row = self.collapse_symmetric_matrix(agent.semi_gp_covariance)
         # Path Planning
-        self.sending_agent_path = agent.get_path_coords()
+        self.sending_agent_path = agent.path_coords
         self.sending_agent_pos_xy = agent.get_current_position_as_xy()
 
     def send_message(self, dst_agent):
@@ -83,10 +83,10 @@ class Message:
         # print("Size of gp_y: %s bytes" % str(y_size))
         # print("Size of gp_cov: %s bytes" % str(co_size))
         # print("Total Size of GP Portion of message: %s bytes" % str(total_size))
-        dst_agent.append_received_gp_x(self.gp_x)
-        dst_agent.append_received_gp_y(self.gp_y)
+        dst_agent.rec_gp_x.append(self.gp_x)
+        dst_agent.rec_gp_y.append(self.gp_y)
         # dst_agent.append_received_gp_cov(self.gp_co)
-        dst_agent.append_received_gp_cov(expanded_gp_co)
+        dst_agent.rec_gp_covariance.append(expanded_gp_co)
         return dst_agent, total_size
 
     def update_semi_gp( self, dst_agent ):
@@ -97,10 +97,10 @@ class Message:
         total_size = self.get_np_size(self.semi_gp_x) + self.get_np_size(self.semi_gp_y) + self.get_np_size(self.semi_gp_single_row)
         expanded_semi_gp_co = self.expand_collapsed_symmetric(self.semi_gp_single_row, (self.semi_gp_x.shape[0], self.semi_gp_x.shape[0]))
         assert np.allclose(expanded_semi_gp_co, self.semi_gp_co, rtol=1e-05, atol=1e-05)
-        dst_agent.append_received_semi_gp_x(self.semi_gp_x)
-        dst_agent.append_received_semi_gp_y(self.semi_gp_y)
+        dst_agent.semi_rec_gp_x.append(self.semi_gp_x)
+        dst_agent.semi_rec_gp_y.append(self.semi_gp_y)
         # dst_agent.append_received_semi_gp_cov(self.semi_gp_co)
-        dst_agent.append_received_semi_gp_cov(expanded_semi_gp_co)
+        dst_agent.semi_rec_gp_covariance.append(expanded_semi_gp_co)
         return dst_agent, total_size
 
     def find_p_message_size(self): # total number of elements is a fixed 120

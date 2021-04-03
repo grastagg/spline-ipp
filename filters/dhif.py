@@ -6,21 +6,23 @@ from filters.filters import get_psi_vector
 
 def agent_dhif(agent, p):
     # if k == 1 then initialize state vector x and covariance matrix P
+    nb = p['nb']
+    R_i = p['R_i']
     if p['counter_'] == 0:
-        agent.set_local_x_hat2_r(np.zeros((p['nb'],)))
-        agent.set_local_x_hat2_i(np.zeros((p['nb'],)))
+        agent.local_x_hat2_r = np.zeros((nb,))
+        agent.local_x_hat2_i = np.zeros((nb,))
     # computes Xi and xi from prior state cov matrix and prior state vector
-    Xi_r = agent.get_local_Y_r()  # algorithm line 3 says to compute inverse prior P
-    Xi_i = agent.get_local_Y_i()
-    xi_r = np.matmul(Xi_r, agent.get_local_x_hat2_r())
-    xi_i = np.matmul(Xi_i, agent.get_local_x_hat2_i())
+    Xi_r = agent.local_Y_r          # algorithm line 3 says to compute inverse prior P
+    Xi_i = agent.local_Y_i
+    xi_r = np.matmul(Xi_r, agent.local_x_hat2_r)
+    xi_i = np.matmul(Xi_i, agent.local_x_hat2_i)
     # takes local measurement z (already done at this point)
     # compute S and y # I think this is the equivalent to the S and y
-    psi = get_psi_vector(p['nb'], agent.get_position(), p['boundary'])
-    y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag  # y_imag shape is 5 x 1
-    S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag  # C_imag shape is 5 x 5
-    y_real = psi.transpose() * agent.get_z().real / p['R_i'].real  # y_real shape is 5 x 1
-    S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real  # C_real shape is 5 x 5
+    psi = get_psi_vector(nb, agent.r, p['boundary'])
+    y_imag = psi.transpose() * agent.z.imag / R_i.imag  # y_imag shape is 5 x 1
+    S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / R_i.imag  # C_imag shape is 5 x 5
+    y_real = psi.transpose() * agent.z.real / R_i.real  # y_real shape is 5 x 1
+    S_real = (psi.reshape((psi.shape[0], 1)) * psi) / R_i.real  # C_real shape is 5 x 5
     # H_j = np.eye(p['nb'])
     # y_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), (psi.transpose() * agent.get_z().imag) )
     # y_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), (psi.transpose() * agent.get_z().real) )
@@ -37,18 +39,18 @@ def agent_dhif(agent, p):
     P_i = np.linalg.inv(added_P_i)
 
     agent.set_my_local_dhif(Xi_r, Xi_i, xi_r, xi_i, S_real, S_imag, y_real, y_imag)
-    agent.set_local_Y_r(S_real + Xi_r)
-    agent.set_local_Y_i(S_imag + Xi_i)
-    agent.set_local_x_hat2_r(np.matmul(P_r, (y_real + xi_r)))
-    agent.set_local_x_hat2_i(np.matmul(P_i, (y_imag + xi_i)))
+    agent.local_Y_r = S_real + Xi_r
+    agent.local_Y_i = S_imag + Xi_i
+    agent.local_x_hat2_r = np.matmul(P_r, (y_real + xi_r))
+    agent.local_x_hat2_i = np.matmul(P_i, (y_imag + xi_i))
     return agent
 
 def dhif_compute_received_messages(agent):
     if len(agent.rec_Xi_r) == 0:
-        agent.set_global_x_hat2_r(agent.get_local_x_hat2_r())
-        agent.set_global_x_hat2_i(agent.get_local_x_hat2_i())
-        agent.set_global_Y_r(agent.get_local_Y_r())
-        agent.set_global_Y_i(agent.get_local_Y_i())
+        agent.global_x_hat2_r = agent.local_x_hat2_r
+        agent.global_x_hat2_i = agent.local_x_hat2_i
+        agent.global_Y_r = agent.local_Y_r
+        agent.global_Y_i = agent.local_Y_i
         return agent
     r_weights = sdp_weights(agent.rec_Xi_r)
     i_weights = sdp_weights(agent.rec_Xi_i)
@@ -79,17 +81,19 @@ def dhif_compute_received_messages(agent):
     P_r = np.linalg.inv(added_P_r)
     P_i = np.linalg.inv(added_P_i)
 
-    agent.set_global_Y_r(summed_S_r + summed_Xi_r)
-    agent.set_global_Y_i(summed_S_i + summed_Xi_i)
-    agent.set_global_x_hat2_r(np.matmul(P_r, (summed_y_r + summed_xi_r)))
-    agent.set_global_x_hat2_i(np.matmul(P_i, (summed_y_i + summed_xi_i)))
+    agent.global_Y_r = summed_S_r + summed_Xi_r
+    agent.global_Y_i = summed_S_i + summed_Xi_i
+    agent.global_x_hat2_r = np.matmul(P_r, (summed_y_r + summed_xi_r))
+    agent.global_x_hat2_i = np.matmul(P_i, (summed_y_i + summed_xi_i))
     return agent
 
 def dhif_main( agents, r, z, p ):
     if p['pass_dhif_later']:
         for jk, agent in enumerate(agents):
-            agent.set_position(r[jk])
-            agent.set_z(z[jk])
+            # agent.set_position(r[jk])
+            # agent.set_z(z[jk])
+            agent.r = r[jk]
+            agent.z = z[jk]
             agents[jk] = agent_dhif(agent, p)
         return agents
     else:
@@ -99,27 +103,29 @@ def dhif_main( agents, r, z, p ):
         lst_S_r, lst_S_i, lst_y_r, lst_y_i = [], [], [], []
         # DHIF Algorithm from Wang Ren Paper
         # Performed by each agent individually at time k
+        nb = p['nb']
+        R_i = p['R_i']
         for jk, agent in enumerate(agents):
-            agent.set_position(r[jk])
-            agent.set_z(z[jk])
+            agent.r = r[jk]
+            agent.z = z[jk]
             # if k == 1 then initialize state vector x and covariance matrix P
             if p['counter_'] == 0:
-                agent.set_global_x_hat2_r( np.zeros((p['nb'],)) )
-                agent.set_global_x_hat2_i( np.zeros((p['nb'],)) )
+                agent.global_x_hat2_r = np.zeros((nb,))
+                agent.global_x_hat2_i = np.zeros((nb,))
             # computes Xi and xi from prior state cov matrix and prior state vector
             # Xi_r = agent.get_y_r()    # algorithm line 3 says to compute inverse prior P
             # Xi_i = agent.get_y_i()
-            Xi_r = agent.get_global_Y_r()  # algorithm line 3 says to compute inverse prior P
-            Xi_i = agent.get_global_Y_i()
-            xi_r = np.matmul(Xi_r, agent.get_global_x_hat2_r())
-            xi_i = np.matmul(Xi_i, agent.get_global_x_hat2_i())
+            Xi_r = agent.global_Y_r  # algorithm line 3 says to compute inverse prior P
+            Xi_i = agent.global_Y_i
+            xi_r = np.matmul(Xi_r, agent.global_x_hat2_r)
+            xi_i = np.matmul(Xi_i, agent.global_x_hat2_i)
             # takes local measurement z (already done at this point)
             # compute S and y # I think this is the equivalent to the S and y
-            psi = get_psi_vector(p['nb'], agent.get_position(), p['boundary'])
-            y_imag = psi.transpose() * agent.get_z().imag / p['R_i'].imag                            # y_imag shape is 5 x 1
-            S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].imag                          # C_imag shape is 5 x 5
-            y_real = psi.transpose() * agent.get_z().real / p['R_i'].real                            # y_real shape is 5 x 1
-            S_real = (psi.reshape((psi.shape[0], 1)) * psi) / p['R_i'].real                          # C_real shape is 5 x 5
+            psi = get_psi_vector(nb, agent.r, p['boundary'])
+            y_imag = psi.transpose() * agent.z.imag / R_i.imag                            # y_imag shape is 5 x 1
+            S_imag = (psi.reshape((psi.shape[0], 1)) * psi) / R_i.imag                          # C_imag shape is 5 x 5
+            y_real = psi.transpose() * agent.z.real / R_i.real                            # y_real shape is 5 x 1
+            S_real = (psi.reshape((psi.shape[0], 1)) * psi) / R_i.real                          # C_real shape is 5 x 5
             # H_j = np.eye(p['nb'])
             # y_imag = np.matmul( np.matmul( H_j.transpose(), Xi_i ), (psi.transpose() * agent.get_z().imag) )
             # y_real = np.matmul( np.matmul( H_j.transpose(), Xi_r ), (psi.transpose() * agent.get_z().real) )

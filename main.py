@@ -3,9 +3,9 @@ import time
 import numpy as np
 from simple_pid import PID
 from termcolor import colored
-from agent import create_agents
 from ode import calc_ode45, get_beta
 import matplotlib.animation as animation
+from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
 from path_planning.Controller import get_theta_from_controller
 from centralized.main_centralized import centralized_main
@@ -22,7 +22,6 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
 # position_calculations() - error_comparison_conditional() - write_y() - print_details()
 #
 def main(p):
-    start = time.time()
     print_details(p)
 
     # Initializations
@@ -34,9 +33,9 @@ def main(p):
     non_param_err_total, semi_param_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
 
     pids = [ PID(1, 0.01, 0.1) for _ in range(p['num_part']) ]
-    cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
-
-    agent_1_pos = []
+    cfp = None
+    if p['decentralized_filter'] == 'consensus':
+        cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
 
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
@@ -44,15 +43,7 @@ def main(p):
         start = time.time()
         theta_in = get_theta_from_controller(agents, pids, p)
         print("Elapse Time for get_theta: %s" % str(time.time() - start))
-        start = time.time()
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
-
-        agent_1_x = str(r[1].real)
-        agent_1_y = str(r[1].imag)
-        point = agent_1_x + " " + agent_1_y
-        agent_1_pos.append(point)
-
-        print("Elapse Time for ODE: %s" % str(time.time() - start))
 
         all_r.append(r)
         all_z.append(z)
@@ -82,7 +73,7 @@ def main(p):
         p['after_first_time_step'] = True
         p['counter_'] += 1
 
-        error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
+        # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
 
     error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents)
 
@@ -114,15 +105,6 @@ def main(p):
         non_param_error_plot_comparisons(cent_non_param_err, agents, p)
         uncertainty_comparisons(cent_total_cov_sums, agents, p)
         mean_summed_comparisons(agents, p)
-
-    print("Elapse Time: %s" % str(time.time() - start))
-    # print("All R: %s" % str(np.concatenate(all_r, axis=0)))
-    # print("All Z: %s" % str(np.concatenate(all_z, axis=0)))
-    pos_file_ = p['runs_dir'] + p['run_name'] + "/agent_1_position.txt"
-    with open(pos_file_, "w") as file__:
-        for p in agent_1_pos:
-            file__.write(p)
-            file__.write("\n")
     return
 
 def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents):
@@ -136,20 +118,20 @@ def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_t
 
     # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
     for agent in agents:
-        parametric_decrease = (agent.get_param_error() - agent.get_semi_error()) / agent.get_param_error()
-        non_parametric_decrease = (agent.get_non_param_error() - agent.get_semi_error()) / agent.get_non_param_error()
-        print("Agent %d Error Decreased Compared to Parametric by %f%%" % (agent.get_id(), (100 * parametric_decrease)) )
-        print("Agent %d Error Decreased Compared to Non-Parametric by %f%%" % (agent.get_id(), (100 * non_parametric_decrease)) )
+        parametric_decrease = (agent.param_error - agent.semi_error) / agent.param_error
+        non_parametric_decrease = (agent.non_param_error - agent.semi_error) / agent.non_param_error
+        print("Agent %d Error Decreased Compared to Parametric by %f%%" % (agent.id, (100 * parametric_decrease)) )
+        print("Agent %d Error Decreased Compared to Non-Parametric by %f%%" % (agent.id, (100 * non_parametric_decrease)) )
     # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
 
 def post_param_agent_errors(agents):
-    param_err = [agent.get_param_err_post_list() for agent in agents]
+    param_err = [agent.param_err_post_list for agent in agents]
     return param_err
 def post_non_agent_errors(agents):
-    non_param_err = [agent.get_non_param_err_post_list() for agent in agents]
+    non_param_err = [agent.non_param_err_post_list for agent in agents]
     return non_param_err
 def post_semi_agent_errors(agents):
-    semi_param_err = [agent.get_semi_param_err_post_list() for agent in agents]
+    semi_param_err = [agent.semi_param_err_post_list for agent in agents]
     return semi_param_err
 
 def position_calculations(p, t_span, fixed_step_size, theta_in):
@@ -196,5 +178,7 @@ if __name__ == '__main__':
     if p['stdout_to_file']:
         file_ = p['runs_dir'] + p['run_name'] + "/out.txt"
         sys.stdout = open(file_, 'w')
+    start = time.time()
     main(p)
+    print("The main method took: %s seconds" % str(time.time()-start))
     sys.exit(0)

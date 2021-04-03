@@ -283,7 +283,7 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
 def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
     plt.plot(cent_total_cov_sums, label='Centralized')
     for agent in agents:
-        lab = 'Agent ' + str(agent.get_id())
+        lab = 'Agent ' + str(agent.id)
         plt.plot(agent.total_cov_sums, label=lab)
 
     plt.ylabel('Cov Sum')
@@ -297,7 +297,7 @@ def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
 
 def mean_summed_comparisons( agents, p ):
     for agent in agents:
-        lab = 'Agent ' + str(agent.get_id())
+        lab = 'Agent ' + str(agent.id)
         x_pre = "X Pre" + lab
         y_pre = "Y Pre" + lab
         x_post = "X Post" + lab
@@ -319,10 +319,10 @@ def mean_summed_comparisons( agents, p ):
 def param_error_plot_comparisons( cent_param_err, agents, p ):
     plt.plot(cent_param_err, label='Centralized')
     for agent in agents:
-        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
-        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
-        plt.plot(agent.get_param_err_pre_list(), label=pre)
-        plt.plot(agent.get_param_err_post_list(), label=post)
+        pre = 'Agent ' + str(agent.id) + ' Pre Message'
+        post = 'Agent ' + str(agent.id) + ' Post Message'
+        plt.plot(agent.param_err_pre_list, label=pre)
+        plt.plot(agent.param_err_post_list, label=post)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')
@@ -340,9 +340,9 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, agents, p):
 
     params, semis, nons = [], [], []
     for agent in agents:
-        params.append(agent.get_param_err_post_list())
-        semis.append(agent.get_semi_param_err_post_list())
-        nons.append(agent.get_non_param_err_post_list())
+        params.append(agent.param_err_post)
+        semis.append(agent.semi_err_post)
+        nons.append(agent.non_param_err_post)
     param_avg = np.mean(np.asarray(params), axis=0)
     semi_avg = np.mean(np.asarray(semis), axis=0)
     non_avg = np.mean(np.asarray(nons), axis=0)
@@ -432,13 +432,13 @@ def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
     plt.plot(cent_non_param_err, label='Centralized')
     # plt.plot(get_matlab_list(len(cent_non_param_err)), label='MatLab Centralized')
     for agent in agents:
-        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
-        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
-        plt.plot(agent.get_non_param_err_pre_list(), label=pre)
-        if agent.get_id() == 0:
-            plt.plot(agent.get_non_param_err_post_list(), '-', label=post)
+        pre = 'Agent ' + str(agent.id) + ' Pre Message'
+        post = 'Agent ' + str(agent.id) + ' Post Message'
+        plt.plot(agent.non_param_err_pre, label=pre)
+        if agent.id == 0:
+            plt.plot(agent.non_param_err_post, '-', label=post)
         else:
-            plt.plot(agent.get_non_param_err_post_list(), '--', label=post)
+            plt.plot(agent.non_param_err_post, '--', label=post)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')
@@ -453,13 +453,13 @@ def non_param_error_plot_comparisons( cent_non_param_err, agents, p ):
 def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
     plt.plot(cent_semi_param_err, label='Centralized')
     for agent in agents:
-        pre = 'Agent ' + str(agent.get_id()) + ' Pre Message'
-        post = 'Agent ' + str(agent.get_id()) + ' Post Message'
-        plt.plot(agent.get_semi_param_err_pre_list(), label=pre)
-        if agent.get_id() == 0:
-            plt.plot(agent.get_semi_param_err_post_list(), '-', label=post)
+        pre = 'Agent ' + str(agent.id) + ' Pre Message'
+        post = 'Agent ' + str(agent.id) + ' Post Message'
+        plt.plot(agent.semi_param_err_pre_list, label=pre)
+        if agent.id == 0:
+            plt.plot(agent.semi_err_post, '-', label=post)
         else:
-            plt.plot(agent.get_semi_param_err_post_list(), '--', label=post)
+            plt.plot(agent.semi_err_post, '--', label=post)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')
@@ -480,8 +480,8 @@ def plot_n_2_space( agent, data_tup, title_, p ):
     plt.xlabel('East (m)')
     plt.ylabel('North (m)')
 
-    plt.plot( agent.get_current_position().real, agent.get_current_position().imag, color='none',
-              marker='o', markeredgecolor=agent_colors[agent.get_id()], markeredgewidth=2, markersize=12)
+    plt.plot( agent.current_position.real, agent.current_position.imag, color='none',
+              marker='o', markeredgecolor=agent_colors[agent.id], markeredgewidth=2, markersize=12)
 
     rects = [Rectangle((x, y), width=w, height=h, edgecolor='black', facecolor='none', fill=False) for x, y in zip(rect_x, rect_y)]
 
