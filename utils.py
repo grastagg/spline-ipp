@@ -4,6 +4,7 @@ import math
 import random
 import argparse
 import numpy as np
+from gpr.kernels import laplace_kernel, SE_kernel
 
 #
 # Methods for the whole file in order:
@@ -38,9 +39,17 @@ def adjust_params(p):
             p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
             p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
 
-    p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
+    # Save of Kernel Function
+    if p['kernel'] == 'Laplace':
+        p['kernel'] = laplace_kernel
+    elif p['kernel'] == 'SE':
+        p['kernel'] = SE_kernel
+    else:
+        raise Warning
 
-    p['k_ss'] = np.exp( -p['lambda'] * np.abs( p['distances'] ) ) # this is covariance matrix for test set data
+    w_s = p['want'].shape[0] # k_ss is the result of the kernel function on the test data
+    p['k_ss'] = p['kernel'](p['want'][:,0].reshape(w_s,1).transpose(), p['want'][:,0].reshape(w_s,1),
+                            p['want'][:,1].reshape(w_s,1).transpose(), p['want'][:,1].reshape(w_s,1), p)
 
     p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]     # probs need to convert these to np
 
@@ -117,7 +126,8 @@ def get_params():
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
 
     # FLOATS
-    parser.add_argument('--lambda', type=float, help='??', default=0.01)
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.01)
+    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
@@ -150,6 +160,7 @@ def get_params():
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter
+    parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='SE') # can be Laplace, SE
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',

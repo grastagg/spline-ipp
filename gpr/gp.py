@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
 from scipy.interpolate import lagrange
 from ode import get_beta, get_estimated_beta
+from gpr.kernels import laplace_kernel, SE_kernel
 from plot_code.visualize import plot_flow_field_info
 from filters.dhif import dhif_compute_received_messages
 from calc_error import semi_parametric_error, get_cos_vector
@@ -368,18 +369,16 @@ def GPR_calc( p, wind, w_sensor_err=None ):
 
     return estimate_X, estimate_Y, wind_variance
 
-
 def create_K_GPR_matrix( wind, p ):
-    K_GPR = np.zeros((wind.shape[0], wind.shape[0]))
-    for i in range(K_GPR.shape[0]):
-        for j in range(K_GPR.shape[0]):
-            K_GPR[i, j] = np.exp(-p['lambda'] * np.abs(np.sqrt((wind[i][0] - wind[j][0]) ** 2 + (wind[i][1] - wind[j][1]) ** 2)))
+    K_GPR = []
+    for i in range(wind.shape[0]):
+        row = [ p['kernel'](wind[i][0], wind[j][0], wind[i][1], wind[j][1], p) for j in range(wind.shape[0]) ]
+        K_GPR.append(row)
+    K_GPR = np.stack(K_GPR)
     return K_GPR
 def create_Ks_matrix(wind, p):
-    Ks = np.zeros((wind.shape[0], p['want'].shape[0]))
-    for i in range(wind.shape[0]):
-        Ks[i, :] = np.exp(-p['lambda'] * np.abs(np.sqrt((p['want'][:, 0] - wind[i][0]) ** 2 +
-                                                        (p['want'][:, 1] - wind[i][1]) ** 2)))  # kernel function for the GP
+    Ks = [ p['kernel'](p['want'][:, 0], wind[i][0], p['want'][:, 1], wind[i][1], p) for i in range(wind.shape[0]) ]
+    Ks = np.stack(Ks)
     return Ks
 
 def get_phi_s(b_coeffs_r, p):
