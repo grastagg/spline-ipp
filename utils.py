@@ -115,7 +115,7 @@ def get_params():
     parser.add_argument('--R_i', type=complex, help='??', default=(0.01 + 0.01j))
 
     # INTS
-    parser.add_argument('--counter_', type=int, help='??', default=0)
+    parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
@@ -129,9 +129,9 @@ def get_params():
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     # Tune Ints
-    parser.add_argument('--tune_samples', type=int, help='Number of samples', default=50)
-    parser.add_argument('--num_rand_starts', type=int, help='Number of samples', default=5)
-    parser.add_argument('--num_coeff_runs', type=int, help='Number of samples', default=100)
+    parser.add_argument('--tune_samples', type=int, help='Number of samples', default=5)
+    parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts', default=1)
+    parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
 
     # FLOATS
     parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.1)#0.01)#10)
@@ -172,7 +172,8 @@ def get_params():
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/first_try/')
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/second_try/')
+    parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
                         default='run_01_apr_09_2021')
 
@@ -212,10 +213,10 @@ def get_params():
     parser.add_argument("--use_cholesky", help="Whether or not to do cholesky decomposition instead of inversion",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--asserts", help="Whether or not to have asserts on (more computation)",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--pass_dhif_later", help="Whether or not to pass dhif message after semi calc",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--create_data_now", help="Whether or not to actively create the data runs for hyp tuning",
+    parser.add_argument("--overwrite_tune_data", help="Whether or not to over-write tune data",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 

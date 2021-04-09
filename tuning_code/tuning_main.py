@@ -1,17 +1,46 @@
 import sys
 from termcolor import colored
 from main import print_details
+import matplotlib.pyplot as plt
+from tuning_code.tune_hypers import tune
 from utils import get_params, adjust_params
-from tuning_code.create_data_runs import create_data, load_data
+from tuning_code.create_data_runs import collect_data
+
+def visualize_positions(data, p):
+    bound = p['boundary']
+    t = "Data Simulation Positions"
+    for i, d in enumerate(data):  # Loop through each data simulation
+        pos = d[0]  # grabs the positions for this run
+        x_s = pos.real
+        y_s = pos.imag
+        plt.xlim(0, bound.real)
+        plt.ylim(0, bound.imag)
+        label_ = "Run " + str(i)
+        plt.plot(x_s, y_s, label=label_, linewidth=1.5)
+        plt.plot(x_s[0], y_s[0], color='white', marker='o', markeredgecolor='green', markeredgewidth=1.5,markersize=6)
+        plt.plot(x_s[-1], y_s[-1], color='white', marker='o', markeredgecolor='red', markeredgewidth=1.5, markersize=6)
+
+    plt.title(t)
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+    # plt.legend()
+    plt.show()
 
 def tuning_main(p):
+    plot_plots = True
     print_details(p)
     print(colored("--- Tuning Process ---\n", 'blue'))
-    p['create_data_now'] = False
-    if p['create_data_now']:    # creates the data in live time right here
-        data = create_data(p)
-    else:                       # loads data from past runs if they exist, if not then live data is used
-        data = load_data(p)
+
+    data = collect_data(p)
+    if plot_plots:
+        for d in data:
+            visualize_positions(d[1], p)
+    print(colored("--- Data Successfully Collected ---\n", 'green'))
+
+    print(colored("--- Begin Tuning Hyper-Parameters ---\n", 'green'))
+    hypers = tune(data, p)
+
+    # TODO: Add hold out validation training set that we don't tune on to see how well we do for generalization
 
 
 
