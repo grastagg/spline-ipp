@@ -128,6 +128,10 @@ def get_params():
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
+    # Tune Ints
+    parser.add_argument('--tune_samples', type=int, help='Number of samples', default=50)
+    parser.add_argument('--num_rand_starts', type=int, help='Number of samples', default=5)
+    parser.add_argument('--num_coeff_runs', type=int, help='Number of samples', default=100)
 
     # FLOATS
     parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.1)#0.01)#10)
@@ -167,8 +171,10 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='SE') # can be Laplace, SE, E
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+    parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/first_try/')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='run_01_mar_11_2021')
+                        default='run_01_apr_09_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -193,7 +199,7 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--all_intersection_algs", help="Whether or not to use simulate all intersection algorithms",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--swapped_central", help="Whether or not to order wind_measurement matrix by blocks of agent instead of intertwined",
+    parser.add_argument("--swapped_central", help="Orders wind_measurement matrix by blocks of agent instead of mixed",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--stdout_to_file", help="Whether or not we should write all stdout to a file instead",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -208,6 +214,8 @@ def get_params():
     parser.add_argument("--asserts", help="Whether or not to have asserts on (more computation)",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--pass_dhif_later", help="Whether or not to pass dhif message after semi calc",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--create_data_now", help="Whether or not to actively create the data runs for hyp tuning",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
