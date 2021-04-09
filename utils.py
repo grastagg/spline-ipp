@@ -4,7 +4,7 @@ import math
 import random
 import argparse
 import numpy as np
-from gpr.kernels import laplace_kernel, SE_kernel
+from gpr.kernels import laplace_kernel, SE_kernel, E_kernel
 
 #
 # Methods for the whole file in order:
@@ -39,11 +39,15 @@ def adjust_params(p):
             p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
             p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
 
+    # p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
+    # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
     # Save of Kernel Function
     if p['kernel'] == 'Laplace':
         p['kernel'] = laplace_kernel
     elif p['kernel'] == 'SE':
         p['kernel'] = SE_kernel
+    elif p['kernel'] == 'E':
+        p['kernel'] = E_kernel
     else:
         raise Warning
 
@@ -126,7 +130,7 @@ def get_params():
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
 
     # FLOATS
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.01)
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.1)#0.01)#10)
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
@@ -160,7 +164,7 @@ def get_params():
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter
-    parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='SE') # can be Laplace, SE
+    parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='SE') # can be Laplace, SE, E
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name',

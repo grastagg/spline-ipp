@@ -133,3 +133,4 @@ dmypy.json
 .idea/
 images/
 runs/
+tuning_data/

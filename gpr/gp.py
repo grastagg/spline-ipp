@@ -6,7 +6,6 @@ import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
 from scipy.interpolate import lagrange
 from ode import get_beta, get_estimated_beta
-from gpr.kernels import laplace_kernel, SE_kernel
 from plot_code.visualize import plot_flow_field_info
 from filters.dhif import dhif_compute_received_messages
 from calc_error import semi_parametric_error, get_cos_vector
