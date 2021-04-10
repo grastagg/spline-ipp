@@ -40,7 +40,6 @@ def tuning_main(p):
     print(colored("--- Begin Tuning Hyper-Parameters ---\n", 'green'))
     hypers = tune(data, p)
 
-    # TODO: Add hold out validation training set that we don't tune on to see how well we do for generalization
 
 
 

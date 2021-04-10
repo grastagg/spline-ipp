@@ -1,3 +1,4 @@
+import sys
 import time
 import random
 import numpy as np
@@ -6,52 +7,8 @@ from termcolor import colored
 from numpy.linalg import cholesky, det
 from scipy.linalg import solve_triangular
 from calc_error import non_parametric_error
-from gpr.gp_regression_utils import plot_gp
 from gpr.gp import GPR_calc, create_K_GPR_matrix
 from scipy.optimize import least_squares, dual_annealing, minimize
-
-def k_kernel(X1, X2, l=1.0, sigma_f=1.0):
-    return sigma_f ** 2 * np.exp(-0.5 / l ** 2 * (np.sum(X1 ** 2, 1).reshape(-1, 1)
-                                                  + np.sum(X2 ** 2, 1) - 2 * np.dot(X1, X2.T)))
-
-def posterior(X_s, X_train, Y_train, sigma_y, l=1.0, sigma_f=1.0):
-    """
-    Computes the suffifient statistics of the posterior distribution
-    from m training data X_train and Y_train and n new inputs X_s.
-
-    Args:
-        X_s: New input locations (n x d).
-        X_train: Training locations (m x d).
-        Y_train: Training targets (m x 1).
-        l: Kernel length parameter.
-        sigma_f: Kernel vertical variation parameter.
-        sigma_y: Noise parameter.
-
-    Returns:
-        Posterior mean vector (n x d) and covariance matrix (n x n).
-    """
-    K = (sigma_f ** 2 * np.exp(-0.5 / l ** 2 * (np.sum(X_train ** 2, 1).reshape(-1, 1) + np.sum(X_train ** 2, 1) - 2
-                                                * np.dot(X_train, X_train.T)))) + sigma_y ** 2 * np.eye(len(X_train))
-    K_s = k_kernel(X_train, X_s, l, sigma_f)
-    K_ss = k_kernel(X_s, X_s, l, sigma_f) + 1e-8 * np.eye(len(X_s))
-    K_inv = np.linalg.inv(K)
-
-    mu_s = K_s.T.dot(K_inv).dot(Y_train)
-    cov_s = K_ss - K_s.T.dot(K_inv).dot(K_s)
-    return mu_s, cov_s
-
-def is_pos_def(x):
-    return np.all(np.linalg.eigvals(x) > 0)
-
-def gp_calc( X, X_train, Y_train, n_samples, noise, length, sigma_f, title, plot_plots ):
-    # Compute mean and covariance of the posterior distribution
-    mu_s, cov_s = posterior(X, X_train, Y_train, noise, l=length, sigma_f=sigma_f)
-
-    # samples = np.random.multivariate_normal(mu_s.ravel(), cov_s, n_samples)
-    # samples=samples
-    if plot_plots:
-        plot_gp(mu_s, cov_s, X, X_train=X_train, Y_train=Y_train, title_=title)
-    return mu_s, cov_s
 
 def nll_fn(data, p):
     """
@@ -96,6 +53,33 @@ def nll_fn(data, p):
         return avg_nll
     return nll_stable
 
+def parallel_nll_stable(theta, *params):
+    # Numerically more stable implementation of Eq. (11) as described
+    # in http://www.gaussianprocess.org/gpml/chapters/RW2.pdf, Section
+    # 2.2, Equation 2.30
+    # K = (theta[1] ** 2 * np.exp(-0.5 / theta[0] ** 2 * (np.sum(X_train ** 2, 1).reshape(-1, 1) +
+    #                                                     np.sum(X_train ** 2, 1) - 2 * np.dot(X_train, X_train.T))))\
+    #                                                     + noise ** 2 * np.eye(len(X_train))
+    data, p = params
+    X_train = data[0]
+    Y_train = data[1]
+    wind = get_wind(X_train, Y_train)
+    p['length_scale'] = theta[0]
+    p['sigma_f'] = theta[1]
+    K = create_K_GPR_matrix(wind, p)
+    K = (K + p['wind_sensor_error'] * np.eye(K.shape[0]))
+    L = cholesky(K)
+
+    S1_r = solve_triangular(L, Y_train.real, lower=True)
+    S1_i = solve_triangular(L, Y_train.imag, lower=True)
+    S2_r = solve_triangular(L.T, S1_r, lower=False)
+    S2_i = solve_triangular(L.T, S1_i, lower=False)
+
+    nll_r = np.sum(np.log(np.diagonal(L))) + 0.5 * Y_train.real.dot(S2_r) + 0.5 * len(X_train) * np.log(2 * np.pi)
+    nll_i = np.sum(np.log(np.diagonal(L))) + 0.5 * Y_train.imag.dot(S2_i) + 0.5 * len(X_train) * np.log(2 * np.pi)
+    avg_nll = (nll_r + nll_i) / 2
+    return avg_nll
+
 def concat_pos_meas(pos_meas):
     pos, meas = [], []
     for pm in pos_meas:
@@ -116,6 +100,7 @@ def min_func(initials, *params):
         Y_train = all_z
         train = [X_train, Y_train]
         # start = time.time()
+        params = (train, p)
         res = minimize(nll_fn(train, p), initials,
                        bounds=((1e-5, None), (1e-5, None)),
                        method='L-BFGS-B')
@@ -152,10 +137,12 @@ def tune(data, p):
     test_data = data[len(data)//2:]
     start = time.time()
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
-    initials = [0.1, 1]
+    # This first attempt section works! Even for varying initials between 0.01 and 2.0. Consider just using this!!!!!!!!
+    initials = [0.01, 0.01]
+    print("INITIALS: %s" % str(initials))
     err_out = min_func( initials, train_data, p )
 
-    print("Averge error for train data: %s" % str(err_out))
+    print("Average error for train data: %s" % str(err_out))
 
     errors = []
     for d in test_data:
@@ -169,7 +156,16 @@ def tune(data, p):
         print("Test Set error: %s" % str(err))
     print("Average Test set error: %s" % str(sum(errors)/len(errors)))
     print("Total time for first attempt: %s seconds" % str(time.time()-start))
+    print("Resulting length scale: %s" % str(p['length_scale']))
+    print("Resulting sigma f: %s" % str(p['sigma_f']))
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
+    sys.exit(0)
+
+    # print("-----Starting Profiling----")
+    # import cProfile, pstats
+    # profiler = cProfile.Profile()
+    # # Enable profiling
+    # profiler.enable()
 
     # ------------------------ ANNEALING ------------------------
     print(colored("\nTuning with Annealing...", 'magenta'))
@@ -201,3 +197,14 @@ def tune(data, p):
 
     print("Time for Annealing Tuning: %s seconds" % str(time.time() - start))
     # ------------------------ ANNEALING ------------------------
+
+    # # Disable profiling
+    # profiler.disable()
+    # # Print the stats
+    # # p.print_stats()
+    # stats = pstats.Stats(profiler).sort_stats('tottime')
+    # # Print the stats report
+    # stats.print_stats()
+    #
+    # # Dump the stats to a file
+    # profiler.dump_stats("Profiled_Anneal.prof")
