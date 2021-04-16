@@ -54,15 +54,17 @@ class ImprovedCovarianceIntersection(object):
         return [omega_1, omega_2]
 
 
-
-    # PROBABLY NEED TO CHANGE THIS VERSION TO SLOGDET TOO
     def get_all_omegas( self, inv_covs ):
         n = len(inv_covs)
         big_i = np.asarray(inv_covs).sum(axis=0)
-        det_big_i = det(big_i)
-        denom_i = np.asarray( [ det(inv_covs[i]) - det(big_i - inv_covs[i]) for i in range(len(inv_covs)) ] ).sum(axis=0)
-        omegas = [ ( det_big_i - det(big_i - inv_covs[i]) + det(inv_covs[i]) ) / ( n * det_big_i + denom_i ) for i in range(len(inv_covs)) ]
+        det_big_i = self.slogdet_f(big_i)
+        denom_i = np.asarray([self.slogdet_f(inv_covs[i]) - self.slogdet_f(big_i - inv_covs[i]) for i in range(n)]).sum(axis=0)
+        omegas = [(det_big_i - self.slogdet_f(big_i - inv_covs[i]) + self.slogdet_f(inv_covs[i])) / (n * det_big_i + denom_i) for i in range(n)]
         return omegas
+
+    def slogdet_f(self, mat):
+        (sign, det_out) = slogdet(mat)
+        return sign * det_out
 
 
     # def fuse(self, mean_a, cov_a, mean_b, cov_b):

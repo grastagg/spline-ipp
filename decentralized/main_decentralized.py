@@ -138,14 +138,13 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
 
 def create_and_send_messages(agents, total_messages, drop_counter, p):
     # messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
-    messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
-    # messages = []
-    # for iter in range(len(agents)):
-    #     for ii in range(len(agents)):
-    #         if ii == iter:
-    #             continue
-    #         else:
-    #             messages.append( Message(agents[ii], iter, p) )
+    messages = []
+    for iter in range(len(agents)):
+        for ii in range(len(agents)):
+            if ii == iter:
+                continue
+            else:
+                messages.append( Message(agents[ii], iter, p) )
     r_range = 100
     for message in messages:
         rand_num = randrange(r_range)
