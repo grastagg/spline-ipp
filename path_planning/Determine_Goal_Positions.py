@@ -44,6 +44,8 @@ def determine_new_goal( agent, p ):
     path_coords = path_main( agent, p )
     agent.set_path_coords(path_coords)
     agent.set_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
+    agent.final_goal_position = path_coords[-1]
+    p['final_goals'][agent.id] = path_coords[-1]
     return agent
 
 def update_agent_goal(agent):

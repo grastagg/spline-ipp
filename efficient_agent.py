@@ -51,6 +51,7 @@ class Efficient_Agent:
         self.my_S_i, self.my_y_r, self.my_y_i = None, None, None
         # Path Planning
         self.goal_position = self.p['goal_positions'][self.id]
+        self.final_goal_position = 0+1j*0
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
         self.path_coords = []
