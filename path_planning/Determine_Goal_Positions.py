@@ -22,7 +22,7 @@ def determine_goal_position( agents, p ):
 
         if p['counter_'] > 2:
             agent = determine_new_goal(agent, p)
-        p['goal_positions'][agent.get_id()] = agent.get_goal_position()
+        p['goal_positions'][agent.id] = agent.get_goal_position()
         # if dist < p['goal_radius']:
         #     if (len(agent.get_path_coords()) == 0) or (agent.get_goal_position_as_xy() == agent.get_path_coords()[-1]):
         #         print(colored("Goal has been reached", 'green'))
@@ -101,7 +101,7 @@ def find_potential_goals( agent, p ):
     '''
     # TODO: Add time since visited factor onto each uncertainty anchor, un-visited anchors could have a maxed out
     # TODO: time factor added on, we can determine an anchor visited if it falls within range of some agent radius
-    diag = agent.get_gp_covariance().diagonal()
+    diag = agent.gp_covariance.diagonal()
     potentials = np.argpartition(diag, p['num_potential_goals'])[:p['num_potential_goals']]
     potential_ind = np.argsort( diag )[diag.shape[0]-p['num_potential_goals']:].tolist() # gets indices for N largest values
     potential_ind.reverse() # puts the largest one first

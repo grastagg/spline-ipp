@@ -44,7 +44,8 @@ def decentral_update_wind_field( agent, p ):
         :return :
     '''
     # ----------- Portion where we do the global dhif based on past messages -----------
-    agent = dhif_compute_received_messages( agent )
+    if p['decentralized_filter'] == 'dhif':
+        agent = dhif_compute_received_messages( agent )
     # ----------------------------------------------------------------------------------
 
     r = agent.r

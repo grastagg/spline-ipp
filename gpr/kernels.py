@@ -12,6 +12,7 @@ Kernel Information / Assumptions
     - Inputs: Corresponding Data Points to run through the kernel
     - Output: Covariance Matrix
 '''
+# TODO: Remember Isotropic vs Anistropic, the correlation in the x/y being equal
 
 def laplace_kernel(real_left, real_right, imag_left, imag_right, p):
     '''

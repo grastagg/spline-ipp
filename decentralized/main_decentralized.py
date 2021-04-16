@@ -33,15 +33,15 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         # GP stuff
         for jk in range(len(agents)):
             agent = agents[jk]
-            agent.set_position(r[jk])
-            agent.set_z(z[jk])
-            agent.set_x_hat2_r(all_r[jk])
-            agent.set_x_hat2_i(all_i[jk])
-            agent.set_y_i(all_Yi[jk])
-            agent.set_y_r(all_Yr[jk])
+            agent.r = r[jk]
+            agent.z = z[jk]
+            agent.global_x_hat2_r = all_r[jk]
+            agent.global_x_hat2_i = all_i[jk]
+            agent.global_Y_r = all_Yr[jk]
+            agent.global_Y_i = all_Yi[jk]
             agent = decentral_update_wind_field(agent, p)
-            agent.append_pre_param(agent.get_param_error())
-            agent.append_pre_non_param(agent.get_non_param_error())
+            agent.param_err_pre.append(agent.param_error)
+            agent.non_param_err_pre.append(agent.non_param_error)
         agents = semi_after_consensus(agents, p)  # calc local semi-param model
     elif p['decentralized_filter'] == 'no_filter':
         for jk in range(len(agents)):

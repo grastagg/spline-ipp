@@ -1,5 +1,5 @@
 
-
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 import pickle
@@ -57,4 +57,6 @@ def sparse_main():
     plt.show()
 
 if __name__ == '__main__':
+    start = time.time()
     sparse_main()
+    print("Total Time: %s seconds" % str(time.time()-start))

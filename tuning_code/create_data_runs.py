@@ -19,11 +19,12 @@ def create_coeffs(p):
     for _ in range(p['num_coeff_runs']):
         x1 = np.random.rand(7)
         x2 = np.random.rand(7)
-        x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
-        x2[0] = x2[0] / 20
-        x2[1] = x2[1] / 10
-        x2[5] = 0.1 * x2[5]
-        x2[6] = 0.1 * x2[6]
+        # TODO: Experiment with this and commenting a few things out and see if agents can still travel in these coeffs
+        # x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
+        # x2[0] = x2[0] / 20
+        # x2[1] = x2[1] / 10
+        # x2[5] = 0.1 * x2[5]
+        # x2[6] = 0.1 * x2[6]
         coeffs_r.append( x1 / (sum(x1) + p['flow_param_float']) )
         coeffs_i.append( x2 / (sum(x2) + p['flow_param_float']) )
     return coeffs_r, coeffs_i

@@ -93,6 +93,7 @@ def min_func(initials, *params):
     data, p = params
     all_l, all_f, all_e = [], [], []
     for i, d in enumerate(data):
+        print("Percent of data optimized: %s%%" % str((i/(len(data))*100)))
         # data[0][1][0][0] is the first coefficient round and the first simulation at that round and grabs the positions, [1] at the end would be grabbing the measurements
         [field, pos_meas] = d
         all_r, all_z = concat_pos_meas(pos_meas)
@@ -133,12 +134,48 @@ def calc_GPR( r, z, p ):
 def tune(data, p):
     print(colored("Tuning...", 'magenta'))
 
+    hand_tune = True
+
     train_data = data[:len(data)//2]
     test_data = data[len(data)//2:]
     start = time.time()
+    if hand_tune:
+        p['length_scale'] = 1
+        p['sigma_f'] = 1
+
+        errors = []
+        for d in train_data:
+            [field, pos_meas] = d
+            all_r, all_z = concat_pos_meas(pos_meas)
+            X_train = all_r
+            Y_train = all_z
+            train = [X_train, Y_train]
+            nll_func = nll_fn(train, p)
+            nll = nll_func([p['length_scale'], p['sigma_f']])
+            print("NLL: %s" % str(nll))
+
+            # FIXME: We have a problem where the NLL is lowest but not at the point where the lowest error is
+
+            mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+            err = non_parametric_error(mu_x, mu_y, p)
+            errors.append(err)
+            # print("Test Set error: %s" % str(err))
+        print("Average Train set error: %s" % str(sum(errors) / len(errors)))
+
+        errors = []
+        for d in test_data:
+            [field, pos_meas] = d
+            all_r, all_z = concat_pos_meas(pos_meas)
+            X_train = all_r
+            Y_train = all_z
+            mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+            err = non_parametric_error(mu_x, mu_y, p)
+            errors.append(err)
+        print("Average Test set error: %s" % str(sum(errors) / len(errors)))
+        return
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
     # This first attempt section works! Even for varying initials between 0.01 and 2.0. Consider just using this!!!!!!!!
-    initials = [0.01, 0.01]
+    initials = [1, 1]
     print("INITIALS: %s" % str(initials))
     err_out = min_func( initials, train_data, p )
 
@@ -153,13 +190,13 @@ def tune(data, p):
         mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
         err = non_parametric_error(mu_x, mu_y, p)
         errors.append(err)
-        print("Test Set error: %s" % str(err))
+        # print("Test Set error: %s" % str(err))
     print("Average Test set error: %s" % str(sum(errors)/len(errors)))
     print("Total time for first attempt: %s seconds" % str(time.time()-start))
     print("Resulting length scale: %s" % str(p['length_scale']))
     print("Resulting sigma f: %s" % str(p['sigma_f']))
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
-    sys.exit(0)
+    return
 
     # print("-----Starting Profiling----")
     # import cProfile, pstats

@@ -27,7 +27,7 @@ def visualize_positions(data, p):
     plt.show()
 
 def tuning_main(p):
-    plot_plots = True
+    plot_plots = False
     print_details(p)
     print(colored("--- Tuning Process ---\n", 'blue'))
 
@@ -38,7 +38,7 @@ def tuning_main(p):
     print(colored("--- Data Successfully Collected ---\n", 'green'))
 
     print(colored("--- Begin Tuning Hyper-Parameters ---\n", 'green'))
-    hypers = tune(data, p)
+    tune(data, p)
 
 
 

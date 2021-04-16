@@ -13,6 +13,7 @@ def consensus_main( r, z, p, cfp ):
         :return agents: updated version of the agents with the Kalman filtering accomplished
     '''
     print(colored("\nConsensus Filter...", 'green'))
+    eps = np.finfo(float).eps
     all_i, all_r, all_Yi, all_Yr = [], [], [], []
     z = z.flatten()                         # flatten z
 
@@ -84,16 +85,28 @@ def consensus_main( r, z, p, cfp ):
 
         Cm_i = (cfp['phi_i'][:, nn][0:cfp['nb']**2] * cfp['N']).reshape(cfp['nb'], cfp['nb']) # retrieves the info matrix for corresponding agent multiplies by N
         Cm_r = (cfp['phi_r'][:, nn][0:cfp['nb']**2] * cfp['N']).reshape(cfp['nb'], cfp['nb'])
-
+        if nn == 0:
+            path = p['runs_dir'] + p['run_name'] + '/c_rounded.txt'
+            var = "\nCM_I: \n" + str(np.round(Cm_i, 2))
+            with open(path, 'a') as file:
+                file.write(var)
         # Kalman Filter Update Steps
         x_hat2_i, cfp['Y_i'], cfp['t_hat_i'] = update_y(cfp, Cm_i, ym2_i.reshape(cfp['nb'], 1), cfp['Y_i'], cfp['t_hat_i'])
         x_hat2_r, cfp['Y_r'], cfp['t_hat_r'] = update_x(cfp, Cm_r, ym2_r.reshape(cfp['nb'] ,1), cfp['Y_r'], cfp['t_hat_r'])
         all_i.append(x_hat2_i.squeeze())
         all_r.append(x_hat2_r.squeeze())
+        cfp['Y_r'] = cfp['Y_r'] + np.eye(cfp['Y_r'].shape[0], cfp['Y_r'].shape[1]) * eps
+        cfp['Y_i'] = cfp['Y_i'] + np.eye(cfp['Y_i'].shape[0], cfp['Y_i'].shape[1]) * eps
         all_Yi.append(cfp['Y_i'])
         all_Yr.append(cfp['Y_r'])
+
     # --------------------------------------- averages loop and Kalman updates -----------------------------------------
     # eps = np.finfo(float).eps
+    path = p['runs_dir'] + p['run_name'] + '/rounded.txt'
+    var = "\nY_I: \n" + str(np.round(all_Yi[0], 2))
+    with open(path, 'a') as file:
+        file.write(var)
+    print("Y_I: \n%s" % str(np.round(all_Yi[0], 2)))
     for y_r, y_i in zip(all_Yr, all_Yi):
         # y_r = y_r + np.eye(y_r.shape[0], y_r.shape[1]) * eps
         # y_i = y_i + np.eye(y_i.shape[0], y_i.shape[1]) * eps

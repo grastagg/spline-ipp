@@ -102,24 +102,20 @@ def NegLowerBound(Theta, a):
     InvK_MM = np.linalg.inv(K_MM)                 # Find inverse of K_MM # FIXME: We aren't adding NOISE * I HERE...SHOULD BE!!!
     K_NM = Kernel(FindSquareDistances(X, Xs), L)  # Find K_NM
     K_MN = np.transpose(K_NM)                     # Find K_MN
-    # FIXME: Shouldn't we be using the Kernel here instead of FindSquareDistances?????????????????????????????????????
 
     # We define A = K_NM^T * invK_MM * K_MN
     A = np.dot(K_NM, np.dot(InvK_MM, K_MN))
 
     # B is an array containing only diagonal elements of K_NN - A.
     # Note we assume diagonal elements of A are always equal to 1.
-    B = np.zeros(N)
-    for i in range(N):
-        B[i] = 1 - A[i, i]
+    B = np.asarray([ (1 - A[i, i]) for i in range(N) ])
 
     # Calculate the (negative) lower bound
     C = A+np.eye(N)*Sigma**2
     Sign, LogDetC = np.linalg.slogdet(C)
     LogDetC = Sign*LogDetC
-    NLB = -(-0.5*LogDetC - 0.5*np.dot(Y.T, np.dot(np.linalg.inv(C), Y))
-            - 1/(2*Sigma**2)*np.sum(B))
-    return NLB
+    NLB = -(-0.5*LogDetC - 0.5*np.dot(Y.T, np.dot(np.linalg.inv(C), Y)) - 1/(2*Sigma**2)*np.sum(B))
+    return NLB[0][0]
 
 
 def FindSquareDistances(X, Xm=None):
