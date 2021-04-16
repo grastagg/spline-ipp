@@ -21,7 +21,7 @@ def determine_goal_position( agents, p ):
         print("Agent %s at position %s has a distance of %s from goal position %s" % (str(i), pos, str(dist), goal_p))
 
         if p['counter_'] > 2:
-            agent = determine_new_goal(agent, p)
+            agent = determine_new_goal(agent, dist, p)
         p['goal_positions'][agent.id] = agent.get_goal_position()
         # if dist < p['goal_radius']:
         #     if (len(agent.get_path_coords()) == 0) or (agent.get_goal_position_as_xy() == agent.get_path_coords()[-1]):
@@ -34,18 +34,19 @@ def determine_goal_position( agents, p ):
 
     return [ agent.get_goal_position() for agent in agents ], agents
 
-def determine_new_goal( agent, p ):
-    goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p)
-    if p['show_plots'] is True or p['save_plots'] is True:
-        plot_n_2_space( agent, data_tup, "Grid Space", p )
-    # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect matplot object
-    # goal_point_complex is the closest highest uncertainty complex point in our boundary space
-    agent.set_goal_position(goal_point_complex)
-    path_coords = path_main( agent, p )
+def determine_new_goal( agent, dist_to_goal, p ):
+    if dist_to_goal < p['goal_radius']: # this ensures that we only update the final goal once we have reached it
+        goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p) # find a new final goal according to closest square with top num_potential_goals highest uncertainty
+        if p['show_plots'] is True or p['save_plots'] is True:
+            plot_n_2_space( agent, data_tup, "Grid Space", p )
+        # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect matplot object
+        # goal_point_complex is the closest highest uncertainty complex point in our boundary space
+        agent.set_goal_position(goal_point_complex)
+    path_coords = path_main( agent, p ) # in this situation, we are calculating a new path each epoch, but keeping same final goal unless that goal has been reached
     agent.set_path_coords(path_coords)
     agent.set_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
     agent.final_goal_position = path_coords[-1]
-    p['final_goals'][agent.id] = path_coords[-1]
+    p['final_goals'][agent.id] = (path_coords[-1][0] + path_coords[-1][1]*1j)
     return agent
 
 def update_agent_goal(agent):

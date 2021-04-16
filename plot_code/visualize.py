@@ -262,6 +262,7 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
     if p['PID']:
         for pos in p['goal_positions']:
             plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)
+        print("What")
         for gg in p['final_goals']:
             plt.plot( gg.real, gg.imag, color='white', marker='o', markeredgecolor='cyan', markeredgewidth=2, markersize=12)
 

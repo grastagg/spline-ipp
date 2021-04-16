@@ -38,8 +38,8 @@ def get_theta_from_controller(agents, pids, p):
         # print("PID HEADINGS:")
         # for pd in pid_headings:
         #     print(degrees(pd))
-        # return np.asarray(pid_headings)
-        return np.asarray(desired_h)
+        return np.asarray(pid_headings)
+        # return np.asarray(desired_h)
     else:
         return p['theta_d']
 
