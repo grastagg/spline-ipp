@@ -24,7 +24,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
 def main(p):
     print_details(p)
 
-    p['final_goals'] = [0+1j*0, 0+1j*0]
+    p['final_goals'] = [0+1j*0 for _ in range(p['num_part'])]
 
     # Initializations
     agents = create_agents(p)

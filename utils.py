@@ -24,6 +24,7 @@ def adjust_params(p):
     if p['num_part'] == 3:
         p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
         p['r_0'] = [ -0.5 + 1j * 40, -0.5 + 1j * 0.5, -0.5 + 1j * 20 ]
+        p['goal_positions'] = [4 + 1j * 35, 4 + 1j * 4, 4 + 15 * 1j]
 
 
     p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
@@ -124,7 +125,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2)
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -175,7 +176,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='run_01_apr_09_2021')
+                        default='run_01_apr_16_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
