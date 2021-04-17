@@ -12,6 +12,14 @@ from gpr.kernels import laplace_kernel, SE_kernel, E_kernel
 # create_dir() - add_agent_dirs() - set_random_seeds()
 #
 
+def get_rand_range_complex(lower, upper):
+    real = random.randrange(lower, upper)
+    imag = random.randrange(lower, upper)
+    return real + 1j * imag
+
+def get_rand_angle_radians():
+    return (random.randrange(0, 360) * math.pi / 180)
+
 def adjust_params(p):
     '''
     This will compute certain values based off of given input params
@@ -21,10 +29,24 @@ def adjust_params(p):
 
     create_runs_dir(p)
 
+    p['final_goal_positions'] = copy.deepcopy(p['local_goal_positions'])
+
     if p['num_part'] == 3:
         p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
         p['r_0'] = [ -0.5 + 1j * 40, -0.5 + 1j * 0.5, -0.5 + 1j * 20 ]
-        p['goal_positions'] = [4 + 1j * 35, 4 + 1j * 4, 4 + 15 * 1j]
+        p['local_goal_positions'] = [4 + 1j * 35, 4 + 1j * 4, 4 + 15 * 1j]
+        p['final_goal_positions'] = [4 + 1j * 35, 4 + 1j * 4, 4 + 15 * 1j]
+
+    if p['random_start_goal']:
+        # Randomize each agents starting positions
+        p['r_0'] = [get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
+
+        # Randomize each agents starting headings
+        p['theta_d'] = [get_rand_angle_radians() for _ in range(p['num_part'])]
+
+        # Randomize each agents starting goals
+        p['local_goal_positions'] = copy.deepcopy(p['r_0'])#[get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
+        p['final_goals'] = copy.deepcopy(p['r_0'])
 
 
     p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
@@ -125,7 +147,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -150,7 +172,7 @@ def get_params():
                         default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
                         # default=[135 * math.pi / 180, 45 * math.pi / 180]) # good for bottoms
                         # default=[45 * math.pi / 180, 45 * math.pi / 180])
-    parser.add_argument('--r_0', nargs='*', help='initial position', required=False,
+    parser.add_argument('--r_0', nargs='*', help='initial positions for each agent', required=False,
                         default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
                         # default=[-0.5 + 1j * 90, -0.5 + 1j * 0.5]) # for the 100 x 100 boundary
                         # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
@@ -159,7 +181,7 @@ def get_params():
     parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False, default=[])
     # parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
     #                     default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D # FOR LARGE 100 x 100
-    parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
+    parser.add_argument('--local_goal_positions', nargs='*', help='goal positions for each agent', required=False,
                         default=[4 + 1j * 35, 4 + 1j * 4])  # remember that Real is x and Imag is y in 2D
     parser.add_argument('--preset_obs', nargs='*', help='Obstacles fed into the system, (x,y) coords', required=False,
                         default=[])  # [ (25,25) ]
@@ -176,7 +198,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='run_02_apr_16_2021')
+                        default='run_04_apr_16_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -219,6 +241,9 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--overwrite_tune_data", help="Whether or not to over-write tune data",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+
 
 
     args = parser.parse_args()

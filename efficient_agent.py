@@ -50,8 +50,8 @@ class Efficient_Agent:
         self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i, self.my_S_r = None, None, None, None, None
         self.my_S_i, self.my_y_r, self.my_y_i = None, None, None
         # Path Planning
-        self.goal_position = self.p['goal_positions'][self.id]
-        self.final_goal_position = 0+1j*0
+        self.local_goal_position = self.p['local_goal_positions'][self.id]
+        self.final_goal_position = self.p['final_goals'][self.id]#0+1j*0
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
         self.path_coords = []
@@ -67,8 +67,10 @@ class Efficient_Agent:
 
 
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
-    def get_distance_to_goal(self):
-        return ( (self.current_position.real - self.goal_position.real)**2 + (self.current_position.imag - self.goal_position.imag)**2 )**(1 / 2)
+    def get_local_distance_to_goal(self):
+        return ( (self.current_position.real - self.local_goal_position.real)**2 + (self.current_position.imag - self.local_goal_position.imag)**2 )**(1 / 2)
+    def get_final_distance_to_goal(self):
+        return ( (self.current_position.real - self.final_goal_position.real)**2 + (self.current_position.imag - self.final_goal_position.imag)**2 )**(1 / 2)
     def update_obstacles(self):
         self.reset_obstacles()
         for key in self.rec_paths.keys():
@@ -197,10 +199,12 @@ class Efficient_Agent:
         self.known_obstacles, self.obstacle_radii = [], []
 
     # Getters
-    def get_goal_position(self):
-        return self.goal_position
-    def get_goal_position_as_xy(self):
-        return (self.goal_position.real, self.goal_position.imag)
+    # def get_local_goal_position(self):
+    #     return self.goal_position
+    def get_local_goal_position_as_xy(self):
+        return (self.local_goal_position.real, self.local_goal_position.imag)
+    def get_final_goal_position_as_xy(self):
+        return (self.final_goal_position.real, self.final_goal_position.imag)
     def get_current_position(self):
         return self.current_position
     def get_current_position_as_xy(self):
@@ -236,10 +240,12 @@ class Efficient_Agent:
         self.semi_gp_y = y
         self.semi_gp_covariance = cov
 
-    def set_goal_position(self, pos):
-        self.goal_position = pos
-    def set_goal_position_from_xy_tup(self, xy_tup):
-        self.goal_position = (xy_tup[0] + 1j * xy_tup[1])
+    # def set_goal_position(self, pos):
+    #     self.goal_position = pos
+    def set_local_goal_position_from_xy_tup(self, xy_tup):
+        self.local_goal_position = (xy_tup[0] + 1j * xy_tup[1])
+    def set_final_goal_position_from_xy_tup(self, xy_tup):
+        self.final_goal_position = (xy_tup[0] + 1j * xy_tup[1])
     def set_current_position(self, pos):
         self.current_position = pos
     def set_current_heading(self, heading):

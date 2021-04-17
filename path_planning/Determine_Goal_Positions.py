@@ -9,20 +9,24 @@ def determine_goal_position( agents, p ):
     print(colored("\n--- Determining Goals ---", 'blue'))
     goals = []
     for i, agent in enumerate(agents):
-        dist = agent.get_distance_to_goal()
+        # dist = agent.get_distance_to_goal()
+        final_dist = agent.get_final_distance_to_goal()
         pos = str(agent.get_current_position())
-        goal_p = str(agent.get_goal_position())
+        # goal_p = str(agent.get_goal_position())
+        final_goal_p = agent.get_final_goal_position_as_xy()
         if len(agent.path_coords) == 0:
             agent.path_coords.append( agent.get_current_position_as_xy() )
-            agent.path_coords.append( agent.get_goal_position_as_xy() )
+            agent.path_coords.append( agent.get_local_goal_position_as_xy() ) # get local goal
+            agent.path_coords.append( agent.get_final_goal_position_as_xy() ) # get final goal
         else:
             agent.path_coords[0] = agent.get_current_position_as_xy()
             # ^^ Update coord path every time step, index[0] is cur pos and index[1] is next goal
-        print("Agent %s at position %s has a distance of %s from goal position %s" % (str(i), pos, str(dist), goal_p))
+        print("Agent %s at position %s has a distance of %s from final goal position %s" % (str(i), pos, str(final_dist), final_goal_p))
 
         if p['counter_'] > 2:
-            agent = determine_new_goal(agent, dist, p)
-        p['goal_positions'][agent.id] = agent.get_goal_position()
+            agent = determine_new_goal(agent, final_dist, p)
+        p['local_goal_positions'][agent.id] = agent.local_goal_position
+        p['final_goals'][agent.id] = agent.final_goal_position
         # if dist < p['goal_radius']:
         #     if (len(agent.get_path_coords()) == 0) or (agent.get_goal_position_as_xy() == agent.get_path_coords()[-1]):
         #         print(colored("Goal has been reached", 'green'))
@@ -31,22 +35,23 @@ def determine_goal_position( agents, p ):
         #         agent = update_agent_goal(agent) # sets agents goal position var
         #     p['goal_positions'][agent.get_id()] = agent.get_goal_position()
 
+    return [agent.local_goal_position for agent in agents], [agent.final_goal_position for agent in agents], agents
+    # return [ agent.get_goal_position() for agent in agents ], agents
 
-    return [ agent.get_goal_position() for agent in agents ], agents
-
-def determine_new_goal( agent, dist_to_goal, p ):
-    if dist_to_goal < p['goal_radius']: # this ensures that we only update the final goal once we have reached it
+def determine_new_goal( agent, dist_to_final_goal, p ):
+    if dist_to_final_goal < p['goal_radius']: # this ensures that we only update the final goal once we have reached it
         goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p) # find a new final goal according to closest square with top num_potential_goals highest uncertainty
         if p['show_plots'] is True or p['save_plots'] is True:
             plot_n_2_space( agent, data_tup, "Grid Space", p )
         # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect matplot object
         # goal_point_complex is the closest highest uncertainty complex point in our boundary space
-        agent.set_goal_position(goal_point_complex)
+        agent.final_goal_position = goal_point_complex
+        # agent.set_goal_position(goal_point_complex)
     path_coords = path_main( agent, p ) # in this situation, we are calculating a new path each epoch, but keeping same final goal unless that goal has been reached
     agent.set_path_coords(path_coords)
-    agent.set_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
-    agent.final_goal_position = path_coords[-1]
-    p['final_goals'][agent.id] = (path_coords[-1][0] + path_coords[-1][1]*1j)
+    agent.set_local_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
+    # agent.final_goal_position = path_coords[-1]
+    # p['final_goals'][agent.id] = agent.final_goal_position #(path_coords[-1][0] + path_coords[-1][1]*1j)
     return agent
 
 def update_agent_goal(agent):
@@ -86,7 +91,8 @@ def calc_goal_through_uncertainty(agent, p):
         want_points_xy.append( (x, y) )
 
     # highlight old goal and corresponding square
-    goal_xy = agent.get_goal_position_as_xy()
+    # goal_xy = agent.get_goal_position_as_xy() get_final_goal_position_as_xy
+    goal_xy = agent.get_final_goal_position_as_xy()
 
     old_goal_index = find_index_of_closest_square(goal_xy, want_points_xy)
 

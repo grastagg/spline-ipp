@@ -6,7 +6,8 @@ from path_planning.RRT import RRT_Class
 def path_main( agent, p ):
     print(colored("\n--- Finding Path ---", 'blue'))
     cur_position = agent.current_position
-    goal_position = agent.goal_position
+    goal_position = agent.final_goal_position
+    # goal_position = agent.goal_position
     x_y_position = (cur_position.real, cur_position.imag)
     x_y_goal = (goal_position.real, goal_position.imag)
     if p['which_path'] == "RRT":

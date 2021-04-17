@@ -13,13 +13,13 @@ def get_theta_from_controller(agents, pids, p):
 
             current_positions = p['y_0'][:p['num_part']]
             current_headings = p['y_0'][p['num_part']:].real
-            goal_positions, agents = determine_goal_position( agents, p )
+            local_goal_positions, final_goal_positions, agents = determine_goal_position( agents, p )
 
             pid_headings, desired_h = [], []
             counter = 0
-            for c_p, g_p, c_h, pid in zip(current_positions, goal_positions, current_headings, pids):
+            for c_p, g_p, c_h, pid in zip(current_positions, local_goal_positions, current_headings, pids):
                 distance = ((c_p.real - g_p.real) ** 2 + (c_p.imag - g_p.imag) ** 2) ** (1 / 2)
-                print("*-*-*-*- Distance from goal: %s" % str(distance))
+                print("*-*-*-*- Distance from local goal: %s" % str(distance))
                 desired_heading = GetAngleOfLineBetweenTwoComplexPoints(c_p, g_p)
                 desired_heading = radians(desired_heading)
                 desired_h.append(desired_heading)
@@ -30,11 +30,11 @@ def get_theta_from_controller(agents, pids, p):
             # print("Calculated PID Headings: %s" % str(pid_headings))
         else:
             raise Warning("--- Not valid controller method ---")
-        path = p['runs_dir'] + p['run_name'] + '/PIDS.txt'
-        dd = str([degrees(x) for x in desired_h])
-        var = "Desired heading: " + dd + "\tPID Headings: " + str([degrees(x) for x in pid_headings]) + "\n"
-        with open(path, 'a') as file:
-            file.write(var)
+        # path = p['runs_dir'] + p['run_name'] + '/PIDS.txt'
+        # dd = str([degrees(x) for x in desired_h])
+        # var = "Desired heading: " + dd + "\tPID Headings: " + str([degrees(x) for x in pid_headings]) + "\n"
+        # with open(path, 'a') as file:
+        #     file.write(var)
         # print("PID HEADINGS:")
         # for pd in pid_headings:
         #     print(degrees(pd))

@@ -260,7 +260,7 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
     for i in range( r.shape[0] ):
         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
     if p['PID']:
-        for pos in p['goal_positions']:
+        for pos in p['local_goal_positions']:
             plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)
         print("What")
         for gg in p['final_goals']:
