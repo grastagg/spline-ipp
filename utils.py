@@ -29,7 +29,7 @@ def adjust_params(p):
 
     create_runs_dir(p)
 
-    p['final_goal_positions'] = copy.deepcopy(p['local_goal_positions'])
+    p['final_goals'] = copy.deepcopy(p['local_goal_positions'])
 
     if p['num_part'] == 3:
         p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
@@ -103,16 +103,16 @@ def adjust_params(p):
 
     x1 = np.random.rand( 7 )
     x2 = np.random.rand( 7 )
-    x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
-    x2[0] = x2[0] / 20
-    x2[1] = x2[1] / 10
-    x2[5] = 0.1 * x2[5]
-    x2[6] = 0.1 * x2[6]
+    # x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
+    # x2[0] = x2[0] / 20
+    # x2[1] = x2[1] / 10
+    # x2[5] = 0.1 * x2[5]
+    # x2[6] = 0.1 * x2[6]
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
     # hard code to match matlab version for rng(123)
-    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
-    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
+    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
+    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
     # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
     # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
     # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
@@ -198,7 +198,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='run_04_apr_16_2021')
+                        default='run_07_apr_16_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",

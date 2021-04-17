@@ -159,7 +159,7 @@ def dhif_main( agents, r, z, p ):
         return agents
 
 
-def sdp_weights( info_matrix_lst ):
+def sdp_weights( info_matrix_lst ): # FIXME: Fix the problem where the weights get returned as None...idk why
     rows = info_matrix_lst[0].shape[0]
     eye_x = np.eye(rows)
     ones = np.ones(rows)
@@ -193,7 +193,9 @@ def sdp_weights( info_matrix_lst ):
     prob = cy.Problem(objective, constraints)
     result = prob.solve(verbose=False, max_iters=7000)
     w_value = w_vec.value
-    print("W values: %s" % str(w_value))
+    # print("W values: %s" % str(w_value))
+    if w_value is None:
+        pass
     return w_value
 
 
