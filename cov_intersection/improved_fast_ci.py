@@ -49,8 +49,6 @@ class ImprovedCovarianceIntersection(object):
         det_2 = det_2[0] * det_2[1]
         omega_1 = ( ( double_det - det_2 + det_1 ) / ( 2 * double_det ) )
         omega_2 = ( ( double_det - det_1 + det_2 ) / ( 2 * double_det ) )
-        # omega_1 = ( ( det(inv_covs[0] + inv_covs[1]) - det(inv_covs[1]) + det(inv_covs[0]) ) / ( 2 * det(inv_covs[0] + inv_covs[1]) ) )
-        # omega_2 = ( ( det(inv_covs[1] + inv_covs[0]) - det(inv_covs[0]) + det(inv_covs[1]) ) / ( 2 * det(inv_covs[1] + inv_covs[0]) ) )
         return [omega_1, omega_2]
 
 

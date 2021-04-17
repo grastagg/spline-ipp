@@ -46,11 +46,31 @@ def nll_fn(data, p):
         S1_i = solve_triangular(L, Y_train.imag, lower=True)
         S2_r = solve_triangular(L.T, S1_r, lower=False)
         S2_i = solve_triangular(L.T, S1_i, lower=False)
-
-        nll_r = np.sum(np.log(np.diagonal(L))) + 0.5 * Y_train.real.dot(S2_r) + 0.5 * len(X_train) * np.log(2 * np.pi)
+        ''' 
+        The complexity term helps the minimizing function to not let length and sigma allow too large of numbers
+        for K because then the diagonals of K will be high and i.e. be more complex, those high numbers cause a higher
+        weight to be added to the chosen parameters
+        '''
+        nll_r = np.sum(np.log(np.diagonal(L))) + 0.5 * Y_train.real.dot(S2_r) + 0.5 * len(X_train) * np.log(2 * np.pi) # the negative log marginal likelihood equation seems good and correct
         nll_i = np.sum(np.log(np.diagonal(L))) + 0.5 * Y_train.imag.dot(S2_i) + 0.5 * len(X_train) * np.log(2 * np.pi)
+        # nll_r = 0.5 * Y_train.real.dot(S2_r) + 0.5 * len(X_train) * np.log(2 * np.pi)  # the negative log marginal likelihood equations seems good and correct
+        # nll_i = 0.5 * Y_train.imag.dot(S2_i) + 0.5 * len(X_train) * np.log(2 * np.pi)
         avg_nll = (nll_r + nll_i) / 2
-        return avg_nll
+        print("AVG: %s" % str(avg_nll))
+        return avg_nll # not negative because we have nll_r and nll_i signs switched
+    '''
+    Reasons why nll might not just minimize the error we are calculating from https://stats.stackexchange.com/questions/
+    346245/comparability-of-the-negative-log-marginal-likelihood-in-gaussian-processes Kevin Yang's response was quote,
+        The log marginal likelihood has three terms:
+        The first one penalizes wrong predictions, the second one penalizes model complexity, and the third is a 
+        normalization term. How it compares to your loss function depends on what your loss function is. 
+        For example, squared error loss only penalizes wrong predictions without accounting for model complexity.
+        The marginal likelihood is the probability of getting your observations from the functions in your GP prior 
+        (which is defined by the kernel). When you minimize the negative log marginal likelihood over θ for a given 
+        family of kernels (for example, RBF, Matern, or cubic), you're comparing all the kernels of that family 
+        (as defined by their hyperparameters θ) and choosing the most likely kernel. Importantly, changing θ means 
+        you now have a different kernel and therefore a different model.
+    '''
     return nll_stable
 
 def parallel_nll_stable(theta, *params):
@@ -104,7 +124,7 @@ def min_func(initials, *params):
         params = (train, p)
         res = minimize(nll_fn(train, p), initials,
                        bounds=((1e-5, None), (1e-5, None)),
-                       method='L-BFGS-B')
+                       method='L-BFGS-B', options={'maxiter': p['max_iter'], 'disp': False})
         # print("Time for L-BFGS-B: %s" % str(time.time()-start))
         l_opt, sigma_f_opt = res.x
         all_l.append(l_opt)
@@ -134,7 +154,7 @@ def calc_GPR( r, z, p ):
 def tune(data, p):
     print(colored("Tuning...", 'magenta'))
 
-    hand_tune = True
+    hand_tune = False
 
     train_data = data[:len(data)//2]
     test_data = data[len(data)//2:]
@@ -149,10 +169,6 @@ def tune(data, p):
             all_r, all_z = concat_pos_meas(pos_meas)
             X_train = all_r
             Y_train = all_z
-            train = [X_train, Y_train]
-            nll_func = nll_fn(train, p)
-            nll = nll_func([p['length_scale'], p['sigma_f']])
-            print("NLL: %s" % str(nll))
 
             # FIXME: We have a problem where the NLL is lowest but not at the point where the lowest error is
 
@@ -168,6 +184,10 @@ def tune(data, p):
             all_r, all_z = concat_pos_meas(pos_meas)
             X_train = all_r
             Y_train = all_z
+            train = [X_train, Y_train]
+            nll_func = nll_fn(train, p)
+            nll = nll_func([p['length_scale'], p['sigma_f']])
+            print("NLL: %s" % str(nll))
             mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
             err = non_parametric_error(mu_x, mu_y, p)
             errors.append(err)
@@ -176,11 +196,13 @@ def tune(data, p):
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
     # This first attempt section works! Even for varying initials between 0.01 and 2.0. Consider just using this!!!!!!!!
     initials = [1, 1]
+    p['max_iter'] = 100000
     print("INITIALS: %s" % str(initials))
     err_out = min_func( initials, train_data, p )
 
     print("Average error for train data: %s" % str(err_out))
-
+    # p['length_scale'] = 1
+    # p['sigma_f'] = 1
     errors = []
     for d in test_data:
         [field, pos_meas] = d
@@ -188,6 +210,11 @@ def tune(data, p):
         X_train = all_r
         Y_train = all_z
         mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+
+        nll_func = nll_fn([X_train, Y_train], p)
+        nll = nll_func([p['length_scale'], p['sigma_f']])
+        print("NLL: %s" % str(nll))
+
         err = non_parametric_error(mu_x, mu_y, p)
         errors.append(err)
         # print("Test Set error: %s" % str(err))

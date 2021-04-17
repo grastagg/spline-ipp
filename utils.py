@@ -130,7 +130,7 @@ def get_params():
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     # Tune Ints
-    parser.add_argument('--tune_samples', type=int, help='Number of samples', default=25)
+    parser.add_argument('--tune_samples', type=int, help='Number of samples', default=20)
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts', default=2)
     parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=6) # must be even for test/train split
 
