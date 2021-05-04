@@ -171,10 +171,10 @@ def murphy_semi_method(agent, p):
 
 def dec_semi_parametric( agent, p):
     bound = p['boundary']
-    r = agent.get_position()
-    x_hat2_r = agent.get_x_hat2_r()
-    x_hat2_i = agent.get_x_hat2_i()
-    wind_f_m_r = agent.get_wind_field_meas_res()
+    r = agent.current_position #get_position()
+    x_hat2_r = agent.local_x_hat2_r #get_x_hat2_r()
+    x_hat2_i = agent.local_x_hat2_i #get_x_hat2_i()
+    wind_f_m_r = agent.wind_field_meas_res #get_wind_field_meas_res()
     temp_res = np.concatenate((wind_f_m_r, np.asarray([r.real, r.imag, 0.0, 0.0]).reshape(1,4))) \
         if wind_f_m_r.size else np.asarray([r.real, r.imag, 0.0, 0.0]).transpose()
 
@@ -190,8 +190,9 @@ def dec_semi_parametric( agent, p):
     z_hat = f_res - parametric_f_all  # this will look at the error rather than the straight measurement
     wind_f_m_r[:, 2] = z_hat.real
     wind_f_m_r[:, 3] = z_hat.imag
-    agent.set_wind_field_meas_res( wind_f_m_r )
-    estimate_X_res, estimate_Y_res, wind_variance_res = GPR_calc(p, agent.get_wind_field_meas_res())
+    # agent.set_wind_field_meas_res( wind_f_m_r )
+    agent.wind_field_meas_res = wind_f_m_r
+    estimate_X_res, estimate_Y_res, wind_variance_res = GPR_calc(p, agent.wind_field_meas_res)
     return estimate_X_res, estimate_Y_res, wind_variance_res, agent
 
 def dec_super_semi_parametric( agent, p):
@@ -315,6 +316,15 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
         return 0, 0, 0
 
+    if is_pos_def(K_GPR):
+        print("K is PSD")
+    else:
+        print("K is NOT PSD")
+    if is_pos_def(p['k_ss']):
+        print("Kss is PSD")
+    else:
+        print("Kss is NOT PSD")
+
     # Update Ks (which is the relationship between measurement points and the grid points)
     Ks = create_Ks_matrix(wind, p)  # num_entries x 400 shape
 
@@ -437,6 +447,15 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
         K_GPR = create_K_GPR_matrix(wind, p) # num_entries x num_entries shape
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
         return 0, 0, 0
+
+    # if is_pos_def(K_GPR):
+    #     print("K is PSD")
+    # else:
+    #     print("K is NOT PSD")
+    # if is_pos_def(p['k_ss']):
+    #     print("Kss is PSD")
+    # else:
+    #     print("Kss is NOT PSD")
 
     # ----- Get phi vars -----
     wind_pos_complex = (wind[:, 0] + 1j * wind[:, 1])   # gets complex value for the positions we've been
@@ -687,3 +706,7 @@ def Eval(a, x, r):
     for i in range( n - 1, -1, -1 ):
         temp = temp * ( r - x[i] ) + a[i]
     return temp # return the y_value interpolation
+
+
+def is_pos_def(x):
+    return np.all(np.linalg.eigvals(x) > 0)

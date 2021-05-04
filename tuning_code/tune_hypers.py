@@ -121,6 +121,7 @@ def min_func(initials, *params):
         print("Percent of data optimized: %s%%" % str((i/(len(data))*100)))
         # data[0][1][0][0] is the first coefficient round and the first simulation at that round and grabs the positions, [1] at the end would be grabbing the measurements
         [field, pos_meas] = d
+        p['a_r'], p['a_i'], beta = field
         all_r, all_z = concat_pos_meas(pos_meas)
         X_train = all_r
         Y_train = all_z
@@ -156,6 +157,58 @@ def calc_GPR( r, z, p ):
     estimate_X, estimate_Y, wind_variance = GPR_calc(p, wind_f_m)
     return estimate_X, estimate_Y, wind_variance
 
+def hand_tune_func( train_data, test_data, p ):
+    errors = []
+    for d in train_data:
+        [field, pos_meas] = d
+        p['a_r'], p['a_i'], beta = field
+        all_r, all_z = concat_pos_meas(pos_meas)
+        X_train = all_r
+        Y_train = all_z
+
+        mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+        if is_pos_def(cov):
+            print("Is Pos Def")
+        else:
+            print("Not Pos Def")
+        # save_stuff(all_r, all_z, cov)
+        err = non_parametric_error(mu_x, mu_y, p)
+        errors.append(err)
+        # print("Test Set error: %s" % str(err))
+    print("Average Train set error: %s" % str(sum(errors) / len(errors)))
+
+    errors, traces = [], []
+    for d in test_data:
+        [field, pos_meas] = d
+        p['a_r'], p['a_i'], beta = field
+        all_r, all_z = concat_pos_meas(pos_meas)
+        X_train = all_r
+        Y_train = all_z
+        train = [X_train, Y_train]
+        nll_func = nll_fn(train, p)
+        nll = nll_func([p['length_scale'], p['sigma_f']])
+        # print("NLL: %s" % str(nll))
+        mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+
+        plot_time(mu_x, mu_y, cov, p)
+
+        if is_pos_def(cov):
+            print("Is Pos Def")
+        else:
+            print("Not Pos Def")
+        if check_symmetric(cov):
+            # print("Is Symmetric")
+            pass
+        else:
+            print("Not Symmetric")
+        traces.append(np.trace(cov))
+        err = non_parametric_error(mu_x, mu_y, p)
+        errors.append(err)
+    print("Average Test set error: %s" % str(sum(errors) / len(errors)))
+    print("All Traces: %s" % str(traces))
+    print("Sum of the Traces: %s" % str(sum(traces)))
+    return
+
 def tune(data, p):
     print(colored("Tuning...", 'magenta'))
 
@@ -167,57 +220,17 @@ def tune(data, p):
     if hand_tune:
         # p['length_scale'] = 1
         # p['sigma_f'] = 1
-        p['length_scale'] = 0.00009
-        p['sigma_f'] = 10
-
-        errors = []
-        for d in train_data:
-            [field, pos_meas] = d
-            all_r, all_z = concat_pos_meas(pos_meas)
-            X_train = all_r
-            Y_train = all_z
-
-            # FIXME: We have a problem where the NLL is lowest but not at the point where the lowest error is
-
-            mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
-            # save_stuff(all_r, all_z, cov)
-            err = non_parametric_error(mu_x, mu_y, p)
-            errors.append(err)
-            # print("Test Set error: %s" % str(err))
-        print("Average Train set error: %s" % str(sum(errors) / len(errors)))
-
-        errors, traces = [], []
-        for d in test_data:
-            [field, pos_meas] = d
-            all_r, all_z = concat_pos_meas(pos_meas)
-            X_train = all_r
-            Y_train = all_z
-            train = [X_train, Y_train]
-            nll_func = nll_fn(train, p)
-            nll = nll_func([p['length_scale'], p['sigma_f']])
-            # print("NLL: %s" % str(nll))
-            mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
-
-            plot_time(mu_x, mu_y, cov, p)
-
-            if is_pos_def(cov):
-                print("Is Pos Def")
-            else:
-                print("Not Pos Def")
-            if check_symmetric(cov):
-                # print("Is Symmetric")
-                pass
-            else:
-                print("Not Symmetric")
-            traces.append(np.trace(cov))
-            err = non_parametric_error(mu_x, mu_y, p)
-            errors.append(err)
-        print("Average Test set error: %s" % str(sum(errors) / len(errors)))
-        print("All Traces: %s" % str(traces))
-        print("Sum of the Traces: %s" % str(sum(traces)))
+        p['length_scale'] = 0.01
+        p['sigma_f'] = 1
+        print("Length Scale: %s" % str(p['length_scale']))
+        print("Sigma_f: %s" % str(p['sigma_f']))
+        hand_tune_func( train_data, test_data, p )
         return
+
+
+
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
-    # This first attempt section works! Even for varying initials between 0.01 and 2.0. Consider just using this!!!!!!!!
+    # This first attempt section works! Even for varying initials between 0.01 and 2.0.
     initials = [1, 1]
     p['max_iter'] = 100000
     print("INITIALS: %s" % str(initials))
@@ -229,6 +242,7 @@ def tune(data, p):
     errors, traces = [], []
     for d in test_data:
         [field, pos_meas] = d
+        p['a_r'], p['a_i'], beta = field
         all_r, all_z = concat_pos_meas(pos_meas)
         X_train = all_r
         Y_train = all_z
@@ -311,7 +325,7 @@ def tune(data, p):
 
 
 def is_pos_def(x):
-    print(np.linalg.eigvals(x))
+    # print(np.linalg.eigvals(x))
     return np.all(np.linalg.eigvals(x) > 0)
 def check_symmetric(a, rtol=1e-05, atol=1e-08):
     return np.allclose(a, a.T, rtol=rtol, atol=atol)

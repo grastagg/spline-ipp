@@ -108,6 +108,14 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         if 'numpy' in str(type(agent.gp_covariance)):
             assert np.all(agent.gp_covariance) > 0
             agent.total_cov_sums.append(np.sum(agent.gp_covariance))
+            if is_pos_def(agent.gp_covariance):
+                print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
+            else:
+                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+            if is_pos_def(agent.semi_gp_covariance):
+                print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
+            else:
+                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         else:
             agent.total_cov_sums.append(62000)
         if p['counter_'] >= 1:
@@ -187,3 +195,6 @@ def plot_means(agent, iter, when):
         plt.plot(x, agent.get_gp_y(), '.', color='red', label='Y Mean')
         plt.title(title_)
         plt.show()
+
+def is_pos_def(x):
+    return np.all(np.linalg.eigvals(x) > 0)

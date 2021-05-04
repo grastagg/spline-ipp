@@ -17,16 +17,24 @@ def create_coeffs(p):
     np.random.seed(int(time.time()))
     coeffs_r, coeffs_i = [], []
     for _ in range(p['num_coeff_runs']):
-        x1 = np.random.rand(7)
-        x2 = np.random.rand(7)
+        t_b = 7
+        x1 = np.random.rand(t_b)
+        x2 = np.random.rand(t_b)
+        num_zero = 2
+        for i in range(num_zero):
+            x1[np.random.random_integers(0, t_b-1)] = 0.0
+            x2[np.random.random_integers(0, t_b-1)] = 0.0
+
         # TODO: Experiment with this and commenting a few things out and see if agents can still travel in these coeffs
         # x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
         # x2[0] = x2[0] / 20
         # x2[1] = x2[1] / 10
         # x2[5] = 0.1 * x2[5]
         # x2[6] = 0.1 * x2[6]
-        coeffs_r.append( x1 / (sum(x1) + p['flow_param_float']) )
-        coeffs_i.append( x2 / (sum(x2) + p['flow_param_float']) )
+        # coeffs_r.append( x1 / (sum(x1) + p['flow_param_float']) )
+        # coeffs_i.append( x2 / (sum(x2) + p['flow_param_float']) )
+        coeffs_r.append(np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353]))  # originals
+        coeffs_i.append(np.asarray([0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167]) ) # originals
     return coeffs_r, coeffs_i
 
 def create_start_points_and_angles(p):

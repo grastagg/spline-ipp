@@ -76,6 +76,10 @@ def main(p):
         # if p['counter_'] == 50:
         #     save_stuff(all_r, all_z, non_cov)
         #     return
+        if is_pos_def(non_cov):
+            print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
+        else:
+            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         assert np.all(non_cov) > 0
         cent_total_cov_sums.append( np.sum(non_cov) )
         cent_param_err.append(param_err_total)
@@ -193,6 +197,9 @@ def print_details(p):
     print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
     np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
     pretty_print_params(p)
+
+def is_pos_def(x):
+    return np.all(np.linalg.eigvals(x) > 0)
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)

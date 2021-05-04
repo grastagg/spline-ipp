@@ -101,8 +101,13 @@ def adjust_params(p):
 
     set_random_seeds(p)
 
-    x1 = np.random.rand( 7 )
-    x2 = np.random.rand( 7 )
+    t_b = 7
+    num_zero = 2
+    x1 = np.random.rand( t_b )
+    x2 = np.random.rand( t_b )
+    for i in range(num_zero):
+        x1[np.random.random_integers(0, t_b - 1)] = 0.0
+        x2[np.random.random_integers(0, t_b - 1)] = 0.0
     # x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
     # x2[0] = x2[0] / 20
     # x2[1] = x2[1] / 10
@@ -153,8 +158,8 @@ def get_params():
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     # Tune Ints
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=100)
-    parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts', default=2)
-    parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=6) # must be even for test/train split
+    parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=5)
+    parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
 
     # FLOATS
     parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.01)#0.01)#10)
@@ -191,14 +196,14 @@ def get_params():
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter
-    parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E
+    parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='arun_03_may_04_2021')
+                        default='arun_07_may_04_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
