@@ -21,6 +21,26 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
 # main() - error_decrease_values() - post_param_agent_errors() - post_non_agent_errors() - post_semi_agent_errors()
 # position_calculations() - error_comparison_conditional() - write_y() - print_details()
 #
+
+def save_stuff(all_r, all_z, cov):
+    r_str = ""
+    z_str = ""
+    c_str = ""
+    for r, z, c in zip(all_r, all_z, cov):
+        r_str += (str(r) + "\n")
+        z_str += (str(z) + "\n")
+        c_str += (str(c) + "\n")
+    with open('/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/real_data.txt', 'w') as reader:
+        reader.write("\nR\n")
+        reader.write(r_str)
+        reader.write("\nZ\n")
+        reader.write(z_str)
+        reader.write("\nC\n")
+        reader.write(c_str)
+    return
+
+
+
 def main(p):
     print_details(p)
 
@@ -32,7 +52,7 @@ def main(p):
     cent_param_err, cent_non_param_err, cent_semi_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], [], []
     non_param_err_total, semi_param_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
 
-    pids = [ PID(1, 0.1, 0.5) for _ in range(p['num_part']) ] # 1, 0.01, 0.1
+    pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1
     cfp = None
     if p['decentralized_filter'] == 'consensus':
         cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
@@ -53,6 +73,9 @@ def main(p):
         start = time.time()
         # ------------------------------ CENTRALIZED ------------------------------------------
         non_param_err_total, semi_param_err_total, param_err_total, non_cov = centralized_main( r, z, p )
+        # if p['counter_'] == 50:
+        #     save_stuff(all_r, all_z, non_cov)
+        #     return
         assert np.all(non_cov) > 0
         cent_total_cov_sums.append( np.sum(non_cov) )
         cent_param_err.append(param_err_total)

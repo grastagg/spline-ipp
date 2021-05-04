@@ -68,9 +68,9 @@ class Efficient_Agent:
 
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
     def get_local_distance_to_goal(self):
-        return ( (self.current_position.real - self.local_goal_position.real)**2 + (self.current_position.imag - self.local_goal_position.imag)**2 )**(1 / 2)
+        return ( (self.current_position.real - self.local_goal_position.real)**2 + (self.current_position.imag - self.local_goal_position.imag)**2 )**(1.0 / 2.0)
     def get_final_distance_to_goal(self):
-        return ( (self.current_position.real - self.final_goal_position.real)**2 + (self.current_position.imag - self.final_goal_position.imag)**2 )**(1 / 2)
+        return ( (self.current_position.real - self.final_goal_position.real)**2 + (self.current_position.imag - self.final_goal_position.imag)**2 )**(1.0 / 2.0)
     def update_obstacles(self):
         self.reset_obstacles()
         for key in self.rec_paths.keys():
@@ -105,7 +105,7 @@ class Efficient_Agent:
         p2: comes in as (x,y) tuple
         return dist: returns the Euclidean distance between the two points
         '''
-        return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)
+        return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1.0 / 2.0)
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
 
     # ------------------------------------------------- ESTIMATION -----------------------------------------------------

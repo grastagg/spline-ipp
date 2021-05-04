@@ -7,7 +7,9 @@ from termcolor import colored
 from numpy.linalg import cholesky, det
 from scipy.linalg import solve_triangular
 from calc_error import non_parametric_error
+from ode import get_beta, get_estimated_beta
 from gpr.gp import GPR_calc, create_K_GPR_matrix
+from plot_code.visualize import simple_quiver_plot, quiver_plot
 from scipy.optimize import least_squares, dual_annealing, minimize
 
 def nll_fn(data, p):
@@ -53,10 +55,13 @@ def nll_fn(data, p):
         '''
         nll_r = np.sum(np.log(np.diagonal(L))) + 0.5 * Y_train.real.dot(S2_r) + 0.5 * len(X_train) * np.log(2 * np.pi) # the negative log marginal likelihood equation seems good and correct
         nll_i = np.sum(np.log(np.diagonal(L))) + 0.5 * Y_train.imag.dot(S2_i) + 0.5 * len(X_train) * np.log(2 * np.pi)
+        #       ^^ the square root of K and then that turns the variances into STDs and that becomes kind of the volume of the error ellipsoid, then we take the trace of K basically and we want to minize this so we have more certainty
+
+
         # nll_r = 0.5 * Y_train.real.dot(S2_r) + 0.5 * len(X_train) * np.log(2 * np.pi)  # the negative log marginal likelihood equations seems good and correct
         # nll_i = 0.5 * Y_train.imag.dot(S2_i) + 0.5 * len(X_train) * np.log(2 * np.pi)
         avg_nll = (nll_r + nll_i) / 2
-        print("AVG: %s" % str(avg_nll))
+        # print("AVG: %s" % str(avg_nll))
         return avg_nll # not negative because we have nll_r and nll_i signs switched
     '''
     Reasons why nll might not just minimize the error we are calculating from https://stats.stackexchange.com/questions/
@@ -154,14 +159,16 @@ def calc_GPR( r, z, p ):
 def tune(data, p):
     print(colored("Tuning...", 'magenta'))
 
-    hand_tune = False
+    hand_tune = True
 
     train_data = data[:len(data)//2]
     test_data = data[len(data)//2:]
     start = time.time()
     if hand_tune:
-        p['length_scale'] = 1
-        p['sigma_f'] = 1
+        # p['length_scale'] = 1
+        # p['sigma_f'] = 1
+        p['length_scale'] = 0.00009
+        p['sigma_f'] = 10
 
         errors = []
         for d in train_data:
@@ -173,12 +180,13 @@ def tune(data, p):
             # FIXME: We have a problem where the NLL is lowest but not at the point where the lowest error is
 
             mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+            # save_stuff(all_r, all_z, cov)
             err = non_parametric_error(mu_x, mu_y, p)
             errors.append(err)
             # print("Test Set error: %s" % str(err))
         print("Average Train set error: %s" % str(sum(errors) / len(errors)))
 
-        errors = []
+        errors, traces = [], []
         for d in test_data:
             [field, pos_meas] = d
             all_r, all_z = concat_pos_meas(pos_meas)
@@ -187,11 +195,26 @@ def tune(data, p):
             train = [X_train, Y_train]
             nll_func = nll_fn(train, p)
             nll = nll_func([p['length_scale'], p['sigma_f']])
-            print("NLL: %s" % str(nll))
+            # print("NLL: %s" % str(nll))
             mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+
+            plot_time(mu_x, mu_y, cov, p)
+
+            if is_pos_def(cov):
+                print("Is Pos Def")
+            else:
+                print("Not Pos Def")
+            if check_symmetric(cov):
+                # print("Is Symmetric")
+                pass
+            else:
+                print("Not Symmetric")
+            traces.append(np.trace(cov))
             err = non_parametric_error(mu_x, mu_y, p)
             errors.append(err)
         print("Average Test set error: %s" % str(sum(errors) / len(errors)))
+        print("All Traces: %s" % str(traces))
+        print("Sum of the Traces: %s" % str(sum(traces)))
         return
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
     # This first attempt section works! Even for varying initials between 0.01 and 2.0. Consider just using this!!!!!!!!
@@ -203,13 +226,24 @@ def tune(data, p):
     print("Average error for train data: %s" % str(err_out))
     # p['length_scale'] = 1
     # p['sigma_f'] = 1
-    errors = []
+    errors, traces = [], []
     for d in test_data:
         [field, pos_meas] = d
         all_r, all_z = concat_pos_meas(pos_meas)
         X_train = all_r
         Y_train = all_z
         mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+
+        if is_pos_def(cov):
+            print("Is Pos Def")
+        else:
+            print("Not Pos Def")
+        if check_symmetric(cov):
+            print("Is Symmetric")
+        else:
+            print("Not Symmetric")
+
+        traces.append( np.trace(cov) )
 
         nll_func = nll_fn([X_train, Y_train], p)
         nll = nll_func([p['length_scale'], p['sigma_f']])
@@ -219,6 +253,8 @@ def tune(data, p):
         errors.append(err)
         # print("Test Set error: %s" % str(err))
     print("Average Test set error: %s" % str(sum(errors)/len(errors)))
+    print("All Traces: %s" % str(traces))
+    print("Sum of the Traces: %s" % str(sum(traces)))
     print("Total time for first attempt: %s seconds" % str(time.time()-start))
     print("Resulting length scale: %s" % str(p['length_scale']))
     print("Resulting sigma f: %s" % str(p['sigma_f']))
@@ -272,3 +308,47 @@ def tune(data, p):
     #
     # # Dump the stats to a file
     # profiler.dump_stats("Profiled_Anneal.prof")
+
+
+def is_pos_def(x):
+    print(np.linalg.eigvals(x))
+    return np.all(np.linalg.eigvals(x) > 0)
+def check_symmetric(a, rtol=1e-05, atol=1e-08):
+    return np.allclose(a, a.T, rtol=rtol, atol=atol)
+
+def plot_time(mu_x, mu_y, cov, p):
+    p['show_central_quiver'] = True
+    if p['show_central_quiver']:
+        p['show_plots'] = True
+        p['save_plots'] = False
+        bound = p['boundary']
+        alen = bound.real
+        alen_linspace = np.linspace(0, alen, p['n_2'])
+        [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+        beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+        q_len = 7
+        U = q_len * beta.real + 0 * X
+        V = q_len * beta.imag + 0 * Y
+        p['title_'] = "Non-Parametric Central"
+        # simple_quiver_plot(X, Y, U, V, mu_x, mu_y, np.asarray([0+0j, 0+0j]), p, p['want'][:, 0], p['want'][:, 1])
+        quiver_plot(X, Y, U, V, None, None, None, None, mu_x, mu_y, np.asarray([0+0j, 0+0j]), p, p['want'][:, 0], p['want'][:, 1], cov, "type_")
+        p['show_plots'] = False
+        p['save_plots'] = False
+
+
+def save_stuff(all_r, all_z, cov):
+    r_str = ""
+    z_str = ""
+    c_str = ""
+    for r, z, c in zip(all_r, all_z, cov):
+        r_str += (str(np.round(r,5)) + "\n")
+        z_str += (str(np.round(z,5)) + "\n")
+        c_str += (str(np.round(c,5)) + "\n")
+    with open('/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/new_data.txt', 'w') as reader:
+        reader.write("\nR\n")
+        reader.write(r_str)
+        reader.write("\nZ\n")
+        reader.write(z_str)
+        reader.write("\nC\n")
+        reader.write(c_str)
+    return

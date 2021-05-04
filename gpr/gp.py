@@ -293,6 +293,11 @@ def cen_non_parametric( r, p ):
     estimate_X, estimate_Y, wind_variance = GPR_calc(p, p['wind_field_measures'])
     return estimate_X, estimate_Y, wind_variance
 
+
+def random_wind_sensor_clipped_normal():
+    x = np.random.normal(0, 1, 1)
+    return x if x >= 0 else 0
+
 def GPR_calc( p, wind, w_sensor_err=None ):
     '''
         Description
@@ -301,7 +306,10 @@ def GPR_calc( p, wind, w_sensor_err=None ):
         :return X estimate, Y estimate, wind variance:
     '''
     if w_sensor_err is None:
-        w_sensor_err = p['wind_sensor_error']
+        if p['random_gp_noise']:
+            w_sensor_err = random_wind_sensor_clipped_normal()
+        else:
+            w_sensor_err = p['wind_sensor_error']
     if len(wind.shape) > 1:
         K_GPR = create_K_GPR_matrix(wind, p)  # num_entries x num_entries shape
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
@@ -421,7 +429,10 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
     '''
     eps = np.finfo(float).eps
     if w_sensor_err is None:
-        w_sensor_err = p['wind_sensor_error']
+        if p['random_gp_noise']:
+            w_sensor_err = random_wind_sensor_clipped_normal()
+        else:
+            w_sensor_err = p['wind_sensor_error']
     if len(wind.shape) > 1:
         K_GPR = create_K_GPR_matrix(wind, p) # num_entries x num_entries shape
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2

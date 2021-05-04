@@ -117,7 +117,7 @@ def tuning_main(p):
     #
     #
     # return
-    plot_plots = False
+    plot_plots = True
     print_details(p)
     print(colored("--- Tuning Process ---\n", 'blue'))
 

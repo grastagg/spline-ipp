@@ -2,7 +2,7 @@ import numpy as np
 from filters.filters import cent_info_filter
 from gpr.gp import central_update_wind_field
 from ode import get_beta, get_estimated_beta
-from plot_code.visualize import simple_quiver_plot
+from plot_code.visualize import simple_quiver_plot, quiver_plot
 
 
 
@@ -26,6 +26,7 @@ def centralized_main( r, z, p ):
         V = q_len * beta.imag + 0 * Y
         p['title_'] = "Non-Parametric Central"
         simple_quiver_plot(X, Y, U, V, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1])
+        # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'type_')
         p['show_plots'] = False
         p['save_plots'] = False
 
