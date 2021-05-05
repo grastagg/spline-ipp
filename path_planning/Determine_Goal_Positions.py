@@ -48,6 +48,11 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
         agent.final_goal_position = goal_point_complex
         # agent.set_goal_position(goal_point_complex)
     path_coords = path_main( agent, p ) # in this situation, we are calculating a new path each epoch, but keeping same final goal unless that goal has been reached
+    if len(path_coords) == 0: # meaning the old goal was unreachable, time to calculate a new goal
+        print("THE ORIGINAL GOAL WAS UNREACHABLE")
+        goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p)
+        agent.final_goal_position = goal_point_complex
+        path_coords = path_main(agent, p)
     agent.set_path_coords(path_coords)
     agent.set_local_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
     # agent.final_goal_position = path_coords[-1]

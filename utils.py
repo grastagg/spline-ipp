@@ -152,7 +152,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -168,8 +168,9 @@ def get_params():
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
-    parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
+    parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=.25)
     parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)
+    parser.add_argument('--collision_radius', type=float, help='If agent positions are closer than this radius it is considered a collision', default=2)
     parser.add_argument('--obs_radius', type=float, help='Default radius for all obstacles', default=3)
 
     # LISTS

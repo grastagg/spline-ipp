@@ -65,6 +65,8 @@ def main(p):
         print("Elapse Time for get_theta: %s" % str(time.time() - start))
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
 
+        check_for_collisions(r, p)
+
         all_r.append(r)
         all_z.append(z)
         # save off the position and wind measurement in a vector
@@ -200,6 +202,27 @@ def print_details(p):
 
 def is_pos_def(x):
     return np.all(np.linalg.eigvals(x) > 0)
+
+def get_distance(p1, p2):
+    '''
+    p1: comes in as (x,y) tuple
+    p2: comes in as (x,y) tuple
+    return dist: returns the Euclidean distance between the two points
+    '''
+    return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)
+
+def check_for_collisions(positions, p):
+    '''
+    This method is more of an omniscient view to see if a collision has occurred, i.e. path planning failed
+    '''
+    for i, pos in enumerate(positions): # contains the positions for each agent
+        for j, o_pos in enumerate(positions): # loop through other agent positions
+            if i == j:
+                continue
+            dist = get_distance( (pos.real, pos.imag), (o_pos.real, o_pos.imag) )
+            if dist <= p['collision_radius']:
+                raise Exception("*!*!*!*!*!*!*!*! A COLLISION HAS OCCURRED *!*!*!*!*!*!*!*!")
+    return
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)

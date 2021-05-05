@@ -116,6 +116,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
                 print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
             else:
                 print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+            print("Trace of Agent %s REG  gp cov: %s" % (str(agent.id), str(np.trace(agent.gp_covariance))))
+            print("Trace of Agent %s SEMI gp cov: %s" % (str(agent.id), str(np.trace(agent.semi_gp_covariance))))
         else:
             agent.total_cov_sums.append(62000)
         if p['counter_'] >= 1:

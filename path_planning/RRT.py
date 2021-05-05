@@ -44,6 +44,8 @@ class RRT_Class:
         self.goal_reached = False
         self.end_node = None
         self.counter = 0
+        if self.is_unreachable():
+            return []
         if self.use_seed_point: # this would be to ensure that our first node will be towards the goal if there are no obs in way
             self.seed_point = self.xy_goal
         while not(self.goal_reached):
@@ -60,6 +62,8 @@ class RRT_Class:
                         if self.use_seed_point:
                             self.check_for_line_of_sight(short_node_xy)
             self.counter += 1
+            if self.counter > 3000: # using this has a way to say it is unreachable...consider making more advanced
+                return []
         # self.tree.show(line_type="ascii-em")
         # print("End node: %s" % str(self.end_node))
         print("Path Found using %s nodes" % str(len(self.tree.all_nodes())))
@@ -134,6 +138,22 @@ class RRT_Class:
         return True
 
     # -------------------------------------------------- Obstacles -----------------------------------------------------
+    def is_unreachable(self):
+        '''
+        Goal could be unreachable given a few conditions:
+            1. An obstacle's goal radius encompasses the whole goal and no node placement can ever reach global goal
+            2. The goal could be surrounded by solid wall of obstacles and no possible path in 2D space is available
+        '''
+        # Check for condition 1
+        for obs, rad in zip(self.obstacles, self.obstacle_radius): # determine if any obstacle envelopes goal location
+            dist = self.get_distance( obs, self.xy_goal)
+            if dist <= rad: # meaning: distance between obstacle center & goal center is less than total obstacle radius
+                return True
+        # Check for condition 2
+        # TODO: Code up condition 2 if possible and not too long
+        return False
+
+
     def add_obstacle(self, xy_tup, radius=1):
         self.obstacles.append(xy_tup)
         self.obstacle_radius.append(radius)
@@ -185,12 +205,21 @@ class RRT_Class:
         segment line AB, point P, where each one is an array([x, y])
         from: https://gist.github.com/nim65s/5e9902cd67f094ce65b0
         '''
-        if all(A == P) or all(B == P) or all(A == B): # this is to avoid dividing by 0
-            return 0
-        if arccos(dot((P - A) / norm(P - A), (B - A) / norm(B - A))) > pi / 2:
-            return norm(P - A)
-        if arccos(dot((P - B) / norm(P - B), (A - B) / norm(A - B))) > pi / 2:
-            return norm(P - B)
+        import warnings
+        try:
+            if all(A == P) or all(B == P) or all(A == B): # this is to avoid dividing by 0
+                return 0
+            if arccos(dot((P - A) / norm(P - A), (B - A) / norm(B - A))) > pi / 2:
+                return norm(P - A)
+            if arccos(dot((P - B) / norm(P - B), (A - B) / norm(A - B))) > pi / 2:
+                return norm(P - B)
+        except Warning as w:
+            print("MY WARNING: %s" % str(w))
+            print("A: \n%s" % str(A))
+            print("B: \n%s" % str(B))
+            print("P: \n%s" % str(P))
+            import sys
+            sys.exit(1)
         return norm(cross(A - B, A - P)) / norm(B - A)
     def generate_random_point(self, seeded_point=None):
         '''

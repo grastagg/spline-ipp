@@ -21,9 +21,9 @@ def semi_after_consensus(agents, p):
 
 def single_semi(agent, p):
     if p['murphy_semi']: # the murphy semi creates a full model GP including parametric and GPR on residuals
-        start_time = time.time()
+        # start_time = time.time()
         estimate_X_res, estimate_Y_res, wind_variance_res, agent = murphy_semi_method(agent, p)
-        print("Murphy semi took %s seconds" % str(time.time()-start_time))
+        # print("Murphy semi took %s seconds" % str(time.time()-start_time))
     else:
         estimate_X_res, estimate_Y_res, wind_variance_res, agent = dec_semi_parametric(agent, p)
 
@@ -316,14 +316,14 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
         return 0, 0, 0
 
-    if is_pos_def(K_GPR):
-        print("K is PSD")
-    else:
-        print("K is NOT PSD")
-    if is_pos_def(p['k_ss']):
-        print("Kss is PSD")
-    else:
-        print("Kss is NOT PSD")
+    # if is_pos_def(K_GPR):
+    #     print("K is PSD")
+    # else:
+    #     print("K is NOT PSD")
+    # if is_pos_def(p['k_ss']):
+    #     print("Kss is PSD")
+    # else:
+    #     print("Kss is NOT PSD")
 
     # Update Ks (which is the relationship between measurement points and the grid points)
     Ks = create_Ks_matrix(wind, p)  # num_entries x 400 shape
