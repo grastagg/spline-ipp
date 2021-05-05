@@ -7,6 +7,7 @@ from ode import calc_ode45, get_beta
 import matplotlib.animation as animation
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
+from metrics.estimation_metrics import ANEES
 from path_planning.Controller import get_theta_from_controller
 from centralized.main_centralized import centralized_main
 from filters.consensus_filter import consensus_initialization
@@ -109,6 +110,13 @@ def main(p):
     print("Total Possible Messages: %s" % str(total_messages + drop_counter))
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
+
+    # ANEES
+    for agent in agents:
+        r_anees, i_anees = ANEES( agent.r_norm_nees_list, agent.i_norm_nees_list, len(agent.r_norm_nees_list), 2 )
+        r_semi_anees, i_semi_anees = ANEES(agent.r_semi_nees_list, agent.i_semi_nees_list, len(agent.r_semi_nees_list), 2)
+        print("Agent %s r_anees score: %s\ti_anees score: %s\tsemi_r_anees score: %s\tsemi_i_anees_score: %s" %
+              (str(agent.id), str(r_anees), str(i_anees), str(r_semi_anees), str(i_semi_anees)))
 
     # --------------------------------------------- ANIMATION ----------------------------------------------------------
     if p['save_animations']:

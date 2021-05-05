@@ -2,7 +2,9 @@ import time
 import numpy as np
 import matplotlib.collections
 import matplotlib.pyplot as plt
+from utils import get_spaced_X_Y
 from ode import get_beta, get_estimated_beta
+from metrics.estimation_metrics import NEES, ANEES
 from matplotlib.collections import EllipseCollection
 from calc_error import non_parametric_error, semi_parametric_error
 from cov_intersection.covariance_intersection import CovarianceIntersection
@@ -65,6 +67,49 @@ class Efficient_Agent:
         self.global_x_hat2_r, self.global_x_hat2_i, self.global_Y_r, self.global_Y_i = None, None, None, None
         self.dhif_dict = {} # this is a dictionary of received messages from other agents by agent id
 
+        # Metrics
+        self.r_norm_nees_list = []
+        self.i_norm_nees_list = []
+        self.r_semi_nees_list = []
+        self.i_semi_nees_list = []
+
+    def calc_gp_nees(self, semi=False):
+        bound = self.p['boundary']
+        [X, Y] = get_spaced_X_Y(self.p)
+        estimatee = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+
+        est_X = self.gp_x
+        est_Y = self.gp_y
+        cov = self.gp_covariance
+
+        if semi:
+            est_X = self.semi_gp_x
+            est_Y = self.semi_gp_y
+            cov = self.semi_gp_covariance
+
+        wind_est = est_X + 1j * est_Y
+        estimatee = estimatee.reshape(wind_est.shape)
+        r_nees, i_nees = NEES( estimatee, wind_est, cov)
+        if semi:
+            self.r_semi_nees_list.append(r_nees)
+            self.i_semi_nees_list.append(i_nees)
+        else:
+            self.r_norm_nees_list.append(r_nees)
+            self.i_norm_nees_list.append(i_nees)
+        return
+
+    # def calc_param_nees(self): # FIXME: idk if we can do this since we only have the cov matrix for coefficients
+    #     bound = self.p['boundary']
+    #     [X, Y] = get_spaced_X_Y(self.p)
+    #     r_in = X + Y * 1j
+    #     estimatee = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+    #
+    #     estimate = (get_estimated_beta(r_in, self.global_x_hat2_r, bound) + get_estimated_beta(r_in, self.global_x_hat2_i, bound) * 1j)
+    #
+    #     wind_est = est_X + 1j * est_Y
+    #     wind_est_2 = wind_est.reshape(X.shape)
+    #     nees = NEES(estimatee, estimate, cov)
+    #     return nees
 
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
     def get_local_distance_to_goal(self):

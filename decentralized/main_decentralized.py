@@ -74,7 +74,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
 
     start = time.time()
-    agents = create_and_send_messages(agents, total_messages, drop_counter, p) # method for message creation and passing
+    agents, total_messages, drop_counter = create_and_send_messages(agents, total_messages, drop_counter, p) # method for message creation and passing
     print("Time to send all messages: %s" % str(time.time() - start))
 
     if p['after_first_time_step']:
@@ -108,6 +108,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         if 'numpy' in str(type(agent.gp_covariance)):
             assert np.all(agent.gp_covariance) > 0
             agent.total_cov_sums.append(np.sum(agent.gp_covariance))
+
+            # --------------------------------------- PSD CHECK --------------------------------------------------------
             if is_pos_def(agent.gp_covariance):
                 print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
             else:
@@ -118,6 +120,13 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
                 print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
             print("Trace of Agent %s REG  gp cov: %s" % (str(agent.id), str(np.trace(agent.gp_covariance))))
             print("Trace of Agent %s SEMI gp cov: %s" % (str(agent.id), str(np.trace(agent.semi_gp_covariance))))
+            # --------------------------------------- PSD CHECK --------------------------------------------------------
+
+            # --------------------------------------- NEES METRIC ------------------------------------------------------
+            agent.calc_gp_nees(semi=False)
+            agent.calc_gp_nees(semi=True)
+            # --------------------------------------- NEES METRIC ------------------------------------------------------
+
         else:
             agent.total_cov_sums.append(62000)
         if p['counter_'] >= 1:
@@ -164,7 +173,7 @@ def create_and_send_messages(agents, total_messages, drop_counter, p):
             total_messages += 1
         else:
             drop_counter += 1
-    return agents
+    return agents, total_messages, drop_counter
 
 
 
