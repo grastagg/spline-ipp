@@ -116,8 +116,8 @@ def adjust_params(p):
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
     # hard code to match matlab version for rng(123)
-    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
-    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
+    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
+    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
     # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
     # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
     # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
@@ -152,18 +152,18 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=4) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     # Tune Ints
-    parser.add_argument('--tune_samples', type=int, help='Number of samples', default=50)
-    parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=5)
-    parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
+    parser.add_argument('--tune_samples', type=int, help='Number of samples', default=150)
+    parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=4)
+    parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=20) # must be even for test/train split
 
     # FLOATS
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.01)#1e-05)#0.01)#10)
-    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.002808349978205844)
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.012035644184749358)#1e-05)#0.01)#10)
+    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=0.040442493393827564)#0.002808349978205844)
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
@@ -204,7 +204,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='aarun_01_may_06_2021')
+                        default='aarun_02_may_06_2021')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",

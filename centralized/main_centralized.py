@@ -12,7 +12,7 @@ def centralized_main( r, z, p ):
 
     non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
 
-    p['show_central_quiver'] = True
+    p['show_central_quiver'] = False
     if p['show_central_quiver']:
         p['show_plots'] = False
         p['save_plots'] = True

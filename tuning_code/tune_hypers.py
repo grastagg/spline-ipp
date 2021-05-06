@@ -238,7 +238,7 @@ def tune(data, p):
     print(colored("Tuning...", 'magenta'))
     # IMPORTANT: we must re-do anything that used the kernel when p was initialized like p['k_ss']
 
-    hand_tune = True
+    hand_tune = False
 
     train_data = data[:len(data)//2]
     test_data = data[len(data)//2:]

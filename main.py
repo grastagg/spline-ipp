@@ -62,7 +62,8 @@ def main(p):
 
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
-        print("Iteration value: %s" % str(i))
+        # print("Iteration value: %s" % str(i))
+        print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
         start = time.time()
         theta_in = get_theta_from_controller(agents, pids, p)
         print("Elapse Time for get_theta: %s" % str(time.time() - start))
