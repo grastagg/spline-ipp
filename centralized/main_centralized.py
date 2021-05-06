@@ -12,7 +12,7 @@ def centralized_main( r, z, p ):
 
     non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
 
-    p['show_central_quiver'] = False
+    p['show_central_quiver'] = True
     if p['show_central_quiver']:
         p['show_plots'] = False
         p['save_plots'] = True
@@ -26,7 +26,7 @@ def centralized_main( r, z, p ):
         V = q_len * beta.imag + 0 * Y
         p['title_'] = "Non-Parametric Central"
         simple_quiver_plot(X, Y, U, V, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1])
-        # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'type_')
+        # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'Non_Central')
         p['show_plots'] = False
         p['save_plots'] = False
 

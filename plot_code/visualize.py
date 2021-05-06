@@ -224,11 +224,11 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
     if p['save_plots']:
         if 'Non' in type_:
             if 'Central' in type_:
-                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Central/' + str(p['counter_']) + '.png'
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Central/' + str(p['counter_']) + '.png'
             elif 'Agent 0' in type_:
-                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_0/' + str(p['counter_']) + '.png'
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Agent_0/' + str(p['counter_']) + '.png'
             else:
-                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/2_Agent_1/' + str(p['counter_']) + '.png'
+                name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/quiver_imgs/Agent_1/' + str(p['counter_']) + '.png'
             fig.savefig(name, format="png", dpi=fig.dpi)
         elif 'Semi' in type_:
             if 'Central' in type_:
@@ -474,7 +474,7 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
     plt.show()
 
 def plot_n_2_space( agent, data_tup, title_, p ):
-    w, h, rect_x, rect_y, old_goal_index, squares, closest_index = data_tup
+    w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads = data_tup
     [X, Y] = get_spaced_X_Y(p)
     agent_colors = ['salmon', 'cyan']
     fig, ax = plt.subplots()
@@ -492,6 +492,19 @@ def plot_n_2_space( agent, data_tup, title_, p ):
     for rect, x, y in zip(rects, X.flatten(), Y.flatten()):
         points_and_rects.append( [ (x,y), rect ] )
 
+    for i, p_r in enumerate(points_and_rects):
+        p_r[1].fill = True
+        if i in quads[0]: # highest uncertainty quad
+            p_r[1].set_fc('lightcoral')
+        elif i in quads[1]:
+            p_r[1].set_fc('lightpink')
+        elif i in quads[2]:
+            p_r[1].set_fc('mistyrose')
+        elif i in quads[3]:
+            p_r[1].set_fc('honeydew')
+        else:
+            p_r[1].set_fc('black')
+
     points_and_rects[old_goal_index][1].fill = True
     points_and_rects[old_goal_index][1].set_fc('darkgray')
 
@@ -508,6 +521,10 @@ def plot_n_2_space( agent, data_tup, title_, p ):
     ax.margins(0.01)
     if p['show_plots']:
         plt.show()
+    if p['save_plots'] and agent.id == 0:
+        if 'RRT' in title_:
+            name_ = p['runs_dir'] + p['run_name'] + '/Agent_0/RRT/Uncertainty/' + str(p['counter_']) + '.png'
+            plt.savefig(name_)
     plt.clf()
     # return points_and_rects, goal_point_complex
 

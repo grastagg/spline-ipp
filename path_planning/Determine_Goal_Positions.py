@@ -24,7 +24,9 @@ def determine_goal_position( agents, p ):
         print("Agent %s at position %s has a distance of %s from final goal position %s" % (str(i), pos, str(final_dist), final_goal_p))
 
         if p['counter_'] > 2:
+            p['save_plots'] = False
             agent = determine_new_goal(agent, final_dist, p)
+            p['save_plots'] = False
         p['local_goal_positions'][agent.id] = agent.local_goal_position
         p['final_goals'][agent.id] = agent.final_goal_position
         # if dist < p['goal_radius']:
@@ -39,24 +41,36 @@ def determine_goal_position( agents, p ):
     # return [ agent.get_goal_position() for agent in agents ], agents
 
 def determine_new_goal( agent, dist_to_final_goal, p ):
-    if dist_to_final_goal < p['goal_radius']: # this ensures that we only update the final goal once we have reached it
-        goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p) # find a new final goal according to closest square with top num_potential_goals highest uncertainty
-        if p['show_plots'] is True or p['save_plots'] is True:
-            plot_n_2_space( agent, data_tup, "Grid Space", p )
-        # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect matplot object
-        # goal_point_complex is the closest highest uncertainty complex point in our boundary space
+    # if dist_to_final_goal < p['goal_radius']: # this ensures that we only update the final goal once we have reached it
+    #     goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p) # find a new final goal according to closest square with top num_potential_goals highest uncertainty
+    #     if p['show_plots'] is True or p['save_plots'] is True:
+    #         plot_n_2_space( agent, data_tup, "RRT Grid Space", p )
+
+    goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, p)
+    # ^^ find a new final goal according to closest square with top num_potential_goals highest uncertainty
+
+    if p['show_plots'] is True or p['save_plots'] is True:
+        plot_n_2_space( agent, data_tup, "RRT Grid Space", p )
+
+        # points and rects is a list of the 400 'want' points,
+        # each element is a tuple of (x,y) point and rect matplot object
+        # goal_point_complex is the closest highest uncertainty complex
+        # point in our boundary space
+
+    if changed: # meaning the global goal has changed
         agent.final_goal_position = goal_point_complex
-        # agent.set_goal_position(goal_point_complex)
-    path_coords = path_main( agent, p ) # in this situation, we are calculating a new path each epoch, but keeping same final goal unless that goal has been reached
+
+    path_coords = path_main( agent, p ) # calc new path each timestep
+
     if len(path_coords) == 0: # meaning the old goal was unreachable, time to calculate a new goal
-        print("THE ORIGINAL GOAL WAS UNREACHABLE")
-        goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p)
+        print("THE ORIGINAL GOAL WAS UNREACHABLE") # FIXME: Trying to get the unreachable error to be fixed
+        goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, 0, p) # this forces it to choose new
         agent.final_goal_position = goal_point_complex
         path_coords = path_main(agent, p)
+
     agent.set_path_coords(path_coords)
-    agent.set_local_goal_position_from_xy_tup( path_coords[1] ) # index 0 is it's own position so we set it to the first node position
-    # agent.final_goal_position = path_coords[-1]
-    # p['final_goals'][agent.id] = agent.final_goal_position #(path_coords[-1][0] + path_coords[-1][1]*1j)
+    agent.set_local_goal_position_from_xy_tup( path_coords[1] )
+    # ^^ index 0 is it's own position so we set it to the first node position
     return agent
 
 def update_agent_goal(agent):
@@ -80,10 +94,35 @@ def update_agent_goal(agent):
 #     return agent
 
 
+def quadrants_by_uncertainty(agent, p):
+    diag = agent.semi_gp_covariance.diagonal()
+    [X, Y] = get_spaced_X_Y(p)
+    diag = diag.reshape(X.shape)
+    b_1 = int(diag.shape[0] / 2)
+    quad_1, quad_2, quad_3, quad_4 = [], [], [], [] # quad index lists
+    for i, di in enumerate(diag):
+        for j, ag in enumerate(di):
+            if i < b_1 and j < b_1:
+                quad_1.append( (i*diag.shape[0] + j) )
+            elif i < b_1 and j >= b_1:
+                quad_2.append( (i*diag.shape[0] + j) )
+            elif i >= b_1 and j < b_1:
+                quad_3.append( (i*diag.shape[0] + j) )
+            else:
+                quad_4.append( (i*diag.shape[0] + j) )
+    quads = [quad_1, quad_2, quad_3, quad_4]
+    q_tups = []
+    diag = diag.flatten()
+    for i, q in enumerate(quads):
+        summed = sum( diag[q] )
+        q_tups.append( (summed, i) )
+    sorted_by_sum = sorted(q_tups, key=lambda tup: tup[0])
+    s_quads = [quads[t[1]] for t in sorted_by_sum]
+    s_quads.reverse() # this puts it highest sum to lowest
+    print("Quads Sortec by Sum: %s" % str(sorted_by_sum))
+    return s_quads
 
-
-
-def calc_goal_through_uncertainty(agent, p):
+def calc_goal_through_uncertainty(agent, dist_to_final_goal, p):
     [X, Y] = get_spaced_X_Y(p)
     x_row = X[0]
     x_half = x_row[1] / 2
@@ -102,20 +141,31 @@ def calc_goal_through_uncertainty(agent, p):
     old_goal_index = find_index_of_closest_square(goal_xy, want_points_xy)
 
     # Find potential new goals i.e. squares with highest uncertainty (squares is list of indices)
-    squares = find_potential_goals(agent, p)
+    quads = quadrants_by_uncertainty(agent, p)
 
-    closest_index = find_closest_index(agent.get_current_position_as_xy(), squares, want_points_xy)
+    high_q_diag = agent.semi_gp_covariance.diagonal()[quads[0]] # gets the highest quad diags
+    squares = find_potential_goals(agent, high_q_diag, p)
+    squares = [quads[0][s] for s in squares] # convert potential indices back to full indices
+
+    if old_goal_index not in quads[-1] and dist_to_final_goal > p['goal_radius']:
+        # ^^ the goal is not in the lowest uncertainty quadrant and we haven't reached it
+        closest_index = old_goal_index
+        changed = False
+    else:
+        closest_index = find_closest_index(agent.get_current_position_as_xy(), squares, want_points_xy)
+        changed = True
     goal_point_xy = want_points_xy[closest_index]  # gets xy point of closest high uncertainty index to agent's cur pos
     goal_point_complex = (goal_point_xy[0] + 1j * goal_point_xy[1])
-    return goal_point_complex, (w, h, rect_x, rect_y, old_goal_index, squares, closest_index)
+    return goal_point_complex, (w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads), changed
 
-def find_potential_goals( agent, p ):
+def find_potential_goals( agent, diag, p ):
     '''
     return: list of indices that represent want points of highest uncertainty
     '''
     # TODO: Add time since visited factor onto each uncertainty anchor, un-visited anchors could have a maxed out
     # TODO: time factor added on, we can determine an anchor visited if it falls within range of some agent radius
-    diag = agent.gp_covariance.diagonal()
+    # diag = agent.gp_covariance.diagonal()
+    # diag = agent.semi_gp_covariance.diagonal()
     potentials = np.argpartition(diag, p['num_potential_goals'])[:p['num_potential_goals']]
     potential_ind = np.argsort( diag )[diag.shape[0]-p['num_potential_goals']:].tolist() # gets indices for N largest values
     potential_ind.reverse() # puts the largest one first

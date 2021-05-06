@@ -12,7 +12,7 @@ from path_planning.Controller import get_theta_from_controller
 from centralized.main_centralized import centralized_main
 from filters.consensus_filter import consensus_initialization
 from decentralized.main_decentralized import decentralized_main
-from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs
+from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs, get_spaced_X_Y
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     animated_error_plots, all_methods_error_comparison
@@ -45,6 +45,8 @@ def save_stuff(all_r, all_z, cov):
 def main(p):
     print_details(p)
 
+    all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1 = [], [], [], [], [], [], []
+
     # Initializations
     agents = create_agents(p)
     p, agents = add_agent_dirs(p, agents)
@@ -65,6 +67,11 @@ def main(p):
         theta_in = get_theta_from_controller(agents, pids, p)
         print("Elapse Time for get_theta: %s" % str(time.time() - start))
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
+
+        r_s.append(r[0])
+        z_s.append(z[0][0])
+        r_s_1.append(r[1])
+        z_s_1.append(z[0][1])
 
         check_for_collisions(r, p)
 
@@ -104,6 +111,33 @@ def main(p):
         p['counter_'] += 1
 
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
+
+    alls_r.append(r_s)
+    alls_z.append(z_s)
+    alls_r.append(r_s_1)
+    alls_z.append(z_s_1)
+    rr = [np.stack(alls_r[i]) for i in range(len(alls_r))]
+    zz = [np.stack(alls_z[i]) for i in range(len(alls_z))]
+    pos_meas = [(rr[i], zz[i]) for i in range(len(alls_r))]  # combines each run into a tuple
+    # Get Actual Wind-Field Values at Test Points
+    bound = p['boundary']
+    [X, Y] = get_spaced_X_Y(p)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    field = (p['a_r'], p['a_i'], beta)
+    data = [field, pos_meas]
+    all_data.append(data)
+    all_data.append(data)
+    # Save Data to file
+    import os
+    import pickle
+    path = p['tune_data_dir']
+    file = path + p['tune_data_file']
+    if not (os.path.isdir(path)):
+        os.mkdir(path)
+    with open(file, "wb") as f:
+        pickle.dump(all_data, f)  # pickle the data
+
+
 
     error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents)
 

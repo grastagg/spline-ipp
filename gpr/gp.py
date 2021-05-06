@@ -329,10 +329,8 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     Ks = create_Ks_matrix(wind, p)  # num_entries x 400 shape
 
     if p['use_cholesky']:
-        # L = np.linalg.cholesky(K_GPR + w_sensor_err)
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         L = np.linalg.cholesky( (K_GPR + w_sensor_err * np.eye(K_GPR.shape[0])) )
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
+
         alpha_r = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 2]))
         alpha_i = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 3]))
         estimate_X = np.matmul(Ks.transpose(), alpha_r)
@@ -358,28 +356,16 @@ def GPR_calc( p, wind, w_sensor_err=None ):
             assert np.allclose(full_cov_right, chol_cov_right)
 
     else:
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         inv_K_GPR_w_err = np.linalg.inv(( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ))
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
 
         # Estimate Wind Velocities in X direction
-        # estimate_X = np.matmul( Ks.transpose(), np.matmul( np.linalg.inv(K_GPR + w_sensor_err), wind[:, 2]) )
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         estimate_X = np.matmul(Ks.transpose(), np.matmul(inv_K_GPR_w_err, wind[:, 2]))
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
 
         # Estimate Wind Velocities in Y direction
-        # estimate_Y = np.matmul( Ks.transpose(), np.matmul(np.linalg.inv(K_GPR + w_sensor_err), wind[:, 3]) )
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         estimate_Y = np.matmul(Ks.transpose(), np.matmul(inv_K_GPR_w_err, wind[:, 3]))
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
 
         # Variance of estimate Uncertainty
-        # wind_variance = np.matmul((np.matmul( -Ks.transpose(),
-        #                                       np.linalg.inv( ( K_GPR + w_sensor_err * np.eye(K_GPR.shape[0]) ) ) )), Ks) + p['k_ss']
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         wind_variance = np.matmul((np.matmul(-Ks.transpose(), inv_K_GPR_w_err)), Ks) + p['k_ss']
-        # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
 
     # k_ss is the covariance matrix between the points in the test set is k**
     # K_GPR is the covariance matrix for the training data is K

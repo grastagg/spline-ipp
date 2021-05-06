@@ -40,6 +40,13 @@ def nll_fn(data, p):
         #                                                     + noise ** 2 * np.eye(len(X_train))
         p['length_scale'] = theta[0]
         p['sigma_f'] = theta[1]
+
+        ##
+        w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
+        p['k_ss'] = p['kernel'](p['want'][:, 0].reshape(w_s, 1).transpose(), p['want'][:, 0].reshape(w_s, 1),
+                                p['want'][:, 1].reshape(w_s, 1).transpose(), p['want'][:, 1].reshape(w_s, 1), p)
+        ##
+
         K = create_K_GPR_matrix(wind, p)
         K = (K + p['wind_sensor_error'] * np.eye(K.shape[0]))
         L = cholesky(K)
@@ -91,6 +98,13 @@ def parallel_nll_stable(theta, *params):
     wind = get_wind(X_train, Y_train)
     p['length_scale'] = theta[0]
     p['sigma_f'] = theta[1]
+
+    ##
+    w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
+    p['k_ss'] = p['kernel'](p['want'][:, 0].reshape(w_s, 1).transpose(), p['want'][:, 0].reshape(w_s, 1),
+                            p['want'][:, 1].reshape(w_s, 1).transpose(), p['want'][:, 1].reshape(w_s, 1), p)
+    ##
+
     K = create_K_GPR_matrix(wind, p)
     K = (K + p['wind_sensor_error'] * np.eye(K.shape[0]))
     L = cholesky(K)
@@ -138,6 +152,11 @@ def min_func(initials, *params):
         # print("Min func res: %s" % str(res))
         p['length_scale'] = l_opt
         p['sigma_f'] = sigma_f_opt
+        ##
+        w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
+        p['k_ss'] = p['kernel'](p['want'][:, 0].reshape(w_s, 1).transpose(), p['want'][:, 0].reshape(w_s, 1),
+                                p['want'][:, 1].reshape(w_s, 1).transpose(), p['want'][:, 1].reshape(w_s, 1), p)
+        ##
         mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
         err = non_parametric_error(mu_x, mu_y, p)
         all_e.append(err)
@@ -146,6 +165,9 @@ def min_func(initials, *params):
     avg_e = sum(all_e) / len(all_e)
     p['length_scale'] = avg_l
     p['sigma_f'] = avg_f
+    w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
+    p['k_ss'] = p['kernel'](p['want'][:, 0].reshape(w_s, 1).transpose(), p['want'][:, 0].reshape(w_s, 1),
+                            p['want'][:, 1].reshape(w_s, 1).transpose(), p['want'][:, 1].reshape(w_s, 1), p)
     return avg_e
 
 def get_wind(r, z):
@@ -159,6 +181,9 @@ def calc_GPR( r, z, p ):
 
 def hand_tune_func( train_data, test_data, p ):
     errors = []
+    w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
+    p['k_ss'] = p['kernel'](p['want'][:, 0].reshape(w_s, 1).transpose(), p['want'][:, 0].reshape(w_s, 1),
+                            p['want'][:, 1].reshape(w_s, 1).transpose(), p['want'][:, 1].reshape(w_s, 1), p)
     for d in train_data:
         [field, pos_meas] = d
         p['a_r'], p['a_i'], beta = field
@@ -187,7 +212,7 @@ def hand_tune_func( train_data, test_data, p ):
         train = [X_train, Y_train]
         nll_func = nll_fn(train, p)
         nll = nll_func([p['length_scale'], p['sigma_f']])
-        # print("NLL: %s" % str(nll))
+        print("NLL: %s" % str(nll))
         mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
 
         plot_time(mu_x, mu_y, cov, p)
@@ -211,6 +236,7 @@ def hand_tune_func( train_data, test_data, p ):
 
 def tune(data, p):
     print(colored("Tuning...", 'magenta'))
+    # IMPORTANT: we must re-do anything that used the kernel when p was initialized like p['k_ss']
 
     hand_tune = True
 
@@ -220,8 +246,8 @@ def tune(data, p):
     if hand_tune:
         # p['length_scale'] = 1
         # p['sigma_f'] = 1
-        p['length_scale'] = 0.01
-        p['sigma_f'] = 1
+        p['length_scale'] = 0.0000001
+        p['sigma_f'] = 0.006
         print("Length Scale: %s" % str(p['length_scale']))
         print("Sigma_f: %s" % str(p['sigma_f']))
         hand_tune_func( train_data, test_data, p )
