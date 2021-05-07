@@ -1,12 +1,11 @@
 import sys
 import numpy as np
 from termcolor import colored
-from main import print_details
 import matplotlib.pyplot as plt
 from tuning_code.tune_hypers import tune
-from utils import get_params, adjust_params
 from tuning_code.create_data_runs import collect_data
 from sklearn.gaussian_process.kernels import Kernel
+from utils import get_params, adjust_params, pretty_print_params
 from sklearn.gaussian_process.kernels import NormalizedKernelMixin
 from sklearn.gaussian_process.kernels import StationaryKernelMixin
 from sklearn.gaussian_process.kernels import Hyperparameter
@@ -82,6 +81,11 @@ class RBF(StationaryKernelMixin, NormalizedKernelMixin, Kernel):
         else:  # isotropic
             return "{0}(length_scale={1:.3g})".format(
                 self.__class__.__name__, np.ravel(self.length_scale)[0])
+
+def print_details(p):
+    print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
+    np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
+    pretty_print_params(p)
 
 def visualize_positions(data, p):
     bound = p['boundary']
