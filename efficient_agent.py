@@ -434,3 +434,78 @@ class Efficient_Agent:
             plt.show()
 
         plt.clf()
+
+    def show(self):
+        want_x = self.p['want'][:, 0]
+        want_y = self.p['want'][:, 1]
+        r = np.asarray( self.r )
+        bound = self.p['boundary']
+        alen = bound.real
+        alen_linspace = np.linspace(0, alen, self.p['n_2'])
+        [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+        beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+        q_len = 7
+        U = q_len * beta.real + 0 * X
+        V = q_len * beta.imag + 0 * Y
+
+        est_x = self.semi_gp_x
+        est_y = self.semi_gp_y
+
+        fig, ax = plt.subplots()
+        t = 'Show Agent ' + str(self.id) + ' ' + str(self.p['counter_'])
+        plt.title(t)
+        plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
+        Qv = ax.quiver(want_x, want_y, est_x, est_y, color='blue', pivot='tip')  # , scale=wind_scalar)
+
+        # Plot Path to Goal
+        for coords in self.path_coords:
+            plt.plot(coords[0], coords[1], color='white', marker='o', markeredgecolor='green' , markeredgewidth=2, markersize=12)
+
+        if len(r.shape) == 0:
+            # Plot Current Position
+            plt.plot(r.real, r.imag, color='white',marker='o',markeredgecolor='red',markeredgewidth=2,markersize=12)
+            # Plot Final Goal Position
+            f = self.final_goal_position
+            plt.plot(f.real, f.imag, color='white',marker='o',markeredgecolor='gold',markeredgewidth=2,markersize=12)
+        else:
+            for i in range(r.shape[0]):
+                plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+
+        # Plot obstacles
+        for obs, rad in zip(self.known_obstacles, self.obstacle_radii):
+            plt.plot(obs[0], obs[1], color='black', marker='o', markeredgewidth=2, markersize=12)
+
+        plt.xlabel('East (m)')
+        plt.ylabel('North (m)')
+
+        # # Those two plot commands I have skipped --- problem?????
+        # x_tips = []
+        # y_tips = []
+        # for i in range(want_x.shape[0]):
+        #     x_tips.append(want_x[i])  # + est_x_slot[i] )
+        #     y_tips.append(want_y[i])  # + est_y_slot[i])
+        # x_np = np.asarray(x_tips)
+        # y_np = np.asarray(y_tips)
+        # diags = self.semi_gp_covariance.diagonal()
+        #
+        # # Note that the patches won't be added to the axes, instead a collection will
+        # patches = [plt.Circle((x, y), r, color='black', fill=False) for x, y, r in zip(x_np, y_np, diags)]
+        #
+        # coll = matplotlib.collections.PatchCollection(patches, facecolors='none', edgecolors='black')
+        # ax.add_collection(coll)
+
+        ax.margins(0.01)
+
+        # if self.p['save_plots']:
+        #     if type_ == 'Non-Parametric':
+        #         name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.my_dir + '/Non/Quiver/' + str(self.p['counter_']) + '.png'
+        #     elif type_ == 'Parametric':
+        #         name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.my_dir + '/Param/Quiver/' + str(self.p['counter_']) + '.png'
+        #     elif type_ == 'Semi-Parametric':
+        #         name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.my_dir + '/Semi/Quiver/' + str(self.p['counter_']) + '.png'
+        #     fig.savefig(name_, format="png", dpi=fig.dpi)
+
+        plt.show()
+
+        plt.clf()
+        plt.close(fig)

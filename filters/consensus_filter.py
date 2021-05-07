@@ -95,8 +95,8 @@ def consensus_main( r, z, p, cfp ):
         x_hat2_r, cfp['Y_r'], cfp['t_hat_r'] = update_x(cfp, Cm_r, ym2_r.reshape(cfp['nb'] ,1), cfp['Y_r'], cfp['t_hat_r'])
         all_i.append(x_hat2_i.squeeze())
         all_r.append(x_hat2_r.squeeze())
-        cfp['Y_r'] = cfp['Y_r'] + np.eye(cfp['Y_r'].shape[0], cfp['Y_r'].shape[1]) * eps
-        cfp['Y_i'] = cfp['Y_i'] + np.eye(cfp['Y_i'].shape[0], cfp['Y_i'].shape[1]) * eps
+        cfp['Y_r'] = cfp['Y_r'] + np.eye(cfp['Y_r'].shape[0], cfp['Y_r'].shape[1])# * eps
+        cfp['Y_i'] = cfp['Y_i'] + np.eye(cfp['Y_i'].shape[0], cfp['Y_i'].shape[1])# * eps
         all_Yi.append(cfp['Y_i'])
         all_Yr.append(cfp['Y_r'])
 

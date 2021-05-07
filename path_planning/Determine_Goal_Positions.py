@@ -46,7 +46,7 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
     #     if p['show_plots'] is True or p['save_plots'] is True:
     #         plot_n_2_space( agent, data_tup, "RRT Grid Space", p )
 
-    goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, p)
+    goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
     # ^^ find a new final goal according to closest square with top num_potential_goals highest uncertainty
 
     if p['show_plots'] is True or p['save_plots'] is True:
@@ -64,7 +64,7 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
 
     if len(path_coords) == 0: # meaning the old goal was unreachable, time to calculate a new goal
         print("THE ORIGINAL GOAL WAS UNREACHABLE") # FIXME: Trying to get the unreachable error to be fixed
-        goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, 0, p) # this forces it to choose new
+        goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, 0, True, p) # this forces it to choose new
         agent.final_goal_position = goal_point_complex
         path_coords = path_main(agent, p)
 
@@ -116,13 +116,13 @@ def quadrants_by_uncertainty(agent, p):
     for i, q in enumerate(quads):
         summed = sum( diag[q] )
         q_tups.append( (summed, i) )
-    sorted_by_sum = sorted(q_tups, key=lambda tup: tup[0])
+    sorted_by_sum = sorted(q_tups, key=lambda tup: tup[0], reverse=True)
     s_quads = [quads[t[1]] for t in sorted_by_sum]
-    s_quads.reverse() # this puts it highest sum to lowest
+    # s_quads.reverse() # this puts it highest sum to lowest
     print("Quads Sortec by Sum: %s" % str(sorted_by_sum))
     return s_quads
 
-def calc_goal_through_uncertainty(agent, dist_to_final_goal, p):
+def calc_goal_through_uncertainty(agent, dist_to_final_goal, second_time, p):
     [X, Y] = get_spaced_X_Y(p)
     x_row = X[0]
     x_half = x_row[1] / 2
@@ -143,9 +143,18 @@ def calc_goal_through_uncertainty(agent, dist_to_final_goal, p):
     # Find potential new goals i.e. squares with highest uncertainty (squares is list of indices)
     quads = quadrants_by_uncertainty(agent, p)
 
-    high_q_diag = agent.semi_gp_covariance.diagonal()[quads[0]] # gets the highest quad diags
+    if second_time:
+        if old_goal_index in quads[0]:
+            high_q_diag = agent.semi_gp_covariance.diagonal()[quads[1]] # choose second highest quad uncertainty
+            chosen_quad = quads[1]
+        else:
+            high_q_diag = agent.semi_gp_covariance.diagonal()[quads[0]]
+            chosen_quad = quads[0]
+    else:
+        high_q_diag = agent.semi_gp_covariance.diagonal()[quads[0]] # gets the highest quad diags
+        chosen_quad = quads[0]
     squares = find_potential_goals(agent, high_q_diag, p)
-    squares = [quads[0][s] for s in squares] # convert potential indices back to full indices
+    squares = [chosen_quad[s] for s in squares] # convert potential indices back to full indices
 
     if old_goal_index not in quads[-1] and dist_to_final_goal > p['goal_radius']:
         # ^^ the goal is not in the lowest uncertainty quadrant and we haven't reached it
