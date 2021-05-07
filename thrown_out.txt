@@ -1,0 +1,2 @@
+bezier==2020.5.19
+tensorflow==1.2.0

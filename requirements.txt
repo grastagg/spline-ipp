@@ -3,7 +3,6 @@ Pillow==8.0.0
 Werkzeug==1.0.1
 anytree==2.8.0
 backports.weakref==1.0rc1
-bezier==2020.5.19
 bleach==1.5.0
 certifi==2020.6.20
 colorama==0.4.4
@@ -35,7 +34,6 @@ setuptools==28.8.0
 simple-pid==0.2.4
 six==1.15.0
 sympy==1.7.1
-tensorflow==1.2.0
 termcolor==1.1.0
 threadpoolctl==2.1.0
 tqdm==4.60.0
