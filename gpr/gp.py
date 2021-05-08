@@ -381,6 +381,7 @@ def create_K_GPR_matrix( wind, p ):
     K_GPR = np.stack(K_GPR)
     return K_GPR
 def create_Ks_matrix(wind, p):
+    # k = p['sigma_f'] * (np.exp(-p['length_scale'] * np.abs(np.sqrt((real_left - real_right) ** 2 + (imag_left - imag_right) ** 2))))
     Ks = [ p['kernel'](p['want'][:, 0], wind[i][0], p['want'][:, 1], wind[i][1], p) for i in range(wind.shape[0]) ]
     Ks = np.stack(Ks)
     return Ks
