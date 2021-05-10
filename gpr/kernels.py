@@ -24,6 +24,16 @@ def laplace_kernel(real_left, real_right, imag_left, imag_right, p):
     # k = p['sigma_f'] * (np.exp(-((p['length_scale'] ** (1 / 2))) * (np.abs(real_left - real_right) + np.abs(imag_left - imag_right))))      # Real Laplacian length scale at 10...            95.6822         9.0395         10.4873
     return k
 
+def vec_laplace_kernel(reals, imags, p):
+    '''
+    Vectorized implementation of the Laplacian Kernel Function (very similar to SE kernel except uses L1 Norm and no 1/2)
+    '''
+    # k = 1 * (np.exp(-0.01 * np.abs(np.sqrt((real_left - real_right) ** 2 + (imag_left - imag_right) ** 2))))
+    k = p['sigma_f'] * ( np.exp(-p['length_scale'] * np.abs(np.sqrt((reals)**2 + (imags)**2))) )          # Original good with length scale at 0.01         d
+    # k = p['sigma_f'] * ( np.exp(-(p['length_scale']) * (np.abs(real_left - real_right) + np.abs(imag_left - imag_right))) )                   # Real Laplacian length scale at 10...            60.7207         8.0737         10.4873
+    # k = p['sigma_f'] * (np.exp(-((p['length_scale'] ** (1 / 2))) * (np.abs(real_left - real_right) + np.abs(imag_left - imag_right))))      # Real Laplacian length scale at 10...            95.6822         9.0395         10.4873
+    return k
+
 def SE_kernel(real_left, real_right, imag_left, imag_right, p):
     '''
     Implementation of the Squared Exponential Kernel Function (it uses an L2 Norm)

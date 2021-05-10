@@ -1,5 +1,6 @@
 import time
 import math
+import copy
 import numpy as np
 from termcolor import colored
 import matplotlib.pyplot as plt
@@ -12,6 +13,7 @@ from calc_error import semi_parametric_error, get_cos_vector
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
 from calc_error import non_parametric_error, parametric_error, semi_parametric_error, parametric_covariance
 
+from gpr.kernels import vec_laplace_kernel
 
 def semi_after_consensus(agents, p):
     # -------------SEMI-PARAMETRIC MODEL-------------
@@ -379,12 +381,35 @@ def create_K_GPR_matrix( wind, p ):
         row = [ p['kernel'](wind[i][0], wind[j][0], wind[i][1], wind[j][1], p) for j in range(wind.shape[0]) ]
         K_GPR.append(row)
     K_GPR = np.stack(K_GPR)
+
+    # Vec # IMPORTANT: We need to run all the tests here...idk if it works at all
+    reals = wind[:, 0]
+    imags = wind[:, 1]
+    r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
+    i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
+    vec_K_GPR = vec_laplace_kernel(r_diff, i_diff, p)
+    if np.allclose(K_GPR, vec_K_GPR):
+        pass
+    else:
+        print("NOOOOOOOO")
+
     return K_GPR
+
 def create_Ks_matrix(wind, p):
-    # k = p['sigma_f'] * (np.exp(-p['length_scale'] * np.abs(np.sqrt((real_left - real_right) ** 2 + (imag_left - imag_right) ** 2))))
-    Ks = [ p['kernel'](p['want'][:, 0], wind[i][0], p['want'][:, 1], wind[i][1], p) for i in range(wind.shape[0]) ]
-    Ks = np.stack(Ks)
-    return Ks
+    # Ks = [ p['kernel'](p['want'][:, 0], wind[i][0], p['want'][:, 1], wind[i][1], p) for i in range(wind.shape[0]) ]
+    # Ks = np.stack(Ks)
+    # return Ks
+
+    a = p['want'][:, 0]
+    b = wind[:, 0]
+    ab_diff = a[np.newaxis, :] - b[:, np.newaxis]
+
+    c = p['want'][:, 1]
+    d = wind[:, 1]
+    cd_diff = c[np.newaxis, :] - d[:, np.newaxis]
+    vec_Ks = vec_laplace_kernel(ab_diff, cd_diff, p)
+
+    return vec_Ks
 
 def get_phi_s(b_coeffs_r, p):
     '''
