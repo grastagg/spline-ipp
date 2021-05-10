@@ -376,24 +376,19 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     return estimate_X, estimate_Y, wind_variance
 
 def create_K_GPR_matrix( wind, p ):
-    K_GPR = []
-    for i in range(wind.shape[0]):
-        row = [ p['kernel'](wind[i][0], wind[j][0], wind[i][1], wind[j][1], p) for j in range(wind.shape[0]) ]
-        K_GPR.append(row)
-    K_GPR = np.stack(K_GPR)
+    # K_GPR = []
+    # for i in range(wind.shape[0]):
+    #     row = [ p['kernel'](wind[i][0], wind[j][0], wind[i][1], wind[j][1], p) for j in range(wind.shape[0]) ]
+    #     K_GPR.append(row)
+    # K_GPR = np.stack(K_GPR)
+    # return K_GPR
 
-    # Vec # IMPORTANT: We need to run all the tests here...idk if it works at all
     reals = wind[:, 0]
     imags = wind[:, 1]
     r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
     i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
     vec_K_GPR = vec_laplace_kernel(r_diff, i_diff, p)
-    if np.allclose(K_GPR, vec_K_GPR):
-        pass
-    else:
-        print("NOOOOOOOO")
-
-    return K_GPR
+    return vec_K_GPR
 
 def create_Ks_matrix(wind, p):
     # Ks = [ p['kernel'](p['want'][:, 0], wind[i][0], p['want'][:, 1], wind[i][1], p) for i in range(wind.shape[0]) ]

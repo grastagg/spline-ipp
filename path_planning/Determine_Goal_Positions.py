@@ -63,7 +63,7 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
     path_coords = path_main( agent, p ) # calc new path each timestep
 
     if len(path_coords) == 0: # meaning the old goal was unreachable, time to calculate a new goal
-        print("THE ORIGINAL GOAL WAS UNREACHABLE") # FIXME: Trying to get the unreachable error to be fixed
+        print("THE ORIGINAL GOAL WAS UNREACHABLE")
         goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, 0, True, p) # this forces it to choose new
         agent.final_goal_position = goal_point_complex
         path_coords = path_main(agent, p)

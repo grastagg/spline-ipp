@@ -162,8 +162,8 @@ def get_params():
     parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
 
     # FLOATS
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.012035644184749358)#1e-05)#0.01)#10) # longest: 0.02092115159310715
-    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=0.040442493393827564)#0.002808349978205844) # longest: 0.028935679541541536
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.016782218505352706) #0.012035644184749358)#1e-05)#0.01)#10) # longest: 0.02092115159310715 # may 07: 0.016782218505352706
+    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=0.028010626689677336) #0.040442493393827564)#0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
