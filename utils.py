@@ -116,8 +116,8 @@ def adjust_params(p):
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
     # hard code to match matlab version for rng(123)
-    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
-    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
+    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
+    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
     # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
     # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
     # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
@@ -146,7 +146,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -160,15 +160,20 @@ def get_params():
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=25)
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=2)
     parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
+    # NEES Ints
+    parser.add_argument('--nees_samples', type=int, help='Number of samples to be used for NEES metrics', default=250)
+
 
     # FLOATS
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.016782218505352706) #0.012035644184749358)#1e-05)#0.01)#10) # longest: 0.02092115159310715 # may 07: 0.016782218505352706
-    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=0.028010626689677336) #0.040442493393827564)#0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.018416450812058067) #0.012035644184749358)#1e-05)#0.01)#10) # longest: 0.02092115159310715 # may 07: 0.016782218505352706
+    # may 09: 0.0199917134973488 # may 12: 0.018416450812058067
+    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=0.024710213851665285) #0.040442493393827564)#0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
+    # may 09: 0.027171811490057814 # may 12: 0.024710213851665285
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
-    parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=.25)
+    parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
     parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)
     parser.add_argument('--collision_radius', type=float, help='If agent positions are closer than this radius it is considered a collision', default=2)
     parser.add_argument('--obs_radius', type=float, help='Default radius for all obstacles', default=1)
@@ -200,11 +205,13 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+    parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/')
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='aarun_04_may_06_2021')
+                        default='pre_cluster_test_01')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -250,7 +257,7 @@ def get_params():
     parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
 

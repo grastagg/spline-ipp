@@ -7,17 +7,24 @@ def NEES( estimatee, estimate, P_matrix ):
     estimate: np array of our estimators prediction of the wind-field at the want point locations
     P_matrix: matrix that describes
     '''
-    # diags = P_matrix.diagonal()
-    # diags = diags.reshape(estimatee.shape)
     inv_P = np.linalg.inv(P_matrix)
     r_diff = (estimatee.real - estimate.real)
     i_diff = (estimatee.imag - estimate.imag)
     r_nees = np.matmul(r_diff.transpose(), np.matmul(inv_P, r_diff))
     i_nees = np.matmul(i_diff.transpose(), np.matmul(inv_P, i_diff))
-    # dist = ((estimatee.real - estimate.real) ** 2 + (estimatee.imag - estimate.imag) ** 2) ** (1 / 2)  # get dist between complex numbers
-    # nees = np.matmul(dist.transpose(), np.matmul(inv_P, dist))
-    # diff = (estimatee - estimate)
-    # nees = np.matmul( diff.transpose(), np.matmul(inv_P, diff) )
+    # for i, row in enumerate(new_P):
+    #     ...
+    #     for j, col in enumerate(row):
+    #         ...
+    #     if i < 400 and j < 400:
+    #         ...
+    #     new_P[i][j] = inv_P[i][j]
+    # ... elif i >= 400 and j >= 400:
+    # ...
+    # new_P[i][j] = inv_P[i - 400][j - 400]
+    # ... else:
+    # ...
+    # pass
     return r_nees, i_nees
 
 def ANEES( r_nees, i_nees, M, n):

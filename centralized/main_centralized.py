@@ -10,7 +10,7 @@ def centralized_main( r, z, p ):
     # centralized information filter method
     cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
 
-    non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
+    non_param_err, semi_param_err, param_err, est_X, est_Y, non_cov, norm_nees, semi_nees = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p)
 
     p['show_central_quiver'] = False
     if p['show_central_quiver']:
@@ -33,4 +33,4 @@ def centralized_main( r, z, p ):
     print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
     print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err))
 
-    return non_param_err, semi_param_err, param_err, non_cov
+    return non_param_err, semi_param_err, param_err, non_cov, norm_nees, semi_nees

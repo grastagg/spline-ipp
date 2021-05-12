@@ -1,8 +1,10 @@
 import sys
 import time
+import pickle
 import numpy as np
 from simple_pid import PID
 from termcolor import colored
+import matplotlib.pyplot as plt
 from ode import calc_ode45, get_beta
 import matplotlib.animation as animation
 from efficient_agent import create_agents
@@ -46,7 +48,7 @@ def main(p):
     print_details(p)
 
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1 = [], [], [], [], [], [], []
-
+    c_norm_nees, c_semi_nees = [], []
     # Initializations
     agents = create_agents(p)
     p, agents = add_agent_dirs(p, agents)
@@ -83,7 +85,9 @@ def main(p):
 
         start = time.time()
         # ------------------------------ CENTRALIZED ------------------------------------------
-        non_param_err_total, semi_param_err_total, param_err_total, non_cov = centralized_main( r, z, p )
+        non_param_err_total, semi_param_err_total, param_err_total, non_cov, norm_nees, semi_nees = centralized_main( r, z, p )
+        c_norm_nees.append(norm_nees)
+        c_semi_nees.append(semi_nees)
         # if p['counter_'] == 50:
         #     save_stuff(all_r, all_z, non_cov)
         #     return
@@ -147,11 +151,48 @@ def main(p):
     print("Total Messages Dropped: %s" % str(drop_counter))
 
     # ANEES
+    all_semi_nees, all_norm_nees = [], [] # the total nees for each agent
     for agent in agents:
-        r_anees, i_anees = ANEES( agent.r_norm_nees_list, agent.i_norm_nees_list, len(agent.r_norm_nees_list), 2 )
-        r_semi_anees, i_semi_anees = ANEES(agent.r_semi_nees_list, agent.i_semi_nees_list, len(agent.r_semi_nees_list), 2)
-        print("Agent %s r_anees score: %s\ti_anees score: %s\tsemi_r_anees score: %s\tsemi_i_anees_score: %s" %
-              (str(agent.id), str(r_anees), str(i_anees), str(r_semi_anees), str(i_semi_anees)))
+        all_norm_nees.append( [r+i for r,i in zip(agent.r_norm_nees_list, agent.i_norm_nees_list)] )
+        all_semi_nees.append( [r+i for r,i in zip(agent.r_semi_nees_list, agent.i_semi_nees_list)] )
+
+    semi_stacked = np.stack(all_semi_nees)
+    norm_stacked = np.stack(all_norm_nees)
+    semi_avg = np.mean(semi_stacked, axis=0)
+    norm_avg = np.mean(norm_stacked, axis=0)
+
+    if p['nees_samples'] == p['num_samples']:
+        # meaning this run can be included in our overall nees metric across M number of runs
+        # create dictionary of lists to save
+        pickle_dict = {}
+        pickle_dict['central_gpr_nees'] = c_norm_nees
+        pickle_dict['central_semi_gpr_nees'] = c_semi_nees
+        pickle_dict['agent_gpr_nees'] = norm_avg
+        pickle_dict['agent_semi_gpr_nees'] = semi_avg
+        file = p['nees_dir'] + p['run_name'] + '.py'
+        with open(file, 'wb') as f:
+            pickle.dump(pickle_dict, f)
+
+    if p['show_plots']:
+        fig, (ax1, ax2) = plt.subplots(2) #(1,2)
+        ax1.plot(c_norm_nees, color='orange', label='Central_GPR')
+        ax1.legend()
+        ax2.plot(norm_avg, color='orange', label='Agent_GPR')
+        ax2.legend()
+        ax1.set_title("Centralized GPR Nees")
+        ax2.set_title("Avg Agent GPR Nees")
+        plt.legend()
+        plt.show()
+
+        fig, (ax1, ax2) = plt.subplots(2) #(1,2)
+        ax1.plot(c_semi_nees, color='blue', label='Central_Semi-GPR')
+        ax1.legend()
+        ax2.plot(semi_avg, color='blue', label='Agent_Semi-GPR')
+        ax2.legend()
+        ax1.set_title("Centralized Semi-GPR Nees")
+        ax2.set_title("Avg Agent Semi-GPR Nees")
+        plt.legend()
+        plt.show()
 
     # --------------------------------------------- ANIMATION ----------------------------------------------------------
     if p['save_animations']:

@@ -6,6 +6,7 @@ from termcolor import colored
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
 from scipy.interpolate import lagrange
+from metrics.estimation_metrics import NEES
 from ode import get_beta, get_estimated_beta
 from plot_code.visualize import plot_flow_field_info
 from filters.dhif import dhif_compute_received_messages
@@ -152,7 +153,21 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
         non_param_err = non_parametric_error(estimate_X, estimate_Y, p)
         semi_param_err = semi_parametric_error(estimate_X_semi, estimate_Y_semi, x_hat2_r, x_hat2_i, p, murphy_check=p['murphy_semi'])
 
-    return non_param_err, semi_param_err, param_err, estimate_X, estimate_Y, wind_variance
+
+    bound = p['boundary']
+    [X, Y] = get_spaced_X_Y(p)
+    estimatee = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    wind_est = estimate_X + 1j * estimate_Y
+    estimatee = estimatee.reshape(wind_est.shape)
+
+    r_norm_nees, i_norm_nees = NEES(estimatee, wind_est, wind_variance)
+
+    wind_est_res = estimate_X_semi+ 1j * estimate_Y_semi
+    r_semi_nees, i_semi_nees = NEES(estimatee, wind_est_res, wind_variance_res)
+
+    norm_nees = r_norm_nees + i_norm_nees
+    semi_nees = r_semi_nees + i_semi_nees
+    return non_param_err, semi_param_err, param_err, estimate_X, estimate_Y, wind_variance, norm_nees, semi_nees
 
 def murphy_semi_method(agent, p):
     # x_hat2_r = agent.get_x_hat2_r()
