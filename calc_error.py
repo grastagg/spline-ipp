@@ -4,14 +4,93 @@ from utils import get_spaced_X_Y
 from ode import get_estimated_beta, get_beta, real_imag_conditional
 
 
+# def parametric_error( x_hat2_r, x_hat2_i, p ):
+#     bound = p['boundary']
+#     [X, Y] = get_spaced_X_Y(p)
+#     r_in = X + Y * 1j
+#     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+#     beta_2 = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
+#     data = np.abs(beta - beta_2)
+#     return np.sum(data)
+#
+# def non_parametric_error(gp_x, gp_y, p):
+#     bound = p['boundary']
+#     [X, Y] = get_spaced_X_Y(p)
+#     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+#
+#     # wind_est = agent.get_gp_x() + 1j * agent.get_gp_y()
+#     wind_est = gp_x + 1j * gp_y
+#     wind_est_2 = wind_est.reshape(X.shape)
+#     data = np.abs(beta - wind_est_2)
+#     non_param_err = np.sum(data)
+#     return non_param_err
+#
+# def semi_parametric_error(est_X, est_Y, a_r_close, a_i_close, p, murphy_check=False):
+#     bound = p['boundary']
+#     [X, Y] = get_spaced_X_Y(p)
+#     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+#
+#     if murphy_check:
+#         wind_est = est_X + 1j * est_Y
+#         wind_est_2 = wind_est.reshape(X.shape)
+#         data = np.abs(beta - wind_est_2)
+#         semi_param_err = np.sum(data)
+#         return semi_param_err
+#     else:
+#         wind_est = est_X + 1j * est_Y
+#         wind_est_2 = wind_est.reshape(X.shape)
+#         r_in = X + Y * 1j
+#         f_param_2 = (get_estimated_beta(r_in, a_r_close, bound) + get_estimated_beta(r_in, a_i_close, bound) * 1j)
+#         wind_param = wind_est_2 + f_param_2
+#         data = np.abs(beta - wind_param)
+#         return np.sum(data)
+
 def parametric_error( x_hat2_r, x_hat2_i, p ):
     bound = p['boundary']
     [X, Y] = get_spaced_X_Y(p)
     r_in = X + Y * 1j
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
     beta_2 = (get_estimated_beta(r_in, x_hat2_r, bound) + get_estimated_beta(r_in, x_hat2_i, bound) * 1j)
-    data = np.abs(beta - beta_2)
-    return np.sum(data)
+    diff = (beta - beta_2)
+    summed = np.sum(np.sqrt( diff.real**2 + diff.imag**2 ))
+    data = summed / (beta.shape[0] * beta.shape[1])
+    return data
+
+def non_parametric_error(gp_x, gp_y, p):
+    bound = p['boundary']
+    [X, Y] = get_spaced_X_Y(p)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+
+    # wind_est = agent.get_gp_x() + 1j * agent.get_gp_y()
+    wind_est = gp_x + 1j * gp_y
+    wind_est_2 = wind_est.reshape(X.shape)
+    diff = (beta - wind_est_2)
+    summed = np.sum(np.sqrt( diff.real**2 + diff.imag**2 ))
+    non_param_err = summed / (beta.shape[0] * beta.shape[1])
+    return non_param_err
+
+def semi_parametric_error(est_X, est_Y, a_r_close, a_i_close, p, murphy_check=False):
+    bound = p['boundary']
+    [X, Y] = get_spaced_X_Y(p)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+
+    if murphy_check:
+        wind_est = est_X + 1j * est_Y
+        wind_est_2 = wind_est.reshape(X.shape)
+        diff = (beta - wind_est_2)
+        summed = np.sum(np.sqrt(diff.real ** 2 + diff.imag ** 2))
+        semi_param_err = summed / (beta.shape[0] * beta.shape[1])
+        return semi_param_err
+    else:
+        wind_est = est_X + 1j * est_Y
+        wind_est_2 = wind_est.reshape(X.shape)
+        r_in = X + Y * 1j
+        f_param_2 = (get_estimated_beta(r_in, a_r_close, bound) + get_estimated_beta(r_in, a_i_close, bound) * 1j)
+        wind_param = wind_est_2 + f_param_2
+        diff = (beta - wind_param)
+        summed = np.sum(np.sqrt(diff.real ** 2 + diff.imag ** 2))
+        non_param_err = summed / (beta.shape[0] * beta.shape[1])
+        return non_param_err
 
 def parametric_covariance( x_hat2_r, x_hat2_i, Y_r, Y_i, p ):
     bound = p['boundary']
@@ -65,37 +144,3 @@ def get_cos_vector( r_in, factor_r, factor_i, nb ):
         max_, i_count, r_count, counting_i = real_imag_conditional(max_, i_count, r_count, counting_i)
 
     return np.asarray(cos_vec)
-
-
-def non_parametric_error(gp_x, gp_y, p):
-    bound = p['boundary']
-    [X, Y] = get_spaced_X_Y(p)
-    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
-
-    # wind_est = agent.get_gp_x() + 1j * agent.get_gp_y()
-    wind_est = gp_x + 1j * gp_y
-    wind_est_2 = wind_est.reshape(X.shape)
-    data = np.abs(beta - wind_est_2)
-    non_param_err = np.sum(data)
-    return non_param_err
-
-
-def semi_parametric_error(est_X, est_Y, a_r_close, a_i_close, p, murphy_check=False):
-    bound = p['boundary']
-    [X, Y] = get_spaced_X_Y(p)
-    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
-
-    if murphy_check:
-        wind_est = est_X + 1j * est_Y
-        wind_est_2 = wind_est.reshape(X.shape)
-        data = np.abs(beta - wind_est_2)
-        semi_param_err = np.sum(data)
-        return semi_param_err
-    else:
-        wind_est = est_X + 1j * est_Y
-        wind_est_2 = wind_est.reshape(X.shape)
-        r_in = X + Y * 1j
-        f_param_2 = (get_estimated_beta(r_in, a_r_close, bound) + get_estimated_beta(r_in, a_i_close, bound) * 1j)
-        wind_param = wind_est_2 + f_param_2
-        data = np.abs(beta - wind_param)
-        return np.sum(data)

@@ -262,7 +262,6 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
     if p['PID']:
         for pos in p['local_goal_positions']:
             plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)
-        print("What")
         for gg in p['final_goals']:
             plt.plot( gg.real, gg.imag, color='white', marker='o', markeredgecolor='cyan', markeredgewidth=2, markersize=12)
 
@@ -281,6 +280,48 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
 
     plt.clf()
     plt.close(fig)
+
+
+def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
+    bound = p['boundary']
+    alen = bound.real
+    alen_linspace = np.linspace(0, alen, p['n_2'])
+    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    q_len = 7
+    U = q_len * beta.real + 0 * X
+    V = q_len * beta.imag + 0 * Y
+    true_x = p['want'][:, 0]
+    true_y = p['want'][:, 1]
+
+    fig, ax = plt.subplots()
+    t = 'Overall Run'
+    plt.title(t)
+    plt.quiver(X, Y, U, V, color='grey', pivot='tip')
+    Qv = ax.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue', pivot='tip')
+
+    for a_p in a_pos:
+        x_s = np.asarray(a_p).real
+        y_s = np.asarray(a_p).imag
+        plt.plot(x_s, y_s, linewidth=1.5)
+        plt.plot(a_p[0].real, a_p[0].imag, color='white', marker='o', markeredgecolor='green', markeredgewidth=2, markersize=10)
+        plt.plot(a_p[-1].real, a_p[-1].imag, color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=10)
+
+
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+
+    if p['save_plots']:
+        name_ = p['runs_dir'] + p['run_name'] + '/Overall_Plot_' + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+
+    if p['show_plots']:
+        plt.show()
+
+    plt.clf()
+    plt.close(fig)
+
 
 
 def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
@@ -337,18 +378,24 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
     plt.show()
 
 def all_methods_error_comparison(cent_param, cent_semi, cent_non, agents, p):
+    cent_param.pop(0) # this is because the first timestep is messy and not all models have an estimation yet
+    cent_non.pop(0)
+    cent_semi.pop(0)
     plt.plot(cent_param, label='Centralized Parametric')
     plt.plot(cent_non, label='Centralized Non-Parametric')
     plt.plot(cent_semi, label='Centralized Semi-Parametric')
 
     params, semis, nons = [], [], []
-    for agent in agents:
+    for i, agent in enumerate(agents):
         params.append(agent.param_err_post)
         semis.append(agent.semi_err_post)
         nons.append(agent.non_param_err_post)
     param_avg = np.mean(np.asarray(params), axis=0)
     semi_avg = np.mean(np.asarray(semis), axis=0)
     non_avg = np.mean(np.asarray(nons), axis=0)
+    param_avg = np.delete(param_avg, 0)
+    semi_avg = np.delete(semi_avg, 0)
+    non_avg = np.delete(non_avg, 0)
     post = 'Average '
     p_t = post + 'Parametric Agent'
     n_t = post + 'Non-Parametric Agent'

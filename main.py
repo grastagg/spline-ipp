@@ -17,7 +17,7 @@ from decentralized.main_decentralized import decentralized_main
 from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs, get_spaced_X_Y
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
-    animated_error_plots, all_methods_error_comparison
+    animated_error_plots, all_methods_error_comparison, overall_run_plot
 
 #
 # Methods for the whole file in order:
@@ -117,31 +117,41 @@ def main(p):
 
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
 
-    alls_r.append(r_s)
-    alls_z.append(z_s)
-    alls_r.append(r_s_1)
-    alls_z.append(z_s_1)
-    rr = [np.stack(alls_r[i]) for i in range(len(alls_r))]
-    zz = [np.stack(alls_z[i]) for i in range(len(alls_z))]
-    pos_meas = [(rr[i], zz[i]) for i in range(len(alls_r))]  # combines each run into a tuple
-    # Get Actual Wind-Field Values at Test Points
-    bound = p['boundary']
-    [X, Y] = get_spaced_X_Y(p)
-    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
-    field = (p['a_r'], p['a_i'], beta)
-    data = [field, pos_meas]
-    all_data.append(data)
-    all_data.append(data)
-    # Save Data to file
-    import os
-    import pickle
-    path = p['tune_data_dir']
-    file = path + p['tune_data_file']
-    if not (os.path.isdir(path)):
-        os.mkdir(path)
-    with open(file, "wb") as f:
-        pickle.dump(all_data, f)  # pickle the data
+    if p['save_tune_data_from_main']:
+        alls_r.append(r_s)
+        alls_z.append(z_s)
+        alls_r.append(r_s_1)
+        alls_z.append(z_s_1)
+        rr = [np.stack(alls_r[i]) for i in range(len(alls_r))]
+        zz = [np.stack(alls_z[i]) for i in range(len(alls_z))]
+        pos_meas = [(rr[i], zz[i]) for i in range(len(alls_r))]  # combines each run into a tuple
+        # Get Actual Wind-Field Values at Test Points
+        bound = p['boundary']
+        [X, Y] = get_spaced_X_Y(p)
+        beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+        field = (p['a_r'], p['a_i'], beta)
+        data = [field, pos_meas]
+        all_data.append(data)
+        all_data.append(data)
+        # Save Data to file
+        import os
+        path = p['tune_data_dir']
+        file = path + p['tune_data_file']
+        if not (os.path.isdir(path)):
+            os.mkdir(path)
+        with open(file, "wb") as f:
+            pickle.dump(all_data, f)  # pickle the data
 
+    # Save off all agent positions
+    a_pos = [[] for _ in range(all_r[0].shape[0])] # creates a list for each agent
+    for row in all_r: # a row is a single time step in this case
+        for i in range(row.shape[0]): # loop through each agent in a row
+            a_pos[i].append(row[i])
+    # plot position and quiver summary
+    p['show_plots'] = False
+    if p['show_plots'] or p['save_plots']:
+        overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
+    p['show_plots'] = False
 
 
     error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents)
@@ -211,7 +221,7 @@ def main(p):
     # plot_matlab_errors()
     # uncertainty_comparisons(cent_total_cov_sums, agents, p)
 
-    # all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
+    all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
 
     if p['show_plots']:
         all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
@@ -307,7 +317,7 @@ def check_for_collisions(positions, p):
                 continue
             dist = get_distance( (pos.real, pos.imag), (o_pos.real, o_pos.imag) )
             if dist <= p['collision_radius']:
-                raise Exception("*!*!*!*!*!*!*!*! A COLLISION HAS OCCURRED *!*!*!*!*!*!*!*!")
+                raise Exception("*!*!*!*!*!* A COLLISION HAS OCCURRED at time step: %s *!*!*!*!*!*!" % str(p['counter_']))
     return
 
 if __name__ == '__main__':
