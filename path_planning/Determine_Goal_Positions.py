@@ -1,5 +1,6 @@
 import math
 import numpy as np
+import matplotlib.pyplot as plt
 from termcolor import colored
 from utils import get_spaced_X_Y
 from path_planning.Main_Path import path_main
@@ -25,7 +26,8 @@ def determine_goal_position( agents, p ):
 
         if p['counter_'] > 2:
             p['save_plots'] = False
-            agent = determine_new_goal(agent, final_dist, p)
+            # agent = determine_new_goal(agent, final_dist, p)
+            agent = waterfall_goal(agent, final_dist, p)
             p['save_plots'] = False
         p['local_goal_positions'][agent.id] = agent.local_goal_position
         p['final_goals'][agent.id] = agent.final_goal_position
@@ -40,11 +42,97 @@ def determine_goal_position( agents, p ):
     return [agent.local_goal_position for agent in agents], [agent.final_goal_position for agent in agents], agents
     # return [ agent.get_goal_position() for agent in agents ], agents
 
+def waterfall_goal( agent, final_dist, p ):
+    [X, Y] = get_spaced_X_Y(p)
+    x_row = X[0]
+    x_half = x_row[1] / 2
+    w, h = X[0][1], X[0][1]
+    rect_x = [x for x in (X.flatten() - x_half)]
+    rect_y = [y for y in (Y.flatten() - x_half)]
+
+    want_points_xy = []
+    for x, y in zip(X.flatten(), Y.flatten()):
+        want_points_xy.append((x, y))
+
+    diag = agent.semi_gp_covariance.diagonal()
+    agent_pos = agent.get_current_position_as_xy()
+    closest_square = find_index_of_closest_square(agent_pos, want_points_xy)
+    neighbor_squares = find_neighbor_squares(closest_square, want_points_xy, p)
+    highest_val = -math.inf
+    highest_ind = None
+    for i, n in enumerate(neighbor_squares):
+        n_unc = diag[n]
+        # print("Neighbor unc: %s" % str(n_unc))
+        if n_unc > highest_val:
+            if square_empty( agent, neighbor_squares[i], want_points_xy ): # if not empty choose another square
+                highest_val = n_unc
+                highest_ind = i
+            else:
+                print("just wanna see")
+
+    if highest_ind is None: # meaning all surrounding squares are full of other agents
+        goal_xy = want_points_xy[closest_square] # just return my own location
+    else:
+        goal_xy = want_points_xy[ neighbor_squares[highest_ind] ] # gets xy location of sq with highest uncertainty
+    goal_complex = goal_xy[0] + 1j * goal_xy[1]
+    agent.final_goal_position = goal_complex
+    path = [agent.get_current_position_as_xy(), goal_xy]
+    agent.set_path_coords(path)
+    agent.set_local_goal_position_from_xy_tup(path[1])
+    return agent
+
+def square_empty( agent, index_in_question, want_points_xy ):
+    rec_paths = agent.curr_rec_paths
+    for key in rec_paths:
+        closest_sq = find_index_of_closest_square( rec_paths[key][0], want_points_xy )
+        if closest_sq == index_in_question:
+            return False
+    return True
+
+def find_neighbor_squares( sq, want_points_xy, p ):
+    neighbor_inds = []
+    h, w = p['n_2'], p['n_2']
+    want_matrix = np.empty((h, w), dtype=object) # square matrix of our want points
+    for iter, want in enumerate(want_points_xy):
+        i = iter // h
+        j = iter - (i * h)
+        want_matrix[i][j] = want
+    # now we have those points in square format...those points are the
+    # centers of the squares...so the ij index still represents a square
+    s_row = sq // h
+    s_col = sq - (s_row * h)
+    # up down left right
+    if s_row > 0:  # means I can get the index underneath
+        neighbor_inds.append( (s_row - 1, s_col) )
+    if s_row < (h - 1):  # means I can grab the index above
+        neighbor_inds.append( (s_row + 1, s_col) )
+    if s_col > 0:  # means I can grab to the left
+        neighbor_inds.append( (s_row, s_col - 1) )
+    if s_col < (w - 1):  # means I can always grab to the right
+        neighbor_inds.append( (s_row, s_col + 1) )
+    # corners
+    if s_row < (h - 1) and s_col < (w - 1):  # means I can grab top right corner
+        neighbor_inds.append( (s_row + 1, s_col + 1) )
+    if s_row < (h - 1) and s_col > 0:  # means I can grab top left corner
+        neighbor_inds.append( (s_row + 1, s_col - 1) )
+    if s_row > 0 and s_col < (w - 1):  # means I can grab bottom right corner
+        neighbor_inds.append( (s_row - 1, s_col + 1) )
+    if s_row > 0 and s_col > 0:  # means I can grab bottom left corner
+        neighbor_inds.append( (s_row - 1, s_col - 1) )
+    # print(neighbor_inds)
+    flattened_indices = [(tup[0] * h + tup[1]) for tup in neighbor_inds]
+    # print(flattened_indices)
+    return flattened_indices
+
+
 def determine_new_goal( agent, dist_to_final_goal, p ):
     # if dist_to_final_goal < p['goal_radius']: # this ensures that we only update the final goal once we have reached it
-    #     goal_point_complex, data_tup = calc_goal_through_uncertainty(agent, p) # find a new final goal according to closest square with top num_potential_goals highest uncertainty
-    #     if p['show_plots'] is True or p['save_plots'] is True:
-    #         plot_n_2_space( agent, data_tup, "RRT Grid Space", p )
+    #     goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
+    # else:
+    #     path_coords = path_main(agent, p)
+    #     agent.set_path_coords(path_coords)
+    #     agent.set_local_goal_position_from_xy_tup(path_coords[1])
+    #     return agent
 
     goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
     # ^^ find a new final goal according to closest square with top num_potential_goals highest uncertainty
@@ -178,8 +266,20 @@ def calc_goal_through_uncertainty(agent, dist_to_final_goal, second_time, p):
 
 def rank_points( points, agent, p ):
     diag = agent.semi_gp_covariance.diagonal()
+    # y = np.arange(400)
+    # plt.scatter(y, diag, color='red')
+    # plt.title("Variances")
+    # plt.show()
     agent_pos = agent.get_current_position_as_xy()
-    # rec_paths = agent.curr_rec_paths # I think the first value of each of these lists is the other agent's positions
+    rec_paths = agent.curr_rec_paths # I think the first value of each of these lists is the other agent's positions
+    all_o_dists = []
+    # can't do this because they're moving too..........# FIXME: i have no idea how to do this with moving agents
+    for key in rec_paths:
+        all_o_dists.append([(get_distance_to_goal(rec_paths[key][0], point), jk) for jk, point in enumerate(points)])
+        sorted_dists = sorted(all_o_dists[-1], key=lambda tup: tup[0], reverse=True) # sort largest dist first
+        all_o_dists[-1] = sorted_dists
+
+
     dists = [get_distance_to_goal(agent_pos, point) for point in points] # all dists
 
     # normalize
@@ -191,11 +291,11 @@ def rank_points( points, agent, p ):
     for i, point in enumerate(points):
         point_var = diag[i] # find variance of selected point.
         my_dist = dists[i]
-        # other_dists = [ get_distance_to_goal(rec_paths[o_pos][0], point) for o_pos in rec_paths]
-        ranks.append(point_var + (1-my_dist)/2 )
+        other_dists = [ get_distance_to_goal(rec_paths[o_pos][0], point) for o_pos in rec_paths]
+        ranks.append(point_var)# + (1-my_dist)/4 )
     ranks = np.asarray(ranks)
 
-    p['show_plots'] = True
+    p['show_plots'] = False
     agent.cov_heatmap( ranks, ' Ranks ', False)
     goal_point = points[np.argmax(ranks)]
     print("RANKED GOAL POINT IS: %s" % str(goal_point))
