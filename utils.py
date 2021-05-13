@@ -146,14 +146,14 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=150)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
-    parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
+    parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     # Tune Ints
@@ -165,10 +165,10 @@ def get_params():
 
 
     # FLOATS
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.018416450812058067) #0.012035644184749358)#1e-05)#0.01)#10) # longest: 0.02092115159310715 # may 07: 0.016782218505352706
-    # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782
-    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=0.024710213851665285) #0.040442493393827564)#0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
-    # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.018416450812058067) # may 07: 0.016782218505352706
+    # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774
+    parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
+    # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
@@ -202,7 +202,7 @@ def get_params():
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
-    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
+    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
