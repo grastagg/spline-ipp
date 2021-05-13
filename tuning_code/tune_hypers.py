@@ -275,11 +275,13 @@ def tune(data, p):
         mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
 
         if is_pos_def(cov):
-            print("Is Pos Def")
+            # print("Is Pos Def")
+            pass
         else:
             print("Not Pos Def")
         if check_symmetric(cov):
-            print("Is Symmetric")
+            # print("Is Symmetric")
+            pass
         else:
             print("Not Symmetric")
 
@@ -293,7 +295,7 @@ def tune(data, p):
         errors.append(err)
         # print("Test Set error: %s" % str(err))
     print("Average Test set error: %s" % str(sum(errors)/len(errors)))
-    print("All Traces: %s" % str(traces))
+    # print("All Traces: %s" % str(traces))
     print("Sum of the Traces: %s" % str(sum(traces)))
     print("Total time for first attempt: %s seconds" % str(time.time()-start))
     print("Resulting length scale: %s" % str(p['length_scale']))

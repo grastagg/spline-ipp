@@ -250,15 +250,23 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
 def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y):
     # q_len = 7
     wind_scalar = 2
+    b_x = p['boundary'].real
+    b_y = p['boundary'].imag
     fig, ax = plt.subplots()
     t = p['title_'] + ' ' + str(p['counter_'])
     plt.title(t)
+    ax.set_xlim((-2, b_x+2))
+    ax.set_ylim((-2, b_y+2))
     plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
     # plt.quiver(X_, Y_, U_, V_, color='lime', scale=4) # the semi parametric needs scale to be 1 to look right
     Qv = ax.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue', pivot='tip')#, scale=wind_scalar)
 
+    circles = []
     for i in range( r.shape[0] ):
         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+        circles.append( plt.Circle((r.real[i], r.imag[i]), p['neighbor_radius'], color='firebrick', fill=False) )
+    for circle in circles:
+        ax.add_patch(circle)
     if p['PID']:
         for pos in p['local_goal_positions']:
             plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)
@@ -284,6 +292,8 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
 
 def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     bound = p['boundary']
+    b_x = bound.real
+    b_y = bound.imag
     alen = bound.real
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
@@ -295,17 +305,24 @@ def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     true_y = p['want'][:, 1]
 
     fig, ax = plt.subplots()
+    ax.set_xlim((-2, b_x + 2))
+    ax.set_ylim((-2, b_y + 2))
     t = 'Overall Run'
     plt.title(t)
     plt.quiver(X, Y, U, V, color='grey', pivot='tip')
     Qv = ax.quiver( true_x, true_y, est_x_slot, est_y_slot, color='blue', pivot='tip')
 
-    for a_p in a_pos:
+    colors = ['limegreen', 'orange', 'magenta', 'lavender', 'khaki']
+    circles = []
+    for i, a_p in enumerate(a_pos):
         x_s = np.asarray(a_p).real
         y_s = np.asarray(a_p).imag
-        plt.plot(x_s, y_s, linewidth=1.5)
+        plt.plot(x_s, y_s, linewidth=1.5, color=colors[i])
         plt.plot(a_p[0].real, a_p[0].imag, color='white', marker='o', markeredgecolor='green', markeredgewidth=2, markersize=10)
         plt.plot(a_p[-1].real, a_p[-1].imag, color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=10)
+        # circles.append(plt.Circle((a_p[-1].real, a_p[-1].imag), p['neighbor_radius'], color='firebrick', fill=False))
+    # for circle in circles:
+    #     ax.add_patch(circle)
 
 
 
@@ -523,7 +540,7 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
 def plot_n_2_space( agent, data_tup, title_, p ):
     w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads = data_tup
     [X, Y] = get_spaced_X_Y(p)
-    agent_colors = ['salmon', 'cyan']
+    agent_colors = ['magenta', 'cyan']
     fig, ax = plt.subplots()
     plt.scatter(X, Y, s=10, linewidths=0.5)
     plt.title( title_ )

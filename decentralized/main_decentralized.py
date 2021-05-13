@@ -168,9 +168,15 @@ def create_and_send_messages(agents, total_messages, drop_counter, p):
     for message in messages:
         rand_num = randrange(r_range)
         if rand_num > p['message_drop_perc'] * r_range:
-            agents[message.dst_id] = message.send_message(agents[message.dst_id])
-            agents[message.src_id].message_counter += 1
-            total_messages += 1
+            sender_position = agents[message.src_id].get_current_position_as_xy()
+            receipt_position = agents[message.dst_id].get_current_position_as_xy()
+            dist = get_distance(sender_position, receipt_position)
+            if dist <= p['neighbor_radius']: # meaning they are within the same neighborhood
+                agents[message.dst_id] = message.send_message(agents[message.dst_id])
+                agents[message.src_id].message_counter += 1
+                total_messages += 1
+            else:
+                pass
         else:
             drop_counter += 1
     return agents, total_messages, drop_counter
@@ -209,3 +215,11 @@ def plot_means(agent, iter, when):
 
 def is_pos_def(x):
     return np.all(np.linalg.eigvals(x) > 0)
+
+def get_distance(p1, p2):
+    '''
+    p1: comes in as (x,y) tuple
+    p2: comes in as (x,y) tuple
+    return dist: returns the Euclidean distance between the two points
+    '''
+    return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)

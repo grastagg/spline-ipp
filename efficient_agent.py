@@ -440,6 +440,8 @@ class Efficient_Agent:
         want_y = self.p['want'][:, 1]
         r = np.asarray( self.r )
         bound = self.p['boundary']
+        b_x = bound.real
+        b_y = bound.imag
         alen = bound.real
         alen_linspace = np.linspace(0, alen, self.p['n_2'])
         [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
@@ -452,6 +454,8 @@ class Efficient_Agent:
         est_y = self.semi_gp_y
 
         fig, ax = plt.subplots()
+        ax.set_xlim((-2, b_x + 2))
+        ax.set_ylim((-2, b_y + 2))
         t = 'Show Agent ' + str(self.id) + ' ' + str(self.p['counter_'])
         plt.title(t)
         plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
@@ -461,15 +465,20 @@ class Efficient_Agent:
         for coords in self.path_coords:
             plt.plot(coords[0], coords[1], color='white', marker='o', markeredgecolor='green' , markeredgewidth=2, markersize=12)
 
+        circles = []
         if len(r.shape) == 0:
             # Plot Current Position
             plt.plot(r.real, r.imag, color='white',marker='o',markeredgecolor='red',markeredgewidth=2,markersize=12)
+            circles.append(plt.Circle((r.real, r.imag), self.p['neighbor_radius'], color='firebrick', fill=False))
             # Plot Final Goal Position
             f = self.final_goal_position
             plt.plot(f.real, f.imag, color='white',marker='o',markeredgecolor='gold',markeredgewidth=2,markersize=12)
         else:
             for i in range(r.shape[0]):
                 plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+
+        for circle in circles:
+            ax.add_patch(circle)
 
         # Plot obstacles
         for obs, rad in zip(self.known_obstacles, self.obstacle_radii):

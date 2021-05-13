@@ -48,10 +48,10 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
 
     goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
     # ^^ find a new final goal according to closest square with top num_potential_goals highest uncertainty
-
+    p['show_plots'] = False
     if p['show_plots'] is True or p['save_plots'] is True:
         plot_n_2_space( agent, data_tup, "RRT Grid Space", p )
-
+    p['show_plots'] = False
         # points and rects is a list of the 400 'want' points,
         # each element is a tuple of (x,y) point and rect matplot object
         # goal_point_complex is the closest highest uncertainty complex

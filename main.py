@@ -148,7 +148,7 @@ def main(p):
         for i in range(row.shape[0]): # loop through each agent in a row
             a_pos[i].append(row[i])
     # plot position and quiver summary
-    p['show_plots'] = False
+    p['show_plots'] = True
     if p['show_plots'] or p['save_plots']:
         overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
     p['show_plots'] = False
