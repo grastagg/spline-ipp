@@ -140,6 +140,15 @@ def calc_goal_through_uncertainty(agent, dist_to_final_goal, second_time, p):
 
     old_goal_index = find_index_of_closest_square(goal_xy, want_points_xy)
 
+    if p['ranked_path_planning']:
+        goal_point, index = rank_points( want_points_xy, agent, p )
+        goal_complex = (goal_point[0] + 1j * goal_point[1])
+        if index == old_goal_index:
+            changed = False
+        else:
+            changed = True
+        return goal_complex, None, changed
+
     # Find potential new goals i.e. squares with highest uncertainty (squares is list of indices)
     quads = quadrants_by_uncertainty(agent, p)
 
@@ -166,6 +175,31 @@ def calc_goal_through_uncertainty(agent, dist_to_final_goal, second_time, p):
     goal_point_xy = want_points_xy[closest_index]  # gets xy point of closest high uncertainty index to agent's cur pos
     goal_point_complex = (goal_point_xy[0] + 1j * goal_point_xy[1])
     return goal_point_complex, (w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads), changed
+
+def rank_points( points, agent, p ):
+    diag = agent.semi_gp_covariance.diagonal()
+    agent_pos = agent.get_current_position_as_xy()
+    # rec_paths = agent.curr_rec_paths # I think the first value of each of these lists is the other agent's positions
+    dists = [get_distance_to_goal(agent_pos, point) for point in points] # all dists
+
+    # normalize
+    amin, amax = min(dists), max(dists)
+    for i, val in enumerate(dists):
+        dists[i] = (val - amin) / (amax - amin)
+
+    ranks = []
+    for i, point in enumerate(points):
+        point_var = diag[i] # find variance of selected point.
+        my_dist = dists[i]
+        # other_dists = [ get_distance_to_goal(rec_paths[o_pos][0], point) for o_pos in rec_paths]
+        ranks.append(point_var + (1-my_dist)/2 )
+    ranks = np.asarray(ranks)
+
+    p['show_plots'] = True
+    agent.cov_heatmap( ranks, ' Ranks ', False)
+    goal_point = points[np.argmax(ranks)]
+    print("RANKED GOAL POINT IS: %s" % str(goal_point))
+    return goal_point, np.argmax(ranks)
 
 def find_potential_goals( agent, diag, p ):
     '''

@@ -70,6 +70,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         agent = agents[jk]
         agent.reset_received_gp()
         agent.reset_received_semi_gp()
+        agent.reset_received_paths()
         agent.semi_err_pre.append(agent.semi_error)
         print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
 

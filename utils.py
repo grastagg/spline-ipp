@@ -261,6 +261,8 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_tune_data_from_main", help="Whether or not save main data run for tuning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
 

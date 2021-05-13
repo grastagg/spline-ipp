@@ -61,6 +61,7 @@ class Efficient_Agent:
         self.obstacle_radii = [] # floats that describe the radius of each obstacle
         # From Other Agents
         self.rec_paths = {} # this is a dict that has all the received paths from other agents with their id as key
+        self.curr_rec_paths = {} # same as above but this one gets reset every time step
 
         # Decentralized DHIF Stuff
         self.local_x_hat2_r, self.local_x_hat2_i, self.local_Y_r, self.local_Y_i = None, None, None, None
@@ -226,6 +227,7 @@ class Efficient_Agent:
 
     def add_rec_path(self, id, path):
         self.rec_paths[id] = path
+        self.curr_rec_paths[id] = path
     def add_known_obstacles(self, obs, rad):
         self.known_obstacles.append(obs)
         self.obstacle_radii.append(rad)
@@ -242,6 +244,8 @@ class Efficient_Agent:
         self.my_S_r, self.my_S_i, self.my_y_r, self.my_y_i = None, None, None, None
     def reset_obstacles(self):
         self.known_obstacles, self.obstacle_radii = [], []
+    def reset_received_paths(self):
+        self.curr_rec_paths = {}
 
     # Getters
     # def get_local_goal_position(self):
