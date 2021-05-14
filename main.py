@@ -170,13 +170,14 @@ def main(p):
         with open(file, "wb") as f:
             pickle.dump(all_data, f)  # pickle the data
 
+
     # Save off all agent positions
     a_pos = [[] for _ in range(all_r[0].shape[0])] # creates a list for each agent
     for row in all_r: # a row is a single time step in this case
         for i in range(row.shape[0]): # loop through each agent in a row
             a_pos[i].append(row[i])
     # plot position and quiver summary
-    p['show_plots'] = True
+    p['show_plots'] = False
     if p['show_plots'] or p['save_plots']:
         overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
     p['show_plots'] = False
@@ -253,7 +254,7 @@ def main(p):
     # plot_matlab_errors()
     # uncertainty_comparisons(cent_total_cov_sums, agents, p)
 
-    all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
+    # all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
 
     if p['show_plots']:
         all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
