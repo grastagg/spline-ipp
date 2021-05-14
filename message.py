@@ -65,8 +65,9 @@ class Message:
             dst_agent.add_rec_path(self.src_id, self.sending_agent_path)
 
         message_bytes = gp_bytes + p_bytes + sgp_bytes
-        print("Total Size of Message all 3: %s MB" % str(message_bytes / 1e6))
-        print("Total Size of Message P and SGP: %s MB" % str((message_bytes-gp_bytes) / 1e6))
+        if self.p['counter_'] == (self.p['num_samples'] - 1):  # only prints on last time step for stdout organization
+            print("Total Size of Message all 3: %s MB" % str(message_bytes / 1e6))
+            print("Total Size of Message P and SGP: %s MB" % str((message_bytes-gp_bytes) / 1e6))
         return dst_agent
 
     def update_gp( self, dst_agent ):

@@ -112,11 +112,11 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
 
             # --------------------------------------- PSD CHECK --------------------------------------------------------
             if is_pos_def(agent.gp_covariance):
-                print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
+                pass
             else:
                 print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
             if is_pos_def(agent.semi_gp_covariance):
-                print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
+                pass
             else:
                 print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
             print("Trace of Agent %s REG  gp cov: %s" % (str(agent.id), str(np.trace(agent.gp_covariance))))
@@ -153,6 +153,10 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     #     agent.set_param_spatial_cov_i(cov_i)
     #     _, _, _, _ = dec_super_semi_parametric(agent, p)
     # When p['counter_'] equals 1, we can grab the average total sum of the semi-covariances for all agents to
+    all_traces = [np.trace(agent.semi_gp_covariance) for agent in agents]
+    avg_traces = sum(all_traces) / len(all_traces)
+    if avg_traces < p['cov_trace_threshold'] and p['cov_threshold_counter_'] < 0:
+        p['cov_threshold_counter_'] = p['counter_']
     return agents, total_messages, drop_counter, cfp
 
 

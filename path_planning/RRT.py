@@ -62,7 +62,7 @@ class RRT_Class:
                         if self.use_seed_point:
                             self.check_for_line_of_sight(short_node_xy)
             self.counter += 1
-            if self.counter > 8000: # using this has a way to say it is unreachable...consider making more advanced
+            if self.counter > 3000: # using this has a way to say it is unreachable...consider making more advanced
                 return []
         # self.tree.show(line_type="ascii-em")
         # print("End node: %s" % str(self.end_node))

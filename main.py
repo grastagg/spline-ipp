@@ -2,6 +2,7 @@ import sys
 import time
 import pickle
 import numpy as np
+import matplotlib as mpl
 from simple_pid import PID
 from termcolor import colored
 import matplotlib.pyplot as plt
@@ -56,15 +57,38 @@ def main(p):
     fixed_step_size = t_span[:2]
     cent_param_err, cent_non_param_err, cent_semi_param_err, cent_total_cov_sums, all_r, all_z = [], [], [], [], [], []
     non_param_err_total, semi_param_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
+    p['cov_threshold_counter_'] = -1
 
     pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1
     cfp = None
     if p['decentralized_filter'] == 'consensus':
         cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
 
+    ##### Interactive Plot Details #####
+    if p['redraw_plot']:
+        mpl.use('macosx')
+        plt_x = np.linspace(0, 6 * np.pi, 100)
+        plt_y = np.sin(plt_x)
+        plt.ion()
+        fig = plt.figure()
+        plt_ax = fig.add_subplot(111)
+        plt_line1, = plt_ax.plot(plt_x, plt_y, 'r-')  # Returns a tuple of line objects, thus the comma
+        phases = np.linspace(0, 10 * np.pi, 500)
+    ##### Interactive Plot Details #####
+
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
-        # print("Iteration value: %s" % str(i))
+
+        ##### Interactive Plot Details #####
+        if p['redraw_plot']:
+            start = time.time()
+            plt_line1.set_ydata(np.sin(plt_x + phases[i]))
+            fig.canvas.draw()
+            plt.pause(0.0001)
+            fig.canvas.flush_events()
+            print("-=-=-=-=-=-=-=-=-=-=-=-=-= The redraw stuff took: %s seconds" % str(time.time() - start))
+        ##### Interactive Plot Details #####
+
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
         start = time.time()
         theta_in = get_theta_from_controller(agents, pids, p)
@@ -92,7 +116,7 @@ def main(p):
         #     save_stuff(all_r, all_z, non_cov)
         #     return
         if is_pos_def(non_cov):
-            print("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^")
+            pass
         else:
             print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         assert np.all(non_cov) > 0
@@ -160,8 +184,9 @@ def main(p):
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
-    total_dist = calculate_total_combined_distance(all_r, p['counter_'], p)
-    print("\nTotal_Distance Traveled by all agents combined: %s" % str(total_dist))
+    total_dist = calculate_total_combined_distance(all_r, p['cov_threshold_counter_'], p)
+    print("\nTotal_Distance Traveled by all agents combined: %s\tbefore total "
+          "Uncertainty Threshold was reached at time step: %s" % (str(total_dist), str(p['cov_threshold_counter_'])))
 
     # ANEES
     all_semi_nees, all_norm_nees = [], [] # the total nees for each agent
@@ -256,6 +281,8 @@ def calculate_total_combined_distance(all_r, time_step, p):
     '''
         Calculates total combined distance traveled by all agents stopping at time_step
     '''
+    if time_step == -1:
+        return " Threshold Never Reached "
     xy_pos = [[] for _ in range(p['num_part'])]
     # Turn positions into xy tuples
     for iter, row in enumerate(all_r):
@@ -347,6 +374,29 @@ def check_for_collisions(positions, p):
     return
 
 if __name__ == '__main__':
+    # import matplotlib as mpl
+    # import matplotlib.pyplot as plt
+    # import numpy as np
+    # import time
+    #
+    # mpl.use('macosx')
+    # x = np.linspace(0, 6 * np.pi, 100)
+    # y = np.sin(x)
+    #
+    # # You probably won't need this if you're embedding things in a tkinter plot...
+    # plt.ion()
+    #
+    # fig = plt.figure()
+    # ax = fig.add_subplot(111)
+    # line1, = ax.plot(x, y, 'r-')  # Returns a tuple of line objects, thus the comma
+    #
+    # for phase in np.linspace(0, 10 * np.pi, 500):
+    #     line1.set_ydata(np.sin(x + phase))
+    #     fig.canvas.draw()
+    #     plt.pause(0.0001)
+    #     fig.canvas.flush_events()
+
+
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
     p = get_params()
     p = adjust_params(p)

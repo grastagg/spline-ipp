@@ -128,13 +128,25 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
     # choose the K_i closest point to me as global goal, RRT on that global goal until point is considered "visited"
     # functions:
         # Select K points
+    path_coords = []
     if p['K_point_path_planning']:
-        agent = choose_filter_K_points(agent, p)
-        goal_point_complex = (agent.K_xy_points[0][0] + 1j * agent.K_xy_points[0][1])
-        if goal_point_complex == agent.final_goal_position:
-            changed = False
-        else:
-            changed = True
+        path_not_found = True
+        while_counter = 0
+        while path_not_found:
+            if while_counter >= p['K_points'] * 3:
+                raise Exception("*!*!* AN INFINITE LOOP IN PATH PLANNING HAS OCCURRED at time step: %s *!*!*" % str(p['counter_']))
+            agent = choose_filter_K_points(agent, p)
+            goal_point_complex = (agent.K_xy_points[0][0] + 1j * agent.K_xy_points[0][1])
+            agent.final_goal_position = goal_point_complex
+
+            path_coords = path_main(agent, p)
+            if len(path_coords) > 0:
+                path_not_found = False  # meaning we found a path
+            else:
+                agent.K_xy_points.pop(0) # remove the first point and try again
+            while_counter += 1
+
+
     else:
         goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
         # ^^ find a new final goal according to closest square with top num_potential_goals highest uncertainty
@@ -143,15 +155,15 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
             # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect
             # matplot object goal_point_complex is the closest highest uncertainty complex point in our boundary space
 
-    if changed: # meaning the global goal has changed
-        agent.final_goal_position = goal_point_complex
+        if changed: # meaning the global goal has changed
+            agent.final_goal_position = goal_point_complex
 
-    path_coords = path_main( agent, p ) # calc new path each timestep
+        path_coords = path_main( agent, p ) # calc new path each timestep
 
-    if len(path_coords) == 0: # meaning the old goal was unreachable, time to calculate a new goal
-        goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, 0, True, p) # this forces it to choose new
-        agent.final_goal_position = goal_point_complex
-        path_coords = path_main(agent, p)
+        if len(path_coords) == 0: # meaning the old goal was unreachable, time to calculate a new goal
+            goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, 0, True, p) # this forces it to choose new
+            agent.final_goal_position = goal_point_complex
+            path_coords = path_main(agent, p)
 
     agent.set_path_coords(path_coords)
     agent.set_local_goal_position_from_xy_tup( path_coords[1] )
@@ -169,8 +181,8 @@ def choose_filter_K_points(agent, p):
 
     diag = agent.semi_gp_covariance.diagonal()
 
-    if all_points_visited(agent.K_xy_points, diag, want_points_xy, p):
-        if all_points_visited(want_points_xy, diag, want_points_xy, p):
+    if all_points_visited(agent.K_xy_points, diag, want_points_xy, agent.visited_threshold, p):
+        if all_points_visited(want_points_xy, diag, want_points_xy, agent.visited_threshold, p):
             agent.visited_threshold = agent.visited_threshold / 2  # reduces threshold because every point has been visited
         agent.K_xy_points = []  # resets so it can choose new points
 
@@ -178,7 +190,7 @@ def choose_filter_K_points(agent, p):
         # choose K most uncertain points in wind-field
         k_points = choose_K_points(agent, diag, want_points_xy, p)
     else:
-        k_points = filter_out_visited_points(agent.K_xy_points, diag, want_points_xy, p)
+        k_points = filter_out_visited_points(agent.K_xy_points, diag, want_points_xy, agent.visited_threshold, p)
 
     agent.K_xy_points = k_points
     return agent
@@ -196,23 +208,23 @@ def choose_K_points(agent, diag, want_points_xy, p):
     # ^ points is list of k most uncertain points sorted in order of closest to farthest distance from agent
 
 
-def filter_out_visited_points(points, variance, want_points_xy, p):
+def filter_out_visited_points(points, variance, want_points_xy, visited_threshold, p):
     points_to_keep = []
     for i, point in enumerate(points):
         ind = find_index_of_closest_square(point, want_points_xy)
         var = variance[ind]
-        if var >= p['visited_threshold']:  # means it has NOT been visited
+        if var >= visited_threshold:  # means it has NOT been visited
             points_to_keep.append(point)
     return points_to_keep  # order should stay the same in that closest points are first
 
 
-def all_points_visited(points, variance, want_points_xy, p):
+def all_points_visited(points, variance, want_points_xy, visited_threshold, p):
     if len(points) == 0:
         return False
     for point in points:
         ind = find_index_of_closest_square(point, want_points_xy)
         var = variance[ind]
-        if var >= p['visited_threshold']:
+        if var >= visited_threshold:
             return False
     return True
 
