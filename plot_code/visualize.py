@@ -537,6 +537,44 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
 
     plt.show()
 
+def initialize_interactive_plots(plt_ax, agents, p):
+    plt_ax.set_title("Live Position and Goal Updates")
+    [plt_X, plt_Y] = get_spaced_X_Y(p)
+    x_row = plt_X[0]
+    x_half = x_row[1] / 2
+    plt_w, plt_h = plt_X[0][1], plt_X[0][1]
+    rect_x = [plt_x for plt_x in (plt_X.flatten() - x_half)]
+    rect_y = [plt_y for plt_y in (plt_Y.flatten() - x_half)]
+
+    bound = p['boundary']
+    b_x = bound.real
+    b_y = bound.imag
+    beta = get_beta(plt_X + plt_Y * 1j, bound, p).reshape(plt_X.shape)
+    q_len = 7
+    U = q_len * beta.real + 0 * plt_X
+    V = q_len * beta.imag + 0 * plt_Y
+    plt_ax.set_xlim((-2, b_x + 2))
+    plt_ax.set_ylim((-2, b_y + 2))
+
+    plt_ax.quiver(plt_X, plt_Y, U, V, color='grey', pivot='tip')
+
+    plt_positions, plt_final_goals = [], []
+    for agent in agents:
+        (ag_x, ag_y) = agent.get_current_position_as_xy()
+        (g_x, g_y) = agent.get_final_goal_position_as_xy()
+        plt_positions.append(plt_ax.plot(ag_x, ag_y, c='white', marker='o', mec='red', mew=2, ms=12))
+        plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
+
+    rects = [Rectangle((x, y), width=plt_w, height=plt_h, edgecolor='black', facecolor='none', fill=False) for x, y in
+             zip(rect_x, rect_y)]
+    points_and_rects = []
+    for rect, x, y in zip(rects, plt_X.flatten(), plt_Y.flatten()):
+        points_and_rects.append([(x, y), rect])
+    for rect in rects:
+        plt_ax.add_patch(rect)
+
+    return plt_ax, plt_positions, plt_final_goals
+
 def plot_n_2_space( agent, data_tup, title_, p ):
     w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads = data_tup
     [X, Y] = get_spaced_X_Y(p)

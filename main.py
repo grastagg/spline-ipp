@@ -7,6 +7,7 @@ from simple_pid import PID
 from termcolor import colored
 import matplotlib.pyplot as plt
 from ode import calc_ode45, get_beta
+from matplotlib.patches import Rectangle
 import matplotlib.animation as animation
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
@@ -18,7 +19,7 @@ from decentralized.main_decentralized import decentralized_main
 from utils import get_params, pretty_print_params, adjust_params, add_agent_dirs, get_spaced_X_Y
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
-    animated_error_plots, all_methods_error_comparison, overall_run_plot
+    animated_error_plots, all_methods_error_comparison, overall_run_plot, initialize_interactive_plots
 
 #
 # Methods for the whole file in order:
@@ -67,22 +68,25 @@ def main(p):
     ##### Interactive Plot Details #####
     if p['redraw_plot']:
         mpl.use('macosx')
-        plt_x = np.linspace(0, 6 * np.pi, 100)
-        plt_y = np.sin(plt_x)
         plt.ion()
         fig = plt.figure()
         plt_ax = fig.add_subplot(111)
-        plt_line1, = plt_ax.plot(plt_x, plt_y, 'r-')  # Returns a tuple of line objects, thus the comma
-        phases = np.linspace(0, 10 * np.pi, 500)
+        plt_ax, plt_positions, plt_final_goals = initialize_interactive_plots(plt_ax, agents, p)
     ##### Interactive Plot Details #####
 
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
 
         ##### Interactive Plot Details #####
-        if p['redraw_plot']:
+        if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             start = time.time()
-            plt_line1.set_ydata(np.sin(plt_x + phases[i]))
+            for iiter, agent in enumerate(agents):
+                (ag_x, ag_y) = agent.get_current_position_as_xy()
+                (g_x, g_y) = agent.get_final_goal_position_as_xy()
+                plt_positions[iiter][0].set_xdata(ag_x)
+                plt_positions[iiter][0].set_ydata(ag_y)
+                plt_final_goals[iiter][0].set_xdata(g_x)
+                plt_final_goals[iiter][0].set_ydata(g_y)
             fig.canvas.draw()
             plt.pause(0.0001)
             fig.canvas.flush_events()
