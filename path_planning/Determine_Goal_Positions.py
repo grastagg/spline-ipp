@@ -26,8 +26,12 @@ def determine_goal_position( agents, p ):
 
         if p['counter_'] > 2:
             p['save_plots'] = False
-            # agent = determine_new_goal(agent, final_dist, p)
-            agent = waterfall_goal(agent, final_dist, p)
+
+            if p['greedy_path_planning']:
+                agent = greedy_goals(agent, p)
+            else:
+                agent = determine_new_goal(agent, final_dist, p)
+
             p['save_plots'] = False
         p['local_goal_positions'][agent.id] = agent.local_goal_position
         p['final_goals'][agent.id] = agent.final_goal_position
@@ -42,19 +46,14 @@ def determine_goal_position( agents, p ):
     return [agent.local_goal_position for agent in agents], [agent.final_goal_position for agent in agents], agents
     # return [ agent.get_goal_position() for agent in agents ], agents
 
-def waterfall_goal( agent, final_dist, p ):
+def greedy_goals( agent, p ):
     [X, Y] = get_spaced_X_Y(p)
-    x_row = X[0]
-    x_half = x_row[1] / 2
-    w, h = X[0][1], X[0][1]
-    rect_x = [x for x in (X.flatten() - x_half)]
-    rect_y = [y for y in (Y.flatten() - x_half)]
-
     want_points_xy = []
     for x, y in zip(X.flatten(), Y.flatten()):
         want_points_xy.append((x, y))
 
     diag = agent.semi_gp_covariance.diagonal()
+
     agent_pos = agent.get_current_position_as_xy()
     closest_square = find_index_of_closest_square(agent_pos, want_points_xy)
     neighbor_squares = find_neighbor_squares(closest_square, want_points_xy, p)
@@ -62,13 +61,12 @@ def waterfall_goal( agent, final_dist, p ):
     highest_ind = None
     for i, n in enumerate(neighbor_squares):
         n_unc = diag[n]
-        # print("Neighbor unc: %s" % str(n_unc))
         if n_unc > highest_val:
             if square_empty( agent, neighbor_squares[i], want_points_xy ): # if not empty choose another square
                 highest_val = n_unc
                 highest_ind = i
             else:
-                print("just wanna see")
+                pass
 
     if highest_ind is None: # meaning all surrounding squares are full of other agents
         goal_xy = want_points_xy[closest_square] # just return my own location
@@ -119,31 +117,31 @@ def find_neighbor_squares( sq, want_points_xy, p ):
         neighbor_inds.append( (s_row - 1, s_col + 1) )
     if s_row > 0 and s_col > 0:  # means I can grab bottom left corner
         neighbor_inds.append( (s_row - 1, s_col - 1) )
-    # print(neighbor_inds)
+
     flattened_indices = [(tup[0] * h + tup[1]) for tup in neighbor_inds]
-    # print(flattened_indices)
+
     return flattened_indices
 
 
 def determine_new_goal( agent, dist_to_final_goal, p ):
-    # if dist_to_final_goal < p['goal_radius']: # this ensures that we only update the final goal once we have reached it
-    #     goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
-    # else:
-    #     path_coords = path_main(agent, p)
-    #     agent.set_path_coords(path_coords)
-    #     agent.set_local_goal_position_from_xy_tup(path_coords[1])
-    #     return agent
-
-    goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
-    # ^^ find a new final goal according to closest square with top num_potential_goals highest uncertainty
-    p['show_plots'] = False
-    if p['show_plots'] is True or p['save_plots'] is True:
-        plot_n_2_space( agent, data_tup, "RRT Grid Space", p )
-    p['show_plots'] = False
-        # points and rects is a list of the 400 'want' points,
-        # each element is a tuple of (x,y) point and rect matplot object
-        # goal_point_complex is the closest highest uncertainty complex
-        # point in our boundary space
+    # we should re-select K each time, and remove points that have been "visited" (reduced under uncertainty threshold)
+    # choose the K_i closest point to me as global goal, RRT on that global goal until point is considered "visited"
+    # functions:
+        # Select K points
+    if p['K_point_path_planning']:
+        agent = choose_filter_K_points(agent, p)
+        goal_point_complex = (agent.K_xy_points[0][0] + 1j * agent.K_xy_points[0][1])
+        if goal_point_complex == agent.final_goal_position:
+            changed = False
+        else:
+            changed = True
+    else:
+        goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, dist_to_final_goal, False, p)
+        # ^^ find a new final goal according to closest square with top num_potential_goals highest uncertainty
+        if p['show_plots'] is True or p['save_plots'] is True:
+            plot_n_2_space( agent, data_tup, "RRT Grid Space", p )
+            # points and rects is a list of the 400 'want' points, each element is a tuple of (x,y) point and rect
+            # matplot object goal_point_complex is the closest highest uncertainty complex point in our boundary space
 
     if changed: # meaning the global goal has changed
         agent.final_goal_position = goal_point_complex
@@ -151,7 +149,6 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
     path_coords = path_main( agent, p ) # calc new path each timestep
 
     if len(path_coords) == 0: # meaning the old goal was unreachable, time to calculate a new goal
-        print("THE ORIGINAL GOAL WAS UNREACHABLE")
         goal_point_complex, data_tup, changed = calc_goal_through_uncertainty(agent, 0, True, p) # this forces it to choose new
         agent.final_goal_position = goal_point_complex
         path_coords = path_main(agent, p)
@@ -161,13 +158,72 @@ def determine_new_goal( agent, dist_to_final_goal, p ):
     # ^^ index 0 is it's own position so we set it to the first node position
     return agent
 
+def choose_filter_K_points(agent, p):
+    '''
+        Choose and filter K points by highest uncertainty and shortest distance, return K points
+    '''
+    [X, Y] = get_spaced_X_Y(p)
+    want_points_xy = []
+    for x, y in zip(X.flatten(), Y.flatten()):
+        want_points_xy.append((x, y))
+
+    diag = agent.semi_gp_covariance.diagonal()
+
+    if all_points_visited(agent.K_xy_points, diag, want_points_xy, p):
+        if all_points_visited(want_points_xy, diag, want_points_xy, p):
+            agent.visited_threshold = agent.visited_threshold / 2  # reduces threshold because every point has been visited
+        agent.K_xy_points = []  # resets so it can choose new points
+
+    if len(agent.K_xy_points) == 0:
+        # choose K most uncertain points in wind-field
+        k_points = choose_K_points(agent, diag, want_points_xy, p)
+    else:
+        k_points = filter_out_visited_points(agent.K_xy_points, diag, want_points_xy, p)
+
+    agent.K_xy_points = k_points
+    return agent
+
+
+def choose_K_points(agent, diag, want_points_xy, p):
+    agent_pos = agent.get_current_position_as_xy()
+    s_args = np.argsort(diag)  # ascending order
+    s_args = np.flip(s_args)  # now descending order
+    k_args = s_args[:p['K_points']]
+    dist_ind = [ ( get_distance_to_goal(agent_pos, want_points_xy[k]), k, ) for k in k_args ]
+    sorted_by_dist = sorted(dist_ind, key=lambda tup: tup[0])  # ascending order ... sorted by closeness
+    points = [want_points_xy[tup[1]] for tup in sorted_by_dist]
+    return points
+    # ^ points is list of k most uncertain points sorted in order of closest to farthest distance from agent
+
+
+def filter_out_visited_points(points, variance, want_points_xy, p):
+    points_to_keep = []
+    for i, point in enumerate(points):
+        ind = find_index_of_closest_square(point, want_points_xy)
+        var = variance[ind]
+        if var >= p['visited_threshold']:  # means it has NOT been visited
+            points_to_keep.append(point)
+    return points_to_keep  # order should stay the same in that closest points are first
+
+
+def all_points_visited(points, variance, want_points_xy, p):
+    if len(points) == 0:
+        return False
+    for point in points:
+        ind = find_index_of_closest_square(point, want_points_xy)
+        var = variance[ind]
+        if var >= p['visited_threshold']:
+            return False
+    return True
+
+
 def update_agent_goal(agent):
     new_path_coords = []
     for i, coord in enumerate(agent.get_path_coords()):
-        if i != 1: # meaning we skip the old local goal
+        if i != 1:  # meaning we skip the old local goal
             new_path_coords.append(coord)
     agent.set_path_coords(new_path_coords)
-    agent.set_goal_position_from_xy_tup( new_path_coords[1] ) # set new agent goal to local goal
+    agent.set_goal_position_from_xy_tup( new_path_coords[1] )  # set new agent goal to local goal
     return agent
 
 # def update_agent_goal(agent):

@@ -160,6 +160,9 @@ def main(p):
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
+    total_dist = calculate_total_combined_distance(all_r, p['counter_'], p)
+    print("\nTotal_Distance Traveled by all agents combined: %s" % str(total_dist))
+
     # ANEES
     all_semi_nees, all_norm_nees = [], [] # the total nees for each agent
     for agent in agents:
@@ -248,6 +251,29 @@ def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_t
         print("Agent %d Error Decreased Compared to Parametric by %f%%" % (agent.id, (100 * parametric_decrease)) )
         print("Agent %d Error Decreased Compared to Non-Parametric by %f%%" % (agent.id, (100 * non_parametric_decrease)) )
     # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
+
+def calculate_total_combined_distance(all_r, time_step, p):
+    '''
+        Calculates total combined distance traveled by all agents stopping at time_step
+    '''
+    xy_pos = [[] for _ in range(p['num_part'])]
+    # Turn positions into xy tuples
+    for iter, row in enumerate(all_r):
+        if iter > time_step:
+            break
+        for i in range(p['num_part']):
+            xy_pos[i].append((row[i].real, row[i].imag))
+    # Turn positions into xy tuples
+    # Calc Distance for each agent separately
+    all_dists = []
+    for i in range(p['num_part']):
+        all_dists.append([get_distance(xy_pos[i][j], xy_pos[i][j + 1]) for j in range(len(xy_pos[i]) - 1)])
+    # Calc Distance for each agent separately
+    # Sum up total distances for all agents combined
+    sums = [sum(dist) for dist in all_dists]
+    total_dist = sum(sums)
+    return total_dist
+
 
 def post_param_agent_errors(agents):
     param_err = [agent.param_err_post_list for agent in agents]

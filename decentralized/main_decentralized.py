@@ -152,7 +152,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     #     agent.set_param_spatial_cov_r(cov_r)
     #     agent.set_param_spatial_cov_i(cov_i)
     #     _, _, _, _ = dec_super_semi_parametric(agent, p)
-
+    # When p['counter_'] equals 1, we can grab the average total sum of the semi-covariances for all agents to
     return agents, total_messages, drop_counter, cfp
 
 

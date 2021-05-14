@@ -59,6 +59,8 @@ class Efficient_Agent:
         self.path_coords = []
         self.known_obstacles = [] # This is (x,y) coords of where the obstacles are
         self.obstacle_radii = [] # floats that describe the radius of each obstacle
+        self.K_xy_points = [] # List of the K xy coords we are wanting to visit to reduce total uncertainty
+        self.visited_threshold = self.p['visited_threshold']
         # From Other Agents
         self.rec_paths = {} # this is a dict that has all the received paths from other agents with their id as key
         self.curr_rec_paths = {} # same as above but this one gets reset every time step
@@ -487,6 +489,9 @@ class Efficient_Agent:
         # Plot obstacles
         for obs, rad in zip(self.known_obstacles, self.obstacle_radii):
             plt.plot(obs[0], obs[1], color='black', marker='o', markeredgewidth=2, markersize=12)
+        # Plot K points
+        for point in self.K_xy_points:
+            plt.plot(point[0], point[1], color='white', marker='o', markeredgecolor='magenta', markeredgewidth=1, markersize=6)
 
         plt.xlabel('East (m)')
         plt.ylabel('North (m)')
