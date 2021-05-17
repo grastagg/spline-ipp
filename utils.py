@@ -4,7 +4,7 @@ import math
 import random
 import argparse
 import numpy as np
-from gpr.kernels import laplace_kernel, SE_kernel, E_kernel
+from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel
 
 #
 # Methods for the whole file in order:
@@ -77,8 +77,17 @@ def adjust_params(p):
         raise Warning
 
     w_s = p['want'].shape[0] # k_ss is the result of the kernel function on the test data
-    p['k_ss'] = p['kernel'](p['want'][:,0].reshape(w_s,1).transpose(), p['want'][:,0].reshape(w_s,1),
-                            p['want'][:,1].reshape(w_s,1).transpose(), p['want'][:,1].reshape(w_s,1), p)
+
+    if p['vectorize_kernel']:
+        reals = p['want'][:, 0]
+        imags = p['want'][:, 1]
+        r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
+        i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
+        p['k_ss'] = vec_laplace_kernel(r_diff, i_diff, p)
+    else:
+        p['k_ss'] = p['kernel'](p['want'][:,0].reshape(w_s,1).transpose(), p['want'][:,0].reshape(w_s,1),
+                                p['want'][:,1].reshape(w_s,1).transpose(), p['want'][:,1].reshape(w_s,1), p)
+
 
     p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]     # probs need to convert these to np
 
@@ -146,7 +155,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=150)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
     parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -272,8 +281,8 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-
-
+    parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 

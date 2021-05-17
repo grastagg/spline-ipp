@@ -391,35 +391,37 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     return estimate_X, estimate_Y, wind_variance
 
 def create_K_GPR_matrix( wind, p ):
-    # K_GPR = []
-    # for i in range(wind.shape[0]):
-    #     row = [ p['kernel'](wind[i][0], wind[j][0], wind[i][1], wind[j][1], p) for j in range(wind.shape[0]) ]
-    #     K_GPR.append(row)
-    # K_GPR = np.stack(K_GPR)
-    # return K_GPR
-
-    reals = wind[:, 0]
-    imags = wind[:, 1]
-    r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
-    i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
-    vec_K_GPR = vec_laplace_kernel(r_diff, i_diff, p)
-    return vec_K_GPR
+    if p['vectorize_kernel']:
+        reals = wind[:, 0]
+        imags = wind[:, 1]
+        r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
+        i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
+        vec_K_GPR = vec_laplace_kernel(r_diff, i_diff, p)
+        return vec_K_GPR
+    else:
+        K_GPR = []
+        for i in range(wind.shape[0]):
+            row = [ p['kernel'](wind[i][0], wind[j][0], wind[i][1], wind[j][1], p) for j in range(wind.shape[0]) ]
+            K_GPR.append(row)
+        K_GPR = np.stack(K_GPR)
+        return K_GPR
 
 def create_Ks_matrix(wind, p):
-    # Ks = [ p['kernel'](p['want'][:, 0], wind[i][0], p['want'][:, 1], wind[i][1], p) for i in range(wind.shape[0]) ]
-    # Ks = np.stack(Ks)
-    # return Ks
+    if p['vectorize_kernel']:
+        a = p['want'][:, 0]
+        b = wind[:, 0]
+        ab_diff = a[np.newaxis, :] - b[:, np.newaxis]
 
-    a = p['want'][:, 0]
-    b = wind[:, 0]
-    ab_diff = a[np.newaxis, :] - b[:, np.newaxis]
+        c = p['want'][:, 1]
+        d = wind[:, 1]
+        cd_diff = c[np.newaxis, :] - d[:, np.newaxis]
+        vec_Ks = vec_laplace_kernel(ab_diff, cd_diff, p)
 
-    c = p['want'][:, 1]
-    d = wind[:, 1]
-    cd_diff = c[np.newaxis, :] - d[:, np.newaxis]
-    vec_Ks = vec_laplace_kernel(ab_diff, cd_diff, p)
-
-    return vec_Ks
+        return vec_Ks
+    else:
+        Ks = [ p['kernel'](p['want'][:, 0], wind[i][0], p['want'][:, 1], wind[i][1], p) for i in range(wind.shape[0]) ]
+        Ks = np.stack(Ks)
+        return Ks
 
 def get_phi_s(b_coeffs_r, p):
     '''
