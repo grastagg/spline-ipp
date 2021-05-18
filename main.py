@@ -71,7 +71,7 @@ def main(p):
         plt.ion()
         fig = plt.figure()
         plt_ax = fig.add_subplot(111)
-        plt_ax, plt_positions, plt_final_goals = initialize_interactive_plots(plt_ax, agents, p)
+        plt_ax, plt_positions, plt_final_goals, plt_greedy_rad = initialize_interactive_plots(plt_ax, agents, p)
     ##### Interactive Plot Details #####
 
     print("Loop %s Times" % str(t_span.shape[0]))
@@ -87,6 +87,8 @@ def main(p):
                 plt_positions[iiter][0].set_ydata(ag_y)
                 plt_final_goals[iiter][0].set_xdata(g_x)
                 plt_final_goals[iiter][0].set_ydata(g_y)
+                if p['greedy_path_planning']:
+                    plt_greedy_rad[iiter].center = ag_x, ag_y
             fig.canvas.draw()
             plt.pause(0.0001)
             fig.canvas.flush_events()
@@ -263,9 +265,9 @@ def main(p):
     # plot_matlab_errors()
     # uncertainty_comparisons(cent_total_cov_sums, agents, p)
 
-    all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
-    for agent in agents:
-        agent.show()
+    # all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
+    # for agent in agents:
+    #     agent.show()
 
     if p['show_plots']:
         all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)

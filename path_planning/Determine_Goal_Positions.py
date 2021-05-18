@@ -55,29 +55,99 @@ def greedy_goals( agent, p ):
     diag = agent.semi_gp_covariance.diagonal()
 
     agent_pos = agent.get_current_position_as_xy()
+
     closest_square = find_index_of_closest_square(agent_pos, want_points_xy)
     neighbor_squares = find_neighbor_squares(closest_square, want_points_xy, p)
-    highest_val = -math.inf
-    highest_ind = None
-    for i, n in enumerate(neighbor_squares):
-        n_unc = diag[n]
-        if n_unc > highest_val:
-            if square_empty( agent, neighbor_squares[i], want_points_xy ): # if not empty choose another square
+
+    # check if any agents in my greedy radius, if so choose neighbor square that maximizes distance between us
+    positions_to_avoid = find_positions_to_avoid(agent, agent_pos, p)  # list of all agents inside our greedy radius
+
+    if len(positions_to_avoid) > 0:  # meaning there are other agents in our greedy circle
+        # max distance between my position and all positions in this list
+        all_dist_tups = get_all_distance_index_tuples(positions_to_avoid, want_points_xy, neighbor_squares)
+
+        # descending order ... sorted by farthest first
+        sorted_inds = [ sorted(dist_ind, key=lambda tup: tup[0], reverse=True) for dist_ind in all_dist_tups ]
+        sorted_inds = [ [tup[1] for tup in m] for m in sorted_inds ]
+
+        chosen_ind = find_sq_index_farthest_from_all_agents(sorted_inds)
+        goal_xy = want_points_xy[neighbor_squares[chosen_ind]]
+
+
+    else:  # otherwise we just find the neighbor square with the highest uncertainty and make that our global goal
+        highest_val = -math.inf
+        highest_ind = None
+        for i, n in enumerate(neighbor_squares):
+            n_unc = diag[n]
+            if n_unc > highest_val: # chooses square with highest uncertainty
                 highest_val = n_unc
                 highest_ind = i
-            else:
-                pass
+                # if square_empty( agent, neighbor_squares[i], want_points_xy ): # if not empty choose another square
+                #     highest_val = n_unc
+                #     highest_ind = i
+                # else:
+                #     pass
 
-    if highest_ind is None: # meaning all surrounding squares are full of other agents
-        goal_xy = want_points_xy[closest_square] # just return my own location
-    else:
-        goal_xy = want_points_xy[ neighbor_squares[highest_ind] ] # gets xy location of sq with highest uncertainty
+        if highest_ind is None: # meaning all surrounding squares are full of other agents
+            goal_xy = want_points_xy[closest_square] # just return my own location
+        else:
+            goal_xy = want_points_xy[ neighbor_squares[highest_ind] ] # gets xy location of sq with highest uncertainty
+
     goal_complex = goal_xy[0] + 1j * goal_xy[1]
     agent.final_goal_position = goal_complex
     path = [agent.get_current_position_as_xy(), goal_xy]
     agent.set_path_coords(path)
     agent.set_local_goal_position_from_xy_tup(path[1])
     return agent
+
+def find_sq_index_farthest_from_all_agents(sorted_inds):
+    banks = [[] for _ in sorted_inds]  # this gives us a bank of indices we've seen
+    chosen_ind = None
+    # we need the first re-occurring indice for all agents so we can choose the square furthest away from all agents
+    for iter in range(len(sorted_inds[0])):  # loop through all indices at the same time
+        # add to the banks
+        for jiter, b in enumerate(banks):
+            b.append(sorted_inds[jiter][iter])
+        # now check if there is a common indice in all of them
+        elements_in_all = list(set.intersection(*map(set, banks)))
+        if len(elements_in_all) == 1:
+            return elements_in_all[0]
+        if len(elements_in_all) > 1:
+            # case where multiple squares are somewhat equi-distant from each agent
+            # we choose the square that has the lowest overall index occurance i.e. the sq farthest from all agents
+            high_sum = math.inf
+            summ_ind = None
+            for iter, element in enumerate(elements_in_all):
+                summ = sum( [s_inds.index(element) for s_inds in sorted_inds] )
+                if summ > high_sum:
+                    high_sum = summ
+                    summ_ind = iter
+            return elements_in_all[summ_ind]
+
+    return chosen_ind
+
+def get_all_distance_index_tuples(positions_to_avoid, want_points_xy, neighbor_squares):
+    all_dist_tups = []
+    for pos in positions_to_avoid:  # finding distance from agents in my radius and each of my surround neighbors
+        dist_tups = [(get_distance_to_goal(pos, want_points_xy[square]), iter) for iter, square in enumerate(neighbor_squares)]
+        all_dist_tups.append(dist_tups)
+    return all_dist_tups
+
+def find_positions_to_avoid(agent, agent_pos, p):
+    positions_to_avoid = []
+    for key in agent.curr_rec_paths:  # loop through list of current received paths to see if any fall in greedy radius
+        other_pos = agent.curr_rec_paths[key][0]  # get other agent's positions
+        if agent_in_greedy_radius( agent_pos, other_pos, p ):
+            positions_to_avoid.append(other_pos)  # max distance between us and them
+    return positions_to_avoid
+
+def agent_in_greedy_radius( agent_pos, other_pos, p ):
+    dist = get_distance_to_goal( agent_pos, other_pos )
+    if dist <= p['greedy_radius']:  # meaning they fall within the greedy circle for this agent
+        return True
+    else:
+        return False
+
 
 def square_empty( agent, index_in_question, want_points_xy ):
     rec_paths = agent.curr_rec_paths

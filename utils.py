@@ -156,13 +156,13 @@ def get_params():
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=250)
-    parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=7)#5
+    parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=None)#1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=4) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -189,6 +189,7 @@ def get_params():
     parser.add_argument('--collision_radius', type=float, help='If agent positions are closer than this radius it is considered a collision', default=2)
     parser.add_argument('--obs_radius', type=float, help='Default radius for all obstacles', default=1)
     parser.add_argument('--neighbor_radius', type=float, help='Default radius neighborhoods', default=75)
+    parser.add_argument('--greedy_radius', type=float, help='Radius for which greedy agents max distance', default=10)
     parser.add_argument('--cov_trace_threshold', type=float, help='Default radius neighborhoods', default=5.5)
     parser.add_argument('--visited_threshold', type=float, help='Threshold meaning a point is visted', default=0.04)
 
@@ -225,7 +226,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='dhif_nees_02')
+                        default='dhif_nees_04')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -277,9 +278,9 @@ def get_params():
     parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--greedy_path_planning", help="Whether or not to use uncertainty greedy path planning alg",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",

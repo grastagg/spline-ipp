@@ -558,12 +558,14 @@ def initialize_interactive_plots(plt_ax, agents, p):
 
     plt_ax.quiver(plt_X, plt_Y, U, V, color='grey', pivot='tip')
 
-    plt_positions, plt_final_goals = [], []
+    plt_positions, plt_final_goals, circles = [], [], []
     for agent in agents:
         (ag_x, ag_y) = agent.get_current_position_as_xy()
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions.append(plt_ax.plot(ag_x, ag_y, c='white', marker='o', mec='red', mew=2, ms=12))
         plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
+        if p['greedy_path_planning']:
+            circles.append(plt.Circle((ag_x, ag_y), p['greedy_radius'], color='lime', fill=False))
 
     rects = [Rectangle((x, y), width=plt_w, height=plt_h, edgecolor='black', facecolor='none', fill=False) for x, y in
              zip(rect_x, rect_y)]
@@ -572,8 +574,10 @@ def initialize_interactive_plots(plt_ax, agents, p):
         points_and_rects.append([(x, y), rect])
     for rect in rects:
         plt_ax.add_patch(rect)
+    for circle in circles:
+        plt_ax.add_patch(circle)
 
-    return plt_ax, plt_positions, plt_final_goals
+    return plt_ax, plt_positions, plt_final_goals, circles
 
 def plot_n_2_space( agent, data_tup, title_, p ):
     w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads = data_tup

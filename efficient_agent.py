@@ -487,6 +487,8 @@ class Efficient_Agent:
             # Plot Current Position
             plt.plot(r.real, r.imag, color='white',marker='o',markeredgecolor='red',markeredgewidth=2,markersize=12)
             circles.append(plt.Circle((r.real, r.imag), self.p['neighbor_radius'], color='firebrick', fill=False))
+            if self.p['greedy_path_planning']:
+                circles.append(plt.Circle((r.real, r.imag), self.p['greedy_radius'], color='lime', fill=False))
             # Plot Final Goal Position
             f = self.final_goal_position
             plt.plot(f.real, f.imag, color='white',marker='o',markeredgecolor='gold',markeredgewidth=2,markersize=12)
