@@ -52,8 +52,17 @@ def dhif_compute_received_messages(agent):
         agent.global_Y_r = agent.local_Y_r
         agent.global_Y_i = agent.local_Y_i
         return agent
-    r_weights = sdp_weights(agent.rec_Xi_r)
-    i_weights = sdp_weights(agent.rec_Xi_i)
+    verb = False
+    maxiters = 7000
+    r_weights = sdp_weights(agent.rec_Xi_r, verb=verb, maxiters=maxiters)
+    i_weights = sdp_weights(agent.rec_Xi_i, verb=verb, maxiters=maxiters)
+    # if the weights are None, it seems to be a problem with the solver
+    # hitting max iters when trying to get solution, so bump that up
+    if r_weights is None or i_weights is None:
+        verb = False
+        maxiters = 20000
+        r_weights = sdp_weights(agent.rec_Xi_r, verb=verb, maxiters=maxiters)
+        i_weights = sdp_weights(agent.rec_Xi_i, verb=verb, maxiters=maxiters)
 
 
     sum_Xi_r, sum_Xi_i, sum_xi_r, sum_xi_i = [], [], [], []
@@ -62,6 +71,7 @@ def dhif_compute_received_messages(agent):
         sum_Xi_i.append(i_weights[j] * agent.rec_Xi_i[j])
         sum_xi_r.append(r_weights[j] * agent.rec_xi_r[j])
         sum_xi_i.append(i_weights[j] * agent.rec_xi_i[j])
+
     summed_Xi_r = np.sum(np.asarray(sum_Xi_r), axis=0)
     summed_Xi_i = np.sum(np.asarray(sum_Xi_i), axis=0)
     summed_xi_r = np.sum(np.asarray(sum_xi_r), axis=0)
@@ -159,7 +169,7 @@ def dhif_main( agents, r, z, p ):
         return agents
 
 
-def sdp_weights( info_matrix_lst ): # FIXME: Fix the problem where the weights get returned as None...idk why
+def sdp_weights( info_matrix_lst, verb=False, maxiters=7000 ): # FIXME: Fix the problem where the weights get returned as None...idk why
     rows = info_matrix_lst[0].shape[0]
     eye_x = np.eye(rows)
     ones = np.ones(rows)
@@ -191,11 +201,11 @@ def sdp_weights( info_matrix_lst ): # FIXME: Fix the problem where the weights g
 
 
     prob = cy.Problem(objective, constraints)
-    result = prob.solve(verbose=False, max_iters=7000)
+    result = prob.solve(verbose=verb, max_iters=maxiters)
     w_value = w_vec.value
     # print("W values: %s" % str(w_value))
     if w_value is None:
-        pass
+        print("W VALUE IS NONE (*)(*)(*)(*)(*)(*)(*)(*)(*)(*)(*)(*)(*)(*)(*)(*)(*)")
     return w_value
 
 

@@ -110,10 +110,10 @@ def adjust_params(p):
     p['t_hat_i_cen'] = np.zeros((p['nb'],))
     p['t_hat_i_dec'] = np.zeros((p['nb'],))
 
-    t_b = 7
-    num_zero = 2
-    x1 = np.random.rand( t_b )
-    x2 = np.random.rand( t_b )
+    t_b = 21  # total number of basis vector coefficients used as ground truth
+    num_zero = 2    # Number of zeros to add into the coefficient vector for simplicity
+    x1 = np.random.rand( t_b )  # choose random index for a_r
+    x2 = np.random.rand( t_b )  # choose another one for a_i
     for i in range(num_zero):
         x1[np.random.random_integers(0, t_b - 1)] = 0.0
         x2[np.random.random_integers(0, t_b - 1)] = 0.0
@@ -156,7 +156,7 @@ def get_params():
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
-    parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)
+    parser.add_argument('--nb', type=int, help='Number of Basis Vectors', default=5)#5
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
@@ -270,7 +270,7 @@ def get_params():
     parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_tune_data_from_main", help="Whether or not save main data run for tuning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
@@ -280,7 +280,7 @@ def get_params():
     parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 

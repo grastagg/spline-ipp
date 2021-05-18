@@ -101,8 +101,9 @@ def main(p):
 
         r_s.append(r[0])
         z_s.append(z[0][0])
-        r_s_1.append(r[1])
-        z_s_1.append(z[0][1])
+        if p['num_part'] > 1:
+            r_s_1.append(r[1])
+            z_s_1.append(z[0][1])
 
         check_for_collisions(r, p)
 
