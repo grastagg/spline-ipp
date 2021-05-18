@@ -75,6 +75,17 @@ class Efficient_Agent:
         self.i_norm_nees_list = []
         self.r_semi_nees_list = []
         self.i_semi_nees_list = []
+        self.r_dhif_nees_list = []
+        self.i_dhif_nees_list = []
+
+    def calc_param_nees(self, dhif=True): # must be global because that means dhif has run for this timestep
+        comp_truth = (self.p['a_r'] + 1j * self.p['a_i'])
+        comp_est = (self.global_x_hat2_r + 1j * self.global_x_hat2_i)
+        r_nees, i_nees = NEES(comp_truth, comp_est, self.global_Y_r, invert=False)
+        self.r_dhif_nees_list.append(r_nees)
+        self.i_dhif_nees_list.append(i_nees)
+        return
+
 
     def calc_gp_nees(self, semi=False):
         bound = self.p['boundary']
@@ -92,7 +103,7 @@ class Efficient_Agent:
 
         wind_est = est_X + 1j * est_Y
         estimatee = estimatee.reshape(wind_est.shape)
-        r_nees, i_nees = NEES( estimatee, wind_est, cov)
+        r_nees, i_nees = NEES( estimatee, wind_est, cov, invert=True)
         if semi:
             self.r_semi_nees_list.append(r_nees)
             self.i_semi_nees_list.append(i_nees)

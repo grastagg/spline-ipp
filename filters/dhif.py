@@ -35,12 +35,12 @@ def agent_dhif(agent, p):
         added_P_r = 1e-9 + added_P_r
         added_P_i = 1e-9 + added_P_i
 
-    P_r = np.linalg.inv(added_P_r)
-    P_i = np.linalg.inv(added_P_i)
+    P_r = np.linalg.inv(added_P_r) # covariance matrix
+    P_i = np.linalg.inv(added_P_i) # covariance matrix
 
     agent.set_my_local_dhif(Xi_r, Xi_i, xi_r, xi_i, S_real, S_imag, y_real, y_imag)
-    agent.local_Y_r = S_real + Xi_r
-    agent.local_Y_i = S_imag + Xi_i
+    agent.local_Y_r = S_real + Xi_r # information matrix
+    agent.local_Y_i = S_imag + Xi_i # information matrix
     agent.local_x_hat2_r = np.matmul(P_r, (y_real + xi_r))
     agent.local_x_hat2_i = np.matmul(P_i, (y_imag + xi_i))
     return agent

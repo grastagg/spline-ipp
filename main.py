@@ -195,15 +195,21 @@ def main(p):
           "Uncertainty Threshold was reached at time step: %s" % (str(total_dist), str(p['cov_threshold_counter_'])))
 
     # ANEES
-    all_semi_nees, all_norm_nees = [], [] # the total nees for each agent
+    all_semi_nees, all_norm_nees, all_dhif_nees = [], [], [] # the total nees for each agent
     for agent in agents:
         all_norm_nees.append( [r+i for r,i in zip(agent.r_norm_nees_list, agent.i_norm_nees_list)] )
         all_semi_nees.append( [r+i for r,i in zip(agent.r_semi_nees_list, agent.i_semi_nees_list)] )
+        if p['nb'] == p['tb']:
+            all_dhif_nees.append( [r+i for r,i in zip(agent.r_dhif_nees_list, agent.i_dhif_nees_list)] )
 
     semi_stacked = np.stack(all_semi_nees)
     norm_stacked = np.stack(all_norm_nees)
+    if p['nb'] == p['tb']:
+        dhif_stacked = np.stack(all_dhif_nees)
     semi_avg = np.mean(semi_stacked, axis=0)
     norm_avg = np.mean(norm_stacked, axis=0)
+    if p['nb'] == p['tb']:
+        dhif_avg = np.mean(dhif_stacked, axis=0)
 
     if p['nees_samples'] == p['num_samples']:
         # meaning this run can be included in our overall nees metric across M number of runs
@@ -213,6 +219,8 @@ def main(p):
         pickle_dict['central_semi_gpr_nees'] = c_semi_nees
         pickle_dict['agent_gpr_nees'] = norm_avg
         pickle_dict['agent_semi_gpr_nees'] = semi_avg
+        if p['nb'] == p['tb']:
+            pickle_dict['agent_dhif_nees'] = dhif_avg
         file = p['nees_dir'] + p['run_name'] + '.py'
         with open(file, 'wb') as f:
             pickle.dump(pickle_dict, f)
@@ -255,7 +263,9 @@ def main(p):
     # plot_matlab_errors()
     # uncertainty_comparisons(cent_total_cov_sums, agents, p)
 
-    # all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
+    all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)
+    for agent in agents:
+        agent.show()
 
     if p['show_plots']:
         all_methods_error_comparison(cent_param_err, cent_semi_param_err, cent_non_param_err, agents, p)

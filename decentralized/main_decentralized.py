@@ -15,7 +15,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         # GP stuff
         for jk in range(len(agents)):
             agent = agents[jk]
-            agent = decentral_update_wind_field(agent, p) # calc the gp and the semi gp and do the global dhif
+            agent = decentral_update_wind_field(agent, p) # calc the gp and the semi gp and do the global dhif (from messages received last time)
             agent.param_err_pre.append(agent.param_error)
             agent.non_param_err_pre.append(agent.non_param_error)
         agents = semi_after_consensus(agents, p)  # calc local semi-param model
@@ -63,6 +63,10 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent = decentral_update_wind_field(agent, p)
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
+
+    # NOTE:
+    #   At this point, we have a form of the global semi parametric model, just not the newest message, but the current
+    #   Semi-Parametric error is based on past messages received
 
     print("\nBEFORE MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))

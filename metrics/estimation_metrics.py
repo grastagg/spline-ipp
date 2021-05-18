@@ -1,13 +1,16 @@
 import numpy as np
 
 
-def NEES( estimatee, estimate, P_matrix ):
+def NEES( estimatee, estimate, P_matrix, invert=True ):
     '''
     estimatee: np array of ground truth wind-field values
     estimate: np array of our estimators prediction of the wind-field at the want point locations
     P_matrix: matrix that describes
     '''
-    inv_P = np.linalg.inv(P_matrix)
+    if invert:
+        inv_P = np.linalg.inv(P_matrix)
+    else:
+        inv_P = P_matrix
     r_diff = (estimatee.real - estimate.real)
     i_diff = (estimatee.imag - estimate.imag)
     r_nees = np.matmul(r_diff.transpose(), np.matmul(inv_P, r_diff))

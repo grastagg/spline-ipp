@@ -49,6 +49,11 @@ def decentral_update_wind_field( agent, p ):
     # ----------- Portion where we do the global dhif based on past messages -----------
     if p['decentralized_filter'] == 'dhif':
         agent = dhif_compute_received_messages( agent )
+        # --- Calculate the NEES Metric for DHIF --- #
+        if p['nb'] == p['tb']:
+            agent.calc_param_nees(dhif=True)
+        # --- Calculate the NEES Metric for DHIF --- #
+
     # ----------------------------------------------------------------------------------
 
     r = agent.r
@@ -117,7 +122,7 @@ def decentral_update_wind_field( agent, p ):
         semi_param_err = semi_parametric_error(s_gp_x, s_gp_y, global_x_hat2_r, global_x_hat2_i, p, murphy_check=p['murphy_semi'])
 
     agent.non_param_error = non_param_err
-    agent.semi_error = semi_param_err
+    agent.semi_error = semi_param_err # when p['pass_dhif_later'] == True then this is the semi error for last time step
     agent.param_error = param_err
 
     return agent
