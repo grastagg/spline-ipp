@@ -52,6 +52,7 @@ def decentral_update_wind_field( agent, p ):
         # --- Calculate the NEES Metric for DHIF --- #
         if p['nb'] == p['tb']:
             agent.calc_param_nees(dhif=True)
+            agent.calc_3_sigma_bound()
         # --- Calculate the NEES Metric for DHIF --- #
 
     # ----------------------------------------------------------------------------------
@@ -511,8 +512,8 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
         # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
         L = np.linalg.cholesky((K_GPR + w_sensor_err * np.eye(K_GPR.shape[0])))
         # ----------------------------------------- K_GPR sensor_error change ------------------------------------------
-        alpha_r = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 2]))
-        alpha_i = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 3]))
+        alpha_r = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 2]))  # wind[:, 2] is the real measurements
+        alpha_i = np.linalg.solve(L.transpose(), np.linalg.solve(L, wind[:, 3]))  # wind[:, 3] is the imag measurements
         v = np.linalg.solve(L, Ks)
         # -------------------------- MEAN BETA CALCULATION --------------------
         phi_v = np.linalg.solve(L, phi)

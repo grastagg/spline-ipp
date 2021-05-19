@@ -1,6 +1,11 @@
 import numpy as np
 
 
+def three_sigma_bound( estimatee, estimate, P_matrix ):
+    abs_err_est = np.abs( estimatee - estimate )
+    return abs_err_est, P_matrix
+
+
 def NEES( estimatee, estimate, P_matrix, invert=True ):
     '''
     estimatee: np array of ground truth wind-field values

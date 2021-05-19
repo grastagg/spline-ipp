@@ -4,9 +4,9 @@ import matplotlib.collections
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
 from ode import get_beta, get_estimated_beta
-from metrics.estimation_metrics import NEES, ANEES
 from matplotlib.collections import EllipseCollection
 from calc_error import non_parametric_error, semi_parametric_error
+from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound
 from cov_intersection.covariance_intersection import CovarianceIntersection
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
 from cov_intersection.inverse_covariance_intersection import InverseCovarianceIntersection
@@ -77,6 +77,16 @@ class Efficient_Agent:
         self.i_semi_nees_list = []
         self.r_dhif_nees_list = []
         self.i_dhif_nees_list = []
+        self.all_dhif_abs_err = []
+        self.all_dhif_P = []
+
+    def calc_3_sigma_bound(self):
+        comp_truth = (self.p['a_r'] + 1j * self.p['a_i'])
+        comp_est = (self.global_x_hat2_r + 1j * self.global_x_hat2_i)
+        inv_p = np.linalg.inv(self.global_Y_r)
+        abs_err, P_mat = three_sigma_bound(comp_truth, comp_est, inv_p)
+        self.all_dhif_abs_err.append(abs_err)
+        self.all_dhif_P.append(P_mat)
 
     def calc_param_nees(self, dhif=True): # must be global because that means dhif has run for this timestep
         comp_truth = (self.p['a_r'] + 1j * self.p['a_i'])
