@@ -115,12 +115,12 @@ def find_sq_index_farthest_from_all_agents(sorted_inds):
         if len(elements_in_all) > 1:
             # case where multiple squares are somewhat equi-distant from each agent
             # we choose the square that has the lowest overall index occurance i.e. the sq farthest from all agents
-            high_sum = math.inf
+            low_sum = math.inf
             summ_ind = None
             for iter, element in enumerate(elements_in_all):
                 summ = sum( [s_inds.index(element) for s_inds in sorted_inds] )
-                if summ > high_sum:
-                    high_sum = summ
+                if summ < low_sum:
+                    low_sum = summ
                     summ_ind = iter
             return elements_in_all[summ_ind]
 
