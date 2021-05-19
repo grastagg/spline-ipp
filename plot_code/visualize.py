@@ -8,8 +8,7 @@ import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
 from ode import get_beta, get_estimated_beta
 
-matplotlib.use('pdf')
-
+matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):
     bound = p['boundary']
@@ -266,7 +265,8 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
     circles = []
     for i in range( r.shape[0] ):
         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
-        circles.append( plt.Circle((r.real[i], r.imag[i]), p['neighbor_radius'], color='firebrick', fill=False) )
+        # circles.append( plt.Circle((r.real[i], r.imag[i]), p['neighbor_radius'], color='firebrick', fill=False) )
+        circles.append(plt.Circle((r.real[i], r.imag[i]), p['greedy_radius'], color='lime', fill=False))
     for circle in circles:
         ax.add_patch(circle)
     if p['PID']:
