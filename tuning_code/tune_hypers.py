@@ -38,8 +38,11 @@ def nll_fn(data, p):
         # K = (theta[1] ** 2 * np.exp(-0.5 / theta[0] ** 2 * (np.sum(X_train ** 2, 1).reshape(-1, 1) +
         #                                                     np.sum(X_train ** 2, 1) - 2 * np.dot(X_train, X_train.T))))\
         #                                                     + noise ** 2 * np.eye(len(X_train))
-        p['length_scale'] = theta[0]
-        p['sigma_f'] = theta[1]
+        if len(theta) > 1:
+            p['length_scale'] = theta[0]
+            p['sigma_f'] = theta[1]
+        else:
+            p['length_scale'] = theta[0]
 
         ##
         w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
@@ -96,8 +99,12 @@ def parallel_nll_stable(theta, *params):
     X_train = data[0]
     Y_train = data[1]
     wind = get_wind(X_train, Y_train)
-    p['length_scale'] = theta[0]
-    p['sigma_f'] = theta[1]
+
+    if len(theta) > 1:
+        p['length_scale'] = theta[0]
+        p['sigma_f'] = theta[1]
+    else:
+        p['length_scale'] = theta[0]
 
     ##
     w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
@@ -142,16 +149,26 @@ def min_func(initials, *params):
         train = [X_train, Y_train]
         # start = time.time()
         params = (train, p)
-        res = minimize(nll_fn(train, p), initials,
-                       bounds=((1e-5, None), (1e-5, None)),
-                       method='L-BFGS-B', options={'maxiter': p['max_iter'], 'disp': False})
-        # print("Time for L-BFGS-B: %s" % str(time.time()-start))
-        l_opt, sigma_f_opt = res.x
-        all_l.append(l_opt)
-        all_f.append(sigma_f_opt)
-        # print("Min func res: %s" % str(res))
-        p['length_scale'] = l_opt
-        p['sigma_f'] = sigma_f_opt
+        if len(initials) == 1:
+            res = minimize(nll_fn(train, p), initials,
+                           bounds=((1e-5, None),),
+                           method='L-BFGS-B', options={'maxiter': p['max_iter'], 'disp': False})
+            # print("Time for L-BFGS-B: %s" % str(time.time()-start))
+            l_opt = res.x
+            all_l.append(l_opt)
+            # print("Min func res: %s" % str(res))
+            p['length_scale'] = l_opt
+        else:
+            res = minimize(nll_fn(train, p), initials,
+                           bounds=((1e-5, None), (1e-5, None)),
+                           method='L-BFGS-B', options={'maxiter': p['max_iter'], 'disp': False})
+            # print("Time for L-BFGS-B: %s" % str(time.time()-start))
+            l_opt, sigma_f_opt = res.x
+            all_l.append(l_opt)
+            all_f.append(sigma_f_opt)
+            # print("Min func res: %s" % str(res))
+            p['length_scale'] = l_opt
+            p['sigma_f'] = sigma_f_opt
         ##
         w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
         p['k_ss'] = p['kernel'](p['want'][:, 0].reshape(w_s, 1).transpose(), p['want'][:, 0].reshape(w_s, 1),
@@ -160,11 +177,14 @@ def min_func(initials, *params):
         mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
         err = non_parametric_error(mu_x, mu_y, p)
         all_e.append(err)
+
+    if len(initials) == 2: # not leaving out f
+        avg_f = sum(all_f) / len(all_f)
+        p['sigma_f'] = avg_f
+
     avg_l = sum(all_l) / len(all_l)
-    avg_f = sum(all_f) / len(all_f)
     avg_e = sum(all_e) / len(all_e)
     p['length_scale'] = avg_l
-    p['sigma_f'] = avg_f
     w_s = p['want'].shape[0]  # k_ss is the result of the kernel function on the test data
     p['k_ss'] = p['kernel'](p['want'][:, 0].reshape(w_s, 1).transpose(), p['want'][:, 0].reshape(w_s, 1),
                             p['want'][:, 1].reshape(w_s, 1).transpose(), p['want'][:, 1].reshape(w_s, 1), p)
@@ -239,6 +259,7 @@ def tune(data, p):
     # IMPORTANT: we must re-do anything that used the kernel when p was initialized like p['k_ss']
 
     hand_tune = False
+    tune_length_only = True
 
     train_data = data[:len(data)//2]
     test_data = data[len(data)//2:]
@@ -257,42 +278,81 @@ def tune(data, p):
 
     # --------------------------------------------- FIRST ATTEMPT ------------------------------------------------------
     # This first attempt section works! Even for varying initials between 0.01 and 2.0.
-    initials = [1, 1]
-    p['max_iter'] = 100000
-    print("INITIALS: %s" % str(initials))
-    err_out = min_func( initials, train_data, p )
+    if tune_length_only:
+        p['sigma_f'] = 1
+        initials = [1]
+        p['max_iter'] = 100000
+        print("INITIALS: %s" % str(initials))
+        err_out = min_func(initials, train_data, p)
 
-    print("Average error for train data: %s" % str(err_out))
-    # p['length_scale'] = 1
-    # p['sigma_f'] = 1
-    errors, traces = [], []
-    for d in test_data:
-        [field, pos_meas] = d
-        p['a_r'], p['a_i'], beta = field
-        all_r, all_z = concat_pos_meas(pos_meas)
-        X_train = all_r
-        Y_train = all_z
-        mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+        print("Average error for train data: %s" % str(err_out))
+        # p['length_scale'] = 1
+        # p['sigma_f'] = 1
+        errors, traces = [], []
+        for d in test_data:
+            [field, pos_meas] = d
+            p['a_r'], p['a_i'], beta = field
+            all_r, all_z = concat_pos_meas(pos_meas)
+            X_train = all_r
+            Y_train = all_z
+            mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
 
-        if is_pos_def(cov):
-            # print("Is Pos Def")
-            pass
-        else:
-            print("Not Pos Def")
-        if check_symmetric(cov):
-            # print("Is Symmetric")
-            pass
-        else:
-            print("Not Symmetric")
+            if is_pos_def(cov):
+                # print("Is Pos Def")
+                pass
+            else:
+                print("Not Pos Def")
+            if check_symmetric(cov):
+                # print("Is Symmetric")
+                pass
+            else:
+                print("Not Symmetric")
 
-        traces.append( np.trace(cov) )
+            traces.append(np.trace(cov))
 
-        nll_func = nll_fn([X_train, Y_train], p)
-        nll = nll_func([p['length_scale'], p['sigma_f']])
-        print("NLL: %s" % str(nll))
+            nll_func = nll_fn([X_train, Y_train], p)
+            nll = nll_func([p['length_scale'], p['sigma_f']])
+            print("NLL: %s" % str(nll))
 
-        err = non_parametric_error(mu_x, mu_y, p)
-        errors.append(err)
+            err = non_parametric_error(mu_x, mu_y, p)
+            errors.append(err)
+    else:
+        initials = [1, 1]
+        p['max_iter'] = 100000
+        print("INITIALS: %s" % str(initials))
+        err_out = min_func( initials, train_data, p )
+
+        print("Average error for train data: %s" % str(err_out))
+        # p['length_scale'] = 1
+        # p['sigma_f'] = 1
+        errors, traces = [], []
+        for d in test_data:
+            [field, pos_meas] = d
+            p['a_r'], p['a_i'], beta = field
+            all_r, all_z = concat_pos_meas(pos_meas)
+            X_train = all_r
+            Y_train = all_z
+            mu_x, mu_y, cov = calc_GPR(X_train, Y_train, p)
+
+            if is_pos_def(cov):
+                # print("Is Pos Def")
+                pass
+            else:
+                print("Not Pos Def")
+            if check_symmetric(cov):
+                # print("Is Symmetric")
+                pass
+            else:
+                print("Not Symmetric")
+
+            traces.append( np.trace(cov) )
+
+            nll_func = nll_fn([X_train, Y_train], p)
+            nll = nll_func([p['length_scale'], p['sigma_f']])
+            print("NLL: %s" % str(nll))
+
+            err = non_parametric_error(mu_x, mu_y, p)
+            errors.append(err)
         # print("Test Set error: %s" % str(err))
     print("Average Test set error: %s" % str(sum(errors)/len(errors)))
     # print("All Traces: %s" % str(traces))

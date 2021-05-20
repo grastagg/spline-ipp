@@ -6,7 +6,7 @@ from termcolor import colored
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
 from scipy.interpolate import lagrange
-from metrics.estimation_metrics import NEES
+from metrics.estimation_metrics import NEES, point_wise_std_and_err
 from ode import get_beta, get_estimated_beta
 from plot_code.visualize import plot_flow_field_info
 from filters.dhif import dhif_compute_received_messages
@@ -165,6 +165,8 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     estimatee = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
     wind_est = estimate_X + 1j * estimate_Y
     estimatee = estimatee.reshape(wind_est.shape)
+
+    point_wise_std_and_err( estimatee, wind_est, wind_variance, plot=True )
 
     r_norm_nees, i_norm_nees = NEES(estimatee, wind_est, wind_variance)
 

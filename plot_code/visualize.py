@@ -8,7 +8,7 @@ import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
 from ode import get_beta, get_estimated_beta
 
-matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
+# matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):
     bound = p['boundary']

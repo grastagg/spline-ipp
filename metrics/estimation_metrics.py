@@ -1,5 +1,18 @@
 import numpy as np
+import matplotlib.pyplot as plt
 
+def point_wise_std_and_err(estimatee, estimate, cov, plot=False):
+    abs_err = np.abs( estimatee - estimate ) # calculate absolute error
+    diag = cov.diagonal()
+    std = 3 * np.sqrt(diag)
+    if plot:
+        plt.plot(abs_err, label='Abs Err')
+        plt.plot(std, label='STD')
+        plt.plot(-std, label='-STD')
+        plt.legend()
+        plt.title("Absolute Error and Standard Deviation")
+        plt.show()
+        print("done")
 
 def three_sigma_bound( estimatee, estimate, P_matrix ):
     abs_err_est = np.abs( estimatee - estimate )
