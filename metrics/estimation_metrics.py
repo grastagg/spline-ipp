@@ -1,17 +1,27 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-def point_wise_std_and_err(estimatee, estimate, cov, plot=False):
+def point_wise_std_and_err(estimatee, estimate, cov, p, plot=False, save_plot=False):
     abs_err = np.abs( estimatee - estimate ) # calculate absolute error
     diag = cov.diagonal()
-    std = 3 * np.sqrt(diag)
-    if plot:
+    std_1 = 1 * np.sqrt(diag)
+    std_2 = 2 * np.sqrt(diag)
+    std_3 = 3 * np.sqrt(diag)
+    if plot or save_plot:
+        fig, ax = plt.subplots()
         plt.plot(abs_err, label='Abs Err')
-        plt.plot(std, label='STD')
-        plt.plot(-std, label='-STD')
+        plt.plot(std_1, label='1-STD', linestyle='dashed')
+        plt.plot(std_2, label='2-STD', linestyle='dashed')
+        plt.plot(std_3, label='3-STD', linestyle='dashed')
         plt.legend()
         plt.title("Absolute Error and Standard Deviation")
-        plt.show()
+        if plot:
+            plt.show()
+        if save_plot:
+            name_ = p['runs_dir'] + p['run_name'] + '/Agent_0/Semi/Error/' + str(p['counter_']) + '.png'
+            plt.savefig(name_)
+        plt.clf()
+        plt.close(fig)
         print("done")
 
 def three_sigma_bound( estimatee, estimate, P_matrix ):

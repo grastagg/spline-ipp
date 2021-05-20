@@ -6,7 +6,7 @@ from utils import get_spaced_X_Y
 from ode import get_beta, get_estimated_beta
 from matplotlib.collections import EllipseCollection
 from calc_error import non_parametric_error, semi_parametric_error
-from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound
+from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound, point_wise_std_and_err
 from cov_intersection.covariance_intersection import CovarianceIntersection
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
 from cov_intersection.inverse_covariance_intersection import InverseCovarianceIntersection
@@ -79,6 +79,22 @@ class Efficient_Agent:
         self.i_dhif_nees_list = []
         self.all_dhif_abs_err = []
         self.all_dhif_P = []
+
+    def calc_abs_err_std(self):
+        bound = self.p['boundary']
+        [X, Y] = get_spaced_X_Y(self.p)
+        estimatee = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+        est_X = self.semi_gp_x
+        est_Y = self.semi_gp_y
+        cov = self.semi_gp_covariance
+        wind_est = est_X + 1j * est_Y
+        estimatee = estimatee.reshape(wind_est.shape)
+        plot = self.p['show_plots']
+        save_plots = self.p['save_plots']
+        if self.id == 0:
+            plot = False
+            save_plots = True
+        point_wise_std_and_err(estimatee, wind_est, cov, self.p, plot=plot, save_plot=save_plots)
 
     def calc_3_sigma_bound(self):
         comp_truth = (self.p['a_r'] + 1j * self.p['a_i'])

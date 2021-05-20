@@ -130,6 +130,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             # --------------------------------------- NEES METRIC ------------------------------------------------------
             agent.calc_gp_nees(semi=False)
             agent.calc_gp_nees(semi=True)
+            agent.calc_abs_err_std()
             # --------------------------------------- NEES METRIC ------------------------------------------------------
 
         else:

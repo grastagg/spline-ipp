@@ -166,7 +166,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p ):
     wind_est = estimate_X + 1j * estimate_Y
     estimatee = estimatee.reshape(wind_est.shape)
 
-    point_wise_std_and_err( estimatee, wind_est, wind_variance, plot=True )
+    point_wise_std_and_err( estimatee, wind_est, wind_variance, p, plot=False, save_plot=False )
 
     r_norm_nees, i_norm_nees = NEES(estimatee, wind_est, wind_variance)
 
