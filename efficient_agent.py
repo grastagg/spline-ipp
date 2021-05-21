@@ -93,7 +93,7 @@ class Efficient_Agent:
         save_plots = self.p['save_plots']
         if self.id == 0:
             plot = False
-            save_plots = True
+            save_plots = False
         point_wise_std_and_err(estimatee, wind_est, cov, self.p, plot=plot, save_plot=save_plots)
 
     def calc_3_sigma_bound(self):
