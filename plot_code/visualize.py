@@ -1,6 +1,8 @@
 import math
+import time
 import matplotlib
 import numpy as np
+import matplotlib as mpl
 import matplotlib.collections
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
@@ -358,6 +360,27 @@ def uncertainty_comparisons( cent_total_cov_sums, agents, p ):
 
     plt.show()
 
+def plot_NEES(cent_results_p, norm_avg, semi_avg):
+    fig, (ax1, ax2) = plt.subplots(2)  # (1,2)
+    ax1.plot(cent_results_p['norm_nees'], color='orange', label='Central_GPR')
+    ax1.legend()
+    ax2.plot(norm_avg, color='orange', label='Agent_GPR')
+    ax2.legend()
+    ax1.set_title("Centralized GPR Nees")
+    ax2.set_title("Avg Agent GPR Nees")
+    plt.legend()
+    plt.show()
+
+    fig, (ax1, ax2) = plt.subplots(2)  # (1,2)
+    ax1.plot(cent_results_p['semi_nees'], color='blue', label='Central_Semi-GPR')
+    ax1.legend()
+    ax2.plot(semi_avg, color='blue', label='Agent_Semi-GPR')
+    ax2.legend()
+    ax1.set_title("Centralized Semi-GPR Nees")
+    ax2.set_title("Avg Agent Semi-GPR Nees")
+    plt.legend()
+    plt.show()
+
 def mean_summed_comparisons( agents, p ):
     for agent in agents:
         lab = 'Agent ' + str(agent.id)
@@ -539,7 +562,29 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
 
     plt.show()
 
-def initialize_interactive_plots(plt_ax, agents, p):
+def redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig, p):
+    start = time.time()
+    for iiter, agent in enumerate(agents):
+        (ag_x, ag_y) = agent.get_current_position_as_xy()
+        (g_x, g_y) = agent.get_final_goal_position_as_xy()
+        plt_positions[iiter][0].set_xdata(ag_x)
+        plt_positions[iiter][0].set_ydata(ag_y)
+        plt_final_goals[iiter][0].set_xdata(g_x)
+        plt_final_goals[iiter][0].set_ydata(g_y)
+        if p['greedy_path_planning']:
+            plt_greedy_rad[iiter].center = ag_x, ag_y
+    fig.canvas.draw()
+    plt.pause(0.0001)
+    fig.canvas.flush_events()
+    print("-=-=-=-=-=-=-=-=-=-=-=-=-= The redraw stuff took: %s seconds" % str(time.time() - start))
+    return plt_positions, plt_final_goals, plt_greedy_rad, fig
+
+def initialize_interactive_plots(agents, p):
+    mpl.use('macosx')
+    plt.ion()
+    fig = plt.figure()
+    plt_ax = fig.add_subplot(111)
+    #
     plt_ax.set_title("Live Position and Goal Updates")
     [plt_X, plt_Y] = get_spaced_X_Y(p)
     x_row = plt_X[0]
@@ -579,7 +624,7 @@ def initialize_interactive_plots(plt_ax, agents, p):
     for circle in circles:
         plt_ax.add_patch(circle)
 
-    return plt_ax, plt_positions, plt_final_goals, circles
+    return fig, plt_ax, plt_positions, plt_final_goals, circles
 
 def plot_n_2_space( agent, data_tup, title_, p ):
     w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads = data_tup

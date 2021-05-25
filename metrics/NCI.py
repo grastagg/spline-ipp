@@ -182,6 +182,27 @@ def calc_non_cred_index(x_true, x_est, P_est, type_, Sigma=None):
     return NCI
 
 
+def print_NCI_results( nci, title_ ):
+    for i in range(len(nci)):
+        if nci[i] is None:
+            continue
+        print_str = title_ + " NCI " + str(i+1) + ": " + str(nci[i])
+        print(print_str)
+
+def run_NCI_tests(truth, est, cov, type_list):
+    nci = []
+    for i in range(len(type_list)):
+        nci.append( calc_non_cred_index(truth, est, cov, type_list[i]) )
+    return nci
+
+def prep_for_NCI(est_r, est_i, cov):
+    t_r_est = np.stack(est_r).transpose()
+    t_i_est = np.stack(est_i).transpose()
+    t_gpr_P = np.stack(cov).transpose()
+    return t_r_est, t_i_est, t_gpr_P
+
+
+
 def main():
     print("Top of Noncredibility Indices (from Matlab Version)")
     # # # Example 2: This shows a credible estimator # # #

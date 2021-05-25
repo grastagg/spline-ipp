@@ -1,0 +1,293 @@
+import pickle
+import numpy as np
+from termcolor import colored
+from ode import calc_ode45, get_beta
+import matplotlib.animation as animation
+from plot_code.visualize import animated_error_plots
+from utils import pretty_print_params, get_spaced_X_Y
+from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
+
+# # # # # Methods that support the main.py file # # # # #
+
+# # # # # # # # # # # # # # # # # # # Non-credible Indices Calculations # # # # # # # # # # # # # # # # # # #
+def NCI_results(agents, cent_results_p, p):
+    bound = p['boundary']
+    [X, Y] = get_spaced_X_Y(p)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)  # get true wind-field values for Test Set X_*
+    cent_gpr_r_truth = (beta.real).flatten().reshape(cent_results_p['gpr_r'][0].shape[0], 1)  # flatten and reshape
+    cent_gpr_i_truth = (beta.imag).flatten().reshape(cent_results_p['gpr_r'][0].shape[0], 1)
+
+    #  Now stack and transpose our lists of estimates and covs for each timestep in this Monte Carlo Run
+    c_g_r_est, c_g_i_est, c_g_P = prep_for_NCI( cent_results_p['gpr_r'], cent_results_p['gpr_i'], cent_results_p['gpr_cov'] )
+
+    #  Run the determined number of NCI metrics
+    r_gpr_nci_2, r_gpr_nci_3 = run_NCI_tests(cent_gpr_r_truth, c_g_r_est, c_g_P, [2, 3])
+    i_gpr_nci_2, i_gpr_nci_3 = run_NCI_tests(cent_gpr_i_truth, c_g_i_est, c_g_P, [2, 3])
+
+    c_s_r_est, c_s_i_est, c_s_P = prep_for_NCI(cent_results_p['semi_r'], cent_results_p['semi_i'], cent_results_p['semi_cov'])
+    r_semi_nci_2, r_semi_nci_3 = run_NCI_tests(cent_gpr_r_truth, c_s_r_est, c_s_P, [2, 3])
+    i_semi_nci_2, i_semi_nci_3 = run_NCI_tests(cent_gpr_i_truth, c_s_i_est, c_s_P, [2, 3])
+
+    r_truth = p['a_r'].reshape(p['a_r'].shape[0], 1)  # get ground truth for parametric estimation
+    i_truth = p['a_i'].reshape(p['a_i'].shape[0], 1)
+    r_est, i_est, coeff_P = prep_for_NCI( cent_results_p['coeffs_r'], cent_results_p['coeffs_i'], cent_results_p['coeffs_P'] )
+
+    r_nci_1, r_nci_2, r_nci_3 = run_NCI_tests(r_truth, r_est, coeff_P, [1, 2, 3])
+    i_nci_1, i_nci_2, i_nci_3 = run_NCI_tests(i_truth, i_est, coeff_P, [1, 2, 3])
+
+    nci_std = 3 / np.sqrt( len(cent_results_p['coeffs_r']) )  # this is the std upper bound for NCI-2 and std for NCI-3
+
+    print("\nCentral Param NCI Results")
+    print_NCI_results( [r_nci_1, r_nci_2, r_nci_3], "Central Param Reals" )
+    print_NCI_results( [i_nci_1, i_nci_2, i_nci_3], "Central Param Imags" )
+    print("\nCentral GPR NCI Results")
+    print_NCI_results( [None, r_gpr_nci_2, r_gpr_nci_3], "Central GPR Reals" )
+    print_NCI_results( [None, i_gpr_nci_2, i_gpr_nci_3], "Central GPR Imags")
+    print("\nCentral Semi NCI Results")
+    print_NCI_results( [None, r_semi_nci_2, r_semi_nci_3], "Central Semi Reals" )
+    print_NCI_results( [None, i_semi_nci_2, i_semi_nci_3], "Central Semi Imags" )
+
+    print("NCI STD: %s" % str(nci_std))
+
+    for agent in agents:
+        r_nci_1, r_nci_2, r_nci_3, i_nci_1, i_nci_2, i_nci_3, nci_std = agent.parametric_nci()
+        print("\nParametric NCI Results for Agent %s" % str(agent.id))
+        r_str_print = "Agent " + str(agent.id) + " Param Reals"
+        i_str_print = "Agent " + str(agent.id) + " Param Imags"
+        print_NCI_results([r_nci_1, r_nci_2, r_nci_3], r_str_print)
+        print_NCI_results([i_nci_1, i_nci_2, i_nci_3], i_str_print)
+
+        r_nci_2, r_nci_3, i_nci_2, i_nci_3, nci_std = agent.non_params_nci(semi=False)
+        print("\nGPR NCI Results for Agent %s" % str(agent.id))
+        r_str_print = "Agent " + str(agent.id) + " GPR Reals"
+        i_str_print = "Agent " + str(agent.id) + " GPR Imags"
+        print_NCI_results([None, r_nci_2, r_nci_3], r_str_print)
+        print_NCI_results([None, i_nci_2, i_nci_3], i_str_print)
+
+        r_nci_2, r_nci_3, i_nci_2, i_nci_3, nci_std = agent.non_params_nci(semi=True)
+        print("\nSemi NCI Results for Agent %s" % str(agent.id))
+        r_str_print = "Agent " + str(agent.id) + " Semi Reals"
+        i_str_print = "Agent " + str(agent.id) + " Semi Imags"
+        print_NCI_results([None, r_nci_2, r_nci_3], r_str_print)
+        print_NCI_results([None, i_nci_2, i_nci_3], i_str_print)
+
+        print("NCI STD: %s" % str(nci_std))
+    return
+# # # # # # # # # # # # # # # # # # # Non-credible Indices Calculations # # # # # # # # # # # # # # # # # # #
+
+def ANEES_calculation(agents, p):
+    all_semi_nees, all_norm_nees, all_dhif_nees = [], [], []  # the total nees for each agent
+    for agent in agents:
+        all_norm_nees.append([r + i for r, i in zip(agent.r_norm_nees_list, agent.i_norm_nees_list)])
+        all_semi_nees.append([r + i for r, i in zip(agent.r_semi_nees_list, agent.i_semi_nees_list)])
+        if p['nb'] == p['tb']:
+            all_dhif_nees.append([r + i for r, i in zip(agent.r_dhif_nees_list, agent.i_dhif_nees_list)])
+
+    semi_stacked = np.stack(all_semi_nees)
+    norm_stacked = np.stack(all_norm_nees)
+    if p['nb'] == p['tb']:
+        dhif_stacked = np.stack(all_dhif_nees)
+    semi_avg = np.mean(semi_stacked, axis=0)
+    norm_avg = np.mean(norm_stacked, axis=0)
+    if p['nb'] == p['tb']:
+        dhif_avg = np.mean(dhif_stacked, axis=0)
+    return norm_avg, semi_avg, dhif_avg
+
+def pickle_nees(cent_results_p, norm_avg, semi_avg, dhif_avg, p):
+    # meaning this run can be included in our overall nees metric across M number of runs
+    # create dictionary of lists to save
+    pickle_dict = {}
+    pickle_dict['central_gpr_nees'] = cent_results_p['norm_nees']
+    pickle_dict['central_semi_gpr_nees'] = cent_results_p['semi_nees']
+    pickle_dict['agent_gpr_nees'] = norm_avg
+    pickle_dict['agent_semi_gpr_nees'] = semi_avg
+    if p['nb'] == p['tb']:
+        pickle_dict['agent_dhif_nees'] = dhif_avg
+    file = p['nees_dir'] + p['run_name'] + '.py'
+    with open(file, 'wb') as f:
+        pickle.dump(pickle_dict, f)
+
+def animation_saving(agents, cent_param_err, cent_non_param_err, cent_semi_param_err, p):
+    print(colored("Animating Errors...\n", 'blue'))
+    Writer = animation.writers['ffmpeg']
+    writer = Writer(fps=20, metadata=dict(artist='Me'), bitrate=1800)
+    animated_error_plots(cent_param_err, post_param_agent_errors(agents), p, writer, 'Parametric')
+    animated_error_plots(cent_non_param_err, post_non_agent_errors(agents), p, writer, 'Non-Parametric')
+    animated_error_plots(cent_semi_param_err, post_semi_agent_errors(agents), p, writer, 'Semi-Parametric')
+
+def get_all_agent_positions(all_r):
+    a_pos = [[] for _ in range(all_r[0].shape[0])]  # creates a list for each agent
+    for row in all_r:  # a row is a single time step in this case
+        for i in range(row.shape[0]):  # loop through each agent in a row
+            a_pos[i].append(row[i])
+    return a_pos
+
+def save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p):
+    alls_r.append(r_s)
+    alls_z.append(z_s)
+    alls_r.append(r_s_1)
+    alls_z.append(z_s_1)
+    rr = [np.stack(alls_r[i]) for i in range(len(alls_r))]
+    zz = [np.stack(alls_z[i]) for i in range(len(alls_z))]
+    pos_meas = [(rr[i], zz[i]) for i in range(len(alls_r))]  # combines each run into a tuple
+    # Get Actual Wind-Field Values at Test Points
+    bound = p['boundary']
+    [X, Y] = get_spaced_X_Y(p)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    field = (p['a_r'], p['a_i'], beta)
+    data = [field, pos_meas]
+    all_data.append(data)
+    all_data.append(data)
+    # Save Data to file
+    import os
+    path = p['tune_data_dir']
+    file = path + p['tune_data_file']
+    if not (os.path.isdir(path)):
+        os.mkdir(path)
+    with open(file, "wb") as f:
+        pickle.dump(all_data, f)  # pickle the data
+
+
+def save_stuff(all_r, all_z, cov):
+    r_str = ""
+    z_str = ""
+    c_str = ""
+    for r, z, c in zip(all_r, all_z, cov):
+        r_str += (str(r) + "\n")
+        z_str += (str(z) + "\n")
+        c_str += (str(c) + "\n")
+    with open('/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/real_data.txt', 'w') as reader:
+        reader.write("\nR\n")
+        reader.write(r_str)
+        reader.write("\nZ\n")
+        reader.write(z_str)
+        reader.write("\nC\n")
+        reader.write(c_str)
+    return
+
+
+def post_centralized_if_and_appends(cent_results_p, param_err_total, non_param_err_total, semi_param_err_total):
+    if is_pos_def(cent_results_p['gpr_cov'][-1]):
+        pass
+    else:
+        print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+    assert np.all(cent_results_p['gpr_cov'][-1]) > 0
+    cent_results_p['cent_total_cov_sums'].append(np.sum(cent_results_p['gpr_cov'][-1]))
+    cent_results_p['cent_param_err'].append(param_err_total)
+    cent_results_p['cent_non_param_err'].append(non_param_err_total)
+    cent_results_p['cent_semi_param_err'].append(semi_param_err_total)
+    return cent_results_p
+
+
+def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents):
+    # Since we are working with error, we want to find the percentage decrease of the two error values
+    # --------------------------------------------- CENTRALIZED --------------------------------------------------------
+    parametric_decrease = (param_err_total - semi_param_err_total) / param_err_total
+    non_parametric_decrease = (non_param_err_total - semi_param_err_total) / non_param_err_total
+    print("Centralized Error Decreased Compared to Parametric by %f%%" % (100 * parametric_decrease))
+    print("Centralized Error Decreased Compared to Non-Parametric by %f%%" % (100 * non_parametric_decrease))
+    # --------------------------------------------- CENTRALIZED --------------------------------------------------------
+
+    # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
+    for agent in agents:
+        parametric_decrease = (agent.param_error - agent.semi_error) / agent.param_error
+        non_parametric_decrease = (agent.non_param_error - agent.semi_error) / agent.non_param_error
+        print("Agent %d Error Decreased Compared to Parametric by %f%%" % (agent.id, (100 * parametric_decrease)) )
+        print("Agent %d Error Decreased Compared to Non-Parametric by %f%%" % (agent.id, (100 * non_parametric_decrease)) )
+    # --------------------------------------------- DECENTRALIZED ------------------------------------------------------
+
+def calculate_total_combined_distance(all_r, time_step, p):
+    '''
+        Calculates total combined distance traveled by all agents stopping at time_step
+    '''
+    if time_step == -1:
+        return " Threshold Never Reached "
+    xy_pos = [[] for _ in range(p['num_part'])]
+    # Turn positions into xy tuples
+    for iter, row in enumerate(all_r):
+        if iter > time_step:
+            break
+        for i in range(p['num_part']):
+            xy_pos[i].append((row[i].real, row[i].imag))
+    # Turn positions into xy tuples
+    # Calc Distance for each agent separately
+    all_dists = []
+    for i in range(p['num_part']):
+        all_dists.append([get_distance(xy_pos[i][j], xy_pos[i][j + 1]) for j in range(len(xy_pos[i]) - 1)])
+    # Calc Distance for each agent separately
+    # Sum up total distances for all agents combined
+    sums = [sum(dist) for dist in all_dists]
+    total_dist = sum(sums)
+    return total_dist
+
+
+def post_param_agent_errors(agents):
+    param_err = [agent.param_err_post_list for agent in agents]
+    return param_err
+def post_non_agent_errors(agents):
+    non_param_err = [agent.non_param_err_post_list for agent in agents]
+    return non_param_err
+def post_semi_agent_errors(agents):
+    semi_param_err = [agent.semi_param_err_post_list for agent in agents]
+    return semi_param_err
+
+def position_calculations(p, t_span, fixed_step_size, theta_in):
+    t, y = calc_ode45(fixed_step_size, theta_in, p)
+    # write_y(i, y)
+    # get r out of y
+    r = y[:, :p['num_part']]
+    # get theta out of y
+    theta = y[:, p['num_part']:2 * p['num_part']]
+
+    # get initial starting conditions for next iteration
+    p['y_0'] = y[-1]
+    r = r[-1]
+    z = get_beta(r, p['boundary'], p)
+    if p['add_noise']:
+        noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
+        z = (z.transpose() + noise).flatten()
+    return p, r, z, theta
+
+def error_comparison_conditional(cent_non_param_err, cent_param_err, agents):
+    if cent_non_param_err[-1] > agents[0].non_param_err_post[-1] or cent_non_param_err[-1] > agents[1].non_param_err_post[-1]:
+        print("Non Post is better than Central!")
+    if cent_non_param_err[-1] > agents[0].non_param_err_pre[-1] or cent_non_param_err[-1] > agents[1].non_param_err_pre[-1]:
+        print("Non Pre was better than Central!")
+    if cent_param_err[-1] > agents[0].param_err_post[-1] or cent_param_err[-1] > agents[1].param_err_post[-1]:
+        print("Param Post is better than Central!")
+    if cent_param_err[-1] > agents[0].param_err_pre[-1] or cent_param_err[-1] > agents[1].param_err_pre[-1]:
+        print("Param Pre was better than Central!")
+
+def write_y(i, y):
+    name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/text_files/two/' + str(i) + '.txt'
+    with open(name, "w") as file1:
+        file1.write(str(y))
+
+def print_details(p):
+    print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
+    np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
+    pretty_print_params(p)
+
+def is_pos_def(x):
+    return np.all(np.linalg.eigvals(x) > 0)
+
+def get_distance(p1, p2):
+    '''
+    p1: comes in as (x,y) tuple
+    p2: comes in as (x,y) tuple
+    return dist: returns the Euclidean distance between the two points
+    '''
+    return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)
+
+def check_for_collisions(positions, p):
+    '''
+    This method is more of an omniscient view to see if a collision has occurred, i.e. path planning failed
+    '''
+    for i, pos in enumerate(positions): # contains the positions for each agent
+        for j, o_pos in enumerate(positions): # loop through other agent positions
+            if i == j:
+                continue
+            dist = get_distance( (pos.real, pos.imag), (o_pos.real, o_pos.imag) )
+            if dist <= p['collision_radius']:
+                raise Exception("*!*!*!*!*!* A COLLISION HAS OCCURRED at time step: %s *!*!*!*!*!*!" % str(p['counter_']))
+    return
