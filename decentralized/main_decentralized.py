@@ -131,6 +131,15 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.calc_gp_nees(semi=False)
             agent.calc_gp_nees(semi=True)
             agent.calc_abs_err_std()
+            agent.all_global_coeff_r.append(agent.global_x_hat2_r)
+            agent.all_global_coeff_i.append(agent.global_x_hat2_i)
+            agent.all_global_P.append(np.linalg.inv(agent.global_Y_i))
+            agent.all_gp_x.append(agent.gp_x)
+            agent.all_gp_y.append(agent.gp_y)
+            agent.all_gp_cov.append(agent.gp_covariance)
+            agent.all_semi_x.append(agent.semi_gp_x)
+            agent.all_semi_y.append(agent.semi_gp_y)
+            agent.all_semi_cov.append(agent.semi_gp_covariance)
             # --------------------------------------- NEES METRIC ------------------------------------------------------
 
         else:

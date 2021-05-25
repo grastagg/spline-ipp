@@ -3,13 +3,14 @@ import numpy as np
 import matplotlib.collections
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
+from metrics.NCI import calc_non_cred_index
 from ode import get_beta, get_estimated_beta
 from matplotlib.collections import EllipseCollection
 from calc_error import non_parametric_error, semi_parametric_error
-from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound, point_wise_std_and_err
 from cov_intersection.covariance_intersection import CovarianceIntersection
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
 from cov_intersection.inverse_covariance_intersection import InverseCovarianceIntersection
+from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound, point_wise_std_and_err
 
 def create_agents(p):
     # Create Agent Objects
@@ -79,6 +80,53 @@ class Efficient_Agent:
         self.i_dhif_nees_list = []
         self.all_dhif_abs_err = []
         self.all_dhif_P = []
+        self.all_global_coeff_r, self.all_global_coeff_i, self.all_global_P = [], [], []
+        self.all_gp_x, self.all_gp_y, self.all_gp_cov = [], [], []
+        self.all_semi_x, self.all_semi_y, self.all_semi_cov = [], [], []
+
+    def parametric_nci(self):
+        r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)
+        i_truth = self.p['a_i'].reshape(self.p['a_i'].shape[0], 1)
+
+        # the_ps = [np.linalg.inv(P_iter) for P_iter in self.all_global_P]
+        r_est, i_est, coeff_P = self.prep_for_NCI(self.all_global_coeff_r, self.all_global_coeff_i, self.all_global_P)
+
+        r_nci_1, r_nci_2, r_nci_3 = self.run_NCI_tests(r_truth, r_est, coeff_P, [1, 2, 3])
+        i_nci_1, i_nci_2, i_nci_3 = self.run_NCI_tests(i_truth, i_est, coeff_P, [1, 2, 3])
+
+        nci_std = 3 / np.sqrt(len(self.all_global_coeff_r))
+        return r_nci_1, r_nci_2, r_nci_3, i_nci_1, i_nci_2, i_nci_3, nci_std
+
+    def non_params_nci(self, semi=False):
+        bound = self.p['boundary']
+        [X, Y] = get_spaced_X_Y(self.p)
+        beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)  # get true wind-field values for Test Set X_*
+        gpr_r_truth = (beta.real).flatten().reshape(self.gp_covariance.shape[0], 1)  # flatten and reshape
+        gpr_i_truth = (beta.imag).flatten().reshape(self.gp_covariance.shape[0], 1)
+
+        if semi:
+            r_est, i_est, cov_P = self.prep_for_NCI( self.all_semi_x, self.all_semi_y, self.all_semi_cov )
+        else:
+            r_est, i_est, cov_P = self.prep_for_NCI( self.all_gp_x, self.all_gp_y, self.all_gp_cov )
+
+        r_nci_2, r_nci_3 = self.run_NCI_tests(gpr_r_truth, r_est, cov_P, [2, 3])
+        i_nci_2, i_nci_3 = self.run_NCI_tests(gpr_i_truth, i_est, cov_P, [2, 3])
+
+        nci_std = 3 / np.sqrt(len(self.all_global_coeff_r))
+
+        return r_nci_2, r_nci_3, i_nci_2, i_nci_3, nci_std
+
+    def run_NCI_tests(self, truth, est, cov, type_list):
+        nci = []
+        for i in range(len(type_list)):
+            nci.append(calc_non_cred_index(truth, est, cov, type_list[i]))
+        return nci
+
+    def prep_for_NCI(self, est_r, est_i, cov):
+        t_r_est = np.stack(est_r).transpose()
+        t_i_est = np.stack(est_i).transpose()
+        t_gpr_P = np.stack(cov).transpose()
+        return t_r_est, t_i_est, t_gpr_P
 
     def calc_abs_err_std(self):
         bound = self.p['boundary']

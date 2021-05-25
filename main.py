@@ -11,6 +11,7 @@ from matplotlib.patches import Rectangle
 import matplotlib.animation as animation
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
+from metrics.NCI import calc_non_cred_index
 from metrics.estimation_metrics import ANEES
 from path_planning.Controller import get_theta_from_controller
 from centralized.main_centralized import centralized_main
@@ -50,7 +51,13 @@ def main(p):
     print_details(p)
 
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1 = [], [], [], [], [], [], []
-    c_norm_nees, c_semi_nees = [], []
+
+    cent_results_p = {}
+    cent_results_p['norm_nees'], cent_results_p['semi_nees'], cent_results_p['coeffs_r'] = [], [], []
+    cent_results_p['coeffs_i'], cent_results_p['coeffs_P'], cent_results_p['gpr_r'] = [], [], []
+    cent_results_p['gpr_i'], cent_results_p['gpr_cov'], cent_results_p['semi_r'] = [], [], []
+    cent_results_p['semi_i'], cent_results_p['semi_cov'] = [], []
+
     # Initializations
     agents = create_agents(p)
     p, agents = add_agent_dirs(p, agents)
@@ -116,18 +123,15 @@ def main(p):
 
         start = time.time()
         # ------------------------------ CENTRALIZED ------------------------------------------
-        non_param_err_total, semi_param_err_total, param_err_total, non_cov, norm_nees, semi_nees = centralized_main( r, z, p )
-        c_norm_nees.append(norm_nees)
-        c_semi_nees.append(semi_nees)
-        # if p['counter_'] == 50:
-        #     save_stuff(all_r, all_z, non_cov)
-        #     return
-        if is_pos_def(non_cov):
+        # non_param_err_total, semi_param_err_total, param_err_total, c_est_X, c_est_Y, non_cov, norm_nees, semi_nees, cen_x_hat2_r, cen_x_hat2_i = centralized_main( r, z, p )
+        non_param_err_total, semi_param_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p)
+
+        if is_pos_def(cent_results_p['gpr_cov'][-1]):
             pass
         else:
             print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-        assert np.all(non_cov) > 0
-        cent_total_cov_sums.append( np.sum(non_cov) )
+        assert np.all(cent_results_p['gpr_cov'][-1]) > 0
+        cent_total_cov_sums.append(np.sum(cent_results_p['gpr_cov'][-1]))
         cent_param_err.append(param_err_total)
         cent_non_param_err.append(non_param_err_total)
         cent_semi_param_err.append(semi_param_err_total)
@@ -217,8 +221,8 @@ def main(p):
         # meaning this run can be included in our overall nees metric across M number of runs
         # create dictionary of lists to save
         pickle_dict = {}
-        pickle_dict['central_gpr_nees'] = c_norm_nees
-        pickle_dict['central_semi_gpr_nees'] = c_semi_nees
+        pickle_dict['central_gpr_nees'] = cent_results_p['norm_nees']
+        pickle_dict['central_semi_gpr_nees'] = cent_results_p['semi_nees']
         pickle_dict['agent_gpr_nees'] = norm_avg
         pickle_dict['agent_semi_gpr_nees'] = semi_avg
         if p['nb'] == p['tb']:
@@ -227,9 +231,76 @@ def main(p):
         with open(file, 'wb') as f:
             pickle.dump(pickle_dict, f)
 
+    # # # # # # # # # # # # # # # # # # # Non-credible Indices Calculations # # # # # # # # # # # # # # # # # # #
+    bound = p['boundary']
+    [X, Y] = get_spaced_X_Y(p)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)  # get true wind-field values for Test Set X_*
+    cent_gpr_r_truth = (beta.real).flatten().reshape(cent_results_p['gpr_r'][0].shape[0], 1)  # flatten and reshape
+    cent_gpr_i_truth = (beta.imag).flatten().reshape(cent_results_p['gpr_r'][0].shape[0], 1)
+
+    #  Now stack and transpose our lists of estimates and covs for each timestep in this Monte Carlo Run
+    c_g_r_est, c_g_i_est, c_g_P = prep_for_NCI( cent_results_p['gpr_r'], cent_results_p['gpr_i'], cent_results_p['gpr_cov'] )
+
+    #  Run the determined number of NCI metrics
+    r_gpr_nci_2, r_gpr_nci_3 = run_NCI_tests(cent_gpr_r_truth, c_g_r_est, c_g_P, [2, 3])
+    i_gpr_nci_2, i_gpr_nci_3 = run_NCI_tests(cent_gpr_i_truth, c_g_i_est, c_g_P, [2, 3])
+
+    c_s_r_est, c_s_i_est, c_s_P = prep_for_NCI(cent_results_p['semi_r'], cent_results_p['semi_i'], cent_results_p['semi_cov'])
+    r_semi_nci_2, r_semi_nci_3 = run_NCI_tests(cent_gpr_r_truth, c_s_r_est, c_s_P, [2, 3])
+    i_semi_nci_2, i_semi_nci_3 = run_NCI_tests(cent_gpr_i_truth, c_s_i_est, c_s_P, [2, 3])
+
+    r_truth = p['a_r'].reshape(p['a_r'].shape[0], 1)  # get ground truth for parametric estimation
+    i_truth = p['a_i'].reshape(p['a_i'].shape[0], 1)
+    r_est, i_est, coeff_P = prep_for_NCI( cent_results_p['coeffs_r'], cent_results_p['coeffs_i'], cent_results_p['coeffs_P'] )
+
+    r_nci_1, r_nci_2, r_nci_3 = run_NCI_tests(r_truth, r_est, coeff_P, [1, 2, 3])
+    i_nci_1, i_nci_2, i_nci_3 = run_NCI_tests(i_truth, i_est, coeff_P, [1, 2, 3])
+
+    nci_std = 3 / np.sqrt( len(cent_results_p['coeffs_r']) )  # this is the std upper bound for NCI-2 and std for NCI-3
+
+    print("\nCentral Param NCI Results")
+    print_NCI_results( [r_nci_1, r_nci_2, r_nci_3], "Central Param Reals" )
+    print_NCI_results( [i_nci_1, i_nci_2, i_nci_3], "Central Param Imags" )
+    print("\nCentral GPR NCI Results")
+    print_NCI_results( [None, r_gpr_nci_2, r_gpr_nci_3], "Central GPR Reals" )
+    print_NCI_results( [None, i_gpr_nci_2, i_gpr_nci_3], "Central GPR Imags")
+    print("\nCentral Semi NCI Results")
+    print_NCI_results( [None, r_semi_nci_2, r_semi_nci_3], "Central Semi Reals" )
+    print_NCI_results( [None, i_semi_nci_2, i_semi_nci_3], "Central Semi Imags" )
+
+    print("NCI STD: %s" % str(nci_std))
+
+    for agent in agents:
+        r_nci_1, r_nci_2, r_nci_3, i_nci_1, i_nci_2, i_nci_3, nci_std = agent.parametric_nci()
+        print("\nParametric NCI Results for Agent %s" % str(agent.id))
+        r_str_print = "Agent " + str(agent.id) + " Param Reals"
+        i_str_print = "Agent " + str(agent.id) + " Param Imags"
+        print_NCI_results([r_nci_1, r_nci_2, r_nci_3], r_str_print)
+        print_NCI_results([i_nci_1, i_nci_2, i_nci_3], i_str_print)
+
+        r_nci_2, r_nci_3, i_nci_2, i_nci_3, nci_std = agent.non_params_nci(semi=False)
+        print("\nGPR NCI Results for Agent %s" % str(agent.id))
+        r_str_print = "Agent " + str(agent.id) + " GPR Reals"
+        i_str_print = "Agent " + str(agent.id) + " GPR Imags"
+        print_NCI_results([None, r_nci_2, r_nci_3], r_str_print)
+        print_NCI_results([None, i_nci_2, i_nci_3], i_str_print)
+
+        r_nci_2, r_nci_3, i_nci_2, i_nci_3, nci_std = agent.non_params_nci(semi=True)
+        print("\nSemi NCI Results for Agent %s" % str(agent.id))
+        r_str_print = "Agent " + str(agent.id) + " Semi Reals"
+        i_str_print = "Agent " + str(agent.id) + " Semi Imags"
+        print_NCI_results([None, r_nci_2, r_nci_3], r_str_print)
+        print_NCI_results([None, i_nci_2, i_nci_3], i_str_print)
+
+        print("NCI STD: %s" % str(nci_std))
+
+    # # # # # # # # # # # # # # # # # # # Non-credible Indices Calculations # # # # # # # # # # # # # # # # # # #
+
+
+
     if p['show_plots']:
         fig, (ax1, ax2) = plt.subplots(2) #(1,2)
-        ax1.plot(c_norm_nees, color='orange', label='Central_GPR')
+        ax1.plot(cent_results_p['norm_nees'], color='orange', label='Central_GPR')
         ax1.legend()
         ax2.plot(norm_avg, color='orange', label='Agent_GPR')
         ax2.legend()
@@ -239,7 +310,7 @@ def main(p):
         plt.show()
 
         fig, (ax1, ax2) = plt.subplots(2) #(1,2)
-        ax1.plot(c_semi_nees, color='blue', label='Central_Semi-GPR')
+        ax1.plot(cent_results_p['semi_nees'], color='blue', label='Central_Semi-GPR')
         ax1.legend()
         ax2.plot(semi_avg, color='blue', label='Agent_Semi-GPR')
         ax2.legend()
@@ -277,6 +348,25 @@ def main(p):
         uncertainty_comparisons(cent_total_cov_sums, agents, p)
         mean_summed_comparisons(agents, p)
     return
+
+def print_NCI_results( nci, title_ ):
+    for i in range(len(nci)):
+        if nci[i] is None:
+            continue
+        print_str = title_ + " NCI " + str(i) + ": " + str(nci[i])
+        print(print_str)
+
+def run_NCI_tests(truth, est, cov, type_list):
+    nci = []
+    for i in range(len(type_list)):
+        nci.append( calc_non_cred_index(truth, est, cov, type_list[i]) )
+    return nci
+
+def prep_for_NCI(est_r, est_i, cov):
+    t_r_est = np.stack(est_r).transpose()
+    t_i_est = np.stack(est_i).transpose()
+    t_gpr_P = np.stack(cov).transpose()
+    return t_r_est, t_i_est, t_gpr_P
 
 def error_decrease_values(param_err_total, semi_param_err_total, non_param_err_total, agents):
     # Since we are working with error, we want to find the percentage decrease of the two error values
