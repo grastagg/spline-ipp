@@ -127,7 +127,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             print("Trace of Agent %s SEMI gp cov: %s" % (str(agent.id), str(np.trace(agent.semi_gp_covariance))))
             # --------------------------------------- PSD CHECK --------------------------------------------------------
 
-            # --------------------------------------- NEES METRIC ------------------------------------------------------
+            # --------------------------------------- CONSISTENCY ------------------------------------------------------
             agent.calc_gp_nees(semi=False)
             agent.calc_gp_nees(semi=True)
             agent.calc_abs_err_std()
@@ -140,7 +140,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.all_semi_x.append(agent.semi_gp_x)
             agent.all_semi_y.append(agent.semi_gp_y)
             agent.all_semi_cov.append(agent.semi_gp_covariance)
-            # --------------------------------------- NEES METRIC ------------------------------------------------------
+            # --------------------------------------- CONSISTENCY ------------------------------------------------------
 
         else:
             agent.total_cov_sums.append(62000)
