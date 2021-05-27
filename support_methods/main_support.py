@@ -93,6 +93,47 @@ def ANEES_calculation(agents, p):
         dhif_avg = np.mean(dhif_stacked, axis=0)
     return norm_avg, semi_avg, dhif_avg
 
+def pickle_nci(cent_results_p, agents, p):
+    # save off the information needed to calculate the nci metric when we have reached M runs
+    pickle_dict = {}
+    # Central Data
+    pickle_dict['a_r'] = p['a_r']
+    pickle_dict['a_i'] = p['a_i']
+    pickle_dict['central_gpr_r'] = np.stack( cent_results_p['gpr_r'] )
+    pickle_dict['central_gpr_i'] = np.stack( cent_results_p['gpr_i'] )
+    pickle_dict['central_gpr_cov'] = np.stack( cent_results_p['gpr_cov'] )
+    pickle_dict['central_semi_r'] = np.stack( cent_results_p['semi_r'] )
+    pickle_dict['central_semi_i'] = np.stack( cent_results_p['semi_i'] )
+    pickle_dict['central_semi_cov'] = np.stack( cent_results_p['semi_cov'] )
+    pickle_dict['central_coeff_r'] = np.stack( cent_results_p['coeffs_r'] )
+    pickle_dict['central_coeff_i'] = np.stack( cent_results_p['coeffs_i'] )
+    pickle_dict['central_coeff_P'] = np.stack( cent_results_p['coeffs_P'] )
+
+    for agent in agents:
+        front = "agent_" + str(agent.id) + "_"
+        gpr_r = front + "gpr_r"
+        gpr_i = front + "gpr_i"
+        gpr_cov = front + "gpr_cov"
+        semi_r = front + "semi_r"
+        semi_i = front + "semi_i"
+        semi_cov = front + "semi_cov"
+        coeff_r = front + "coeff_r"
+        coeff_i = front + "coeff_i"
+        coeff_cov = front + "coeff_cov"
+        pickle_dict[gpr_r] = np.stack( agent.all_gp_x )
+        pickle_dict[gpr_i] = np.stack( agent.all_gp_y )
+        pickle_dict[gpr_cov] = np.stack( agent.all_gp_cov )
+        pickle_dict[semi_r] = np.stack( agent.all_semi_x )
+        pickle_dict[semi_i] = np.stack( agent.all_semi_y )
+        pickle_dict[semi_cov] = np.stack( agent.all_semi_cov )
+        pickle_dict[coeff_r] = np.stack( agent.all_global_coeff_r )
+        pickle_dict[coeff_i] = np.stack( agent.all_global_coeff_i )
+        pickle_dict[coeff_cov] = np.stack( agent.all_global_P )
+
+    file = p['nci_dir'] + p['run_name'] + '.py'
+    with open(file, 'wb') as f:
+        pickle.dump(pickle_dict, f)
+
 def pickle_nees(cent_results_p, norm_avg, semi_avg, dhif_avg, p):
     # meaning this run can be included in our overall nees metric across M number of runs
     # create dictionary of lists to save

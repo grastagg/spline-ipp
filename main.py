@@ -18,7 +18,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
-    ANEES_calculation, post_centralized_if_and_appends
+    ANEES_calculation, post_centralized_if_and_appends, pickle_nci
 
 def main(p):
     print_details(p)
@@ -125,7 +125,9 @@ def main(p):
         pickle_nees(cent_results_p, norm_avg, semi_avg, dhif_avg, p)
 
     # ----------------------------------- Non-credible Indices Calculations --------------------------------------------
-    NCI_results(agents, cent_results_p, p)
+    # NCI_results(agents, cent_results_p, p)
+    if p['nci_samples'] == p['num_samples']:
+        pickle_nci(cent_results_p, agents, p)
     # ----------------------------------- Non-credible Indices Calculations --------------------------------------------
 
     # --------------------------------------------- ANIMATION ----------------------------------------------------------
