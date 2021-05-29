@@ -80,7 +80,7 @@ class Efficient_Agent:
         self.i_dhif_nees_list = []
         self.all_dhif_abs_err = []
         self.all_dhif_P = []
-        self.all_global_coeff_r, self.all_global_coeff_i, self.all_global_P = [], [], []
+        self.all_global_coeff_r, self.all_global_coeff_i, self.all_global_P = [], [], []  # P is inverted, so NOT info form
         self.all_gp_x, self.all_gp_y, self.all_gp_cov = [], [], []
         self.all_semi_x, self.all_semi_y, self.all_semi_cov = [], [], []
 

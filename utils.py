@@ -158,7 +158,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=250)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=5)#7
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
@@ -233,7 +233,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='nci_03_no_transpose')
+                        default='nci_04_no_transpose')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",

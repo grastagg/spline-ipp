@@ -138,7 +138,7 @@ def calc_non_cred_index(x_true, x_est, P_est, type_, Sigma=None):
     if x_true.shape[1] == 1:
         x_true = np.tile(x_true, (1, M))
     if len(P_est.shape) > 2 and P_est.shape[2] == 1:
-        P_est = np.tile(x_true, (1, 1, M))
+        P_est = np.tile(P_est, (1, 1, M))
     if type_ is None:
         type_ = 2
 

@@ -34,7 +34,7 @@ def get_true_beta(p):
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)  # get true wind-field values for Test Set X_*
     return beta
 
-def nees_main():
+def nci_main():
     dir = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NCI/'
     p = {}
     p['boundary'] = (50 + 1j*50)
@@ -151,4 +151,4 @@ def nees_main():
 
 
 if __name__ == '__main__':
-    nees_main()
+    nci_main()

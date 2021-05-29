@@ -33,9 +33,9 @@ def centralized_main( r, z, p, cent_results_p ):
     print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
     print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err))
 
-
-    cent_results_p['coeffs_r'].append(cen_x_hat2_r)
-    cent_results_p['coeffs_i'].append(cen_x_hat2_i)
-    cent_results_p['coeffs_P'].append(np.linalg.inv(p['Y_r_cen']))
+    if p['nci_samples'] == p['num_samples']:
+        cent_results_p['coeffs_r'].append(cen_x_hat2_r)
+        cent_results_p['coeffs_i'].append(cen_x_hat2_i)
+        cent_results_p['coeffs_P'].append(np.linalg.inv(p['Y_r_cen']))
 
     return non_param_err, semi_param_err, param_err, cent_results_p  #est_X, est_Y, non_cov, norm_nees, semi_nees, cen_x_hat2_r, cen_x_hat2_i

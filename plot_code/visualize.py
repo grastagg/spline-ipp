@@ -407,8 +407,8 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
     for agent in agents:
         pre = 'Agent ' + str(agent.id) + ' Pre Message'
         post = 'Agent ' + str(agent.id) + ' Post Message'
-        plt.plot(agent.param_err_pre_list, label=pre)
-        plt.plot(agent.param_err_post_list, label=post)
+        plt.plot(agent.param_err_pre, label=pre)
+        plt.plot(agent.param_err_post, label=post)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')
@@ -547,7 +547,7 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
     for agent in agents:
         pre = 'Agent ' + str(agent.id) + ' Pre Message'
         post = 'Agent ' + str(agent.id) + ' Post Message'
-        plt.plot(agent.semi_param_err_pre_list, label=pre)
+        plt.plot(agent.semi_err_pre, label=pre)
         if agent.id == 0:
             plt.plot(agent.semi_err_post, '-', label=post)
         else:
