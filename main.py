@@ -13,7 +13,8 @@ from decentralized.main_decentralized import decentralized_main
 
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
-    all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions
+    all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
+    mean_variance_plots
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -32,6 +33,7 @@ def main(p):
     cent_results_p['semi_i'], cent_results_p['semi_cov'] = [], []
     cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'] = [], []
     cent_results_p['cent_semi_param_err'], cent_results_p['cent_total_cov_sums'] = [], []
+    cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
 
     # Initializations
     agents = create_agents(p)
@@ -136,6 +138,7 @@ def main(p):
     # --------------------------------------------- ANIMATION ----------------------------------------------------------
 
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
+    mean_variance_plots(cent_results_p, agents, p)
     p['show_plots'] = False
     if p['show_plots']:
         overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)

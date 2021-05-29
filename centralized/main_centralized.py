@@ -33,6 +33,8 @@ def centralized_main( r, z, p, cent_results_p ):
     print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
     print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err))
 
+    cent_results_p['param_cov_mean'].append( np.mean(np.linalg.inv(p['Y_r_cen']).diagonal()) )
+
     if p['nci_samples'] == p['num_samples']:
         cent_results_p['coeffs_r'].append(cen_x_hat2_r)
         cent_results_p['coeffs_i'].append(cen_x_hat2_i)

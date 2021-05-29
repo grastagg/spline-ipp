@@ -62,7 +62,7 @@ def greedy_goals( agent, p ):
     # check if any agents in my greedy radius, if so choose neighbor square that maximizes distance between us
     positions_to_avoid = find_positions_to_avoid(agent, agent_pos, p)  # list of all agents inside our greedy radius
 
-    if len(positions_to_avoid) > 0:  # meaning there are other agents in our greedy circle
+    if len(positions_to_avoid) > 0:  # meaning there are other agents in our greedy circle # COLLISION AVOIDANCE # IMPORTANT: need to add obstacles to this if statement not just other agents
         # max distance between my position and all positions in this list
         all_dist_tups = get_all_distance_index_tuples(positions_to_avoid, want_points_xy, neighbor_squares)
 
@@ -77,8 +77,10 @@ def greedy_goals( agent, p ):
     else:  # otherwise we just find the neighbor square with the highest uncertainty and make that our global goal
         highest_val = -math.inf
         highest_ind = None
+        all_unc = []
         for i, n in enumerate(neighbor_squares):
             n_unc = diag[n]
+            all_unc.append(n_unc)
             if n_unc > highest_val: # chooses square with highest uncertainty
                 highest_val = n_unc
                 highest_ind = i
@@ -89,7 +91,16 @@ def greedy_goals( agent, p ):
                 #     pass
 
         if highest_ind is None: # meaning all surrounding squares are full of other agents
-            goal_xy = want_points_xy[closest_square] # just return my own location
+            goal_xy = want_points_xy[closest_square]  # just return my own location
+        elif sum(all_unc) == 0:  # this is the zero case, meaning the agent is surrounded by squares that are 0 uncertainty
+            # we need to pick the closest non-zero square and go to it, if there are no non-zero squares choose closest_square i.e. my current location
+            # get list of all non-zero uncertainty squares
+            non_zero_squares = get_nonzero_squares( diag )
+            if len(non_zero_squares) == 0:  # all squares in boundary space have 0 uncertainty (should never happen in practice)
+                goal_xy = want_points_xy[closest_square]
+            else:
+                close_ind = find_closest_index(agent_pos, non_zero_squares, want_points_xy)  # find closest index in terms of distance
+                goal_xy = want_points_xy[close_ind]
         else:
             goal_xy = want_points_xy[ neighbor_squares[highest_ind] ] # gets xy location of sq with highest uncertainty
 
@@ -99,6 +110,13 @@ def greedy_goals( agent, p ):
     agent.set_path_coords(path)
     agent.set_local_goal_position_from_xy_tup(path[1])
     return agent
+
+def get_nonzero_squares(diag):
+    all_indices = []
+    for i, d in enumerate(diag):
+        if d > 0:  # meaning the uncertainty is not 0
+            all_indices.append(i)
+    return all_indices
 
 def find_sq_index_farthest_from_all_agents(sorted_inds):
     banks = [[] for _ in sorted_inds]  # this gives us a bank of indices we've seen

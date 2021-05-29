@@ -131,6 +131,9 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.calc_gp_nees(semi=False)
             agent.calc_gp_nees(semi=True)
             agent.calc_abs_err_std()
+            agent.semi_cov_means.append( np.mean(agent.semi_gp_covariance.diagonal()) )
+            agent.gpr_cov_means.append( np.mean(agent.gp_covariance.diagonal()) )
+            agent.param_cov_means.append( np.mean(np.linalg.inv(agent.global_Y_i).diagonal()) )
             if p['nci_samples'] == p['num_samples']:
                 agent.all_global_coeff_r.append(agent.global_x_hat2_r)
                 agent.all_global_coeff_i.append(agent.global_x_hat2_i)
