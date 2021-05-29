@@ -128,8 +128,8 @@ def adjust_params(p):
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
     # hard code to match matlab version for rng(123)
-    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114])#, 0.0271, 0.0353 ]) # originals
-    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336])#, 0.0190, 0.0167 ]) # originals
+    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
+    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
     # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
     # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
     # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
@@ -160,7 +160,7 @@ def get_params():
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
-    parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=5)#7
+    parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
@@ -221,7 +221,7 @@ def get_params():
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
-    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='consensus') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
+    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')

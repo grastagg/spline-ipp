@@ -343,20 +343,37 @@ def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     plt.clf()
     plt.close(fig)
 
-
-def mean_variance_plots(cent_results_p, agents, p):
+def gpr_mean_variance_plots(cent_results_p, agents, p):
     # plt.plot(cent_results_p['semi_cov_mean'], label='Centralized Semi-GPR Mean Variance')
     plt.plot(cent_results_p['gpr_cov_mean'], label='Centralized GPR Mean Variance')
     agent = agents[0]
     lab_s = 'Semi-GPR for Agents' # + str(agent.id)
     lab_g = 'GPR for Agent' # + str(agent.id)
-    plt.plot(agent.semi_cov_means, label=lab_s)
+    # plt.plot(agent.semi_cov_means, label=lab_s)
     plt.plot(agent.gpr_cov_means, label=lab_g)
 
     plt.ylabel('Mean Variance')
     plt.xlabel('Time Steps')
 
-    title = "Mean Variance Comparison"
+    title = "GPR Mean Variance Comparison"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+def semi_mean_variance_plots(cent_results_p, agents, p):
+    plt.plot(cent_results_p['semi_cov_mean'], label='Centralized Semi-GPR Mean Variance')
+    # plt.plot(cent_results_p['gpr_cov_mean'], label='Centralized GPR Mean Variance')
+    agent = agents[0]
+    lab_s = 'Semi-GPR for Agents' # + str(agent.id)
+    lab_g = 'GPR for Agent' # + str(agent.id)
+    plt.plot(agent.semi_cov_means, label=lab_s)
+    # plt.plot(agent.gpr_cov_means, label=lab_g)
+
+    plt.ylabel('Mean Variance')
+    plt.xlabel('Time Steps')
+
+    title = "Semi-Parametric GPR Mean Variance Comparison"
     plt.title(title)
     plt.legend()
 

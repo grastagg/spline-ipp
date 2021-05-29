@@ -85,6 +85,7 @@ def ANEES_calculation(agents, p):
 
     semi_stacked = np.stack(all_semi_nees)
     norm_stacked = np.stack(all_norm_nees)
+    dhif_avg = 0
     if p['nb'] == p['tb']:
         dhif_stacked = np.stack(all_dhif_nees)
     semi_avg = np.mean(semi_stacked, axis=0)
