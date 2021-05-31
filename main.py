@@ -34,6 +34,7 @@ def main(p):
     cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'] = [], []
     cent_results_p['cent_semi_param_err'], cent_results_p['cent_total_cov_sums'] = [], []
     cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
+    cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
 
     # Initializations
     agents = create_agents(p)
@@ -140,8 +141,13 @@ def main(p):
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     # semi_mean_variance_plots(cent_results_p, agents, p)
     # gpr_mean_variance_plots(cent_results_p, agents, p)
-    sigma_3_a1(agents, p)
-    modded_sigma_3_a1(agents, p)
+    if p['nb'] == p['tb']:
+        sigma_3_a1(cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'], 'central', p)
+        modded_sigma_3_a1(cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'], 'central', p)
+        sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
+        modded_sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
+        # sigma_3_a1(agents, p)
+        # modded_sigma_3_a1(agents, p)
     p['show_plots'] = False
     if p['show_plots']:
         overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)

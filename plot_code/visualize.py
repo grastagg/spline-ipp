@@ -344,14 +344,14 @@ def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     plt.close(fig)
 
 
-def sigma_3_a1(agents, p):
+def sigma_3_a1(in_err, in_P_, id_, p):
     for a in range(len(p['a_r'])):
-        agent = agents[0]
-        err = [abs_err[a] for abs_err in agent.p_abs_err]
-        var = [P_[a] for P_ in agent.p_a]
+
+        err = [abs_err[a] for abs_err in in_err]
+        var = [p_[a] for p_ in in_P_]
         # for agent in agents:
 
-        name = "Agent " + str(agent.id) + " 3 Sigma Plot for Var " + str(a)
+        name = "Agent " + str(id_) + " 3 Sigma Plot for Var " + str(a)
         std = 3 * np.sqrt(np.asarray(var))
         plt.plot(err, label='Abs. Error of a_1')
         plt.plot(std, '--', label='3 Sigma')
@@ -360,13 +360,12 @@ def sigma_3_a1(agents, p):
         plt.show()
     return
 
-def modded_sigma_3_a1(agents, p):
+def modded_sigma_3_a1(in_err, in_P_, id_, p):
     for a in range(len(p['a_r'])):
         # for agent in agents:
-        agent = agents[0]
-        err = [abs_err[a] for abs_err in agent.p_abs_err]
-        var = [P_[a] for P_ in agent.p_a]
-        name = "Agent " + str(agent.id) + " Average 3 Sigma Plot for Var " + str(a)
+        err = [abs_err[a] for abs_err in in_err]
+        var = [p_[a] for p_ in in_P_]
+        name = "Agent " + str(id_) + " Average 3 Sigma Plot for Var " + str(a)
         std = 3 * np.mean( np.sqrt(np.asarray(var)) )
         plt.plot(err, label='Abs. Error of a_1')
         plt.hlines(std, xmin=0, xmax=100, color='orange', linestyles='dashed')

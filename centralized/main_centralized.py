@@ -35,9 +35,11 @@ def centralized_main( r, z, p, cent_results_p ):
 
     cent_results_p['param_cov_mean'].append( np.mean(np.linalg.inv(p['Y_r_cen']).diagonal()) )
 
-    if p['nci_samples'] == p['num_samples']:
+    if p['nb'] == p['tb']:
+        cent_results_p['coeff_abs_err'].append( np.abs( ((p['a_r'] + 1j*p['a_i']) - (cen_x_hat2_r + 1j*cen_x_hat2_i)) ) )
         cent_results_p['coeffs_r'].append(cen_x_hat2_r)
         cent_results_p['coeffs_i'].append(cen_x_hat2_i)
         cent_results_p['coeffs_P'].append(np.linalg.inv(p['Y_r_cen']))
+        cent_results_p['coeff_diag_P'].append(np.linalg.inv(p['Y_r_cen']).diagonal())
 
     return non_param_err, semi_param_err, param_err, cent_results_p  #est_X, est_Y, non_cov, norm_nees, semi_nees, cen_x_hat2_r, cen_x_hat2_i
