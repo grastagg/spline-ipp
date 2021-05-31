@@ -355,6 +355,8 @@ def sigma_3_a1(in_err, in_P_, id_, p):
         std = 3 * np.sqrt(np.asarray(var))
         plt.plot(err, label='Abs. Error of a_1')
         plt.plot(std, '--', label='3 Sigma')
+        plt.xlim(50, 300)
+        plt.ylim(0, 0.2)
         plt.legend()
         plt.title(name)
         plt.show()
