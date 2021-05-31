@@ -128,8 +128,8 @@ def adjust_params(p):
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
     # hard code to match matlab version for rng(123)
-    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353 ]) # originals
-    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167 ]) # originals
+    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114])#, 0.0271, 0.0353 ]) # originals
+    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336])#, 0.0190, 0.0167 ]) # originals
     # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
     # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
     # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
@@ -160,13 +160,13 @@ def get_params():
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
-    parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
+    parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=5)#7
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=None)#1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
-    parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=41) #41 # switching to 82 has fixed our consensus problem so far
+    parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)

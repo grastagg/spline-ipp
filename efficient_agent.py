@@ -84,6 +84,8 @@ class Efficient_Agent:
         self.all_gp_x, self.all_gp_y, self.all_gp_cov = [], [], []
         self.all_semi_x, self.all_semi_y, self.all_semi_cov = [], [], []
         self.semi_cov_means, self.gpr_cov_means, self.param_cov_means = [], [], []
+        self.p_a = []
+        self.p_abs_err = []
 
     def parametric_nci(self):
         r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)

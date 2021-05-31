@@ -14,7 +14,7 @@ from decentralized.main_decentralized import decentralized_main
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
-    semi_mean_variance_plots, gpr_mean_variance_plots
+    semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -138,8 +138,10 @@ def main(p):
     # --------------------------------------------- ANIMATION ----------------------------------------------------------
 
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
-    semi_mean_variance_plots(cent_results_p, agents, p)
-    gpr_mean_variance_plots(cent_results_p, agents, p)
+    # semi_mean_variance_plots(cent_results_p, agents, p)
+    # gpr_mean_variance_plots(cent_results_p, agents, p)
+    sigma_3_a1(agents, p)
+    modded_sigma_3_a1(agents, p)
     p['show_plots'] = False
     if p['show_plots']:
         overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)

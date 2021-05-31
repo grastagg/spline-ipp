@@ -343,13 +343,43 @@ def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     plt.clf()
     plt.close(fig)
 
+
+def sigma_3_a1(agents, p):
+    for a in range(len(p['a_r'])):
+        agent = agents[0]
+        err = [abs_err[a] for abs_err in agent.p_abs_err]
+        var = [P_[a] for P_ in agent.p_a]
+        # for agent in agents:
+
+        name = "Agent " + str(agent.id) + " 3 Sigma Plot for Var " + str(a)
+        std = 3 * np.sqrt(np.asarray(var))
+        plt.plot(err, label='Abs. Error of a_1')
+        plt.plot(std, '--', label='3 Sigma')
+        plt.legend()
+        plt.title(name)
+        plt.show()
+    return
+
+def modded_sigma_3_a1(agents, p):
+    for a in range(len(p['a_r'])):
+        # for agent in agents:
+        agent = agents[0]
+        err = [abs_err[a] for abs_err in agent.p_abs_err]
+        var = [P_[a] for P_ in agent.p_a]
+        name = "Agent " + str(agent.id) + " Average 3 Sigma Plot for Var " + str(a)
+        std = 3 * np.mean( np.sqrt(np.asarray(var)) )
+        plt.plot(err, label='Abs. Error of a_1')
+        plt.hlines(std, xmin=0, xmax=100, color='orange', linestyles='dashed')
+        plt.legend()
+        plt.title(name)
+        plt.show()
+    return
+
+
 def gpr_mean_variance_plots(cent_results_p, agents, p):
-    # plt.plot(cent_results_p['semi_cov_mean'], label='Centralized Semi-GPR Mean Variance')
-    plt.plot(cent_results_p['gpr_cov_mean'], label='Centralized GPR Mean Variance')
+    # plt.plot(cent_results_p['gpr_cov_mean'], label='Centralized GPR Mean Variance')
     agent = agents[0]
-    lab_s = 'Semi-GPR for Agents' # + str(agent.id)
     lab_g = 'GPR for Agent' # + str(agent.id)
-    # plt.plot(agent.semi_cov_means, label=lab_s)
     plt.plot(agent.gpr_cov_means, label=lab_g)
 
     plt.ylabel('Mean Variance')
@@ -362,13 +392,10 @@ def gpr_mean_variance_plots(cent_results_p, agents, p):
     plt.show()
 
 def semi_mean_variance_plots(cent_results_p, agents, p):
-    plt.plot(cent_results_p['semi_cov_mean'], label='Centralized Semi-GPR Mean Variance')
-    # plt.plot(cent_results_p['gpr_cov_mean'], label='Centralized GPR Mean Variance')
+    # plt.plot(cent_results_p['semi_cov_mean'], label='Centralized Semi-GPR Mean Variance')
     agent = agents[0]
     lab_s = 'Semi-GPR for Agents' # + str(agent.id)
-    lab_g = 'GPR for Agent' # + str(agent.id)
     plt.plot(agent.semi_cov_means, label=lab_s)
-    # plt.plot(agent.gpr_cov_means, label=lab_g)
 
     plt.ylabel('Mean Variance')
     plt.xlabel('Time Steps')
