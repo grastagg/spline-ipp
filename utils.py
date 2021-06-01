@@ -128,8 +128,8 @@ def adjust_params(p):
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
     # hard code to match matlab version for rng(123)
-    p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114])#, 0.0271, 0.0353 ]) # originals
-    p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336])#, 0.0190, 0.0167 ]) # originals
+    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114])#, 0.0271, 0.0353 ]) # originals
+    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336])#, 0.0190, 0.0167 ]) # originals
     # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
     # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
     # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
@@ -158,9 +158,9 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=500)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
-    parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=5)#7
+    parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
@@ -187,7 +187,7 @@ def get_params():
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
-    parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.7)
+    parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.3) #0.7 original
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
     parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
     parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)

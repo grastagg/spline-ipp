@@ -148,6 +148,7 @@ def main(p):
         # modded_sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
         # sigma_3_a1(agents, p)
         # modded_sigma_3_a1(agents, p)
+
     p['show_plots'] = False
     if p['show_plots']:
         overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
