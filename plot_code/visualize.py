@@ -353,13 +353,23 @@ def sigma_3_a1(in_err, in_P_, id_, p):
 
         name = "Agent " + str(id_) + " 3 Sigma Plot for Var " + str(a)
         std = 3 * np.sqrt(np.asarray(var))
-        plt.plot(err, label='Abs. Error of a_1')
+        plt.plot(err, label='Abs. Error of a_1', marker='*', linestyle='-')
         plt.plot(std, '--', label='3 Sigma')
-        plt.xlim(50, 300)
-        plt.ylim(0, 0.2)
+        plt.xlim(100, 500)
+        plt.ylim(0, 0.00001)
         plt.legend()
+        # plt.legend(bbox_to_anchor=(1.05, 1.04), shadow=True)
         plt.title(name)
         plt.show()
+
+        all_greater = [ err[e] for e in range(len(err)) if err[e] > std[e] ]
+        percent_greater = len(all_greater) / len(std)
+
+        print("\nVar %s details" % str(a))
+        print("Percent Greater: %s" % str(percent_greater))
+        print("All Greater Len: %s" % str(len(all_greater)))
+        print("Std len: %s" % str(len(std)))
+
     return
 
 def modded_sigma_3_a1(in_err, in_P_, id_, p):

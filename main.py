@@ -143,9 +143,9 @@ def main(p):
     # gpr_mean_variance_plots(cent_results_p, agents, p)
     if p['nb'] == p['tb']:
         sigma_3_a1(cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'], 'central', p)
-        modded_sigma_3_a1(cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'], 'central', p)
+        # modded_sigma_3_a1(cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'], 'central', p)
         sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
-        modded_sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
+        # modded_sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
         # sigma_3_a1(agents, p)
         # modded_sigma_3_a1(agents, p)
     p['show_plots'] = False
