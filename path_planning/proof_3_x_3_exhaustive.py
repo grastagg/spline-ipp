@@ -106,7 +106,11 @@ def find_nearest_unvisited_square( current_square, square_size, visited_list ):
     # now all nums has all the unvisited squares left
     dists = [ (num, get_dist(current_square, num, square_size)) for num in all_nums]
     sorted_by_dist = sorted(dists, key=lambda tup: tup[1])  # ascending order ... sorted by closeness
-    return sorted_by_dist[0][0]
+    just_dists = np.asarray( [ tup[1] for tup in sorted_by_dist ] )
+    indices = np.where( just_dists == just_dists.min())[0]
+    grid_nums = [sorted_by_dist[i][0] for i in indices]
+    return grid_nums
+    # return sorted_by_dist[0][0]
 
 
 def recurse_grid( current_square, visited_list, square_size, all_iters_list ):
@@ -125,8 +129,11 @@ def recurse_grid( current_square, visited_list, square_size, all_iters_list ):
     else:
         unvisited_adj = find_all_unvisited_adjacent_squares(current_square, square_size, visited_list)
         if len(unvisited_adj) == 0:  # meaning all adjacent squares have been visisted
-            unvisited_square = find_nearest_unvisited_square( current_square, square_size, visited_list )
-            all_iters_list = recurse_grid(unvisited_square, visited_list, square_size, all_iters_list)
+            closest_unvisited_squares = find_nearest_unvisited_square( current_square, square_size, visited_list )
+            for closest_unvisited_square in closest_unvisited_squares:
+                old_visited = copy.deepcopy(visited_list)
+                all_iters_list = recurse_grid(closest_unvisited_square, visited_list, square_size, all_iters_list)
+                visited_list = copy.deepcopy(old_visited)
         else:
             for u_a in unvisited_adj:
                 old_visited = copy.deepcopy(visited_list)
