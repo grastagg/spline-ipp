@@ -1,48 +1,62 @@
 import copy
 import numpy as np
 
-def check_for_double_moves( curr_sq, last_square ):
-    '''
-         _________
-        |0   1   2|
-        |3   4   5|
-        |6   7   8|
-         ---------
-    '''
-    if curr_sq == 0:
-        check_list = [2, 5, 6, 7, 8]
-        if last_square in check_list:
-            return -1
-    elif curr_sq == 1:
-        check_list = [6, 7, 8]
-        if last_square in check_list:
-            return -1
-    elif curr_sq == 2:
-        check_list = [0, 3, 6, 7, 8]
-        if last_square in check_list:
-            return -1
-    elif curr_sq == 3:
-        check_list = [2, 5, 8]
-        if last_square in check_list:
-            return -1
-    elif curr_sq == 5: # skipped 4 because it is one away from all squares
-        check_list = [0, 3, 6]
-        if last_square in check_list:
-            return -1
-    elif curr_sq == 6:
-        check_list = [0, 1, 2, 5, 8]
-        if last_square in check_list:
-            return -1
-    elif curr_sq == 7:
-        check_list = [0, 1, 2]
-        if last_square in check_list:
-            return -1
-    elif curr_sq == 8:
-        check_list = [0, 1, 2, 3, 6]
-        if last_square in check_list:
-            return -1
-    else:
-        return None
+# def check_for_double_moves( curr_sq, last_square ):
+#     '''
+#          _________
+#         |0   1   2|
+#         |3   4   5|
+#         |6   7   8|
+#          ---------
+#     '''
+#     if curr_sq == 0:
+#         check_list = [2, 5, 6, 7, 8]
+#         if last_square in check_list:
+#             return -1
+#     elif curr_sq == 1:
+#         check_list = [6, 7, 8]
+#         if last_square in check_list:
+#             return -1
+#     elif curr_sq == 2:
+#         check_list = [0, 3, 6, 7, 8]
+#         if last_square in check_list:
+#             return -1
+#     elif curr_sq == 3:
+#         check_list = [2, 5, 8]
+#         if last_square in check_list:
+#             return -1
+#     elif curr_sq == 5: # skipped 4 because it is one away from all squares
+#         check_list = [0, 3, 6]
+#         if last_square in check_list:
+#             return -1
+#     elif curr_sq == 6:
+#         check_list = [0, 1, 2, 5, 8]
+#         if last_square in check_list:
+#             return -1
+#     elif curr_sq == 7:
+#         check_list = [0, 1, 2]
+#         if last_square in check_list:
+#             return -1
+#     elif curr_sq == 8:
+#         check_list = [0, 1, 2, 3, 6]
+#         if last_square in check_list:
+#             return -1
+#     else:
+#         return None
+
+def check_for_double_moves( curr_sq, last_square, square_size ):
+    cs_row = curr_sq // square_size
+    cs_col = curr_sq - (cs_row * square_size)
+
+    ls_row = last_square // square_size
+    ls_col = last_square - (ls_row * square_size)
+
+    row_diff = np.abs( cs_row - ls_row)
+    col_diff = np.abs( cs_col - ls_col)
+    diffs = [row_diff, col_diff]
+    max_val = max(diffs)
+    return max_val
+
 
 def find_all_unvisited_adjacent_squares(sq, hw_size, visited_list):
     neighbor_inds = []
@@ -98,7 +112,7 @@ def find_nearest_unvisited_square( current_square, square_size, visited_list ):
         |6   7   8|
          ---------
     '''
-    all_nums = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    all_nums = [i for i in range(square_size**2)]
     # removes all visited squares from the list
     for element in visited_list:
         if element in all_nums:
@@ -114,13 +128,15 @@ def find_nearest_unvisited_square( current_square, square_size, visited_list ):
 
 
 def recurse_grid( current_square, visited_list, square_size, all_iters_list ):
-    all_nums = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    all_nums = [i for i in range(square_size**2)]
     if len(visited_list) > 0:
-        to_add = check_for_double_moves(current_square, visited_list[-1])
-        if to_add is None:
+        square_distance = check_for_double_moves(current_square, visited_list[-1], square_size)
+        if square_distance == 1:
             pass
-        else:
-            visited_list.append(to_add)
+        else: # meaning we skipped a square or more
+            square_distance = square_distance - 1
+            for sd in range(square_distance):
+                visited_list.append(-1)
     visited_list.append( current_square )
 
     if set(all_nums).issubset(set(visited_list)): # meaning we have visited each unique square
@@ -151,30 +167,37 @@ def main():
     |6   7   8|
      ---------
     '''
-    want_points = [
-        [0, 1, 2],
-        [3, 4, 5],
-        [6, 7, 8]
-    ]
-    start_points = [0, 1, 2, 3, 4, 5, 6, 7, 8]
     square_size = 3
+    start_points = [i for i in range(square_size**2)]
     number_of_iterations = []
     for i in range(len(start_points)):
         sp = start_points[i]
+        print("Starting Point: %s" % str(sp))
         empty_list, empty_iters = [], []
         number_of_iterations.append( recurse_grid(sp, empty_list, square_size, empty_iters) )
 
-    for iter, num_iters in enumerate(number_of_iterations):
-        print("\nAll the iteration values for the starting position of %s" % str(iter))
-        print(num_iters)
+    # for iter, num_iters in enumerate(number_of_iterations):
+    #     print("\nAll the iteration values for the starting position of %s" % str(iter))
+    #     print(num_iters)
 
     for iter, num_iters in enumerate(number_of_iterations):
         print("\nAll sets of the iteration values for the starting position of %s" % str(iter))
         print(set(num_iters))
 
-    for i, MyList in enumerate(number_of_iterations):
-        my_dict = {i: MyList.count(i) for i in MyList}
-        print("Dict of duplicates for starting position %s: %s" % (str(i), str(my_dict)))
+    summed = 0
+    for iter, num_iters in enumerate(number_of_iterations):
+        print("\nAll lengths of the iteration values for the starting position of %s" % str(iter))
+        summee = len(num_iters)
+        print(summee)
+        summed += summee
+
+    print("\nTotal Sum: %s" % str(summed))
+
+
+
+    # for i, MyList in enumerate(number_of_iterations):
+    #     my_dict = {i: MyList.count(i) for i in MyList}
+    #     print("Dict of duplicates for starting position %s: %s" % (str(i), str(my_dict)))
 
 
 
