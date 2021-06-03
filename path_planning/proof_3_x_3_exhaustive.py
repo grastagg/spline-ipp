@@ -1,3 +1,4 @@
+import sys
 import copy
 import time
 import numpy as np
@@ -85,7 +86,7 @@ def find_nearest_unvisited_square( current_square, square_size, visited_list ):
     # return sorted_by_dist[0][0]
 
 
-def recurse_grid( current_square, visited_list, square_size, all_iters_list ):
+def recurse_grid( current_square, visited_list, square_size, max_iter):#all_iters_list ):
     all_nums = [i for i in range(square_size**2)]
     if len(visited_list) > 0:
         square_distance = check_for_double_moves(current_square, visited_list[-1], square_size)
@@ -98,22 +99,29 @@ def recurse_grid( current_square, visited_list, square_size, all_iters_list ):
     visited_list.append( current_square )
 
     if set(all_nums).issubset(set(visited_list)): # meaning we have visited each unique square
-        all_iters_list.append( len(visited_list) )
-        return all_iters_list
+        # all_iters_list.append( len(visited_list) )
+        # return all_iters_list
+        temp_len = len(visited_list)
+        if temp_len > max_iter:
+            return temp_len
+        else:
+            return max_iter
     else:
         unvisited_adj = find_all_unvisited_adjacent_squares(current_square, square_size, visited_list)
         if len(unvisited_adj) == 0:  # meaning all adjacent squares have been visisted
             closest_unvisited_squares = find_nearest_unvisited_square( current_square, square_size, visited_list )
             for closest_unvisited_square in closest_unvisited_squares:
                 old_visited = copy.deepcopy(visited_list)
-                all_iters_list = recurse_grid(closest_unvisited_square, visited_list, square_size, all_iters_list)
+                # all_iters_list = recurse_grid(closest_unvisited_square, visited_list, square_size, max_iter)#all_iters_list)
+                max_iter = recurse_grid(closest_unvisited_square, visited_list, square_size, max_iter)  # all_iters_list)
                 visited_list = copy.deepcopy(old_visited)
         else:
             for u_a in unvisited_adj:
                 old_visited = copy.deepcopy(visited_list)
-                all_iters_list = recurse_grid(u_a, visited_list, square_size, all_iters_list)
+                # all_iters_list = recurse_grid(u_a, visited_list, square_size, max_iter)#all_iters_list)
+                max_iter = recurse_grid(u_a, visited_list, square_size, max_iter)  # all_iters_list)
                 visited_list = copy.deepcopy(old_visited)
-    return all_iters_list
+    return max_iter #all_iters_list
 
 
 def main():
@@ -128,28 +136,36 @@ def main():
     square_size = 3
     start_points = [i for i in range(square_size**2)]
     number_of_iterations = []
+    max_iters = []
     for i in range(len(start_points)):
         sp = start_points[i]
         print("Starting Point: %s" % str(sp))
+        sys.stdout.flush()
         empty_list, empty_iters = [], []
-        number_of_iterations.append( recurse_grid(sp, empty_list, square_size, empty_iters) )
+        # number_of_iterations.append( recurse_grid(sp, empty_list, square_size, empty_iters) )
+        the_max = recurse_grid(sp, empty_list, square_size, 0)
+        print("The max for ^ was: %s" % str(the_max))
+        max_iters.append( the_max )
+
+    for i, mi in enumerate(max_iters):
+        print("Max iter for starting position %s was: %s" % (str(i), str(mi)))
 
     # for iter, num_iters in enumerate(number_of_iterations):
     #     print("\nAll the iteration values for the starting position of %s" % str(iter))
     #     print(num_iters)
 
-    for iter, num_iters in enumerate(number_of_iterations):
-        print("\nAll sets of the iteration values for the starting position of %s" % str(iter))
-        print(set(num_iters))
+    # for iter, num_iters in enumerate(number_of_iterations):
+    #     print("\nAll sets of the iteration values for the starting position of %s" % str(iter))
+    #     print(set(num_iters))
 
-    summed = 0
-    for iter, num_iters in enumerate(number_of_iterations):
-        print("\nAll lengths of the iteration values for the starting position of %s" % str(iter))
-        summee = len(num_iters)
-        print(summee)
-        summed += summee
-
-    print("\nTotal Sum: %s" % str(summed))
+    # summed = 0
+    # for iter, num_iters in enumerate(number_of_iterations):
+    #     print("\nAll lengths of the iteration values for the starting position of %s" % str(iter))
+    #     summee = len(num_iters)
+    #     print(summee)
+    #     summed += summee
+    #
+    # print("\nTotal Sum: %s" % str(summed))
 
 
 
