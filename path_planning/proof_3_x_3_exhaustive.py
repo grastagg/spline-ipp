@@ -1,48 +1,6 @@
 import copy
+import time
 import numpy as np
-
-# def check_for_double_moves( curr_sq, last_square ):
-#     '''
-#          _________
-#         |0   1   2|
-#         |3   4   5|
-#         |6   7   8|
-#          ---------
-#     '''
-#     if curr_sq == 0:
-#         check_list = [2, 5, 6, 7, 8]
-#         if last_square in check_list:
-#             return -1
-#     elif curr_sq == 1:
-#         check_list = [6, 7, 8]
-#         if last_square in check_list:
-#             return -1
-#     elif curr_sq == 2:
-#         check_list = [0, 3, 6, 7, 8]
-#         if last_square in check_list:
-#             return -1
-#     elif curr_sq == 3:
-#         check_list = [2, 5, 8]
-#         if last_square in check_list:
-#             return -1
-#     elif curr_sq == 5: # skipped 4 because it is one away from all squares
-#         check_list = [0, 3, 6]
-#         if last_square in check_list:
-#             return -1
-#     elif curr_sq == 6:
-#         check_list = [0, 1, 2, 5, 8]
-#         if last_square in check_list:
-#             return -1
-#     elif curr_sq == 7:
-#         check_list = [0, 1, 2]
-#         if last_square in check_list:
-#             return -1
-#     elif curr_sq == 8:
-#         check_list = [0, 1, 2, 3, 6]
-#         if last_square in check_list:
-#             return -1
-#     else:
-#         return None
 
 def check_for_double_moves( curr_sq, last_square, square_size ):
     cs_row = curr_sq // square_size
@@ -202,4 +160,6 @@ def main():
 
 
 if __name__=='__main__':
+    start = time.time()
     main()
+    print("Time for main to complete: %s" % str(time.time()-start))
