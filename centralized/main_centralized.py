@@ -13,7 +13,7 @@ def centralized_main( r, z, p, cent_results_p ):
     non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
 
     p['show_central_quiver'] = False
-    if p['show_central_quiver']:
+    if p['show_central_quiver'] and p['after_first_time_step']:
         p['show_plots'] = False
         p['save_plots'] = True
         bound = p['boundary']
@@ -25,7 +25,10 @@ def centralized_main( r, z, p, cent_results_p ):
         U = q_len * beta.real + 0 * X
         V = q_len * beta.imag + 0 * Y
         p['title_'] = "Non-Parametric Central"
-        simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1])
+        if p['nci_samples'] == p['num_samples']:
+            simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1])
+        else:
+            simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1])
         # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'Non_Central')
         p['show_plots'] = False
         p['save_plots'] = False

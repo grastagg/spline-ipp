@@ -151,7 +151,6 @@ def main(p):
 
     p['show_plots'] = False
     if p['show_plots']:
-        overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
         all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'], cent_results_p['cent_non_param_err'], agents, p)
         param_error_plot_comparisons(cent_results_p['cent_param_err'], agents, p)
         semi_param_error_plot_comparisons(cent_results_p['cent_semi_param_err'], agents, p)
@@ -160,8 +159,11 @@ def main(p):
         plot_NEES(cent_results_p, norm_avg, semi_avg)
         mean_summed_comparisons(agents, p)
         plot_matlab_errors()
-        for agent in agents:
-            agent.show()
+    p['show_plots'] = True
+    overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
+    all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],cent_results_p['cent_non_param_err'], agents, p)
+    for agent in agents:
+        agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     return
 

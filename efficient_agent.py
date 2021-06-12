@@ -529,7 +529,7 @@ class Efficient_Agent:
 
         plt.clf()
 
-    def show(self):
+    def show(self, save_plots=False):
         want_x = self.p['want'][:, 0]
         want_y = self.p['want'][:, 1]
         r = np.asarray( self.r )
@@ -613,7 +613,12 @@ class Efficient_Agent:
         #         name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.my_dir + '/Semi/Quiver/' + str(self.p['counter_']) + '.png'
         #     fig.savefig(name_, format="png", dpi=fig.dpi)
 
-        plt.show()
+        if save_plots:
+            agent_name = "Agent_" + str(self.id)
+            name_ = self.p['runs_dir'] + self.p['run_name'] + '/' + self.my_dir + '/Semi/Quiver/' + str(self.p['counter_']) + '.png'
+            fig.savefig(name_, format="png", dpi=fig.dpi)
+        else:
+            plt.show()
 
         plt.clf()
         plt.close(fig)

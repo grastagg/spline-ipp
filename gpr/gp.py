@@ -188,6 +188,12 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p, cent_results_p ):
         cent_results_p['semi_r'].append(estimate_X_semi)
         cent_results_p['semi_i'].append(estimate_Y_semi)
         cent_results_p['semi_cov'].append(wind_variance_res)
+    else:
+        cent_results_p['gpr_r'] = estimate_X
+        cent_results_p['gpr_i'] = estimate_Y
+        cent_results_p['semi_r'] = estimate_X_semi
+        cent_results_p['semi_i'] = estimate_Y_semi
+        cent_results_p['semi_cov'] = wind_variance_res
 
     return non_param_err, semi_param_err, param_err, cent_results_p  #estimate_X, estimate_Y, wind_variance, norm_nees, semi_nees
 

@@ -326,6 +326,8 @@ def check_for_collisions(positions, p):
     This method is more of an omniscient view to see if a collision has occurred, i.e. path planning failed
     '''
     for i, pos in enumerate(positions): # contains the positions for each agent
+        # if pos.real > p['boundary'].real or pos.imag > p['boundary'].imag or pos.real < 0 or pos.imag < 0:
+        #     raise Exception("*!*!*!*!*!* AGENT OUT OF BOUNDS at time step: %s *!*!*!*!*!*!" % str(p['counter_']))
         for j, o_pos in enumerate(positions): # loop through other agent positions
             if i == j:
                 continue

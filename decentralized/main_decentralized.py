@@ -179,6 +179,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     avg_traces = sum(all_traces) / len(all_traces)
     if avg_traces < p['cov_trace_threshold'] and p['cov_threshold_counter_'] < 0:
         p['cov_threshold_counter_'] = p['counter_']
+    agents[0].show(save_plots=True)
     return agents, total_messages, drop_counter, cfp
 
 
