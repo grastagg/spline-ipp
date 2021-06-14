@@ -164,6 +164,13 @@ def get_all_agent_positions(all_r):
             a_pos[i].append(row[i])
     return a_pos
 
+def get_all_agent_measurements(all_z):
+    a_z = [[] for _ in range(all_z[0].shape[0])]  # creates a list for each agent
+    for row in all_z:  # a row is a single time step in this case
+        for i in range(row.shape[0]):  # loop through each agent in a row
+            a_z[i].append(row[i][0])
+    return a_z
+
 def save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p):
     alls_r.append(r_s)
     alls_z.append(z_s)

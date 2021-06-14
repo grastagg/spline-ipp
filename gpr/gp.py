@@ -197,7 +197,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p, cent_results_p ):
 
     return non_param_err, semi_param_err, param_err, cent_results_p  #estimate_X, estimate_Y, wind_variance, norm_nees, semi_nees
 
-def murphy_semi_method(agent, p):
+def murphy_semi_method(agent, p):  # this is called for each agent
     # x_hat2_r = agent.get_x_hat2_r()
     # x_hat2_i = agent.get_x_hat2_i()
     # Y_i = agent.get_y_i()
@@ -459,10 +459,13 @@ def get_phi_s(b_coeffs_r, p):
     bound = p['boundary']
     factor_r = math.pi / bound.real
     factor_i = math.pi / bound.imag
-    [X, Y] = get_spaced_X_Y(p)
-    r_in = X + Y * 1j
+
+    r_in = np.asarray([w[0] + w[1] * 1j for w in p['want']])
+
+    # [X, Y] = get_spaced_X_Y(p)
+    # r_in = X + Y * 1j
     phi_s_lst = []
-    for rr in np.reshape(r_in, (X.shape[0] * X.shape[1])):
+    for rr in r_in:#np.reshape(r_in, (X.shape[0] * X.shape[1])):
         cos_vec = get_cos_vector(rr, factor_r, factor_i, b_coeffs_r.shape[0])
         phi_s_lst.append(cos_vec)
     return np.stack(phi_s_lst)

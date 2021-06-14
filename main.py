@@ -1,10 +1,14 @@
 import sys
 import time
 import numpy as np
+from ode import get_beta
 from simple_pid import PID
 from termcolor import colored
+from gpr.gp import murphy_semi_method
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
+from gpr.kernels import vec_laplace_kernel
+from calc_error import semi_parametric_error
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
 from filters.consensus_filter import consensus_initialization
@@ -19,7 +23,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
-    ANEES_calculation, post_centralized_if_and_appends, pickle_nci
+    ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements
 
 def main(p):
     print_details(p)
@@ -108,7 +112,42 @@ def main(p):
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
 
+
     a_pos = get_all_agent_positions(all_r)  # Gets all agent positions in list of lists
+
+
+    # # # this section checks to see if the points we measured matches our estimation of those points, draw from dist
+    # for i, app in enumerate(a_pos):  # loop over each agent's measurements
+    #     agent = agents[i]
+    #
+    #     post_want = np.asarray( [ [aa.real, aa.imag] for aa in app ] )  # new want points
+    #     p['want'] = post_want
+    #
+    #     reals = p['want'][:, 0]
+    #     imags = p['want'][:, 1]
+    #     r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
+    #     i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
+    #     p['k_ss'] = vec_laplace_kernel(r_diff, i_diff, p)
+    #
+    #     estX_res, estY_res, wind_var_res, agent = murphy_semi_method(agent, p)
+    #
+    #     beta = get_beta(np.asarray(app), p['boundary'], p)
+    #
+    #     wind_est = estX_res + 1j * estY_res
+    #     wind_est_2 = wind_est.reshape(beta.shape)
+    #     diff = (beta - wind_est_2)
+    #     print("\nDIFF: \n%s" % str(diff))
+    #     summed = np.sum(np.sqrt(diff.real ** 2 + diff.imag ** 2))
+    #     semi_param_err = summed / (beta.shape[0] * beta.shape[1])
+    #     #
+    #     # temp_semi_err = semi_parametric_error(estX_res, estY_res, agent.global_x_hat2_r,
+    #     #                       agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
+    #
+    #     # truth_values_at_my_position = get_beta(np.asarray(app), p['boundary'], p)
+    #     # truth_diff = truth_values_at_my_position - np.asarray(azz)
+    #     # print("Wind-field truth value differences at my actually measured positions for agent %s: \n%s" % (str(i), str(truth_diff)))
+    #     print("^^ mse of this: %s" % str(semi_param_err))
+
 
     error_decrease_values(param_err_total, semi_err_total, non_err_total, agents)
 
