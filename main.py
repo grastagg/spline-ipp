@@ -9,12 +9,12 @@ from sparse.sparse_GPR import sparse_gpr
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
 from gpr.kernels import vec_laplace_kernel
-from calc_error import semi_parametric_error
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
 from filters.consensus_filter import consensus_initialization
 from path_planning.Controller import get_theta_from_controller
 from decentralized.main_decentralized import decentralized_main
+from calc_error import semi_parametric_error, non_parametric_error
 
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
@@ -51,7 +51,7 @@ def main(p):
 
     pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1
 
-    sparse_models = [ sparse_gpr(p) for _ in agents ]
+    sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
 
     cfp = None
     if p['decentralized_filter'] == 'consensus':
@@ -98,16 +98,27 @@ def main(p):
         agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
+
+
         # ------------------------------ SPARSE -----------------------------------------------
+        s_time = time.time()
         for i, agent in enumerate(agents):
             agent.all_r.append(agent.r)
             agent.all_z.append(agent.z)
             sparse_mod = sparse_models[i]
             sparse_mod.update_data(agent.all_r, agent.all_z)
-            if p['counter_'] % 5 == 0:          # we only optimize every 5 timesteps
+            if p['counter_'] % 15 == 0:          # we only optimize every 15 timesteps
                 sparse_mod.optimize_params_and_inducing()
-            sparse_mod.mean_prediction()
+            sparse_mod.prediction(p['want'])
+            r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
+            agent.sparse_err = non_parametric_error(r_est, i_est, p)
+            agent.all_sparse_err.append(agent.sparse_err)
+            print("\n------------AGENT %s SPARSE ERROR: %s --------------\n" % (str(agent.id), str(agent.sparse_err)))
+        print("Total time all sparse calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SPARSE -----------------------------------------------
+
+
+
         # ------------------------------ OSVGPR -----------------------------------------------
         # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
         # ------------------------------ OSVGPR -----------------------------------------------

@@ -196,7 +196,7 @@ def q(X_test, theta, X_m, mu_m, A_m, K_mm_inv):
     f_q = (K_sm @ K_mm_inv).dot(mu_m)
     f_q_cov = K_ss - K_sm @ K_mm_inv @ K_ms + K_sm @ K_mm_inv @ A_m @ K_mm_inv @ K_ms
 
-    return f_q, f_q_cov
+    return f_q, f_q_cov, K_sm, K_ss
 # ------------------------------------------------- PREDICTION ---------------------------------------------------------
 
 
@@ -228,7 +228,7 @@ def main():
     if show_plots:
         plot_optimized_results(X_test, f_true, X_m_opt, mu_m_opt, A_m_opt, K_mm_inv)
 
-    f_test, f_test_cov = q(X_test, theta_opt, X_m_opt, mu_m_opt, A_m_opt, K_mm_inv)
+    f_test, f_test_cov, K_sm, K_ss = q(X_test, theta_opt, X_m_opt, mu_m_opt, A_m_opt, K_mm_inv)
     f_test_var = np.diag(f_test_cov)
     f_test_std = np.sqrt(f_test_var)
     if show_plots:
@@ -240,6 +240,17 @@ def main():
     print("MSE between f_true and f_test: %s" % str(mse))
 
 
+    K_mm = kernel(X_m_opt, X_m_opt, theta_opt) + jitter(X_m.shape[0])
+    K_mn = kernel(X_m_opt, X, theta_opt)
+
+    L = jnp.linalg.cholesky(K_mm)  # m x m
+    A = jsp.linalg.solve_triangular(L, K_mn, lower=True) / sigma_y  # m x n
+    AAT = A @ A.T  # m x m
+    B = jnp.eye(X_m.shape[0]) + AAT  # m x m
+    LB = jnp.linalg.cholesky(B)  # m x m
+    c = jsp.linalg.solve_triangular(LB, A.dot(y), lower=True) / sigma_y  # m x 1
+
+    print("BHUR")
 
 
 if __name__ == "__main__":

@@ -158,7 +158,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
@@ -175,9 +175,9 @@ def get_params():
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=2)
     parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
     # NEES Ints
-    parser.add_argument('--nees_samples', type=int, help='Number of samples to be used for NEES metrics', default=250)
+    parser.add_argument('--nees_samples', type=int, help='Number of samples to be used for NEES metrics', default=-1)
     # NCI Ints
-    parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=250)
+    parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=-1)
     # Sparse Ints
     parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=30)
 
@@ -235,7 +235,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='june_14_02')
+                        default='june_17_02')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -368,6 +368,7 @@ def add_agent_dirs(p, agents):
         param = name_ + '/Param'
         semi = name_ + '/Semi'
         non = name_ + '/Non'
+        sparse = name_ + '/Sparse'
         p_quiv = name_ + '/Param/Quiver'
         s_quiv = name_ + '/Semi/Quiver'
         n_quiv = name_ + '/Non/Quiver'
@@ -377,12 +378,14 @@ def add_agent_dirs(p, agents):
         p_err = name_ + '/Param/Error'
         s_err = name_ + '/Semi/Error'
         n_err = name_ + '/Non/Error'
+        sp_ind = name_ + '/Sparse/Inducing'
         dirs.append(name_)
         dirs.append(rrt)
         dirs.append(unc)
         dirs.append(param)
         dirs.append(semi)
         dirs.append(non)
+        dirs.append(sparse)
         dirs.append(p_quiv)
         dirs.append(s_quiv)
         dirs.append(n_quiv)
@@ -392,6 +395,7 @@ def add_agent_dirs(p, agents):
         dirs.append(p_err)
         dirs.append(s_err)
         dirs.append(n_err)
+        dirs.append(sp_ind)
     for d in dirs:
         p = create_dir(d, p)
     return p, agents

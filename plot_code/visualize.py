@@ -500,24 +500,29 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, agents, p):
     plt.plot(cent_non, label='Centralized Non-Parametric')
     plt.plot(cent_semi, label='Centralized Semi-Parametric')
 
-    params, semis, nons = [], [], []
+    params, semis, nons, sparse = [], [], [], []
     for i, agent in enumerate(agents):
         params.append(agent.param_err_post)
         semis.append(agent.semi_err_post)
         nons.append(agent.non_param_err_post)
+        sparse.append(agent.all_sparse_err)
     param_avg = np.mean(np.asarray(params), axis=0)
     semi_avg = np.mean(np.asarray(semis), axis=0)
     non_avg = np.mean(np.asarray(nons), axis=0)
+    sparse_avg = np.mean(np.asarray(sparse), axis=0)
     param_avg = np.delete(param_avg, 0)
     semi_avg = np.delete(semi_avg, 0)
     non_avg = np.delete(non_avg, 0)
+    sparse_avg = np.delete(sparse_avg, 0)
     post = 'Average '
     p_t = post + 'Parametric Agent'
     n_t = post + 'Non-Parametric Agent'
     s_t = post + 'Semi-Parametric Agent'
+    spt = post + 'Sparse Agent'
     plt.plot(param_avg, label=p_t)
     plt.plot(non_avg, label=n_t)
     plt.plot(semi_avg, label=s_t)
+    plt.plot(sparse_avg, label=spt)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')
