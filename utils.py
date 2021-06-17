@@ -178,6 +178,8 @@ def get_params():
     parser.add_argument('--nees_samples', type=int, help='Number of samples to be used for NEES metrics', default=250)
     # NCI Ints
     parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=250)
+    # Sparse Ints
+    parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=30)
 
 
     # FLOATS

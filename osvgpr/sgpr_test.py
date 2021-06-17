@@ -201,7 +201,7 @@ def q(X_test, theta, X_m, mu_m, A_m, K_mm_inv):
 
 
 def main():
-    show_plots = True
+    show_plots = False
     n = 200                                                                     # Number of training examples
     m = 30                                                                      # Number of inducing variables
     sigma_y = 0.2                                                               # Noise

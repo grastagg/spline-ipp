@@ -5,6 +5,7 @@ from ode import get_beta
 from simple_pid import PID
 from termcolor import colored
 from gpr.gp import murphy_semi_method
+from sparse.sparse_GPR import sparse_gpr
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
 from gpr.kernels import vec_laplace_kernel
@@ -49,6 +50,8 @@ def main(p):
     p['cov_threshold_counter_'] = -1
 
     pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1
+
+    sparse_models = [ sparse_gpr(p) for _ in agents ]
 
     cfp = None
     if p['decentralized_filter'] == 'consensus':
@@ -95,6 +98,16 @@ def main(p):
         agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
+        # ------------------------------ SPARSE -----------------------------------------------
+        for i, agent in enumerate(agents):
+            agent.all_r.append(agent.r)
+            agent.all_z.append(agent.z)
+            sparse_mod = sparse_models[i]
+            sparse_mod.update_data(agent.all_r, agent.all_z)
+            if p['counter_'] % 5 == 0:          # we only optimize every 5 timesteps
+                sparse_mod.optimize_params_and_inducing()
+            sparse_mod.mean_prediction()
+        # ------------------------------ SPARSE -----------------------------------------------
         # ------------------------------ OSVGPR -----------------------------------------------
         # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
         # ------------------------------ OSVGPR -----------------------------------------------
