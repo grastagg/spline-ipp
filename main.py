@@ -9,6 +9,7 @@ from sparse.sparse_GPR import sparse_gpr
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
 from gpr.kernels import vec_laplace_kernel
+from semi_sparse.semi_sparseGPR import semi_SGPR
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
 from filters.consensus_filter import consensus_initialization
@@ -52,6 +53,7 @@ def main(p):
     pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1
 
     sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
+    semi_SGPRs = [ semi_SGPR(p, i) for i in range(len(agents)) ]
 
     cfp = None
     if p['decentralized_filter'] == 'consensus':
@@ -113,9 +115,26 @@ def main(p):
             r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
             agent.sparse_err = non_parametric_error(r_est, i_est, p)
             agent.all_sparse_err.append(agent.sparse_err)
+            # agent.all_semi_SGPR_err.append(0)
             print("\n------------AGENT %s SPARSE ERROR: %s --------------\n" % (str(agent.id), str(agent.sparse_err)))
         print("Total time all sparse calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SPARSE -----------------------------------------------
+
+        # ------------------------------ SEMI-GPR ---------------------------------------------
+        s_time = time.time()
+        for i, agent in enumerate(agents):
+            semi_sparse = semi_SGPRs[i]
+            semi_sparse.update_data(agent.all_r, agent.all_z)
+            if p['counter_'] % 15 == 0:  # we only optimize every 15 timesteps
+                semi_sparse.optimize_params_and_inducing()
+            semi_sparse.prediction(p['want'])
+            r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
+            agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
+                                                        p, murphy_check=p['murphy_semi'])
+            agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
+            print("\n------------AGENT %s Semi SGPR ERROR: %s --------------\n" % (str(agent.id), str(agent.semi_SGPR_err)))
+        print("Total time all semi SGPR calculations: %s\n" % str(time.time() - s_time))
+        # ------------------------------ SEMI-GPR ---------------------------------------------
 
 
 

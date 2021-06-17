@@ -9,6 +9,8 @@ from jax import random, jit, value_and_grad
 from jax.config import config
 from scipy.optimize import minimize
 
+from ode import get_beta
+
 config.update("jax_enable_x64", True)
 
 '''
@@ -228,7 +230,6 @@ class sparse_gpr:
         '''
         if X_test is None:
             X_test = self.p['want']
-        # ^^ re-thinking this...we should trade out p['want'] for an X_test that's what we need to do
 
         Xs = [self.X_r, self.X_i]
         ys = [self.y_r, self.y_i]
@@ -351,8 +352,26 @@ class sparse_gpr:
 
     def plot_inducing_points(self):
         fig, ax = plt.subplots()
-        plt.scatter(self.X_ur, self.X_ui, label='Inducing variables', c='m')
+        plt.scatter(self.X_ur, np.zeros(self.X_ur.shape), label='Inducing X variables', c='m')
+        plt.scatter(np.zeros(self.X_ui.shape), self.X_ui, label='Inducing Y variables', c='lime')
         plt.plot(self.X_r[-1], self.X_i[-1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+
+        if self.p['counter_'] > 0:
+            bound = self.p['boundary']
+            b_x = bound.real
+            b_y = bound.imag
+            alen = bound.real
+            alen_linspace = np.linspace(0, alen, self.p['n_2'])
+            [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+            beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+            q_len = 7
+            U = q_len * beta.real + 0 * X
+            V = q_len * beta.imag + 0 * Y
+            true_x = self.p['want'][:, 0]
+            true_y = self.p['want'][:, 1]
+            plt.quiver(X, Y, U, V, color='grey', pivot='tip')
+            Qv = ax.quiver(true_x, true_y, self.mean_r, self.mean_i, color='blue', pivot='tip')
+
         the_title = 'Agent ' + str(self.id) + ' Optimized inducing variables'
         plt.title(the_title)
         plt.xlabel('x')

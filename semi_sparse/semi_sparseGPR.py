@@ -1,5 +1,6 @@
 import time
 import copy
+import math
 import numpy as np
 import jax.numpy as jnp
 import jax.scipy as jsp
@@ -8,6 +9,9 @@ import matplotlib.pyplot as plt
 from jax import random, jit, value_and_grad
 from jax.config import config
 from scipy.optimize import minimize
+
+from ode import get_beta
+from calc_error import get_cos_vector
 
 config.update("jax_enable_x64", True)
 
@@ -128,7 +132,6 @@ class semi_SGPR:
         '''
         if X_test is None:
             X_test = self.p['want']
-        # ^^ re-thinking this...we should trade out p['want'] for an X_test that's what we need to do
 
         Xs = [self.X_r, self.X_i]
         ys = [self.y_r, self.y_i]
@@ -182,8 +185,42 @@ class semi_SGPR:
         self.cov_i = covs[1]
         return self.mean_r, self.mean_i, self.cov_r, self.cov_i
 
+    # get_phi_s(b_coeffs_r, p['want'], p)
+    # ------------------------------------------------- PHI ------------------------------------------------------------
+    def get_phi_s(self, b_coeffs_r, test_points, p):
+        '''
+        b_coeffs_r: this is the x_hat_r values that are the coefficients from the parametric model, only need the SHAPE
+        return: the basis vectors for our want points or **test points
+        '''
+        bound = p['boundary']
+        factor_r = math.pi / bound.real
+        factor_i = math.pi / bound.imag
 
+        r_in = np.asarray([w[0] + w[1] * 1j for w in test_points])
 
+        # [X, Y] = get_spaced_X_Y(p)
+        # r_in = X + Y * 1j
+        phi_s_lst = []
+        for rr in r_in:  # np.reshape(r_in, (X.shape[0] * X.shape[1])):
+            cos_vec = get_cos_vector(rr, factor_r, factor_i, b_coeffs_r.shape[0])
+            phi_s_lst.append(cos_vec)
+        return np.stack(phi_s_lst)
+
+    def get_phi(self, positions, b_coeffs_r, p):
+        '''
+        positions: needs to come in as a np array of complex numbers that represent positions
+        b_coeffs_r: this is the x_hat_r values that are the coefficients from the parametric model, only need the SHAPE
+        return: the basis vectors that represent the positions we've already been to
+        '''
+        bound = p['boundary']
+        factor_r = math.pi / bound.real
+        factor_i = math.pi / bound.imag
+        phi_lst = []
+        for r in positions:
+            cos_vec = get_cos_vector(r, factor_r, factor_i, b_coeffs_r.shape[0])
+            phi_lst.append(cos_vec)
+        return np.stack(phi_lst)
+    # ------------------------------------------------- PHI ------------------------------------------------------------
 
     # ------------------------------------------------- KERNELS --------------------------------------------------------
     def kernel(self, X1, X2, theta):
@@ -223,8 +260,27 @@ class semi_SGPR:
 
     def plot_inducing_points(self):
         fig, ax = plt.subplots()
-        plt.scatter(self.X_ur, self.X_ui, label='Inducing variables', c='m')
-        plt.plot(self.X_r[-1], self.X_i[-1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+        plt.scatter(self.X_ur, np.zeros(self.X_ur.shape), label='Inducing X variables', c='m')
+        plt.scatter(np.zeros(self.X_ui.shape), self.X_ui, label='Inducing Y variables', c='lime')
+        plt.plot(self.X_r[-1], self.X_i[-1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2,
+                 markersize=12)
+
+        if self.p['counter_'] > 0:
+            bound = self.p['boundary']
+            b_x = bound.real
+            b_y = bound.imag
+            alen = bound.real
+            alen_linspace = np.linspace(0, alen, self.p['n_2'])
+            [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+            beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
+            q_len = 7
+            U = q_len * beta.real + 0 * X
+            V = q_len * beta.imag + 0 * Y
+            true_x = self.p['want'][:, 0]
+            true_y = self.p['want'][:, 1]
+            plt.quiver(X, Y, U, V, color='grey', pivot='tip')
+            Qv = ax.quiver(true_x, true_y, self.mean_r, self.mean_i, color='blue', pivot='tip')
+
         the_title = 'Agent ' + str(self.id) + ' Optimized inducing variables'
         plt.title(the_title)
         plt.xlabel('x')
@@ -233,7 +289,8 @@ class semi_SGPR:
         # plt.show()
 
         agent_ = "/Agent_" + str(self.id)
-        name_ = self.p['runs_dir'] + self.p['run_name'] + agent_ + '/Sparse/Inducing/' + str(self.p['counter_']) + '.png'
+        name_ = self.p['runs_dir'] + self.p['run_name'] + agent_ + '/Sparse/Inducing/' + str(
+            self.p['counter_']) + '.png'
         plt.savefig(name_)
         plt.clf()
         plt.close(fig)
