@@ -12,6 +12,7 @@ from scipy.optimize import minimize
 
 from ode import get_beta
 from calc_error import get_cos_vector
+from sklearn.gaussian_process.kernels import RBF
 
 config.update("jax_enable_x64", True)
 
@@ -54,18 +55,20 @@ class semi_SGPR:
             print("Minimizing...")
             start = time.time()
             hypers = [(0, 1), (0, 1)]
-            m_bounds = [ (0, self.p['boundary'].real) for _ in range(u.shape[0]) ]
-            all_bounds = tuple(hypers + m_bounds)
-            res = minimize(fun=self.nlb_fn(X, y, self.wind_sensor_error),
-                           x0=self.pack_params(jnp.array(theta), u),
+            m_bounds = [ (-0.9, self.p['boundary'].real + 0.1) for _ in range(u.shape[0]) ]
+            mi_bounds = [(-0.9, self.p['boundary'].real + 0.1) for _ in range(u.shape[0])]
+            all_bounds = tuple(hypers + m_bounds + mi_bounds)
+            res = minimize(fun=self.nlb_fn(Xs, ys, self.wind_sensor_error), # res = minimize(fun=self.nlb_fn(X, y, self.wind_sensor_error),
+                           x0=self.pack_params(jnp.array(theta), self.X_ur, self.X_ui),
                            bounds=all_bounds,
                            method='L-BFGS-B',
-                           jac=True)
+                           jac=True,
+                           options={'disp':True, 'maxiter':10000})
             print("Time for minimization: %s seconds" % str(time.time() - start))
 
             # Optimized kernel parameters and inducing inputs
-            theta, X_u = self.unpack_params(res.x)
-            new_u.append(X_u)
+            theta, X_ur, X_ui = self.unpack_params(res.x)
+            new_u.append(X_ur)
             new_theta.append(theta)
         print("New Theta: %s" % str(new_theta))
         print("New X_u shapes: %s" % str(new_u[0].shape))
@@ -75,8 +78,12 @@ class semi_SGPR:
         self.theta_i = new_theta[1]
         # self.plot_inducing_points()
 
-    def nlb_fn(self, X, y, sigma_y):
-        n = X.shape[0]
+    def nlb_fn(self, X_, y_, sigma_y):
+        X_r = X_[0]
+        X_i = X_[1]
+        y_r = y_[0]
+        y_i = y_[1]
+        n = X_r.shape[0]
 
         def nlb(params):
             """
@@ -86,32 +93,60 @@ class semi_SGPR:
                 params: kernel parameters `theta` and inducing inputs `X_u`
             """
 
-            theta, X_u = self.unpack_params(params)
+            theta, X_ur, X_ui = self.unpack_params(params)
 
-            K_mm = self.kernel(X_u, X_u, theta) + self.jitter(X_u.shape[0])
-            K_mn = self.kernel(X_u, X, theta)
+            X_u_comb = jnp.concatenate((X_ur, X_ui), axis=1)
+
+            K_mm = self.vectorized(X_u_comb, self.p) + self.jitter(X_ur.shape[0])
+
+            o_K_mm = self.normal_kern( X_u_comb, self.p) + self.jitter(X_ur.shape[0])
+
+            rbf_kernel = RBF(length_scale=1.0)
+            rbf_result = rbf_kernel(X_ur, X_ui)
+
+
+            # K_mm = self.kernel(X_ur, X_ur, theta) + self.jitter(X_ur.shape[0])
+            K_mn_r = self.kernel(X_ur, X_r, theta)
+            K_mn_i = self.kernel(X_ui, X_i, theta)
 
             L = jnp.linalg.cholesky(K_mm)  # m x m
-            A = jsp.linalg.solve_triangular(L, K_mn, lower=True) / sigma_y  # m x n
-            AAT = A @ A.T  # m x m
-            B = jnp.eye(X_u.shape[0]) + AAT  # m x m
-            LB = jnp.linalg.cholesky(B)  # m x m
-            c = jsp.linalg.solve_triangular(LB, A.dot(y), lower=True) / sigma_y  # m x 1
+            A_r = jsp.linalg.solve_triangular(L, K_mn_r, lower=True) / sigma_y  # m x n
+            A_i = jsp.linalg.solve_triangular(L, K_mn_i, lower=True) / sigma_y  # m x n
+            AAT_r = A_r @ A_r.T  # m x m
+            AAT_i = A_i @ A_i.T  # m x m
+            B_r = jnp.eye(X_ur.shape[0]) + AAT_r  # m x m
+            B_i = jnp.eye(X_ur.shape[0]) + AAT_i  # m x m
+            LB_r = jnp.linalg.cholesky(B_r)  # m x m
+            LB_i = jnp.linalg.cholesky(B_i)  # m x m
+            c_r = jsp.linalg.solve_triangular(LB_r, A_r.dot(y_r), lower=True) / sigma_y  # m x 1
+            c_i = jsp.linalg.solve_triangular(LB_i, A_i.dot(y_i), lower=True) / sigma_y  # m x 1
 
-            # Equation (13)
-            lb = - n / 2 * jnp.log(2 * jnp.pi)
-            lb -= jnp.sum(jnp.log(jnp.diag(LB)))
-            lb -= n / 2 * jnp.log(sigma_y ** 2)
-            lb -= 0.5 / sigma_y ** 2 * y.T.dot(y)
-            lb += 0.5 * c.T.dot(c)
-            lb -= 0.5 / sigma_y ** 2 * jnp.sum(self.kernel_diag(n, theta))
-            lb += 0.5 * jnp.trace(AAT)
+            # Equation (13) for r
+            lb_r = - n / 2 * jnp.log(2 * jnp.pi)
+            lb_r -= jnp.sum(jnp.log(jnp.diag(LB_r)))
+            lb_r -= n / (2 * jnp.log(sigma_y ** 2))
+            lb_r -= (1 / (2 * sigma_y ** 2)) * y_r.T.dot(y_r)
+            lb_r += 0.5 * c_r.T.dot(c_r)
+            lb_r -= 0.5 / sigma_y ** 2 * jnp.sum(self.kernel_diag(n, theta))
+            lb_r += 0.5 * jnp.trace(AAT_r)
 
-            return -lb[0, 0]
+            # Equation (13) for i
+            lb_i = - n / 2 * jnp.log(2 * jnp.pi)
+            lb_i -= jnp.sum(jnp.log(jnp.diag(LB_i)))
+            lb_i -= n / (2 * jnp.log(sigma_y ** 2))
+            lb_i -= (1 / (2 * sigma_y ** 2)) * y_i.T.dot(y_i)
+            lb_i += 0.5 * c_i.T.dot(c_i)
+            lb_i -= 0.5 / sigma_y ** 2 * jnp.sum(self.kernel_diag(n, theta))
+            lb_i += 0.5 * jnp.trace(AAT_i)
+
+            final_lb = (lb_r[0, 0] + lb_i[0, 0]) / 2
+            print("Final LB: %s" % str(-final_lb))
+            return -final_lb #-lb[0, 0]
 
         # nlb_grad returns the negative lower bound and
         # its gradient w.r.t. params i.e. theta and X_u.
-        nlb_grad = jit(value_and_grad(nlb))
+        # nlb_grad = jit(value_and_grad(nlb), static_argnums=(0,))
+        nlb_grad = value_and_grad(nlb)
 
         def nlb_grad_wrapper(params):
             value, grads = nlb_grad(params)
@@ -123,7 +158,7 @@ class semi_SGPR:
         return nlb_grad_wrapper
 
 
-    def prediction(self, X_test=None):
+    def semi_prediction(self, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, X_test=None):
         '''
             This is the prediction step as outlined in
             https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
@@ -137,6 +172,13 @@ class semi_SGPR:
         ys = [self.y_r, self.y_i]
         Us = [self.X_ur, self.X_ui]
         thetas = [self.theta_r, self.theta_i]
+
+        complex_positions = (self.X_r + 1j * self.X_i)  # gets complex value for the positions we've been
+
+        phi = self.get_phi(complex_positions, b_coeffs_r, self.p)  # num_entries x nb shape
+        phi_s = self.get_phi_s(b_coeffs_r, self.p['want'], self.p)  # test_points x nb shape
+
+
 
         means, covs = [], []
 
@@ -223,6 +265,37 @@ class semi_SGPR:
     # ------------------------------------------------- PHI ------------------------------------------------------------
 
     # ------------------------------------------------- KERNELS --------------------------------------------------------
+    def laplace_kernel(self, real_left, real_right, imag_left, imag_right, p):
+        '''
+        Implementation of the Laplacian Kernel Function (very similar to SE kernel except uses L1 Norm and no 1/2)
+        '''
+        k = p['sigma_f'] * (jnp.exp(-p['length_scale'] * jnp.abs(jnp.sqrt((real_left - real_right) ** 2 + (
+                    imag_left - imag_right) ** 2))))
+        return k
+
+    def vec_laplace_kernel(self, reals, imags, p):
+        '''
+        Vectorized implementation of the Laplacian Kernel Function (very similar to SE kernel except uses L1 Norm and no 1/2)
+        '''
+        k = p['sigma_f'] * (jnp.exp(-p['length_scale'] * jnp.abs(jnp.sqrt((reals) ** 2 + (imags) ** 2))))
+        return k
+
+    def vectorized(self, both, p):
+        reals = both[:, 0]
+        imags = both[:, 1]
+        r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
+        i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
+        vec_K_GPR = self.vec_laplace_kernel(r_diff, i_diff, p)
+        return vec_K_GPR
+
+    def normal_kern(self, both, p):
+        K_GPR = []
+        for i in range(both.shape[0]):
+            row = [self.laplace_kernel(both[i][0], both[j][0], both[i][1], both[j][1], p) for j in range(both.shape[0])]
+            K_GPR.append(row)
+        K_GPR = jnp.asarray(K_GPR)
+        return K_GPR
+
     def kernel(self, X1, X2, theta):
         """
         Isotropic squared exponential kernel.
@@ -252,11 +325,11 @@ class semi_SGPR:
     def softplus_inv(self, X):
         return jnp.log(jnp.exp(X) - 1)
 
-    def pack_params(self, theta, X_u):
-        return jnp.concatenate([self.softplus_inv(theta), X_u.ravel()])
+    def pack_params(self, theta, X_ur, X_ui):
+        return jnp.concatenate([self.softplus_inv(theta), X_ur.ravel(), X_ui.ravel()])
 
     def unpack_params(self, params):
-        return self.softplus(params[:2]), jnp.array(params[2:].reshape(-1, 1))
+        return self.softplus(params[:2]), jnp.array(params[2:32].reshape(-1, 1)), jnp.array(params[32:].reshape(-1, 1))
 
     def plot_inducing_points(self):
         fig, ax = plt.subplots()

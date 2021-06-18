@@ -127,7 +127,7 @@ def main(p):
             semi_sparse.update_data(agent.all_r, agent.all_z)
             if p['counter_'] % 15 == 0:  # we only optimize every 15 timesteps
                 semi_sparse.optimize_params_and_inducing()
-            semi_sparse.prediction(p['want'])
+            semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
             r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
             agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
                                                         p, murphy_check=p['murphy_semi'])

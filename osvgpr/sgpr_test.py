@@ -145,12 +145,12 @@ def nlb_fn(X, y, sigma_y):
         lb += 0.5 * c.T.dot(c)
         lb -= 0.5 / sigma_y ** 2 * jnp.sum(kernel_diag(n, theta))
         lb += 0.5 * jnp.trace(AAT)
-
+        # print('-LB: %s' % str(-lb[0, 0]))
         return -lb[0, 0]
 
     # nlb_grad returns the negative lower bound and
     # its gradient w.r.t. params i.e. theta and X_m.
-    nlb_grad = jit(value_and_grad(nlb))
+    nlb_grad = jit(value_and_grad(nlb))#, static_argnums=(0,))
 
     def nlb_grad_wrapper(params):
         value, grads = nlb_grad(params)
