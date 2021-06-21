@@ -116,8 +116,8 @@ def main(p):
             agent.sparse_err = non_parametric_error(r_est, i_est, p)
             agent.all_sparse_err.append(agent.sparse_err)
             # agent.all_semi_SGPR_err.append(0)
-            print("\n------------AGENT %s SPARSE ERROR: %s --------------\n" % (str(agent.id), str(agent.sparse_err)))
-        print("Total time all sparse calculations: %s\n" % str(time.time() - s_time))
+            print("------------AGENT %s SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
+        print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SPARSE -----------------------------------------------
 
         # ------------------------------ SEMI-GPR ---------------------------------------------
@@ -132,8 +132,8 @@ def main(p):
             agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
                                                         p, murphy_check=p['murphy_semi'])
             agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
-            print("\n------------AGENT %s Semi SGPR ERROR: %s --------------\n" % (str(agent.id), str(agent.semi_SGPR_err)))
-        print("Total time all semi SGPR calculations: %s\n" % str(time.time() - s_time))
+            print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
+        print("\nTotal time all semi SGPR calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SEMI-GPR ---------------------------------------------
 
 

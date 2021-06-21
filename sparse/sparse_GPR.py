@@ -158,7 +158,8 @@ class sparse_gpr:
                            x0=self.pack_params(jnp.array(theta), u),
                            bounds=all_bounds,
                            method='L-BFGS-B',
-                           jac=True)
+                           jac=True,
+                           options={'disp':False, 'maxiter':1000})
             print("Time for minimization: %s seconds" % str(time.time() - start))
 
             # Optimized kernel parameters and inducing inputs
@@ -209,7 +210,7 @@ class sparse_gpr:
 
         # nlb_grad returns the negative lower bound and
         # its gradient w.r.t. params i.e. theta and X_u.
-        nlb_grad = jit(value_and_grad(nlb), static_argnums=(0,))
+        nlb_grad = jit(value_and_grad(nlb))#, static_argnums=(0,))
 
         def nlb_grad_wrapper(params):
             value, grads = nlb_grad(params)
