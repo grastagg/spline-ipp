@@ -51,7 +51,7 @@ def main(p):
     non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
     p['cov_threshold_counter_'] = -1
 
-    pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1
+    pids = [ PID(1.0, 0.2, 0.3, sample_time=None) for _ in range(p['num_part']) ] # 1, 0.01, 0.1, must be None so deterministic
 
     sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
     semi_SGPRs = [ semi_SGPR(p, i) for i in range(len(agents)) ]

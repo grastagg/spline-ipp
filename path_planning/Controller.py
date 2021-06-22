@@ -32,7 +32,7 @@ def get_theta_from_controller(agents, pids, p):
                     desired_heading = calc_desired_heading(wind_x, wind_y, naive_heading)
                 desired_h.append(desired_heading)
                 pid.setpoint = desired_heading
-                pid_headings.append( pid(c_h) )
+                pid_headings.append( pid(c_h, dt=(p['counter_'])+1) )  # must do dt for deterministic purposes
                 counter += 1
         else:
             raise Warning("--- Not valid controller method ---")

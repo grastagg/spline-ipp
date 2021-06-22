@@ -393,16 +393,16 @@ class sparse_gpr:
                0.3 * jnp.cos(x * 9 * jnp.pi) + \
                0.5 * jnp.sin(x * 7 * jnp.pi)
 
-    def get_all_data(self, n, m, sigma_y):
-        # --- Noisy Training Data ---
-        X = jnp.linspace(-1.0, 1.0, n).reshape(-1, 1)
-        y = self.func(X) + sigma_y * random.normal(random.PRNGKey(0), shape=(n, 1))
-        # --- Noisy Training Data ---
-        # --- Noisy Test Data ---
-        X_test = np.linspace(-1.5, 1.5, 1000).reshape(-1, 1)
-        f_true = self.func(X_test)
-        # --- Noisy Test Data ---
-        # Inducing inputs...randomly chosen at this state
-        X_m = jnp.linspace(-0.4, 0.4, m).reshape(-1, 1)
-        return X, y, X_test, f_true, X_m
+    # def get_all_data(self, n, m, sigma_y):
+    #     # --- Noisy Training Data ---
+    #     X = jnp.linspace(-1.0, 1.0, n).reshape(-1, 1)
+    #     y = self.func(X) + sigma_y * random.normal(random.PRNGKey(0), shape=(n, 1))
+    #     # --- Noisy Training Data ---
+    #     # --- Noisy Test Data ---
+    #     X_test = np.linspace(-1.5, 1.5, 1000).reshape(-1, 1)
+    #     f_true = self.func(X_test)
+    #     # --- Noisy Test Data ---
+    #     # Inducing inputs...randomly chosen at this state
+    #     X_m = jnp.linspace(-0.4, 0.4, m).reshape(-1, 1)
+    #     return X, y, X_test, f_true, X_m
 
