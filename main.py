@@ -1,5 +1,6 @@
 import sys
 import time
+import random
 import numpy as np
 from ode import get_beta
 from simple_pid import PID
@@ -131,8 +132,32 @@ def main(p):
             r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
             agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
                                                         p, murphy_check=p['murphy_semi'])
-            agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
+            # agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
             print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
+            # ---- Send Inducing Point Distribution ----
+            for ii, oa in enumerate(agents):
+                if i == ii:  # skip current agent
+                    continue
+                else:
+                    oa.other_Z[ii] = (semi_sparse.X_ur + 1j * semi_sparse.X_ui).flatten().tolist()
+                    semi_sparse.prep_to_send()
+                    oa.other_u[ii] = (semi_sparse.send_m_r + 1j * semi_sparse.send_m_i).flatten().tolist()
+                    # oa.other_u[ii] = (semi_sparse.m_r + 1j * semi_sparse.m_i).flatten().tolist()  #, semi_sparse.Lambda] # TODO: Do we need Lambda since the Z and u are just being used as data and we only need to add some type of process uncertinaty or sensor uncertainty
+        for i, agent in enumerate(agents):
+            semi_sparse = semi_SGPRs[i]
+            total_r = [] + agent.all_r
+            total_z = [] + agent.all_z
+            for key in agent.other_Z:
+                total_r = total_r + agent.other_Z[key]
+            for key in agent.other_u:
+                total_z = total_z + agent.other_u[key]
+            semi_sparse.update_data(total_r, total_z)
+            semi_sparse.semi_prediction(agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'])
+            r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
+            agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
+                                                        p, murphy_check=p['murphy_semi'])
+            agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
+            print("------------AGENT %s Semi SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
         print("\nTotal time all semi SGPR calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SEMI-GPR ---------------------------------------------
 
@@ -251,6 +276,10 @@ def main(p):
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
+    seed_ = 23
+    random.seed(seed_)
+    np.random.seed(seed_)
+
     p = get_params()
     p = adjust_params(p)
     if p['stdout_to_file']:

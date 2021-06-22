@@ -91,6 +91,8 @@ class Efficient_Agent:
         self.all_r, self.all_z = [], []
         self.sparse_err, self.semi_SGPR_err = None, None
         self.all_sparse_err, self.all_semi_SGPR_err = [], []
+        # Semi-Sparse
+        self.other_Z, self.other_u = {}, {}
 
     def parametric_nci(self):
         r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)

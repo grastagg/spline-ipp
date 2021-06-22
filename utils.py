@@ -27,7 +27,7 @@ def adjust_params(p):
     :return: returns a dictionary of the updated parameters
     '''
 
-    set_random_seeds(p)
+    # set_random_seeds(p)
 
     create_runs_dir(p)
 
@@ -158,13 +158,13 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=250)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=None) #None #1992)
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=23) #None #1992)
     parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)

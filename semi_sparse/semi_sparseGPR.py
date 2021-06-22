@@ -200,10 +200,10 @@ class semi_SGPR:
         K_mm_inv_m_i = left_helper @ c_i                                                            # m x 1
 
         # ---- Build m and Lamda ----
-        Lambda = K_mm_inv + K_mm_inv @ K_mn @ K_nm @ K_mm_inv / self.wind_sensor_error ** 2         # m x m
-        m_left = jnp.linalg.inv(Lambda) @ K_mm_inv @ K_mn                                           # m x n
-        m_r = m_left @ self.y_r / self.wind_sensor_error ** 2                                       # m x 1
-        m_i = m_left @ self.y_i / self.wind_sensor_error ** 2                                       # m x 1
+        self.Lambda = K_mm_inv + K_mm_inv @ K_mn @ K_nm @ K_mm_inv / self.wind_sensor_error ** 2    # m x m
+        m_left = jnp.linalg.inv(self.Lambda) @ K_mm_inv @ K_mn                                      # m x n
+        self.m_r = m_left @ self.y_r / self.wind_sensor_error ** 2                                  # m x 1
+        self.m_i = m_left @ self.y_i / self.wind_sensor_error ** 2                                  # m x 1
 
         # ---- Beta Bar Calculations ----
         B_bar_left = jnp.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi)                               # nb x nb
@@ -214,8 +214,8 @@ class semi_SGPR:
         B_bar_i = B_bar_left @ B_bar_right_i                                                        # nb x 1
 
         # ---- Mean Calculations ----
-        mean_r = phi_s @ B_bar_r + K_su @ K_mm_inv @ (m_r - phi @ B_bar_r)                          # s x 1
-        mean_i = phi_s @ B_bar_i + K_su @ K_mm_inv @ (m_i - phi @ B_bar_i)                          # s x 1
+        mean_r = phi_s @ B_bar_r + K_su @ K_mm_inv @ (self.m_r - phi @ B_bar_r)                     # s x 1
+        mean_i = phi_s @ B_bar_i + K_su @ K_mm_inv @ (self.m_i - phi @ B_bar_i)                     # s x 1
 
         # ---- R Calculation ----
         R = phi_s.T - phi.T @ K_mm_inv @ K_us                                                       # nb x s
@@ -232,6 +232,11 @@ class semi_SGPR:
         self.cov = cov              # s x s
 
         return mean_r, mean_i, cov
+
+    def prep_to_send(self):
+        inv_Lambda = jnp.linalg.inv(self.Lambda)
+        self.send_m_r = inv_Lambda @ self.m_r
+        self.send_m_i = inv_Lambda @ self.m_i
 
     # ------------------------------------------------- PHI ------------------------------------------------------------
     def get_phi_s(self, b_coeffs_r, test_points, p):
@@ -354,7 +359,8 @@ class semi_SGPR:
         return jnp.concatenate([self.softplus_inv(theta), X_ur.ravel(), X_ui.ravel()])
 
     def unpack_params(self, params):
-        return self.softplus(params[:2]), jnp.array(params[2:32].reshape(-1, 1)), jnp.array(params[32:].reshape(-1, 1))
+        num = self.num_inducing_points + 2
+        return self.softplus(params[:2]), jnp.array(params[2:num].reshape(-1, 1)), jnp.array(params[num:].reshape(-1, 1))
 
     def plot_inducing_points(self):
         fig, ax = plt.subplots()
