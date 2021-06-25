@@ -48,12 +48,17 @@ class semi_SGPR:
         self.y_r = jnp.asarray( y ).reshape(-1, 1).real
         self.y_i = jnp.asarray( y ).reshape(-1, 1).imag
 
-        combined = np.concatenate((self.X_r, self.X_i), axis=1)
-        indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
-        sample = combined[indices]
-        self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
-        # self.X_ur = jnp.asarray(rnd.sample(list(self.X_r), self.num_inducing_points))
-        # self.X_ui = jnp.asarray(rnd.sample(list(self.X_i), self.num_inducing_points))
+        if self.X_r.shape[0] >= self.num_inducing_points:
+            # randomly choose x,y points that we've measured from as our initial inducing points
+            combined = np.concatenate((self.X_r, self.X_i), axis=1)
+            indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+            sample = combined[indices]
+            self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
+            # self.X_ur = jnp.asarray(rnd.sample(list(self.X_r), self.num_inducing_points))
+            # self.X_ui = jnp.asarray(rnd.sample(list(self.X_i), self.num_inducing_points))
+        else:
+            self.X_ur = self.X_r.copy()
+            self.X_ui = self.X_i.copy()
 
 
     def optimize_params_and_inducing(self):
@@ -75,8 +80,8 @@ class semi_SGPR:
         self.X_ur = X_ur
         self.X_ui = X_ui
 
-        self.theta = theta
-
+        # self.theta = theta
+        self.theta = [self.p['sigma_f'], self.p['length_scale']]
 
     def semi_prediction(self, b_coeffs_r, b_coeffs_i, G_inv_r, G_inv_i, X_test=None):
         '''

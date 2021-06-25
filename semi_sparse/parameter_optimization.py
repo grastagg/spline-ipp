@@ -147,9 +147,9 @@ class Model(nn.Module):
         """
         n = self.X_r.shape[0]
 
-        if self.count % 5 == 0:
-            self.plot_inducing_points(X_ur.detach().numpy(), X_ui.detach().numpy(), show=True)
-        self.count += 1
+        # if self.count % 5 == 0:
+        #     self.plot_inducing_points(X_ur.detach().numpy(), X_ui.detach().numpy(), show=True)
+        # self.count += 1
 
         X_u_comb = torch.stack((X_ur, X_ui), dim=1).squeeze(-1)
 

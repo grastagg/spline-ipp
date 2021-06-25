@@ -52,7 +52,7 @@ def main(p):
     non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
     p['cov_threshold_counter_'] = -1
 
-    pids = [ PID(1.1, 0.2, 0.4) for _ in range(p['num_part']) ] # 1, 0.01, 0.1 # 1.0, 0.2, 0.3 long time
+    pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1 # 1.0, 0.2, 0.3 long time
 
     sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
     semi_SGPRs = [ semi_SGPR(p, i) for i in range(len(agents)) ]
@@ -98,15 +98,17 @@ def main(p):
         start = time.time()
         # ------------------------------ CENTRALIZED ------------------------------------------
         print("Starting centralized...")
+        s_time = time.time()
         non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p)
-        print("Centralized ended...")
+        print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         # ------------------------------ DECENTRALIZED ----------------------------------------
         print("Staring decentralized...")
+        s_time = time.time()
         agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
-        print("Decentralized ended...")
+        print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
 
@@ -139,7 +141,7 @@ def main(p):
             semi_sparse = semi_SGPRs[i]
             semi_sparse.update_data(agent.all_r, agent.all_z)
             # semi_sparse.update_data(fake_r, fake_z)
-            if p['counter_'] % 15 == 0:  # we only optimize every 15 timesteps
+            if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
                 semi_sparse.optimize_params_and_inducing()
             semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
             r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
@@ -295,7 +297,7 @@ def main(p):
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
-    seed_ = 23
+    seed_ = 7654
     random.seed(seed_)
     np.random.seed(seed_)
 
