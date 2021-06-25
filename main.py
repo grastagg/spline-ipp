@@ -120,7 +120,7 @@ def main(p):
             agent.all_z.append(agent.z)
             sparse_mod = sparse_models[i]
             sparse_mod.update_data(agent.all_r, agent.all_z)
-            if p['counter_'] % 15 == 0:          # we only optimize every 15 timesteps
+            if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
                 sparse_mod.optimize_params_and_inducing()
             sparse_mod.prediction(p['want'])
             r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
@@ -246,11 +246,12 @@ def main(p):
     norm_avg, semi_avg, dhif_avg = ANEES_calculation(agents, p)
     # ------------------------------------------------ ANEES -----------------------------------------------------------
 
-    with open("./pos_meas_05.py", 'wb') as f:
-        pos = agents[0].all_r
-        meas = agents[0].all_z
-        all_them = np.stack( (np.asarray(pos), np.asarray(meas)), axis=1)
-        pickle.dump(all_them, f)
+    # writes all of agent 0's position to a file
+    # with open("./pos_meas_05.py", 'wb') as f:
+    #     pos = agents[0].all_r
+    #     meas = agents[0].all_z
+    #     all_them = np.stack( (np.asarray(pos), np.asarray(meas)), axis=1)
+    #     pickle.dump(all_them, f)
 
     if p['nees_samples'] == p['num_samples']:  # save off the nees results so can be averaged across many MC runs
         pickle_nees(cent_results_p, norm_avg, semi_avg, dhif_avg, p)
@@ -290,8 +291,8 @@ def main(p):
     p['show_plots'] = True
     overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],cent_results_p['cent_non_param_err'], agents, p)
-    for agent in agents:
-        agent.show()
+    # for agent in agents:
+    #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     return
 
