@@ -65,108 +65,17 @@ class semi_SGPR:
             raise Exception("No data to optimize over...update X and y in sparse_gpr class")
         # Run optimization
         print("Minimizing...")
-        if self.p['torch_opt']:
-            Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
-            ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
-            Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
-            result = opt_main(Xs, ys, Us, self.theta, self.p)
-            theta, X_ur, X_ui = result
-        else:
-            start = time.time()
-            hypers = [(0, 1), (0, 1)]
-            m_bounds = [ (-0.9, self.p['boundary'].real + 0.1) for _ in range(self.X_ur.shape[0]) ]
-            mi_bounds = [(-0.9, self.p['boundary'].real + 0.1) for _ in range(self.X_ur.shape[0])]
-            all_bounds = tuple(hypers + m_bounds + mi_bounds)
-            res = minimize(fun=self.nlb_fn(Xs, ys, self.wind_sensor_error), # res = minimize(fun=self.nlb_fn(X, y, self.wind_sensor_error),
-                           x0=self.pack_params(jnp.array(self.theta), self.X_ur, self.X_ui),
-                           bounds=all_bounds,
-                           method='L-BFGS-B', #'L-BFGS-B',
-                           jac=True,
-                           options={'disp':False, 'maxiter':1000})
-            print("Time for minimization: %s seconds" % str(time.time() - start))
 
-            # Optimized kernel parameters and inducing inputs
-            theta, X_ur, X_ui = self.unpack_params(res.x)
+        Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
+        ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
+        Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
+        theta, X_ur, X_ui = opt_main(Xs, ys, Us, self.theta, self.p)
+        theta, X_ur, X_ui = jnp.asarray(theta), jnp.asarray(X_ur), jnp.asarray(X_ui)
 
         self.X_ur = X_ur
         self.X_ui = X_ui
 
         self.theta = theta
-        # self.plot_inducing_points()
-
-    def nlb_fn(self, X_, y_, sigma_y):
-        X_r = X_[0]
-        X_i = X_[1]
-        y_r = y_[0]
-        y_i = y_[1]
-        n = X_r.shape[0]
-
-        def nlb(params):
-            """
-            Negative lower bound on log marginal likelihood.
-
-            Args:
-                params: kernel parameters `theta` and inducing inputs `X_u`
-            """
-
-            theta, X_ur, X_ui = self.unpack_params(params)
-
-            X_u_comb = jnp.concatenate((X_ur, X_ui), axis=1)
-
-            X_comb = jnp.concatenate((X_r, X_i), axis=1)
-
-            K_mm = self.vectorized(X_u_comb, self.p) + self.jitter(X_ur.shape[0])
-
-            K_mn = self.create_Ks_matrix(X_u_comb, X_comb, self.p)
-
-            L = jnp.linalg.cholesky(K_mm)  # m x m
-
-            A = jsp.linalg.solve_triangular(L, K_mn, lower=True) / sigma_y  # m x n
-
-            AAT = A @ A.T  # m x m
-
-            B = jnp.eye(X_ur.shape[0]) + AAT  # m x m
-
-            LB = jnp.linalg.cholesky(B)  # m x m
-            c_r = jsp.linalg.solve_triangular(LB, A.dot(y_r), lower=True) / sigma_y  # m x 1
-            c_i = jsp.linalg.solve_triangular(LB, A.dot(y_i), lower=True) / sigma_y  # m x 1
-
-
-            # Equation (13) for r
-            lb_r = - n / 2 * jnp.log(2 * jnp.pi)
-            lb_r -= jnp.sum(jnp.log(jnp.diag(LB)))
-            lb_r -= n / (2 * jnp.log(sigma_y ** 2))
-            lb_r -= (1 / (2 * sigma_y ** 2)) * y_r.T.dot(y_r)
-            lb_r += 0.5 * c_r.T.dot(c_r)
-            lb_r -= 0.5 / sigma_y ** 2 * jnp.sum(self.kernel_diag(n, theta))
-            lb_r += 0.5 * jnp.trace(AAT)
-
-            # Equation (13) for i
-            lb_i = - n / 2 * jnp.log(2 * jnp.pi)
-            lb_i -= jnp.sum(jnp.log(jnp.diag(LB)))
-            lb_i -= n / (2 * jnp.log(sigma_y ** 2))
-            lb_i -= (1 / (2 * sigma_y ** 2)) * y_i.T.dot(y_i)
-            lb_i += 0.5 * c_i.T.dot(c_i)
-            lb_i -= 0.5 / sigma_y ** 2 * jnp.sum(self.kernel_diag(n, theta))
-            lb_i += 0.5 * jnp.trace(AAT)
-
-            final_lb = (lb_r[0, 0] + lb_i[0, 0]) / 2
-
-            return -final_lb
-
-        # nlb_grad returns the negative lower bound and
-        # its gradient w.r.t. params i.e. theta and X_u.
-        nlb_grad = jit(value_and_grad(nlb))#, static_argnums=(0,))
-        # nlb_grad = value_and_grad(nlb)
-
-        def nlb_grad_wrapper(params):
-            value, grads = nlb_grad(params)
-            # scipy.optimize.minimize cannot handle
-            # JAX DeviceArray directly. a conversion
-            # to Numpy ndarray is needed.
-            return np.array(value), np.array(grads)
-
-        return nlb_grad_wrapper
 
 
     def semi_prediction(self, b_coeffs_r, b_coeffs_i, G_inv_r, G_inv_i, X_test=None):
@@ -379,61 +288,3 @@ class semi_SGPR:
     def unpack_params(self, params):
         num = self.num_inducing_points + 2
         return self.softplus(params[:2]), jnp.array(params[2:num].reshape(-1, 1)), jnp.array(params[num:].reshape(-1, 1))
-
-    def plot_inducing_points(self):
-        fig, ax = plt.subplots()
-        plt.scatter(self.X_ur, np.zeros(self.X_ur.shape), label='Inducing X variables', c='m')
-        plt.scatter(np.zeros(self.X_ui.shape), self.X_ui, label='Inducing Y variables', c='lime')
-        plt.plot(self.X_r[-1], self.X_i[-1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2,
-                 markersize=12)
-
-        if self.p['counter_'] > 0:
-            bound = self.p['boundary']
-            b_x = bound.real
-            b_y = bound.imag
-            alen = bound.real
-            alen_linspace = np.linspace(0, alen, self.p['n_2'])
-            [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
-            beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
-            q_len = 7
-            U = q_len * beta.real + 0 * X
-            V = q_len * beta.imag + 0 * Y
-            true_x = self.p['want'][:, 0]
-            true_y = self.p['want'][:, 1]
-            plt.quiver(X, Y, U, V, color='grey', pivot='tip')
-            Qv = ax.quiver(true_x, true_y, self.mean_r, self.mean_i, color='blue', pivot='tip')
-
-        the_title = 'Agent ' + str(self.id) + ' Optimized inducing variables'
-        plt.title(the_title)
-        plt.xlabel('x')
-        plt.ylabel('y')
-        plt.legend()
-        plt.show()
-
-        # agent_ = "/Agent_" + str(self.id)
-        # name_ = self.p['runs_dir'] + self.p['run_name'] + agent_ + '/Sparse/Inducing/' + str(
-        #     self.p['counter_']) + '.png'
-        # plt.savefig(name_)
-        plt.clf()
-        plt.close(fig)
-
-    # For Testing Purposes Only
-    def func(self, x):
-        """Latent function i.e. function we are trying to approximate with our GPR"""
-        return 1.0 * jnp.sin(x * 3 * jnp.pi) + \
-               0.3 * jnp.cos(x * 9 * jnp.pi) + \
-               0.5 * jnp.sin(x * 7 * jnp.pi)
-
-    # def get_all_data(self, n, m, sigma_y):
-    #     # --- Noisy Training Data ---
-    #     X = jnp.linspace(-1.0, 1.0, n).reshape(-1, 1)
-    #     y = self.func(X) + sigma_y * random.normal(random.PRNGKey(0), shape=(n, 1))
-    #     # --- Noisy Training Data ---
-    #     # --- Noisy Test Data ---
-    #     X_test = np.linspace(-1.5, 1.5, 1000).reshape(-1, 1)
-    #     f_true = self.func(X_test)
-    #     # --- Noisy Test Data ---
-    #     # Inducing inputs...randomly chosen at this state
-    #     X_m = jnp.linspace(-0.4, 0.4, m).reshape(-1, 1)
-    #     return X, y, X_test, f_true, X_m
-

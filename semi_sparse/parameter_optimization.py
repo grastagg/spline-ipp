@@ -46,7 +46,7 @@ class Model(nn.Module):
         self.count = 0
         self.rbf_kernel = gpytorch.kernels.ScaleKernel(gpytorch.kernels.RBFKernel(ard_num_dims=2))
 
-    def plot_inducing_points(self, X_ur, X_ui):
+    def plot_inducing_points(self, X_ur, X_ui, show=False):
         fig, ax = plt.subplots()
         plt.scatter(X_ur, X_ui, label='Inducing variables', c='m')
         # plt.scatter(X_ur, np.zeros(X_ur.shape), label='Inducing X variables', c='m')
@@ -76,13 +76,14 @@ class Model(nn.Module):
         plt.xlabel('x')
         plt.ylabel('y')
         plt.legend()
-        # plt.show()
-
-        agent_ = "/Agent_" + str(0)
-        name_ = self.p['runs_dir'] + self.p['run_name'] + agent_ + '/Sparse/Inducing/' + str(
-            self.p['counter_']) + '.png'
-        self.p['counter_'] += 1
-        plt.savefig(name_)
+        if show:
+            plt.show()
+        else:
+            agent_ = "/Agent_" + str(0)
+            name_ = self.p['runs_dir'] + self.p['run_name'] + agent_ + '/Sparse/Inducing/' + str(
+                self.p['counter_']) + '.png'
+            self.p['counter_'] += 1
+            plt.savefig(name_)
         plt.clf()
         plt.close(fig)
 
@@ -146,8 +147,8 @@ class Model(nn.Module):
         """
         n = self.X_r.shape[0]
 
-        if self.count % 50 == 0:
-            self.plot_inducing_points(X_ur.detach().numpy(), X_ui.detach().numpy())
+        if self.count % 5 == 0:
+            self.plot_inducing_points(X_ur.detach().numpy(), X_ui.detach().numpy(), show=True)
         self.count += 1
 
         X_u_comb = torch.stack((X_ur, X_ui), dim=1).squeeze(-1)
@@ -188,7 +189,7 @@ class Model(nn.Module):
         A = torch.div( torch.triangular_solve(K_mn, L, upper=False)[0], self.sigma_y )          # m x n
         AAT = A @ A.T  # m x m
         B = torch.eye(X_ur.shape[0], requires_grad=True) + AAT  # m x m
-        LB = torch.cholesky(B)  # m x m
+        LB = torch.linalg.cholesky(B)  # m x m
         c_r = torch.div( torch.triangular_solve(A @ self.y_r, LB, upper=False)[0], self.sigma_y )       # m x 1
         c_i = torch.div( torch.triangular_solve(A @ self.y_i, LB, upper=False)[0], self.sigma_y )       # m x 1
 
@@ -257,25 +258,21 @@ def training_loop(model, optimizer, n=100):
     return losses
 
 def opt_main(Xs, ys, Us, theta, p):
-
-    torch.autograd.set_detect_anomaly(True)
-    m = Model(Xs, ys, Us, theta, p['wind_sensor_error'], p)
-
-    # Instantiate optimizer
-    opt = torch.optim.Adam(m.parameters(), lr=0.1)
     start = time.time()
-    losses = training_loop(m, opt)
-    print("Optimization training loop took: %s seconds" % str(time.time()-start))
-    print("Optimized Parameters r: \n%s" % str(m.weights_r))
-    print("Optimized Parameters i: \n%s" % str(m.weights_i))
-    print("Optimized Parameters Theta: \n%s" % str(m.theta_weights))
 
-    losses = [l.item() for l in losses]
-    plt.plot(losses, label='Loss')
-    plt.title("Loss over training")
-    plt.legend()
-    plt.show()
-    print(losses[-1])
-    sys.exit(0)
-    return
+    m = Model(Xs, ys, Us, theta, p['wind_sensor_error'], p)
+    opt = torch.optim.Adam(m.parameters(), lr=0.1)
+
+    losses = training_loop(m, opt)
+
+    # losses = [l.item() for l in losses]
+    # plt.plot(losses, label='Loss')
+    # plt.title("Loss over training")
+    # plt.legend()
+    # plt.show()
+    # print(losses[-1])
+    print("Total time for semi SGPR optimization: %s seconds" % str(time.time()-start))
+    m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True)
+
+    return m.theta_weights.detach().numpy(), m.weights_r.detach().numpy(), m.weights_i.detach().numpy()
 
