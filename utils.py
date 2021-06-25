@@ -158,10 +158,10 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
-    parser.add_argument('--wind_sensor_error', type=int, help='??', default=1) #1
+    parser.add_argument('--wind_sensor_error', type=int, help='??', default=0.6) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=23) #None #1992)
@@ -235,7 +235,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='june_17_04')
+                        default='june_24_07')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
@@ -293,6 +293,8 @@ def get_params():
     parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--torch_opt", help="Whether or not to use the pytorch parameter optimization for semi-SGPR",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()

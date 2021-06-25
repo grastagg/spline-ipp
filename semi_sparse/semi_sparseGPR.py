@@ -2,9 +2,12 @@ import time
 import copy
 import math
 import numpy as np
+import random as rnd
 import jax.numpy as jnp
 import jax.scipy as jsp
 import matplotlib.pyplot as plt
+
+from semi_sparse.parameter_optimization import opt_main
 
 import jax
 from jax import custom_jvp
@@ -15,7 +18,7 @@ from scipy.optimize import minimize
 from ode import get_beta
 from calc_error import get_cos_vector
 # from sklearn.gaussian_process.kernels import RBF
-from sparse.my_kernels import RBF
+# from sparse.my_kernels import RBF
 
 config.update("jax_enable_x64", True)
 # config.update("jax_debug_nans", True)
@@ -45,30 +48,45 @@ class semi_SGPR:
         self.y_r = jnp.asarray( y ).reshape(-1, 1).real
         self.y_i = jnp.asarray( y ).reshape(-1, 1).imag
 
+        combined = np.concatenate((self.X_r, self.X_i), axis=1)
+        indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+        sample = combined[indices]
+        self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
+        # self.X_ur = jnp.asarray(rnd.sample(list(self.X_r), self.num_inducing_points))
+        # self.X_ui = jnp.asarray(rnd.sample(list(self.X_i), self.num_inducing_points))
+
 
     def optimize_params_and_inducing(self):
         Xs = [self.X_r, self.X_i]
         ys = [self.y_r, self.y_i]
+        Us = [self.X_ur, self.X_ui]
 
         if self.X_r is None or self.y_r is None or self.X_i is None or self.y_i is None:
             raise Exception("No data to optimize over...update X and y in sparse_gpr class")
         # Run optimization
         print("Minimizing...")
-        start = time.time()
-        hypers = [(0, 1), (0, 1)]
-        m_bounds = [ (-0.9, self.p['boundary'].real + 0.1) for _ in range(self.X_ur.shape[0]) ]
-        mi_bounds = [(-0.9, self.p['boundary'].real + 0.1) for _ in range(self.X_ur.shape[0])]
-        all_bounds = tuple(hypers + m_bounds + mi_bounds)
-        res = minimize(fun=self.nlb_fn(Xs, ys, self.wind_sensor_error), # res = minimize(fun=self.nlb_fn(X, y, self.wind_sensor_error),
-                       x0=self.pack_params(jnp.array(self.theta), self.X_ur, self.X_ui),
-                       bounds=all_bounds,
-                       method='L-BFGS-B', #'L-BFGS-B',
-                       jac=True,
-                       options={'disp':False, 'maxiter':1000})
-        print("Time for minimization: %s seconds" % str(time.time() - start))
+        if self.p['torch_opt']:
+            Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
+            ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
+            Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
+            result = opt_main(Xs, ys, Us, self.theta, self.p)
+            theta, X_ur, X_ui = result
+        else:
+            start = time.time()
+            hypers = [(0, 1), (0, 1)]
+            m_bounds = [ (-0.9, self.p['boundary'].real + 0.1) for _ in range(self.X_ur.shape[0]) ]
+            mi_bounds = [(-0.9, self.p['boundary'].real + 0.1) for _ in range(self.X_ur.shape[0])]
+            all_bounds = tuple(hypers + m_bounds + mi_bounds)
+            res = minimize(fun=self.nlb_fn(Xs, ys, self.wind_sensor_error), # res = minimize(fun=self.nlb_fn(X, y, self.wind_sensor_error),
+                           x0=self.pack_params(jnp.array(self.theta), self.X_ur, self.X_ui),
+                           bounds=all_bounds,
+                           method='L-BFGS-B', #'L-BFGS-B',
+                           jac=True,
+                           options={'disp':False, 'maxiter':1000})
+            print("Time for minimization: %s seconds" % str(time.time() - start))
 
-        # Optimized kernel parameters and inducing inputs
-        theta, X_ur, X_ui = self.unpack_params(res.x)
+            # Optimized kernel parameters and inducing inputs
+            theta, X_ur, X_ui = self.unpack_params(res.x)
 
         self.X_ur = X_ur
         self.X_ui = X_ui

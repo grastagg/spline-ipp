@@ -1,6 +1,7 @@
 import sys
 import time
 import random
+import pickle
 import numpy as np
 from ode import get_beta
 from simple_pid import PID
@@ -51,7 +52,7 @@ def main(p):
     non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
     p['cov_threshold_counter_'] = -1
 
-    pids = [ PID(1.0, 0.2, 0.3, sample_time=None) for _ in range(p['num_part']) ] # 1, 0.01, 0.1, must be None so deterministic
+    pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1, must be None so deterministic   # , sample_time=None
 
     sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
     semi_SGPRs = [ semi_SGPR(p, i) for i in range(len(agents)) ]
@@ -63,10 +64,11 @@ def main(p):
     if p['redraw_plot']:
         fig, plt_ax, plt_positions, plt_final_goals, plt_greedy_rad = initialize_interactive_plots(agents, p)
 
+    additive_time_step = 0
 
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
-
+        additive_time_step += fixed_step_size[-1]
         ##### Interactive Plot Details #####
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_final_goals, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig, p)
@@ -74,9 +76,11 @@ def main(p):
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
         start = time.time()
-        theta_in = get_theta_from_controller(agents, pids, p)
+        theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
         print("Elapse Time for get_theta: %s" % str(time.time() - start))
+        print("Starting Position Calculations...")
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
+        print("Positions have been calculated...")
 
         r_s.append(r[0])
         z_s.append(z[0][0])
@@ -93,12 +97,16 @@ def main(p):
 
         start = time.time()
         # ------------------------------ CENTRALIZED ------------------------------------------
+        print("Starting centralized...")
         non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p)
+        print("Centralized ended...")
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         # ------------------------------ DECENTRALIZED ----------------------------------------
+        print("Staring decentralized...")
         agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
+        print("Decentralized ended...")
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
 
@@ -122,43 +130,49 @@ def main(p):
         # ------------------------------ SPARSE -----------------------------------------------
 
         # ------------------------------ SEMI-GPR ---------------------------------------------
-        s_time = time.time()
-        for i, agent in enumerate(agents):
-            semi_sparse = semi_SGPRs[i]
-            semi_sparse.update_data(agent.all_r, agent.all_z)
-            if p['counter_'] % 15 == 0:  # we only optimize every 15 timesteps
-                semi_sparse.optimize_params_and_inducing()
-            semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
-            r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
-            agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
-                                                        p, murphy_check=p['murphy_semi'])
-            # agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
-            print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
-            # ---- Send Inducing Point Distribution ----
-            for ii, oa in enumerate(agents):
-                if i == ii:  # skip current agent
-                    continue
-                else:
-                    oa.other_Z[ii] = (semi_sparse.X_ur + 1j * semi_sparse.X_ui).flatten().tolist()
-                    semi_sparse.prep_to_send()
-                    oa.other_u[ii] = (semi_sparse.send_m_r + 1j * semi_sparse.send_m_i).flatten().tolist()
-                    # oa.other_u[ii] = (semi_sparse.m_r + 1j * semi_sparse.m_i).flatten().tolist()  #, semi_sparse.Lambda] # TODO: Do we need Lambda since the Z and u are just being used as data and we only need to add some type of process uncertinaty or sensor uncertainty
-        for i, agent in enumerate(agents):
-            semi_sparse = semi_SGPRs[i]
-            total_r = [] + agent.all_r
-            total_z = [] + agent.all_z
-            for key in agent.other_Z:
-                total_r = total_r + agent.other_Z[key]
-            for key in agent.other_u:
-                total_z = total_z + agent.other_u[key]
-            semi_sparse.update_data(total_r, total_z)
-            semi_sparse.semi_prediction(agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'])
-            r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
-            agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
-                                                        p, murphy_check=p['murphy_semi'])
-            agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
-            print("------------AGENT %s Semi SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
-        print("\nTotal time all semi SGPR calculations: %s\n" % str(time.time() - s_time))
+        if p['counter_'] >= 0:
+            s_time = time.time()
+            with open("./pos_meas_03.py", 'rb') as f:
+                loaded = pickle.load(f)
+                fake = np.split(loaded, 2, axis=1)
+                fake_r, fake_z = fake[0], fake[1]
+            for i, agent in enumerate(agents):
+                semi_sparse = semi_SGPRs[i]
+                # semi_sparse.update_data(agent.all_r, agent.all_z)
+                semi_sparse.update_data(fake_r, fake_z)
+                if p['counter_'] % 15 == 0:  # we only optimize every 15 timesteps
+                    semi_sparse.optimize_params_and_inducing()
+                semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
+                r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
+                agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
+                                                            p, murphy_check=p['murphy_semi'])
+                # agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
+                print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
+                # ---- Send Inducing Point Distribution ----
+                for ii, oa in enumerate(agents):
+                    if i == ii:  # skip current agent
+                        continue
+                    else:
+                        oa.other_Z[ii] = (semi_sparse.X_ur + 1j * semi_sparse.X_ui).flatten().tolist()
+                        semi_sparse.prep_to_send()
+                        oa.other_u[ii] = (semi_sparse.send_m_r + 1j * semi_sparse.send_m_i).flatten().tolist()
+                        # oa.other_u[ii] = (semi_sparse.m_r + 1j * semi_sparse.m_i).flatten().tolist()  #, semi_sparse.Lambda] # TODO: Do we need Lambda since the Z and u are just being used as data and we only need to add some type of process uncertinaty or sensor uncertainty
+            for i, agent in enumerate(agents):
+                semi_sparse = semi_SGPRs[i]
+                total_r = [] + agent.all_r
+                total_z = [] + agent.all_z
+                for key in agent.other_Z:
+                    total_r = total_r + agent.other_Z[key]
+                for key in agent.other_u:
+                    total_z = total_z + agent.other_u[key]
+                semi_sparse.update_data(total_r, total_z)
+                semi_sparse.semi_prediction(agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'])
+                r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
+                agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
+                                                            p, murphy_check=p['murphy_semi'])
+                agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
+                print("------------AGENT %s Semi SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
+            print("\nTotal time all semi SGPR calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SEMI-GPR ---------------------------------------------
 
 
@@ -230,6 +244,12 @@ def main(p):
     # ------------------------------------------------ ANEES -----------------------------------------------------------
     norm_avg, semi_avg, dhif_avg = ANEES_calculation(agents, p)
     # ------------------------------------------------ ANEES -----------------------------------------------------------
+
+    with open("./pos_meas_03.py", 'wb') as f:
+        pos = agents[0].all_r
+        meas = agents[0].all_z
+        all_them = np.stack( (np.asarray(pos), np.asarray(meas)), axis=1)
+        pickle.dump(all_them, f)
 
     if p['nees_samples'] == p['num_samples']:  # save off the nees results so can be averaged across many MC runs
         pickle_nees(cent_results_p, norm_avg, semi_avg, dhif_avg, p)
