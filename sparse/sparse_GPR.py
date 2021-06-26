@@ -92,7 +92,8 @@ class sparse_gpr:
         X_comb = jnp.concatenate((self.X_r, self.X_i), axis=1)
 
         # ---- Build K_mm ----
-        K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])  # m x m
+        w_sensor_err = self.p['wind_sensor_error']
+        K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) + (w_sensor_err * np.eye(self.X_ur.shape[0])) # m x m
         L_u = jnp.linalg.cholesky(K_uu)  # m x m
 
         # ---- Build K_mn ----

@@ -108,7 +108,8 @@ class semi_SGPR:
         phi_s = self.get_phi_s(b_coeffs_r, X_test, self.p)                              # test_points x nb shape
 
         # ---- Build K_mm ----
-        K_mm = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])      # m x m
+        w_sensor_err = self.p['wind_sensor_error']
+        K_mm = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) + (w_sensor_err * np.eye(self.X_ur.shape[0]))      # m x m
         L = jnp.linalg.cholesky(K_mm)                                                   # m x m
 
         # ---- Build K_mn ----

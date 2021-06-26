@@ -39,8 +39,6 @@ class Model(nn.Module):
         self.weights_i = nn.Parameter(X_ui, requires_grad=True)
         self.theta_weights = nn.Parameter(theta_weights, requires_grad=True)
 
-        # self.induce_points = InducePoints(self.weights_r, self.weights_i, self.theta_weights, Xs, ys, sigma_y, p)
-
         self.p = p
         self.flip_bool = True
         self.count = 0
@@ -92,54 +90,6 @@ class Model(nn.Module):
     def jitter(self, d, value=1e-6):
         return torch.eye(d, requires_grad=True) * value
 
-    def kernel_diag(self, d, theta):
-        """
-        Isotropic squared exponential kernel (computes diagonal elements only).
-        """
-        fill_val = (theta.split(1, dim=0)[1].flatten() ** 2).reshape([])
-        return torch.FloatTensor(d).fill_(fill_val)  #(shape=d, fill_value=theta[1] ** 2)
-
-    def create_Ks_matrix(self, wind, want, p, theta=None):
-        a, c = want.split(1, dim=1)
-        b, d = wind.split(1, dim=1)
-
-        ab_diff = a.unsqueeze(0) - b.unsqueeze(-1)
-        cd_diff = c.unsqueeze(0) - d.unsqueeze(-1)
-        vec_Ks = self.vec_laplace_kernel(ab_diff, cd_diff, p, theta=theta)
-        return vec_Ks.squeeze(-1)
-
-
-    def vec_laplace_kernel(self, reals, imags, p, theta=None):
-        '''
-        Vectorized implementation of the Laplacian Kernel Function (very similar to SE kernel except uses L1 Norm and no 1/2)
-        '''
-        if theta is None:
-            sig_f = p['sigma_f']
-            l_s = p['length_scale']
-        else:
-            sig_f = theta[0]
-            l_s = theta[1]
-        reals = reals + 1e-06
-        imags = imags + 1e-06
-        # k = p['sigma_f'] * (torch.exp(-p['length_scale'] * torch.abs( torch.sqrt(reals**2 + imags**2) )))
-        # k = sig_f * (torch.exp(-l_s * torch.abs(torch.sqrt(reals ** 2 + imags ** 2))))
-        k = sig_f**2 * (torch.exp(-l_s * torch.sqrt(reals ** 2 + imags ** 2)**2))
-        # k = sig_f**2 * (torch.exp(-l_s**2 * (reals ** 2 + imags ** 2)**2))
-
-        return k
-
-    def f(self, x, y):
-        return np.sqrt((x) ** 2 + (y) ** 2)
-
-    def vectorized(self, both, p, theta=None):
-        reals, imags = both.split(1, dim=1)
-        # r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
-        r_diff = reals.unsqueeze(0) - reals.unsqueeze(-1)
-        # i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
-        i_diff = imags.unsqueeze(0) - imags.unsqueeze(-1)
-        vec_K_GPR = self.vec_laplace_kernel(r_diff, i_diff, p, theta=theta)
-        return vec_K_GPR.squeeze(-1)
-
     def nlb(self, theta, X_ur, X_ui):
         """
         Negative lower bound on log marginal likelihood.
@@ -155,37 +105,11 @@ class Model(nn.Module):
 
         X_u_comb = torch.stack((X_ur, X_ui), dim=1).squeeze(-1)
 
-        # return torch.sum(X_u_comb)
-
         X_comb = torch.stack((self.X_r, self.X_i), dim=1).squeeze(-1)
 
-        # K_mm = self.vectorized(X_u_comb, self.p, theta=theta) + self.jitter(X_ur.shape[0])
         K_mm = self.rbf_kernel(X_u_comb)
         K_mn = self.rbf_kernel(X_u_comb, X_comb).evaluate()
-        # K_mn = self.create_Ks_matrix(X_u_comb, X_comb, self.p, theta=theta)
 
-
-        # if torch.any(torch.isinf(K_mm)):
-        #     print("()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()")
-        #     return torch.trace(torch.eye(K_mm.shape[0], requires_grad=True))
-        # eig_vals = torch.eig(K_mm)[0].detach().numpy()
-        # det = torch.slogdet(K_mm)[1].detach()
-        # if torch.any(torch.isnan(K_mm)):
-        #     print("()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()")
-        #     return torch.trace(torch.eye(K_mm.shape[0], requires_grad=True))
-        # # print(K_mm.shape)
-        # # print(det)
-        # # print(eig_vals)
-        # if det.item() == 0:
-        #     print("------------------------------------------------------------------------------------------------------------------------------------------------------------------------")
-        #     return torch.trace(torch.eye(K_mm.shape[0], requires_grad=True))
-        # if np.any(eig_vals < 0):
-        #     print("*************************************************************************************************************************************************************************")
-        #     return torch.trace(torch.eye(K_mm.shape[0], requires_grad=True))
-
-
-
-        # L = torch.cholesky(K_mm)  # m x m
         L = K_mm.cholesky(upper=False).evaluate()
 
         A = torch.div( torch.triangular_solve(K_mn, L, upper=False)[0], self.sigma_y )          # m x n
@@ -212,10 +136,7 @@ class Model(nn.Module):
 
         return -torch.stack((lb_r, lb_i), dim=1).squeeze(-1)
 
-    # def forward(self, X):
-    #     #     """Implement function to be optimised. In this case, an exponential decay function (a + exp(-k * X) + b),"""
-    #     #     a, k, b = self.weights
-    #     #     return a * torch.exp(-k * X) + b
+
     def forward(self):
         """Implement function to be optimised. In this case, an exponential decay function (a + exp(-k * X) + b),"""
         theta = self.theta_weights
@@ -223,20 +144,7 @@ class Model(nn.Module):
         X_ui = self.weights_i
         output = self.nlb(theta, X_ur, X_ui)
         return output
-        # output = self.induce_points()
-        # return output
 
-# def training_loop(x, y, model, optimizer, n=1000):
-#     "Training loop for torch model."
-#     losses = []
-#     for i in range(n):
-#         preds = model(x)
-#         loss = F.mse_loss(preds, y).sqrt()
-#         loss.backward()
-#         optimizer.step()
-#         optimizer.zero_grad()
-#         losses.append(loss)
-#     return losses
 def training_loop(model, optimizer, n=100):
     "Training loop for torch model."
     print("Begin Training for %s epochs..." % str(n))
@@ -274,7 +182,7 @@ def opt_main(Xs, ys, Us, theta, p, title):
     # plt.show()
     # print(losses[-1])
     print("Total time for semi SGPR optimization: %s seconds" % str(time.time()-start))
-    m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
+    # m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
 
     return m.theta_weights.detach().numpy(), m.weights_r.detach().numpy(), m.weights_i.detach().numpy()
 
