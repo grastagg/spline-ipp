@@ -29,7 +29,7 @@ config.update("jax_enable_x64", True)
 '''
 
 class semi_SGPR:
-    def __init__(self, p, id):
+    def __init__(self, p, id, title=""):
         self.p = p
         self.num_inducing_points = p['num_inducing_points']
         self.theta = [1.0, 1.0]
@@ -41,6 +41,11 @@ class semi_SGPR:
         self.X_ur = jnp.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
         self.X_ui = jnp.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
         self.id = id
+
+        if title == "":
+            self.title = "Agent " + str(self.id) + " Semi SGPR"
+        else:
+            self.title = title
 
     def update_data(self, X, y):
         self.X_r = jnp.asarray( X ).reshape(-1, 1).real
@@ -74,7 +79,7 @@ class semi_SGPR:
         Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
         ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
         Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
-        theta, X_ur, X_ui = opt_main(Xs, ys, Us, self.theta, self.p)
+        theta, X_ur, X_ui = opt_main(Xs, ys, Us, self.theta, self.p, title=self.title)
         theta, X_ur, X_ui = jnp.asarray(theta), jnp.asarray(X_ur), jnp.asarray(X_ui)
 
         self.X_ur = X_ur

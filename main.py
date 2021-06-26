@@ -41,8 +41,10 @@ def main(p):
     cent_results_p['semi_i'], cent_results_p['semi_cov'] = [], []
     cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'] = [], []
     cent_results_p['cent_semi_param_err'], cent_results_p['cent_total_cov_sums'] = [], []
+    cent_results_p['cent_sparse_gpr_err'], cent_results_p['cent_semi_sgpr_err'] = [], []
     cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
     cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
+    cent_results_p['all_r'], cent_results_p['all_z'] = [], []
 
     # Initializations
     agents = create_agents(p)
@@ -55,7 +57,10 @@ def main(p):
     pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1 # 1.0, 0.2, 0.3 long time
 
     sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
+    cent_sparse_gpr = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
     semi_SGPRs = [ semi_SGPR(p, i) for i in range(len(agents)) ]
+    cent_semi_sgpr = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
+    central_sparse = [ cent_sparse_gpr, cent_semi_sgpr ]
 
     cfp = None
     if p['decentralized_filter'] == 'consensus':
@@ -99,7 +104,7 @@ def main(p):
         # ------------------------------ CENTRALIZED ------------------------------------------
         print("Starting centralized...")
         s_time = time.time()
-        non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p)
+        non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse)
         print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
         # ------------------------------ CENTRALIZED ------------------------------------------
@@ -167,7 +172,7 @@ def main(p):
             for key in agent.other_u:
                 total_z = total_z + agent.other_u[key]
             semi_sparse.update_data(total_r, total_z)
-            semi_sparse.semi_prediction(agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'])
+            semi_sparse.semi_prediction(agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_r, agent.global_Y_i, X_test=p['want'])
             r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
             agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
                                                         p, murphy_check=p['murphy_semi'])
@@ -290,7 +295,9 @@ def main(p):
         plot_matlab_errors()
     p['show_plots'] = True
     overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
-    all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],cent_results_p['cent_non_param_err'], agents, p)
+    all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
+                                 cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
+                                 cent_results_p['cent_semi_sgpr_err'], agents, p)
     # for agent in agents:
     #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------

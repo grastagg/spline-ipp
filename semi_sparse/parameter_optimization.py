@@ -46,7 +46,7 @@ class Model(nn.Module):
         self.count = 0
         self.rbf_kernel = gpytorch.kernels.ScaleKernel(gpytorch.kernels.RBFKernel(ard_num_dims=2))
 
-    def plot_inducing_points(self, X_ur, X_ui, show=False):
+    def plot_inducing_points(self, X_ur, X_ui, show=False, title=""):
         fig, ax = plt.subplots()
         plt.scatter(X_ur, X_ui, label='Inducing variables', c='m')
         # plt.scatter(X_ur, np.zeros(X_ur.shape), label='Inducing X variables', c='m')
@@ -71,11 +71,13 @@ class Model(nn.Module):
             plt.quiver(X, Y, U, V, color='grey', pivot='tip')
             # Qv = ax.quiver(true_x, true_y, self.mean_r, self.mean_i, color='blue', pivot='tip')
 
-        the_title = 'Agent Optimized inducing variables'
-        plt.title(the_title)
+        # the_title = 'Agent Optimized inducing variables'
+        # plt.title(the_title)
+        plt.title(title)
         plt.xlabel('x')
         plt.ylabel('y')
         plt.legend()
+
         if show:
             plt.show()
         else:
@@ -257,7 +259,7 @@ def training_loop(model, optimizer, n=100):
         #         #     param.clamp_(0, 1)
     return losses
 
-def opt_main(Xs, ys, Us, theta, p):
+def opt_main(Xs, ys, Us, theta, p, title):
     start = time.time()
 
     m = Model(Xs, ys, Us, theta, p['wind_sensor_error'], p)
@@ -272,7 +274,7 @@ def opt_main(Xs, ys, Us, theta, p):
     # plt.show()
     # print(losses[-1])
     print("Total time for semi SGPR optimization: %s seconds" % str(time.time()-start))
-    m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True)
+    m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
 
     return m.theta_weights.detach().numpy(), m.weights_r.detach().numpy(), m.weights_i.detach().numpy()
 

@@ -3,14 +3,42 @@ from filters.filters import cent_info_filter
 from gpr.gp import central_update_wind_field
 from ode import get_beta, get_estimated_beta
 from plot_code.visualize import simple_quiver_plot, quiver_plot
+from calc_error import semi_parametric_error, non_parametric_error
 
 
 
-def centralized_main( r, z, p, cent_results_p ):
+def centralized_main( r, z, p, cent_results_p, central_sparse ):
     # centralized information filter method
     cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
 
     non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
+
+    # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
+
+    sparse_model = central_sparse[0]
+    cent_results_p['all_r'] = cent_results_p['all_r'] + list(r)
+    cent_results_p['all_z'] = cent_results_p['all_z'] + list(z)
+    sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
+    if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+        sparse_model.optimize_params_and_inducing()
+    sparse_model.prediction(p['want'])
+    r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
+    cent_sparse_err = non_parametric_error(r_est, i_est, p)
+    cent_results_p['cent_sparse_gpr_err'].append(cent_sparse_err)
+
+
+    semi_sgpr_model = central_sparse[1]
+
+    semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
+    if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+        semi_sgpr_model.optimize_params_and_inducing()
+
+    semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])
+    r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
+    cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])
+    cent_results_p['cent_semi_sgpr_err'].append(cent_semi_sgpr_err)
+
+    # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
 
     p['show_central_quiver'] = False
     if p['show_central_quiver'] and p['after_first_time_step']:
@@ -33,8 +61,8 @@ def centralized_main( r, z, p, cent_results_p ):
         p['show_plots'] = False
         p['save_plots'] = False
 
-    print('{:<23} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric"))
-    print('{:<23} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err))
+    print('{:<23} {:<25} {:<25} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric", "Sparse", "Semi-Sparse"))
+    print('{:<23} {:<25} {:<25} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err, cent_sparse_err, cent_semi_sgpr_err))
 
     cent_results_p['param_cov_mean'].append( np.mean(np.linalg.inv(p['Y_r_cen']).diagonal()) )
 

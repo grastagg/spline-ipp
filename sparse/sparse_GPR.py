@@ -25,7 +25,7 @@ config.update("jax_enable_x64", True)
 
 
 class sparse_gpr:
-    def __init__(self, p, id):
+    def __init__(self, p, id, title=""):
         self.p = p
         self.num_inducing_points = p['num_inducing_points']
         self.theta_r = [1.0, 1.0]
@@ -38,6 +38,11 @@ class sparse_gpr:
         self.X_ui = jnp.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
         self.id = id
         self.theta = [self.p['sigma_f'], self.p['length_scale']]
+
+        if title == "":
+            self.title = "Agent " + str(self.id) + " Sparse GPR"
+        else:
+            self.title = title
 
 
     def update_data(self, X, y):
@@ -62,7 +67,7 @@ class sparse_gpr:
         Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
         ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
         Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
-        theta, X_ur, X_ui = opt_main(Xs, ys, Us, list(self.theta), self.p)
+        theta, X_ur, X_ui = opt_main(Xs, ys, Us, list(self.theta), self.p, title=self.title)
         theta, X_ur, X_ui = jnp.asarray(theta), jnp.asarray(X_ur), jnp.asarray(X_ui)
 
         self.X_ur = jnp.asarray( X_ur )
