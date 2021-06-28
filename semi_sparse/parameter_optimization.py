@@ -145,7 +145,7 @@ class Model(nn.Module):
         output = self.nlb(theta, X_ur, X_ui)
         return output
 
-def training_loop(model, optimizer, n=100):
+def training_loop(model, optimizer, n=80):#n=100):
     "Training loop for torch model."
     print("Begin Training for %s epochs..." % str(n))
     losses = []

@@ -33,7 +33,7 @@ class sparse_gpr:
 
         self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
-        self.wind_sensor_error = 0.2 #p['wind_sensor_error']
+        self.wind_sensor_error = p['wind_sensor_error'] #0.2
         self.X_ur = jnp.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
         self.X_ui = jnp.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
         self.id = id
@@ -93,7 +93,7 @@ class sparse_gpr:
 
         # ---- Build K_mm ----
         w_sensor_err = self.p['wind_sensor_error']
-        K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) + (w_sensor_err * np.eye(self.X_ur.shape[0])) # m x m
+        K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) #+ (w_sensor_err * np.eye(self.X_ur.shape[0])) # m x m
         L_u = jnp.linalg.cholesky(K_uu)  # m x m
 
         # ---- Build K_mn ----

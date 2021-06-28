@@ -361,15 +361,6 @@ def GPR_calc( p, wind, w_sensor_err=None ):
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
         return 0, 0, 0
 
-    # if is_pos_def(K_GPR):
-    #     print("K is PSD")
-    # else:
-    #     print("K is NOT PSD")
-    # if is_pos_def(p['k_ss']):
-    #     print("Kss is PSD")
-    # else:
-    #     print("Kss is NOT PSD")
-
     # Update Ks (which is the relationship between measurement points and the grid points)
     Ks = create_Ks_matrix(wind, p)  # num_entries x 400 shape
 
@@ -502,15 +493,6 @@ def murphy_semi_GPR_calc(p, wind, b_coeffs_r, b_coeffs_i, B_cov_r, B_cov_i, w_se
         K_GPR = create_K_GPR_matrix(wind, p) # num_entries x num_entries shape
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
         return 0, 0, 0
-
-    # if is_pos_def(K_GPR):
-    #     print("K is PSD")
-    # else:
-    #     print("K is NOT PSD")
-    # if is_pos_def(p['k_ss']):
-    #     print("Kss is PSD")
-    # else:
-    #     print("Kss is NOT PSD")
 
     # ----- Get phi vars -----
     wind_pos_complex = (wind[:, 0] + 1j * wind[:, 1])   # gets complex value for the positions we've been

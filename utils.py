@@ -152,16 +152,15 @@ def get_params():
 
     # COMPLEX
     parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
-    parser.add_argument('--R_i', type=complex, help='??', default=(0.01 + 0.01j))
+    parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))
 
     # INTS
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=250)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
-    parser.add_argument('--wind_sensor_error', type=int, help='??', default=0.6) #1
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=23) #None #1992)
@@ -188,6 +187,7 @@ def get_params():
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
+    parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.1)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.3) #0.7 original
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
@@ -225,8 +225,10 @@ def get_params():
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
+    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+    #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+                        default='/home/tannort5/repos/wind_estimation/runs/')
     parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/')
     parser.add_argument('--nci_dir', type=str, help='Directory where all nci are stored',
@@ -235,7 +237,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='june_25_02')
+                        default='june_28_01')
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",

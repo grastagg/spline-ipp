@@ -37,7 +37,7 @@ class semi_SGPR:
         self.theta_i = [1.0, 1.0]
         self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
-        self.wind_sensor_error = 0.2 #p['wind_sensor_error']
+        self.wind_sensor_error = p['wind_sensor_error'] #0.2
         self.X_ur = jnp.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
         self.X_ui = jnp.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
         self.id = id
@@ -47,23 +47,24 @@ class semi_SGPR:
         else:
             self.title = title
 
-    def update_data(self, X, y):
+    def update_data(self, X, y, change_U=True):
         self.X_r = jnp.asarray( X ).reshape(-1, 1).real
         self.X_i = jnp.asarray( X ).reshape(-1, 1).imag
         self.y_r = jnp.asarray( y ).reshape(-1, 1).real
         self.y_i = jnp.asarray( y ).reshape(-1, 1).imag
 
-        if self.X_r.shape[0] >= self.num_inducing_points:
-            # randomly choose x,y points that we've measured from as our initial inducing points
-            combined = np.concatenate((self.X_r, self.X_i), axis=1)
-            indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
-            sample = combined[indices]
-            self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
-            # self.X_ur = jnp.asarray(rnd.sample(list(self.X_r), self.num_inducing_points))
-            # self.X_ui = jnp.asarray(rnd.sample(list(self.X_i), self.num_inducing_points))
-        else:
-            self.X_ur = self.X_r.copy()
-            self.X_ui = self.X_i.copy()
+        if change_U:
+            if self.X_r.shape[0] >= self.num_inducing_points:
+                # randomly choose x,y points that we've measured from as our initial inducing points
+                combined = np.concatenate((self.X_r, self.X_i), axis=1)
+                indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+                sample = combined[indices]
+                self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
+                # self.X_ur = jnp.asarray(rnd.sample(list(self.X_r), self.num_inducing_points))
+                # self.X_ui = jnp.asarray(rnd.sample(list(self.X_i), self.num_inducing_points))
+            else:
+                self.X_ur = self.X_r.copy()
+                self.X_ui = self.X_i.copy()
 
 
     def optimize_params_and_inducing(self):
@@ -109,7 +110,7 @@ class semi_SGPR:
 
         # ---- Build K_mm ----
         w_sensor_err = self.p['wind_sensor_error']
-        K_mm = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) + (w_sensor_err * np.eye(self.X_ur.shape[0]))      # m x m
+        K_mm = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) #+ (w_sensor_err * np.eye(self.X_ur.shape[0]))      # m x m
         L = jnp.linalg.cholesky(K_mm)                                                   # m x m
 
         # ---- Build K_mn ----
@@ -175,6 +176,8 @@ class semi_SGPR:
         inv_Lambda = jnp.linalg.inv(self.Lambda)
         self.send_m_r = inv_Lambda @ self.m_r
         self.send_m_i = inv_Lambda @ self.m_i
+        # self.send_m_r = self.Lambda @ self.m_r
+        # self.send_m_i = self.Lambda @ self.m_i
 
     # ------------------------------------------------- PHI ------------------------------------------------------------
     def get_phi_s(self, b_coeffs_r, test_points, p):

@@ -171,7 +171,7 @@ def main(p):
                 total_r = total_r + agent.other_Z[key]
             for key in agent.other_u:
                 total_z = total_z + agent.other_u[key]
-            semi_sparse.update_data(total_r, total_z)
+            semi_sparse.update_data(total_r, total_z, change_U=False)
             semi_sparse.semi_prediction(agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_r, agent.global_Y_i, X_test=p['want'])
             r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
             agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
