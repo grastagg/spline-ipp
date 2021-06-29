@@ -39,6 +39,9 @@ class sparse_gpr:
             # randomly choose x,y points that we've measured from as our initial inducing points
             combined = np.concatenate((self.X_r, self.X_i), axis=1)
             indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+            print("Combined shape: %s" % str(combined.shape))
+            print("Indices shape: %s" % str(indices.shape))
+            print(indices)
             sample = combined[indices]
             self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
         else:
@@ -72,6 +75,7 @@ class sparse_gpr:
             X_test = self.p['want']
 
         # ---- Combine x and y ----
+        print("`````````````````````````````SIZE: %s````````````````````````````" % str(self.X_ur.shape))
         X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
         X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
 
