@@ -18,8 +18,10 @@ class sparse_gpr:
         self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
         self.wind_sensor_error = p['wind_sensor_error'] #0.2
-        self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
-        self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
+        # self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
+        # self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
+        self.X_ur = np.asarray([])
+        self.X_ui = np.asarray([])
         self.id = id
         self.theta = [self.p['sigma_f'], self.p['length_scale']]
 
@@ -35,25 +37,37 @@ class sparse_gpr:
         self.y_r = np.asarray( y ).reshape(-1, 1).real
         self.y_i = np.asarray( y ).reshape(-1, 1).imag
 
-        if self.X_r.shape[0] >= self.num_inducing_points:
-            # randomly choose x,y points that we've measured from as our initial inducing points
-            combined = np.concatenate((self.X_r, self.X_i), axis=1)
-            indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
-            print("Combined shape: %s" % str(combined.shape))
-            print("Indices shape: %s" % str(indices.shape))
-            print(indices)
-            sample = combined[indices]
-            self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
-        else:
-            self.X_ur = self.X_r.copy()
-            self.X_ui = self.X_i.copy()
+        # if self.X_r.shape[0] >= self.num_inducing_points:
+        #     # randomly choose x,y points that we've measured from as our initial inducing points
+        #     combined = np.concatenate((self.X_r, self.X_i), axis=1)
+        #     indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+        #     print("Combined shape: %s" % str(combined.shape))
+        #     print("Indices shape: %s" % str(indices.shape))
+        #     print(indices)
+        #     sample = combined[indices]
+        #     self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
+        # else:
+        #     self.X_ur = self.X_r.copy()
+        #     self.X_ui = self.X_i.copy()
 
+    def add_temp_inducing(self, new_X, new_y):
+        self.X_ur = np.asarray( self.X_ur.tolist() + new_X ).reshape(-1, 1) # IMPORTANT: FIGURE THIS STUPID THING OUT
+        self.X_ui = np.asarray( self.X_ui.tolist() + new_y ).reshape(-1, 1)
+        # self.X_ui = np.concatenate((self.X_ui, np.asarray(new_y).flatten()), axis=0).reshape(-1, 1)
 
+    def random_point_samples(self):
+        combined = np.concatenate((self.X_r, self.X_i), axis=1)
+        indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+        sample = combined[indices]
+        self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
 
     def optimize_params_and_inducing(self):
         Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
         ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
+
+        self.random_point_samples()  # this choose a random spread of points throughout all the data points we have
         Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
+
         theta, X_ur, X_ui = opt_main(Xs, ys, Us, list(self.theta), self.p, title=self.title)
         theta, X_ur, X_ui = np.asarray(theta), np.asarray(X_ur), np.asarray(X_ui)
 

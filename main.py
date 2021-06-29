@@ -125,6 +125,7 @@ def main(p):
             agent.all_z.append(agent.z)
             sparse_mod = sparse_models[i]
             sparse_mod.update_data(agent.all_r, agent.all_z)
+            sparse_mod.add_temp_inducing([agent.r.real], [agent.r.imag])
             if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
                 sparse_mod.optimize_params_and_inducing()
             sparse_mod.prediction(p['want'])

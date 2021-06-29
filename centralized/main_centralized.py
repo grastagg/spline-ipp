@@ -19,6 +19,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
     cent_results_p['all_r'] = cent_results_p['all_r'] + list(r)
     cent_results_p['all_z'] = cent_results_p['all_z'] + list(z)
     sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
+    sparse_model.add_temp_inducing(list(r), list(z))
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
         sparse_model.optimize_params_and_inducing()
     sparse_model.prediction(p['want'])
