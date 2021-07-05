@@ -225,10 +225,10 @@ def get_params():
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
-    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/tannort5/repos/wind_estimation/runs/')
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+    #                     default='/home/tannort5/repos/wind_estimation/runs/')
     parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/')
     parser.add_argument('--nci_dir', type=str, help='Directory where all nci are stored',

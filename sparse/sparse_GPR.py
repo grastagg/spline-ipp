@@ -18,8 +18,8 @@ class sparse_gpr:
         self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
         self.wind_sensor_error = p['wind_sensor_error'] #0.2
-        # self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
-        # self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
+        self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
+        self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
         self.X_ur = np.asarray([])
         self.X_ui = np.asarray([])
         self.id = id
@@ -51,8 +51,8 @@ class sparse_gpr:
         #     self.X_ui = self.X_i.copy()
 
     def add_temp_inducing(self, new_X, new_y):
-        self.X_ur = np.asarray( self.X_ur.tolist() + new_X ).reshape(-1, 1) # IMPORTANT: FIGURE THIS STUPID THING OUT
-        self.X_ui = np.asarray( self.X_ui.tolist() + new_y ).reshape(-1, 1)
+        self.X_ur = np.asarray( self.X_ur.flatten().tolist() + new_X ).reshape(-1, 1).real
+        self.X_ui = np.asarray( self.X_ui.flatten().tolist() + new_X ).reshape(-1, 1).imag
         # self.X_ui = np.concatenate((self.X_ui, np.asarray(new_y).flatten()), axis=0).reshape(-1, 1)
 
     def random_point_samples(self):
