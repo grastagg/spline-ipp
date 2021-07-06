@@ -492,9 +492,25 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
 
     plt.show()
 
+def all_traces_comparison(cent_results_p, p):
+    plt.plot(cent_results_p['cent_gp_trace'], label="Centralized GPR Trace")
+    plt.plot(cent_results_p['cent_sgp_trace'], label="Centralized SGPR Trace")
+    plt.plot(cent_results_p['cent_semi_sgp_trace'], label="Centralized Semi SGPR Trace")
+
+    plt.ylabel('Trace Value')
+    plt.xlabel('Time Steps')
+
+    title = "All Traces Comparison"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
 def all_times_comparison(cent_results_p, p):
+    plt.plot(cent_results_p['cent_p_time'], label="Centralized Parametric Time")
     plt.plot(cent_results_p['cent_gp_time'], label="Centralized GPR Time")
     plt.plot(cent_results_p['cent_sgp_time'], label="Centralized SGPR Time")
+    plt.plot(cent_results_p['cent_semi_sgp_time'], label="Centralized Semi SGPR Time")
 
     plt.ylabel('Time in Seconds')
     plt.xlabel('Time Steps')

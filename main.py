@@ -22,7 +22,8 @@ from calc_error import semi_parametric_error, non_parametric_error
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
-    semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison
+    semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
+    all_traces_comparison
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -45,7 +46,9 @@ def main(p):
     cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
     cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
     cent_results_p['all_r'], cent_results_p['all_z'] = [], []
-    cent_results_p['cent_gp_time'], cent_results_p['cent_sgp_time'] = [], []
+    cent_results_p['cent_gp_time'], cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time'] = [], [], []
+    cent_results_p['cent_p_time'] = []
+    cent_results_p['cent_gp_trace'], cent_results_p['cent_sgp_trace'], cent_results_p['cent_semi_sgp_trace'] = [], [], []
 
     # Initializations
     agents = create_agents(p)
@@ -301,6 +304,7 @@ def main(p):
                                  cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
     all_times_comparison(cent_results_p, p)
+    all_traces_comparison(cent_results_p, p)
     # for agent in agents:
     #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------

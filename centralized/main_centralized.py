@@ -10,7 +10,9 @@ from calc_error import semi_parametric_error, non_parametric_error
 
 def centralized_main( r, z, p, cent_results_p, central_sparse ):
     # centralized information filter method
+    start = time.time()
     cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
+    cent_results_p['cent_p_time'].append((time.time() - start))
 
     non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
 
@@ -27,8 +29,10 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
     r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
     cent_sparse_err = non_parametric_error(r_est, i_est, p)
     cent_results_p['cent_sparse_gpr_err'].append(cent_sparse_err)
+    cent_results_p['cent_sgp_trace'].append(np.trace(sparse_model.cov))
     cent_results_p['cent_sgp_time'].append((time.time() - start))
 
+    start = time.time()
     semi_sgpr_model = central_sparse[1]
     semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
     # semi_sgpr_model.add_temp_inducing(list(r), list(z))
@@ -38,6 +42,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
     r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
     cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])
     cent_results_p['cent_semi_sgpr_err'].append(cent_semi_sgpr_err)
+    cent_results_p['cent_semi_sgp_trace'].append(np.trace(semi_sgpr_model.cov))
+    cent_results_p['cent_semi_sgp_time'].append((time.time() - start))
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
 
