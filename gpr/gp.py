@@ -143,7 +143,9 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p, cent_results_p ):
     are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''
 
     #-------------NON-PARAMETRIC MODEL-------------
+    start = time.time()
     estimate_X, estimate_Y, wind_variance = cen_non_parametric(r, p)
+    cent_results_p['cent_gp_time'].append((time.time() - start))
 
     #-------------SEMI-PARAMETRIC MODEL-------------
     if p['murphy_semi']:

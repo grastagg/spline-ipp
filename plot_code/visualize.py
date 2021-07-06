@@ -492,6 +492,19 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
 
     plt.show()
 
+def all_times_comparison(cent_results_p, p):
+    plt.plot(cent_results_p['cent_gp_time'], label="Centralized GPR Time")
+    plt.plot(cent_results_p['cent_sgp_time'], label="Centralized SGPR Time")
+
+    plt.ylabel('Time in Seconds')
+    plt.xlabel('Time Steps')
+
+    title = "All Times Comparison"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
 def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, cent_s_sparse, agents, p):
     cent_param.pop(0) # this is because the first timestep is messy and not all models have an estimation yet
     cent_non.pop(0)

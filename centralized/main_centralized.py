@@ -1,3 +1,4 @@
+import time
 import numpy as np
 from filters.filters import cent_info_filter
 from gpr.gp import central_update_wind_field
@@ -14,23 +15,23 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
     non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
-
+    start = time.time()
     sparse_model = central_sparse[0]
     cent_results_p['all_r'] = cent_results_p['all_r'] + list(r)
     cent_results_p['all_z'] = cent_results_p['all_z'] + list(z)
     sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
-    sparse_model.add_temp_inducing(list(r), list(z))
+    # sparse_model.add_temp_inducing(list(r), list(z))
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
         sparse_model.optimize_params_and_inducing()
     sparse_model.prediction(p['want'])
     r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
     cent_sparse_err = non_parametric_error(r_est, i_est, p)
     cent_results_p['cent_sparse_gpr_err'].append(cent_sparse_err)
-
+    cent_results_p['cent_sgp_time'].append((time.time() - start))
 
     semi_sgpr_model = central_sparse[1]
     semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
-    semi_sgpr_model.add_temp_inducing(list(r), list(z))
+    # semi_sgpr_model.add_temp_inducing(list(r), list(z))
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
         semi_sgpr_model.optimize_params_and_inducing()
     semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])

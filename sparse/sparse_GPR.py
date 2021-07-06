@@ -37,6 +37,10 @@ class sparse_gpr:
         self.y_r = np.asarray( y ).reshape(-1, 1).real
         self.y_i = np.asarray( y ).reshape(-1, 1).imag
 
+        if self.X_ur.shape[0] < self.num_inducing_points:  # meaning we haven't optimized points yet
+            self.X_ur = self.X_r.copy()
+            self.X_ui = self.X_i.copy()
+
         # if self.X_r.shape[0] >= self.num_inducing_points:
         #     # randomly choose x,y points that we've measured from as our initial inducing points
         #     combined = np.concatenate((self.X_r, self.X_i), axis=1)

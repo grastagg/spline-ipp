@@ -37,6 +37,10 @@ class semi_SGPR:
         self.y_r = np.asarray( y ).reshape(-1, 1).real
         self.y_i = np.asarray( y ).reshape(-1, 1).imag
 
+        if self.X_ur.shape[0] < self.num_inducing_points:  # meaning we haven't optimized points yet
+            self.X_ur = self.X_r.copy()
+            self.X_ui = self.X_i.copy()
+
         # if change_U:
         #     if self.X_r.shape[0] >= self.num_inducing_points:
         #         # randomly choose x,y points that we've measured from as our initial inducing points
@@ -126,10 +130,10 @@ class semi_SGPR:
         K_mm_inv_m_i = left_helper @ c_i                                                            # m x 1
 
         # ---- Build m and Lamda ----
-        self.Lambda = K_mm_inv + K_mm_inv @ K_mn @ K_nm @ K_mm_inv / self.wind_sensor_error ** 2    # m x m
+        self.Lambda = K_mm_inv + K_mm_inv @ K_mn @ K_nm @ K_mm_inv / self.wind_sensor_error    # m x m
         m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_mn                                      # m x n
-        self.m_r = m_left @ self.y_r / self.wind_sensor_error ** 2                                  # m x 1
-        self.m_i = m_left @ self.y_i / self.wind_sensor_error ** 2                                  # m x 1
+        self.m_r = m_left @ self.y_r / self.wind_sensor_error                                  # m x 1
+        self.m_i = m_left @ self.y_i / self.wind_sensor_error                                  # m x 1
 
         # ---- Beta Bar Calculations ----
         B_bar_left = np.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi)                               # nb x nb

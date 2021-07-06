@@ -22,7 +22,7 @@ from calc_error import semi_parametric_error, non_parametric_error
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
-    semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1
+    semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -45,6 +45,7 @@ def main(p):
     cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
     cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
     cent_results_p['all_r'], cent_results_p['all_z'] = [], []
+    cent_results_p['cent_gp_time'], cent_results_p['cent_sgp_time'] = [], []
 
     # Initializations
     agents = create_agents(p)
@@ -125,7 +126,7 @@ def main(p):
             agent.all_z.append(agent.z)
             sparse_mod = sparse_models[i]
             sparse_mod.update_data(agent.all_r, agent.all_z)
-            sparse_mod.add_temp_inducing([agent.r.real], [agent.r.imag])
+            # sparse_mod.add_temp_inducing([agent.r.real], [agent.r.imag])
             if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
                 sparse_mod.optimize_params_and_inducing()
             sparse_mod.prediction(p['want'])
@@ -146,7 +147,7 @@ def main(p):
         for i, agent in enumerate(agents):
             semi_sparse = semi_SGPRs[i]
             semi_sparse.update_data(agent.all_r, agent.all_z)
-            semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
+            # semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
             if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
                 semi_sparse.optimize_params_and_inducing()
             semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
@@ -299,6 +300,7 @@ def main(p):
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
                                  cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
+    all_times_comparison(cent_results_p, p)
     # for agent in agents:
     #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
