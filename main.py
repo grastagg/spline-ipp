@@ -146,7 +146,7 @@ def main(p):
         for i, agent in enumerate(agents):
             semi_sparse = semi_SGPRs[i]
             semi_sparse.update_data(agent.all_r, agent.all_z)
-            # semi_sparse.update_data(fake_r, fake_z)
+            semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
             if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
                 semi_sparse.optimize_params_and_inducing()
             semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )

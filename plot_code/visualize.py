@@ -496,7 +496,7 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     cent_param.pop(0) # this is because the first timestep is messy and not all models have an estimation yet
     cent_non.pop(0)
     cent_semi.pop(0)
-    plt.plot(cent_param, label='Centralized Parametric')
+    # plt.plot(cent_param, label='Centralized Parametric')
     plt.plot(cent_non, label='Centralized Non-Parametric')
     plt.plot(cent_semi, label='Centralized Semi-Parametric')
     plt.plot(cent_sparse, label='Centralized Sparse GPR')
@@ -525,11 +525,11 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     s_t = post + 'Semi-Parametric Agent'
     spt = post + 'Sparse Agent'
     sst = post + 'Semi SGPR Agent'
-    plt.plot(param_avg, label=p_t)
-    plt.plot(non_avg, label=n_t)
-    plt.plot(semi_avg, label=s_t)
-    plt.plot(sparse_avg, label=spt)
-    plt.plot(semi_SGPR_avg, label=sst)
+    # plt.plot(param_avg, label=p_t)
+    # plt.plot(non_avg, label=n_t)
+    # plt.plot(semi_avg, label=s_t)
+    # plt.plot(sparse_avg, label=spt)
+    # plt.plot(semi_SGPR_avg, label=sst)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')

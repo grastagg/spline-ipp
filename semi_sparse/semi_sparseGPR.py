@@ -1,27 +1,8 @@
-import time
-import copy
 import math
+import scipy
 import numpy as np
-import random as rnd
-import jax.numpy as jnp
-import jax.scipy as jsp
-import matplotlib.pyplot as plt
-
-from semi_sparse.parameter_optimization import opt_main
-
-import jax
-from jax import custom_jvp
-from jax import random, jit, value_and_grad
-from jax.config import config
-from scipy.optimize import minimize
-
-from ode import get_beta
 from calc_error import get_cos_vector
-# from sklearn.gaussian_process.kernels import RBF
-# from sparse.my_kernels import RBF
-
-config.update("jax_enable_x64", True)
-# config.update("jax_debug_nans", True)
+from semi_sparse.parameter_optimization import opt_main
 
 '''
     Some code adapted from http://krasserm.github.io/2020/12/12/gaussian-processes-sparse/
@@ -38,9 +19,12 @@ class semi_SGPR:
         self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
         self.wind_sensor_error = p['wind_sensor_error'] #0.2
-        self.X_ur = jnp.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
-        self.X_ui = jnp.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
+        self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
+        self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
+        self.X_ur = np.asarray([])
+        self.X_ui = np.asarray([])
         self.id = id
+        self.theta = [self.p['sigma_f'], self.p['length_scale']]
 
         if title == "":
             self.title = "Agent " + str(self.id) + " Semi SGPR"
@@ -48,46 +32,49 @@ class semi_SGPR:
             self.title = title
 
     def update_data(self, X, y, change_U=True):
-        self.X_r = jnp.asarray( X ).reshape(-1, 1).real
-        self.X_i = jnp.asarray( X ).reshape(-1, 1).imag
-        self.y_r = jnp.asarray( y ).reshape(-1, 1).real
-        self.y_i = jnp.asarray( y ).reshape(-1, 1).imag
+        self.X_r = np.asarray( X ).reshape(-1, 1).real
+        self.X_i = np.asarray( X ).reshape(-1, 1).imag
+        self.y_r = np.asarray( y ).reshape(-1, 1).real
+        self.y_i = np.asarray( y ).reshape(-1, 1).imag
 
-        if change_U:
-            if self.X_r.shape[0] >= self.num_inducing_points:
-                # randomly choose x,y points that we've measured from as our initial inducing points
-                combined = np.concatenate((self.X_r, self.X_i), axis=1)
-                indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
-                sample = combined[indices]
-                self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
-                # self.X_ur = jnp.asarray(rnd.sample(list(self.X_r), self.num_inducing_points))
-                # self.X_ui = jnp.asarray(rnd.sample(list(self.X_i), self.num_inducing_points))
-            else:
-                self.X_ur = self.X_r.copy()
-                self.X_ui = self.X_i.copy()
+        # if change_U:
+        #     if self.X_r.shape[0] >= self.num_inducing_points:
+        #         # randomly choose x,y points that we've measured from as our initial inducing points
+        #         combined = np.concatenate((self.X_r, self.X_i), axis=1)
+        #         indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+        #         sample = combined[indices]
+        #         self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
+        #         # self.X_ur = np.asarray(rnd.sample(list(self.X_r), self.num_inducing_points))
+        #         # self.X_ui = np.asarray(rnd.sample(list(self.X_i), self.num_inducing_points))
+        #     else:
+        #         self.X_ur = self.X_r.copy()
+        #         self.X_ui = self.X_i.copy()
 
+    def add_temp_inducing(self, new_X, new_y):
+        self.X_ur = np.asarray( self.X_ur.flatten().tolist() + new_X ).reshape(-1, 1).real
+        self.X_ui = np.asarray( self.X_ui.flatten().tolist() + new_X ).reshape(-1, 1).imag
+
+    def random_point_samples(self):
+        combined = np.concatenate((self.X_r, self.X_i), axis=1)
+        indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
+        sample = combined[indices]
+        self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
 
     def optimize_params_and_inducing(self):
         Xs = [self.X_r, self.X_i]
         ys = [self.y_r, self.y_i]
-        Us = [self.X_ur, self.X_ui]
 
-        if self.X_r is None or self.y_r is None or self.X_i is None or self.y_i is None:
-            raise Exception("No data to optimize over...update X and y in sparse_gpr class")
-        # Run optimization
-        print("Minimizing...")
-
-        Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
-        ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
+        self.random_point_samples()  # this choose a random spread of points throughout all the data points we have
         Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
-        theta, X_ur, X_ui = opt_main(Xs, ys, Us, self.theta, self.p, title=self.title)
-        theta, X_ur, X_ui = jnp.asarray(theta), jnp.asarray(X_ur), jnp.asarray(X_ui)
 
-        self.X_ur = X_ur
-        self.X_ui = X_ui
+        theta, X_ur, X_ui = opt_main(Xs, ys, Us, list(self.theta), self.p, title=self.title)
+        theta, X_ur, X_ui = np.asarray(theta), np.asarray(X_ur), np.asarray(X_ui)
+
+        self.X_ur = np.asarray(X_ur)
+        self.X_ui = np.asarray(X_ui)
 
         # self.theta = theta
-        self.theta = [self.p['sigma_f'], self.p['length_scale']]
+        self.theta = np.asarray([self.p['sigma_f'], self.p['length_scale']])
 
     def semi_prediction(self, b_coeffs_r, b_coeffs_i, G_inv_r, G_inv_i, X_test=None):
         '''
@@ -100,8 +87,8 @@ class semi_SGPR:
             X_test = self.p['want']
 
         # ---- Combine x and y ----
-        X_u_comb = jnp.concatenate((self.X_ur, self.X_ui), axis=1)
-        X_comb = jnp.concatenate((self.X_r, self.X_i), axis=1)
+        X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
+        X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
 
         # ---- Compute both phi matrices ----
         complex_u = (self.X_ur + 1j * self.X_ui)  # gets complex value for the positions we've been
@@ -111,7 +98,7 @@ class semi_SGPR:
         # ---- Build K_mm ----
         w_sensor_err = self.p['wind_sensor_error']
         K_mm = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) #+ (w_sensor_err * np.eye(self.X_ur.shape[0]))      # m x m
-        L = jnp.linalg.cholesky(K_mm)                                                   # m x m
+        L = np.linalg.cholesky(K_mm)                                                   # m x m
 
         # ---- Build K_mn ----
         K_mn = self.create_Ks_matrix(X_u_comb, X_comb, self.p)                          # m x n
@@ -123,29 +110,29 @@ class semi_SGPR:
         K_ss = self.vectorized(X_test, self.p)                                          # s x s
 
         # ---- Build c vectors ----
-        A = jsp.linalg.solve_triangular(L, K_mn, lower=True) / self.wind_sensor_error   # m x n
+        A = scipy.linalg.solve_triangular(L, K_mn, lower=True) / self.wind_sensor_error   # m x n
         AAT = A @ A.T  # m x m
-        B = jnp.eye(self.X_ur.shape[0]) + AAT  # m x m
-        LB = jnp.linalg.cholesky(B)  # m x m
-        c_r = jsp.linalg.solve_triangular(LB, A.dot(self.y_r), lower=True) / self.wind_sensor_error     # m x 1
-        c_i = jsp.linalg.solve_triangular(LB, A.dot(self.y_i), lower=True) / self.wind_sensor_error     # m x 1
+        B = np.eye(self.X_ur.shape[0]) + AAT  # m x m
+        LB = np.linalg.cholesky(B)  # m x m
+        c_r = scipy.linalg.solve_triangular(LB, A.dot(self.y_r), lower=True) / self.wind_sensor_error     # m x 1
+        c_i = scipy.linalg.solve_triangular(LB, A.dot(self.y_i), lower=True) / self.wind_sensor_error     # m x 1
         # ---- Build c vectors ----
 
         # ---- Build K_mm_inv pieces ----
-        inv_L = jnp.linalg.inv(L)                                                                   # m x m
+        inv_L = np.linalg.inv(L)                                                                   # m x m
         K_mm_inv = inv_L.T @ inv_L                                                                  # m x m
-        left_helper = jnp.linalg.inv(L).T @ jnp.linalg.inv(LB)                                      # m x m
+        left_helper = np.linalg.inv(L).T @ np.linalg.inv(LB)                                      # m x m
         K_mm_inv_m_r = left_helper @ c_r                                                            # m x 1
         K_mm_inv_m_i = left_helper @ c_i                                                            # m x 1
 
         # ---- Build m and Lamda ----
         self.Lambda = K_mm_inv + K_mm_inv @ K_mn @ K_nm @ K_mm_inv / self.wind_sensor_error ** 2    # m x m
-        m_left = jnp.linalg.inv(self.Lambda) @ K_mm_inv @ K_mn                                      # m x n
+        m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_mn                                      # m x n
         self.m_r = m_left @ self.y_r / self.wind_sensor_error ** 2                                  # m x 1
         self.m_i = m_left @ self.y_i / self.wind_sensor_error ** 2                                  # m x 1
 
         # ---- Beta Bar Calculations ----
-        B_bar_left = jnp.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi)                               # nb x nb
+        B_bar_left = np.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi)                               # nb x nb
         B_bar_right_r = phi.T @ K_mm_inv_m_r + G_inv_r @ b_coeffs_r.reshape(-1, 1)                  # nb x 1
         B_bar_right_i = phi.T @ K_mm_inv_m_i + G_inv_i @ b_coeffs_i.reshape(-1, 1)                  # nb x 1
 
@@ -160,8 +147,8 @@ class semi_SGPR:
         R = phi_s.T - phi.T @ K_mm_inv @ K_us                                                       # nb x s
 
         # ---- Covariance Calculation ----
-        cov_left = K_ss - K_su @ inv_L @ (jnp.eye(B.shape[0]) - jnp.linalg.inv(B)) @ inv_L @ K_us   # s x s
-        cov_right = R.T @ jnp.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi) @ R                      # s x s
+        cov_left = K_ss - K_su @ inv_L @ (np.eye(B.shape[0]) - np.linalg.inv(B)) @ inv_L @ K_us   # s x s
+        cov_right = R.T @ np.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi) @ R                      # s x s
         cov = cov_left + cov_right                                                                  # s x s
 
         mean_r, mean_i = mean_r.flatten(), mean_i.flatten()
@@ -173,7 +160,7 @@ class semi_SGPR:
         return mean_r, mean_i, cov
 
     def prep_to_send(self):
-        inv_Lambda = jnp.linalg.inv(self.Lambda)
+        inv_Lambda = np.linalg.inv(self.Lambda)
         self.send_m_r = inv_Lambda @ self.m_r
         self.send_m_i = inv_Lambda @ self.m_i
         # self.send_m_r = self.Lambda @ self.m_r
@@ -189,13 +176,13 @@ class semi_SGPR:
         factor_r = math.pi / bound.real
         factor_i = math.pi / bound.imag
 
-        r_in = jnp.asarray([w[0] + w[1] * 1j for w in test_points])
+        r_in = np.asarray([w[0] + w[1] * 1j for w in test_points])
 
         phi_s_lst = []
         for rr in r_in:  # np.reshape(r_in, (X.shape[0] * X.shape[1])):
             cos_vec = get_cos_vector(rr, factor_r, factor_i, b_coeffs_r.shape[0])
             phi_s_lst.append(cos_vec)
-        return jnp.stack(phi_s_lst)
+        return np.stack(phi_s_lst)
 
     def get_phi(self, i_points, b_coeffs_r, p):
         '''
@@ -210,7 +197,7 @@ class semi_SGPR:
         for r in i_points:
             cos_vec = get_cos_vector(r, factor_r, factor_i, b_coeffs_r.shape[0])
             phi_lst.append(cos_vec)
-        return jnp.stack(phi_lst).squeeze(axis=-1)
+        return np.stack(phi_lst).squeeze(axis=-1)
     # ------------------------------------------------- PHI ------------------------------------------------------------
 
     # ------------------------------------------------- KERNELS --------------------------------------------------------
@@ -236,7 +223,7 @@ class semi_SGPR:
         '''
         Implementation of the Laplacian Kernel Function (very similar to SE kernel except uses L1 Norm and no 1/2)
         '''
-        k = p['sigma_f'] * (jnp.exp(-p['length_scale'] * jnp.abs(jnp.sqrt((real_left - real_right) ** 2 + (
+        k = p['sigma_f'] * (np.exp(-p['length_scale'] * np.abs(np.sqrt((real_left - real_right) ** 2 + (
                     imag_left - imag_right) ** 2))))
         return k
 
@@ -244,12 +231,11 @@ class semi_SGPR:
         '''
         Vectorized implementation of the Laplacian Kernel Function (very similar to SE kernel except uses L1 Norm and no 1/2)
         '''
-        k = p['sigma_f'] * (jnp.exp(-p['length_scale'] * jnp.abs(jax.lax.stop_gradient(self.f(reals, imags)))))
-        # we put a stop gradient around the square root because it's not differentiable, jax treats as identity
+        k = p['sigma_f'] * (np.exp(-p['length_scale'] * np.abs(self.f(reals, imags))))
         return k
 
     def f(self, x, y):
-        return jnp.sqrt((x) ** 2 + (y) ** 2)
+        return np.sqrt((x) ** 2 + (y) ** 2)
 
     def vectorized(self, both, p):
         reals = both[:, 0]
@@ -264,7 +250,7 @@ class semi_SGPR:
         for i in range(both.shape[0]):
             row = [self.laplace_kernel(both[i][0], both[j][0], both[i][1], both[j][1], p) for j in range(both.shape[0])]
             K_GPR.append(row)
-        K_GPR = jnp.asarray(K_GPR)
+        K_GPR = np.asarray(K_GPR)
         return K_GPR
 
     def kernel(self, X1, X2, theta):
@@ -277,28 +263,28 @@ class semi_SGPR:
             theta: kernel parameters (2,)
         """
 
-        sqdist = jnp.sum(X1 ** 2, 1).reshape(-1, 1) + jnp.sum(X2 ** 2, 1) - 2 * jnp.dot(X1, X2.T)
-        return theta[1] ** 2 * jnp.exp(-0.5 / theta[0] ** 2 * sqdist)
+        sqdist = np.sum(X1 ** 2, 1).reshape(-1, 1) + np.sum(X2 ** 2, 1) - 2 * np.dot(X1, X2.T)
+        return theta[1] ** 2 * np.exp(-0.5 / theta[0] ** 2 * sqdist)
 
     def kernel_diag(self, d, theta):
         """
         Isotropic squared exponential kernel (computes diagonal elements only).
         """
-        return jnp.full(shape=d, fill_value=theta[1] ** 2)
+        return np.full(shape=d, fill_value=theta[1] ** 2)
     # ------------------------------------------------- KERNELS --------------------------------------------------------
 
     def jitter(self, d, value=1e-6):
-        return jnp.eye(d) * value
+        return np.eye(d) * value
 
     def softplus(self, X):  # this is a smoothed version of ReLu
-        return jnp.log(1 + jnp.exp(X))
+        return np.log(1 + np.exp(X))
 
     def softplus_inv(self, X):
-        return jnp.log(jnp.exp(X) - 1)
+        return np.log(np.exp(X) - 1)
 
     def pack_params(self, theta, X_ur, X_ui):
-        return jnp.concatenate([self.softplus_inv(theta), X_ur.ravel(), X_ui.ravel()])
+        return np.concatenate([self.softplus_inv(theta), X_ur.ravel(), X_ui.ravel()])
 
     def unpack_params(self, params):
         num = self.num_inducing_points + 2
-        return self.softplus(params[:2]), jnp.array(params[2:num].reshape(-1, 1)), jnp.array(params[num:].reshape(-1, 1))
+        return self.softplus(params[:2]), np.array(params[2:num].reshape(-1, 1)), np.array(params[num:].reshape(-1, 1))

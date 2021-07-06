@@ -29,11 +29,10 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
 
 
     semi_sgpr_model = central_sparse[1]
-
     semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
+    semi_sgpr_model.add_temp_inducing(list(r), list(z))
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
         semi_sgpr_model.optimize_params_and_inducing()
-
     semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])
     r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
     cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])
