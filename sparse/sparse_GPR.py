@@ -89,7 +89,7 @@ class sparse_gpr:
             X_test = self.p['want']
 
         # ---- Combine x and y ----
-        print("`````````````````````````````SIZE: %s````````````````````````````" % str(self.X_ur.shape))
+        # print("`````````````````````````````U SIZE: %s````````````````````````````" % str(self.X_ur.shape))
         X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
         X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
 
@@ -149,8 +149,7 @@ class sparse_gpr:
 
             return vec_Ks
         else:
-            Ks = [p['kernel'](want[:, 0], wind[i][0], want[:, 1], wind[i][1], p) for i in
-                  range(wind.shape[0])]
+            Ks = [p['kernel'](want[:, 0], wind[i][0], want[:, 1], wind[i][1], p) for i in range(wind.shape[0])]
             Ks = np.stack(Ks)
             return Ks
 

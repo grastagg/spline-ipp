@@ -182,7 +182,7 @@ def opt_main(Xs, ys, Us, theta, p, title):
     # plt.show()
     # print(losses[-1])
     print("Total time for semi SGPR optimization: %s seconds" % str(time.time()-start))
-    m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
+    # m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
 
     return m.theta_weights.detach().numpy(), m.weights_r.detach().numpy(), m.weights_i.detach().numpy()
 
