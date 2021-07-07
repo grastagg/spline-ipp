@@ -492,6 +492,19 @@ def param_error_plot_comparisons( cent_param_err, agents, p ):
 
     plt.show()
 
+def bhatta_comparison(cent_results_p, p):
+    plt.plot(cent_results_p['bhatta_cent_gp_to_sgp'], label="Bhatta Distance Centralized GP and SGP")
+    plt.plot(cent_results_p['bhatta_cent_semi_to_ssgp'], label="Bhatta Distance Centralized Semi and Semi-SGP")
+
+    plt.ylabel('Bhatta Distance Value')
+    plt.xlabel('Time Steps')
+
+    title = "Bhatta Distance Comparison"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
 def all_traces_comparison(cent_results_p, p):
     plt.plot(cent_results_p['cent_gp_trace'], label="Centralized GPR Trace")
     plt.plot(cent_results_p['cent_sgp_trace'], label="Centralized SGPR Trace")

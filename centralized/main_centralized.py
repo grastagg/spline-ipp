@@ -3,6 +3,7 @@ import numpy as np
 from filters.filters import cent_info_filter
 from gpr.gp import central_update_wind_field
 from ode import get_beta, get_estimated_beta
+from metrics.bhatta import bhattacharyya_gaussian_distance
 from plot_code.visualize import simple_quiver_plot, quiver_plot
 from calc_error import semi_parametric_error, non_parametric_error
 
@@ -46,6 +47,14 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
     cent_results_p['cent_semi_sgp_time'].append((time.time() - start))
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
+
+    # ------------------------------------------ BHATTACHARYYA DISTANCE ------------------------------------------------
+    if p['counter_'] > 0:
+        gp_sgp = bhattacharyya_gaussian_distance(cent_results_p['gpr_r'][-1], sparse_model.mean_r, cent_results_p['gpr_cov'][-1], sparse_model.cov)
+        gp_ssgp = bhattacharyya_gaussian_distance(cent_results_p['semi_r'][-1], semi_sgpr_model.mean_r, cent_results_p['semi_cov'][-1], semi_sgpr_model.cov)
+        cent_results_p['bhatta_cent_gp_to_sgp'].append( gp_sgp )
+        cent_results_p['bhatta_cent_semi_to_ssgp'].append( gp_ssgp )
+    # ------------------------------------------ BHATTACHARYYA DISTANCE ------------------------------------------------
 
     p['show_central_quiver'] = False
     if p['show_central_quiver'] and p['after_first_time_step']:
