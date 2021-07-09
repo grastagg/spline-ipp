@@ -151,7 +151,13 @@ class semi_SGPR:
         R = phi_s.T - phi.T @ K_mm_inv @ K_us                                                       # nb x s
 
         # ---- Covariance Calculation ----
-        cov_left = K_ss - K_su @ inv_L @ (np.eye(B.shape[0]) - np.linalg.inv(B)) @ inv_L @ K_us   # s x s
+        # cov_left = K_ss - K_su @ inv_L @ (np.eye(B.shape[0]) - np.linalg.inv(B)) @ inv_L @ K_us   # s x s
+        # new attempt
+        left = K_ss
+        mid = K_su @ K_mm_inv @ K_us
+        right = K_su @ K_mm_inv @ self.Lambda @ K_mm_inv @ K_us
+        cov_left = left - mid + right
+        # new attempt
         cov_right = R.T @ np.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi) @ R                      # s x s
         cov = cov_left + cov_right                                                                  # s x s
 

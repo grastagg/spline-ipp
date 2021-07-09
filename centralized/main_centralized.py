@@ -99,8 +99,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
     if bro:
         p['save_plots'] = False
         p['show_plots'] = True
-        # wind_var_plot( sparse_model.cov, p, "Centralized Sparse Cov", inducing_points=[sparse_model.X_ur, sparse_model.X_ui])
-        wind_var_plot(semi_sgpr_model.cov, p, "Centralized Semi-Sparse Cov", inducing_points=[semi_sgpr_model.X_ur, semi_sgpr_model.X_ui])
+        wind_var_plot( sparse_model.cov, p, "Centralized Sparse Cov", inducing_points=[sparse_model.X_ur, sparse_model.X_ui])
+        # wind_var_plot(semi_sgpr_model.cov, p, "Centralized Semi-Sparse Cov", inducing_points=[semi_sgpr_model.X_ur, semi_sgpr_model.X_ui])
         # wind_var_plot(cent_results_p['semi_cov'][-1], p, "Centralized Semi Cov")
         # wind_var_plot(cent_results_p['gpr_cov'][-1], p, "Centralized Non Cov")
         p['save_plots'], p['show_plots'] = False, False
