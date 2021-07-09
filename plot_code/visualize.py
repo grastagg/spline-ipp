@@ -152,7 +152,7 @@ def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_, cov):
 
     return param_err
 
-def wind_var_plot( wind_var, p, title_ ):
+def wind_var_plot( wind_var, p, title_, inducing_points=None ):
     d = np.diag( wind_var )
     d_shape = d.reshape(p['flow_x'].shape)
 
@@ -161,8 +161,25 @@ def wind_var_plot( wind_var, p, title_ ):
     plt.title(title_)
     plt.colorbar()
 
+    if inducing_points is not None:
+        x_ur = inducing_points[0]
+        x_ui = inducing_points[1]
+        plt.scatter(x_ur, x_ui, label='Inducing variables', c='cyan')
+
     plt.xlabel('East (m)')
     plt.ylabel('North (m)')
+
+    if p['save_plots']:
+        if 'Semi-Sparse' in title_:
+            name_ = p['runs_dir'] + p['run_name'] + '/Central/Semi_Sparse/Heat/' + str(p['counter_']) + '.png'
+        elif 'Sparse' in title_:
+            name_ = p['runs_dir'] + p['run_name'] + '/Central/Sparse/Heat/' + str(p['counter_']) + '.png'
+        elif 'Semi' in title_:
+            name_ = p['runs_dir'] + p['run_name'] + '/Central/Semi/Heat/' + str(p['counter_']) + '.png'
+        else:
+            name_ = p['runs_dir'] + p['run_name'] + '/Central/Non/Heat/' + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+
     if p['show_plots']:
         plt.show()
     plt.clf()

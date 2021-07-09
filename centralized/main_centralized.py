@@ -4,9 +4,8 @@ from filters.filters import cent_info_filter
 from gpr.gp import central_update_wind_field
 from ode import get_beta, get_estimated_beta
 from metrics.bhatta import bhattacharyya_gaussian_distance
-from plot_code.visualize import simple_quiver_plot, quiver_plot
 from calc_error import semi_parametric_error, non_parametric_error
-
+from plot_code.visualize import simple_quiver_plot, quiver_plot, wind_var_plot
 
 
 def centralized_main( r, z, p, cent_results_p, central_sparse ):
@@ -46,10 +45,11 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
     cent_results_p['cent_semi_sgp_trace'].append(np.trace(semi_sgpr_model.cov))
     cent_results_p['cent_semi_sgp_time'].append((time.time() - start))
 
+
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
 
     # ------------------------------------------ BHATTACHARYYA DISTANCE ------------------------------------------------
-    if p['counter_'] > 0:
+    if p['counter_'] > 99990:
         gp_sgp = bhattacharyya_gaussian_distance(cent_results_p['gpr_r'][-1], sparse_model.mean_r, cent_results_p['gpr_cov'][-1], sparse_model.cov)
         gp_ssgp = bhattacharyya_gaussian_distance(cent_results_p['semi_r'][-1], semi_sgpr_model.mean_r, cent_results_p['semi_cov'][-1], semi_sgpr_model.cov)
         cent_results_p['bhatta_cent_gp_to_sgp'].append( gp_sgp )
@@ -58,8 +58,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
 
     p['show_central_quiver'] = False
     if p['show_central_quiver'] and p['after_first_time_step']:
-        p['show_plots'] = False
-        p['save_plots'] = True
+        p['show_plots'] = True
+        p['save_plots'] = False
         bound = p['boundary']
         alen = bound.real
         alen_linspace = np.linspace(0, alen, p['n_2'])
@@ -69,10 +69,15 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
         U = q_len * beta.real + 0 * X
         V = q_len * beta.imag + 0 * Y
         p['title_'] = "Non-Parametric Central"
-        if p['nci_samples'] == p['num_samples']:
-            simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1])
-        else:
-            simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1])
+        # if p['nci_samples'] == p['num_samples']:
+        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1])
+        # else:
+        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1])
+        # simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0],
+        #                    p['want'][:, 1])
+        simple_quiver_plot(X, Y, U, V, sparse_model.mean_r, sparse_model.mean_i, r, p, p['want'][:, 0],
+                           p['want'][:, 1])
+
         # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'Non_Central')
         p['show_plots'] = False
         p['save_plots'] = False
@@ -88,5 +93,16 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
         cent_results_p['coeffs_i'].append(cen_x_hat2_i)
         cent_results_p['coeffs_P'].append(np.linalg.inv(p['Y_r_cen']))
         cent_results_p['coeff_diag_P'].append(np.linalg.inv(p['Y_r_cen']).diagonal())
+
+    # plots of sparse
+    bro = True
+    if bro:
+        p['save_plots'] = False
+        p['show_plots'] = True
+        # wind_var_plot( sparse_model.cov, p, "Centralized Sparse Cov", inducing_points=[sparse_model.X_ur, sparse_model.X_ui])
+        wind_var_plot(semi_sgpr_model.cov, p, "Centralized Semi-Sparse Cov", inducing_points=[semi_sgpr_model.X_ur, semi_sgpr_model.X_ui])
+        # wind_var_plot(cent_results_p['semi_cov'][-1], p, "Centralized Semi Cov")
+        # wind_var_plot(cent_results_p['gpr_cov'][-1], p, "Centralized Non Cov")
+        p['save_plots'], p['show_plots'] = False, False
 
     return non_param_err, semi_param_err, param_err, cent_results_p  #est_X, est_Y, non_cov, norm_nees, semi_nees, cen_x_hat2_r, cen_x_hat2_i

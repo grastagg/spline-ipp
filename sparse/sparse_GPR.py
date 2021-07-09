@@ -126,11 +126,33 @@ class sparse_gpr:
         # --------------------------------------------- MEAN -------------------------------------------------------
 
         # --------------------------------------------- COV --------------------------------------------------------
-        inner_B = (np.eye(B.shape[0]) - np.linalg.inv(B))
-        inv_L = np.linalg.inv(L_u)
-        temp_cov = K_su @ inv_L @ inner_B @ inv_L @ K_us
-        final_cov = K_ss - temp_cov
-        self.cov = final_cov
+        # ---- Build K_mm_inv pieces ----
+        inv_L = np.linalg.inv(L_u)  # m x m
+        K_mm_inv = inv_L.T @ inv_L  # m x m
+        left_helper = np.linalg.inv(L_u).T @ np.linalg.inv(LB)  # m x m
+        K_mm_inv_m_r = left_helper @ c_r  # m x 1
+        K_mm_inv_m_i = left_helper @ c_i
+
+        # ---- Build m and Lamda ----
+        self.Lambda = K_mm_inv + K_mm_inv @ K_uf @ K_fu @ K_mm_inv / self.wind_sensor_error  # m x m
+        m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_uf  # m x n
+        self.m_r = m_left @ self.y_r / self.wind_sensor_error  # m x 1
+        self.m_i = m_left @ self.y_i / self.wind_sensor_error
+
+        self.mean_r = K_su @ K_mm_inv @ self.m_r
+        self.mean_i = K_su @ K_mm_inv @ self.m_i
+
+        left = K_ss
+        mid = K_su @ K_mm_inv @ K_us
+        right = K_su @ K_mm_inv @ self.Lambda @ K_mm_inv @ K_us
+        self.cov = left - mid + right
+
+        # first attempt
+        # inner_B = (np.eye(B.shape[0]) - np.linalg.inv(B))
+        # inv_L = np.linalg.inv(L_u)
+        # temp_cov = K_su @ inv_L @ inner_B @ inv_L @ K_us
+        # final_cov = K_ss - temp_cov
+        # self.cov = final_cov
         # --------------------------------------------- COV --------------------------------------------------------
 
         self.mean_r = self.mean_r.flatten()
