@@ -2,6 +2,9 @@ import scipy
 import numpy as np
 from semi_sparse.parameter_optimization import opt_main
 
+import torch
+import gpytorch
+
 '''
     All code adapted from http://krasserm.github.io/2020/12/12/gaussian-processes-sparse/
 '''
@@ -30,6 +33,11 @@ class sparse_gpr:
         else:
             self.title = title
 
+        # self.rbf_kernel = gpytorch.kernels.ScaleKernel(gpytorch.kernels.RBFKernel(ard_num_dims=2))
+        # self.rbf_kernel = gpytorch.kernels.RBFKernel()#ard_num_dims=2)#, has_lengthscale=True)
+        # self.rbf_kernel.lengthscale = 0.112
+        self.rbf_kernel = gpytorch.kernels.RBFKernel(ard_num_dims=2, has_lengthscale=True,
+                                                     lengthscale_constraint=gpytorch.constraints.Interval(0, 1))
 
     def update_data(self, X, y):
         self.X_r = np.asarray( X ).reshape(-1, 1).real
@@ -92,68 +100,106 @@ class sparse_gpr:
         if X_test is None:
             X_test = self.p['want']
 
-        # ---- Combine x and y ----
-        # print("`````````````````````````````U SIZE: %s````````````````````````````" % str(self.X_ur.shape))
-        X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
-        X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
+        # NEW with no numerical stability code changes...so inversions and not cholesky decomps
 
-        # ---- Build K_mm ----
-        w_sensor_err = self.p['wind_sensor_error']
-        K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0]) #+ (w_sensor_err * np.eye(self.X_ur.shape[0])) # m x m
-        L_u = np.linalg.cholesky(K_uu)  # m x m
+        X_ur = torch.FloatTensor(self.X_ur)
+        X_ui = torch.FloatTensor(self.X_ui)
+        X_r = torch.FloatTensor(self.X_r)
+        X_i = torch.FloatTensor(self.X_i)
+        X_test = torch.FloatTensor(X_test)
 
-        # ---- Build K_mn ----
-        K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
+        X_u_comb = torch.stack((X_ur, X_ui), dim=1).squeeze(-1)
+
+        X_comb = torch.stack((X_r, X_i), dim=1).squeeze(-1)
+
+        K_uu = self.rbf_kernel(X_u_comb)
+        K_uf = self.rbf_kernel(X_u_comb, X_comb).evaluate().detach().numpy()    # we evaluate because it does lazy
         K_fu = K_uf.T
 
+        # L_u = K_uu.cholesky(upper=False).evaluate().detach().numpy()
+        inv_K_uu = np.linalg.inv( K_uu.evaluate().detach().numpy() )
+
+        K_su = self.rbf_kernel(X_test, X_u_comb).evaluate().detach().numpy()
+        K_us = K_su.T
+
+        K_ss = self.rbf_kernel(X_test).evaluate().detach().numpy()
+
+        self.Lambda = inv_K_uu + inv_K_uu @ K_uf @ K_fu @ inv_K_uu / self.wind_sensor_error
+        inv_Lambda = np.linalg.inv(self.Lambda)
+        self.m_r = inv_Lambda @ inv_K_uu @ K_uf @ self.y_r / self.wind_sensor_error
+        self.m_i = inv_Lambda @ inv_K_uu @ K_uf @ self.y_i / self.wind_sensor_error
+
+        self.mean_r = K_su @ inv_K_uu @ self.m_r
+        self.mean_i = K_su @ inv_K_uu @ self.m_i
+        self.cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
+        asdf = 0
+
+        # NEW
+
+        # OLD
+
+        # ---- Combine x and y ----
+        # X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
+        # X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
+        #
+        # # ---- Build K_mm ----
+        # K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])
+        # L_u = np.linalg.cholesky(K_uu)  # m x m
+
+
+        # ---- Build K_mn ----
+        # K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
+        # K_fu = K_uf.T
+
         # ---- Build K_su and K_ss ----
-        K_su = self.create_Ks_matrix(X_test, X_u_comb, self.p)  # s x m
-        K_us = K_su.T  # m x s
-        K_ss = self.vectorized(X_test, self.p)  # s x s
+        # K_su = self.create_Ks_matrix(X_test, X_u_comb, self.p)  # s x m
+        # K_us = K_su.T  # m x s
+        # K_ss = self.vectorized(X_test, self.p)  # s x s
 
-
-        A = scipy.linalg.solve_triangular(L_u, K_uf, lower=True) / self.wind_sensor_error
-
-        AAT = A @ A.T                       # m x m
-        B = np.eye(self.X_ur.shape[0]) + AAT     # m x m
-        LB = np.linalg.cholesky(B)         # m x m
-        c_r = scipy.linalg.solve_triangular(LB, A.dot(self.y_r), lower=True) / self.wind_sensor_error  # m x 1
-        c_i = scipy.linalg.solve_triangular(LB, A.dot(self.y_i), lower=True) / self.wind_sensor_error  # m x 1
-
-        # --------------------------------------------- MEAN -------------------------------------------------------
-        self.mean_r = K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c_r))
-        self.mean_i = K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c_i))
-        # --------------------------------------------- MEAN -------------------------------------------------------
-
+        # A = scipy.linalg.solve_triangular(L_u, K_uf, lower=True) / self.wind_sensor_error
+        #
+        # AAT = A @ A.T                       # m x m
+        # B = np.eye(self.X_ur.shape[0]) + AAT     # m x m
+        # LB = np.linalg.cholesky(B)         # m x m
+        # c_r = scipy.linalg.solve_triangular(LB, A.dot(self.y_r), lower=True) / self.wind_sensor_error  # m x 1
+        # c_i = scipy.linalg.solve_triangular(LB, A.dot(self.y_i), lower=True) / self.wind_sensor_error  # m x 1
+        #
+        # # --------------------------------------------- MEAN -------------------------------------------------------
+        # self.mean_r = K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c_r))
+        # self.mean_i = K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c_i))
+        # # --------------------------------------------- MEAN -------------------------------------------------------
+        #
+        # # --------------------------------------------- COV --------------------------------------------------------
+        # # ---- Build K_mm_inv pieces ----
+        # inv_L = np.linalg.inv(L_u)  # m x m
+        # K_mm_inv = inv_L.T @ inv_L  # m x m
+        # left_helper = np.linalg.inv(L_u).T @ np.linalg.inv(LB)  # m x m
+        # K_mm_inv_m_r = left_helper @ c_r  # m x 1
+        # K_mm_inv_m_i = left_helper @ c_i
+        #
+        # # ---- Build m and Lamda ----
+        # self.Lambda = K_mm_inv + K_mm_inv @ K_uf @ K_fu @ K_mm_inv / self.wind_sensor_error  # m x m
+        # m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_uf  # m x n
+        # self.m_r = m_left @ self.y_r / self.wind_sensor_error  # m x 1
+        # self.m_i = m_left @ self.y_i / self.wind_sensor_error
+        #
+        # self.mean_r = K_su @ K_mm_inv @ self.m_r
+        # self.mean_i = K_su @ K_mm_inv @ self.m_i
+        #
+        # left = K_ss
+        # mid = K_su @ K_mm_inv @ K_us
+        # right = K_su @ K_mm_inv @ self.Lambda @ K_mm_inv @ K_us
+        # self.cov = left - mid + right
+        #
+        # # first attempt
+        # # inner_B = (np.eye(B.shape[0]) - np.linalg.inv(B))
+        # # inv_L = np.linalg.inv(L_u)
+        # # temp_cov = K_su @ inv_L @ inner_B @ inv_L @ K_us
+        # # final_cov = K_ss - temp_cov
+        # # self.cov = final_cov
         # --------------------------------------------- COV --------------------------------------------------------
-        # ---- Build K_mm_inv pieces ----
-        inv_L = np.linalg.inv(L_u)  # m x m
-        K_mm_inv = inv_L.T @ inv_L  # m x m
-        left_helper = np.linalg.inv(L_u).T @ np.linalg.inv(LB)  # m x m
-        K_mm_inv_m_r = left_helper @ c_r  # m x 1
-        K_mm_inv_m_i = left_helper @ c_i
 
-        # ---- Build m and Lamda ----
-        self.Lambda = K_mm_inv + K_mm_inv @ K_uf @ K_fu @ K_mm_inv / self.wind_sensor_error  # m x m
-        m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_uf  # m x n
-        self.m_r = m_left @ self.y_r / self.wind_sensor_error  # m x 1
-        self.m_i = m_left @ self.y_i / self.wind_sensor_error
-
-        self.mean_r = K_su @ K_mm_inv @ self.m_r
-        self.mean_i = K_su @ K_mm_inv @ self.m_i
-
-        left = K_ss
-        mid = K_su @ K_mm_inv @ K_us
-        right = K_su @ K_mm_inv @ self.Lambda @ K_mm_inv @ K_us
-        self.cov = left - mid + right
-
-        # first attempt
-        # inner_B = (np.eye(B.shape[0]) - np.linalg.inv(B))
-        # inv_L = np.linalg.inv(L_u)
-        # temp_cov = K_su @ inv_L @ inner_B @ inv_L @ K_us
-        # final_cov = K_ss - temp_cov
-        # self.cov = final_cov
-        # --------------------------------------------- COV --------------------------------------------------------
+        # OLD
 
         self.mean_r = self.mean_r.flatten()
         self.mean_i = self.mean_i.flatten()
