@@ -43,8 +43,8 @@ class Model(nn.Module):
         self.flip_bool = True
         self.count = 0
         # self.rbf_kernel = gpytorch.kernels.ScaleKernel(gpytorch.kernels.RBFKernel(ard_num_dims=2))
-        self.rbf_kernel = gpytorch.kernels.RBFKernel(ard_num_dims=2, has_lengthscale=True,
-                                                     lengthscale_constraint=gpytorch.constraints.Interval(0, 1))
+        self.rbf_kernel = gpytorch.kernels.RBFKernel()#ard_num_dims=2, has_lengthscale=True,
+                                                     # lengthscale_constraint=gpytorch.constraints.GreaterThan(80))
 
     def plot_inducing_points(self, X_ur, X_ui, show=False, title=""):
         fig, ax = plt.subplots()
@@ -99,7 +99,7 @@ class Model(nn.Module):
         Args:
             params: kernel parameters `theta` and inducing inputs `X_u`
         """
-        print("KERNEL HYPERS: %s" % str(self.rbf_kernel.lengthscale))
+        # print("KERNEL HYPERS: %s" % str(self.rbf_kernel.lengthscale))
 
         n = self.X_r.shape[0]
 
@@ -156,7 +156,7 @@ def training_loop(model, optimizer, n=80):#n=100):
     for i in range(n):
         if i % 100 == 0:
             print("Iteration: %s" % str(i))
-            # print("Current Length Scales: %s" % str(model.rbf_kernel.lengthscale))
+            print("Current Length Scales: %s" % str(model.rbf_kernel.lengthscale))
         lower_bounds = model()
         loss = torch.mean(lower_bounds)  # take the mean and then turn negative
         loss.backward()

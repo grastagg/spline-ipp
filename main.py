@@ -315,7 +315,7 @@ def main(p):
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
-    seed_ = 234167
+    seed_ = 789342
     random.seed(seed_)
     np.random.seed(seed_)
 

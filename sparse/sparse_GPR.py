@@ -36,8 +36,9 @@ class sparse_gpr:
         # self.rbf_kernel = gpytorch.kernels.ScaleKernel(gpytorch.kernels.RBFKernel(ard_num_dims=2))
         # self.rbf_kernel = gpytorch.kernels.RBFKernel()#ard_num_dims=2)#, has_lengthscale=True)
         # self.rbf_kernel.lengthscale = 0.112
-        self.rbf_kernel = gpytorch.kernels.RBFKernel(ard_num_dims=2, has_lengthscale=True,
-                                                     lengthscale_constraint=gpytorch.constraints.Interval(0, 1))
+        self.rbf_kernel = gpytorch.kernels.RBFKernel()#ard_num_dims=2, has_lengthscale=True)#,
+                                                     #lengthscale_constraint=gpytorch.constraints.Interval(0, 5))
+        # self.rbf_kernel.lengthscale = 50
 
     def update_data(self, X, y):
         self.X_r = np.asarray( X ).reshape(-1, 1).real
