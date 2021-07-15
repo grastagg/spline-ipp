@@ -113,22 +113,29 @@ class sparse_gpr:
 
         X_comb = torch.stack((X_r, X_i), dim=1).squeeze(-1)
 
-        K_uu = self.rbf_kernel(X_u_comb)
+        K_uu = self.rbf_kernel(X_u_comb).evaluate().detach().numpy()
         K_uf = self.rbf_kernel(X_u_comb, X_comb).evaluate().detach().numpy()    # we evaluate because it does lazy
         K_fu = K_uf.T
 
         # L_u = K_uu.cholesky(upper=False).evaluate().detach().numpy()
-        inv_K_uu = np.linalg.inv( K_uu.evaluate().detach().numpy() )
+        inv_K_uu = np.linalg.inv( K_uu )
 
         K_su = self.rbf_kernel(X_test, X_u_comb).evaluate().detach().numpy()
         K_us = K_su.T
 
         K_ss = self.rbf_kernel(X_test).evaluate().detach().numpy()
 
-        self.Lambda = inv_K_uu + inv_K_uu @ K_uf @ K_fu @ inv_K_uu / self.wind_sensor_error
-        inv_Lambda = np.linalg.inv(self.Lambda)
-        self.m_r = inv_Lambda @ inv_K_uu @ K_uf @ self.y_r / self.wind_sensor_error
-        self.m_i = inv_Lambda @ inv_K_uu @ K_uf @ self.y_i / self.wind_sensor_error
+
+        Sigma = np.linalg.inv( K_uu + K_uf @ K_fu )
+        self.Lambda = K_uu @ Sigma @ K_uu
+
+        self.m_r = K_uu @ Sigma @ K_uf @ self.y_r
+        self.m_i = K_uu @ Sigma @ K_uf @ self.y_i
+
+        # self.Lambda = inv_K_uu + inv_K_uu @ K_uf @ K_fu @ inv_K_uu / self.wind_sensor_error
+        # inv_Lambda = np.linalg.inv(self.Lambda)
+        # self.m_r = inv_Lambda @ inv_K_uu @ K_uf @ self.y_r / self.wind_sensor_error
+        # self.m_i = inv_Lambda @ inv_K_uu @ K_uf @ self.y_i / self.wind_sensor_error
 
         self.mean_r = K_su @ inv_K_uu @ self.m_r
         self.mean_i = K_su @ inv_K_uu @ self.m_i

@@ -10,6 +10,7 @@ from calc_error import parametric_covariance, parametric_error
 from gpr.gp import decentral_update_wind_field, semi_after_consensus, single_semi, dec_super_semi_parametric
 
 def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
+    model_time = time.time()
     if p['decentralized_filter'] == 'dhif' and p['pass_dhif_later']: # this is our main decentralized version
         agents = dhif_main(agents, r, z, p) # perfrom dhif locally
         # GP stuff
@@ -68,6 +69,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     #   At this point, we have a form of the global semi parametric model, just not the newest message, but the current
     #   Semi-Parametric error is based on past messages received
 
+    print("Decentralized MODEL TIME: %s seconds" % str(time.time() - model_time))
+
     print("\nBEFORE MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):
@@ -80,8 +83,9 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
 
     start = time.time()
     agents, total_messages, drop_counter = create_and_send_messages(agents, total_messages, drop_counter, p) # method for message creation and passing
-    print("Time to send all messages: %s" % str(time.time() - start))
+    print("Time to send all messages: %s seconds" % str(time.time() - start))
 
+    after_first_step_time = time.time()
     if p['after_first_time_step']:
         before_x, before_y, before_c = [], [], []
         for agent in agents:
@@ -91,16 +95,23 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             before_x.append(agent.gp_x)
             before_y.append(agent.gp_y)
             before_c.append(agent.gp_covariance)
-            agent.cov_intersection_update()
-            agent.semi_cov_intersection_update()
+            cov_time = time.time()
+            # agent.cov_intersection_update() # IMPORTANT: Turn these back on to have decentralized
+            # agent.semi_cov_intersection_update()
+            print("Covariance Intersection Time: %s seconds" % str(time.time()-cov_time))
         # plot_means(agents[0], p['counter_'], 'after')
         # detailed_plot(agents, before_x, before_y, before_c, p)
         agent.mean_x_sum_post.append(np.sum(agent.gp_x))
         agent.mean_y_sum_post.append(np.sum(agent.gp_y))
+    print("AFTER FIRST STEP TIME: %s seconds" % str(time.time() - after_first_step_time))
 
+    update_time = time.time()
     if p['decentralized_filter'] == 'dhif' and p['pass_dhif_later']: # this is our novel dec dhif framework
         for iter, agent in enumerate(agents):
             agent.update_global_dhif()
+    print("Update DHIF Time: %s seconds" % str(time.time() - update_time))
+
+    end_stuff = time.time()
 
     print("\nAFTER MESSAGES Decentralized Total Errors")
     print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
@@ -180,6 +191,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     if avg_traces < p['cov_trace_threshold'] and p['cov_threshold_counter_'] < 0:
         p['cov_threshold_counter_'] = p['counter_']
     agents[0].show(save_plots=True)
+    print("End stuff time: %s seconds" % str(time.time() - end_stuff))
     return agents, total_messages, drop_counter, cfp
 
 
