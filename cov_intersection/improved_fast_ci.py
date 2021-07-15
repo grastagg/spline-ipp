@@ -1,3 +1,5 @@
+import time
+import torch
 import numpy as np
 from enum import Enum
 from numpy.linalg import slogdet
@@ -22,17 +24,28 @@ class ImprovedCovarianceIntersection(object):
         if len(covs) == 1:
             return means[0], covs[0]
 
-        inv_covs = [ inv(c) for c in covs ] # invert all so we can use them for IFCI
+        # start = time.time()
+        # inv_covs = [ inv(c) for c in covs ] # invert all so we can use them for IFCI
+        inv_covs = [ torch.linalg.inv(torch.FloatTensor(c)).numpy() for c in covs ]
+        # print("torch invs: %s seconds" % str(time.time()-start))
+
+        # start = time.time()
         omegas = []
         if len(covs) == 2: # only fusing two covariant matrices
             omegas = self.get_two_omega( inv_covs )
         else: # fusing more than 2 covariance matrices
             omegas = self.get_all_omegas( inv_covs )
+        # print("omegas: %s seconds" % str(time.time() - start))
 
         # print("Omegas: %s" % str(omegas))
+        # start = time.time()
         cov = inv( np.asarray( [ np.multiply(omegas[i], inv_covs[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
+        # print("big cov time: %s seconds" % str(time.time()-start))
 
+        # start = time.time()
         mean = np.dot(cov, np.asarray( [ np.dot(np.multiply(omegas[i], inv_covs[i]), means[i]) for i in range(len(omegas)) ] ).sum(axis=0) )
+        # print("big mean time: %s seconds" % str(time.time() - start))
+
         # print("Old Cov shape: %s" % str(covs[0].shape))
         # print("New Cov shape: %s" % str(cov.shape))
         # print("Old Mean shape: %s" % str(means[0].shape))
@@ -41,12 +54,19 @@ class ImprovedCovarianceIntersection(object):
         return mean, cov
 
     def get_two_omega( self, inv_covs ):
-        double_det = slogdet(inv_covs[0] + inv_covs[1])
-        double_det = double_det[0] * double_det[1]
-        det_1 = slogdet(inv_covs[0])
-        det_1 = det_1[0] * det_1[1]
-        det_2 = slogdet(inv_covs[1])
-        det_2 = det_2[0] * det_2[1]
+        # TORCH has been WAY faster than np in these cases
+        t_covs = [ torch.FloatTensor(ii) for ii in inv_covs ]
+        double_det = torch.linalg.slogdet( t_covs[0] + t_covs[1] )[1]
+        det_1 = torch.linalg.slogdet( t_covs[0] )[1]
+        det_2 = torch.linalg.slogdet( t_covs[1] )[1]
+
+        # double_det = slogdet(inv_covs[0] + inv_covs[1])
+        # double_det = double_det[0] * double_det[1]
+        # det_1 = slogdet(inv_covs[0])
+        # det_1 = det_1[0] * det_1[1]
+        # det_2 = slogdet(inv_covs[1])
+        # det_2 = det_2[0] * det_2[1]
+
         omega_1 = ( ( double_det - det_2 + det_1 ) / ( 2 * double_det ) )
         omega_2 = ( ( double_det - det_1 + det_2 ) / ( 2 * double_det ) )
         return [omega_1, omega_2]

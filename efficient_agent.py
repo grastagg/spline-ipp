@@ -286,10 +286,10 @@ class Efficient_Agent:
         self.rec_gp_x.append(self.gp_x)
         self.rec_gp_y.append(self.gp_y)
         self.rec_gp_covariance.append(self.gp_covariance)
-        fuse_time = time.time()
+        # fuse_time = time.time()
         fast_x, _ = fast_ci.fuse(self.rec_gp_x, self.rec_gp_covariance)
         fast_y, fast_cov = fast_ci.fuse(self.rec_gp_y, self.rec_gp_covariance)
-        print("Both fuses time: %s seconds" % str(time.time()-fuse_time))
+        # print("Both fuses time: %s seconds" % str(time.time()-fuse_time))
         self.gp_x = fast_x
         self.gp_y = fast_y
         self.gp_covariance = fast_cov

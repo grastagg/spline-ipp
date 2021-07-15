@@ -95,10 +95,10 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             before_x.append(agent.gp_x)
             before_y.append(agent.gp_y)
             before_c.append(agent.gp_covariance)
-            cov_time = time.time()
-            # agent.cov_intersection_update() # IMPORTANT: Turn these back on to have decentralized
-            # agent.semi_cov_intersection_update()
-            print("Covariance Intersection Time: %s seconds" % str(time.time()-cov_time))
+            # cov_time = time.time()
+            agent.cov_intersection_update() # IMPORTANT: Turn these back on to have decentralized
+            agent.semi_cov_intersection_update()
+            # print("Covariance Intersection Time: %s seconds" % str(time.time()-cov_time))
         # plot_means(agents[0], p['counter_'], 'after')
         # detailed_plot(agents, before_x, before_y, before_c, p)
         agent.mean_x_sum_post.append(np.sum(agent.gp_x))

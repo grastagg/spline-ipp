@@ -130,10 +130,15 @@ class semi_SGPR:
         K_mm_inv_m_i = left_helper @ c_i                                                            # m x 1
 
         # ---- Build m and Lamda ----
-        self.Lambda = K_mm_inv + K_mm_inv @ K_mn @ K_nm @ K_mm_inv / self.wind_sensor_error    # m x m
-        m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_mn                                      # m x n
-        self.m_r = m_left @ self.y_r / self.wind_sensor_error                                  # m x 1
-        self.m_i = m_left @ self.y_i / self.wind_sensor_error                                  # m x 1
+        Sigma = np.linalg.inv(K_mm + K_mn @ K_nm)
+        self.Lambda = K_mm @ Sigma @ K_mm
+
+        self.m_r = K_mm @ Sigma @ K_mn @ self.y_r
+        self.m_i = K_mm @ Sigma @ K_mn @ self.y_i
+        # self.Lambda = K_mm_inv + K_mm_inv @ K_mn @ K_nm @ K_mm_inv / self.wind_sensor_error    # m x m
+        # m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_mn                                      # m x n
+        # self.m_r = m_left @ self.y_r / self.wind_sensor_error                                  # m x 1
+        # self.m_i = m_left @ self.y_i / self.wind_sensor_error                                  # m x 1
 
         # ---- Beta Bar Calculations ----
         B_bar_left = np.linalg.inv(G_inv_r + phi.T @ K_mm_inv @ phi)                               # nb x nb
