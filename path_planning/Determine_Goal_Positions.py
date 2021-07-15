@@ -73,11 +73,11 @@ def random_goals( agent, p ):
         goal_xy = want_points_xy[neighbor_squares[chosen_ind]]
 
     else:
-        if agent.goal_counter < 1:
+        if agent.goal_counter < 2:
             goal_xy = agent.get_local_goal_position_as_xy()
             agent.goal_counter += 1
         else:
-            lower = 2
+            lower = 1.5
             look_ahead = 10
             br = p['boundary'].real - lower
             bi = p['boundary'].imag - lower
@@ -85,7 +85,8 @@ def random_goals( agent, p ):
             head = agent.current_heading.real
             x_end = r.real + look_ahead * np.cos(head)
             y_end = r.imag + look_ahead * np.sin(head)
-            if x_end > br or x_end < lower or y_end > bi or y_end < lower:  # close to any edge
+            # if x_end > br or x_end < lower or y_end > bi or y_end < lower:  # close to any edge
+            if r.real > br or r.real < lower or r.imag > bi or r.imag < lower:  # close to any edge
                 goal_xy = [p['boundary'].real // 2, p['boundary'].imag // 2]
             else:
                 goal_xy = [x_end, y_end]
