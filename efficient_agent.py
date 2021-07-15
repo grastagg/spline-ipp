@@ -57,6 +57,7 @@ class Efficient_Agent:
         self.final_goal_position = self.p['final_goals'][self.id]#0+1j*0
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
+        self.goal_counter = 0
         self.path_coords = []
         self.known_obstacles = [] # This is (x,y) coords of where the obstacles are
         self.obstacle_radii = [] # floats that describe the radius of each obstacle

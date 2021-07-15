@@ -31,8 +31,9 @@ def get_theta_from_controller(agents, pids, additive_time_step, p):
                 else:
                     desired_heading = calc_desired_heading(wind_x, wind_y, naive_heading)
                 desired_h.append(desired_heading)
-                pid.setpoint = desired_heading
-                pid_headings.append( pid(c_h, dt=1.5) )  # must do dt for deterministic purposes
+                # pid.setpoint = naive_heading#desired_heading
+                # pid_headings.append( pid(c_h))#, dt=1.5) )  # must do dt for deterministic purposes
+                pid_headings.append(naive_heading)
                 counter += 1
         else:
             raise Warning("--- Not valid controller method ---")

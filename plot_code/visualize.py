@@ -6,6 +6,7 @@ import matplotlib as mpl
 import matplotlib.collections
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
+from matplotlib.lines import Line2D
 import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
 from ode import get_beta, get_estimated_beta
@@ -267,7 +268,7 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
 
     # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)
 
-def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y):
+def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y, headings):
     # q_len = 7
     wind_scalar = 2
     b_x = p['boundary'].real
@@ -288,6 +289,14 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y)
         circles.append(plt.Circle((r.real[i], r.imag[i]), p['greedy_radius'], color='lime', fill=False))
     for circle in circles:
         ax.add_patch(circle)
+    plot_dir = []
+    for ii, h in enumerate(headings):
+        x_end = r.real[ii] + 5 * np.cos(h)
+        y_end = r.imag[ii] + 5 * np.sin(h)
+        plot_dir.append(Line2D(np.array([r.real[ii], x_end]), np.array([r.imag[ii], y_end]), color="red"))
+    for pl in plot_dir:
+        ax.add_line(pl)
+
     if p['PID']:
         for pos in p['local_goal_positions']:
             plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)

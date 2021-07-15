@@ -158,7 +158,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=150)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1500)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -289,6 +289,8 @@ def get_params():
     parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--greedy_path_planning", help="Whether or not to use uncertainty greedy path planning alg",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--random_path_planning", help="Whether or not to use random choices",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))

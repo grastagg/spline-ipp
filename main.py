@@ -109,7 +109,7 @@ def main(p):
         # ------------------------------ CENTRALIZED ------------------------------------------
         print("Starting centralized...")
         s_time = time.time()
-        non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse)
+        non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse, theta[-1].real)
         print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
         # ------------------------------ CENTRALIZED ------------------------------------------
@@ -315,7 +315,7 @@ def main(p):
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
-    seed_ = 789342
+    seed_ = 6787
     random.seed(seed_)
     np.random.seed(seed_)
 

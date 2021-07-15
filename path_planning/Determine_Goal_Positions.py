@@ -29,6 +29,8 @@ def determine_goal_position( agents, p ):
 
             if p['greedy_path_planning']:
                 agent = greedy_goals(agent, p)
+            elif p['random_path_planning']:
+                agent = random_goals(agent, p)
             else:
                 agent = determine_new_goal(agent, final_dist, p)
 
@@ -45,6 +47,56 @@ def determine_goal_position( agents, p ):
 
     return [agent.local_goal_position for agent in agents], [agent.final_goal_position for agent in agents], agents
     # return [ agent.get_goal_position() for agent in agents ], agents
+
+def random_goals( agent, p ):
+    [X, Y] = get_spaced_X_Y(p)
+    want_points_xy = []
+    for x, y in zip(X.flatten(), Y.flatten()):
+        want_points_xy.append((x, y))
+
+    agent_pos = agent.get_current_position_as_xy()
+
+    closest_square = find_index_of_closest_square(agent_pos, want_points_xy)
+    neighbor_squares = find_neighbor_squares(closest_square, want_points_xy, p)
+    # check if any agents in my greedy radius, if so choose neighbor square that maximizes distance between us
+    positions_to_avoid = find_positions_to_avoid(agent, agent_pos, p)  # list of all agents inside our greedy radius
+
+    if len(positions_to_avoid) > 0:  # meaning there are other agents in our greedy circle # COLLISION AVOIDANCE # IMPORTANT: need to add obstacles to this if statement not just other agents
+        # max distance between my position and all positions in this list
+        all_dist_tups = get_all_distance_index_tuples(positions_to_avoid, want_points_xy, neighbor_squares)
+
+        # descending order ... sorted by farthest first
+        sorted_inds = [ sorted(dist_ind, key=lambda tup: tup[0], reverse=True) for dist_ind in all_dist_tups ]
+        sorted_inds = [ [tup[1] for tup in m] for m in sorted_inds ]
+
+        chosen_ind = find_sq_index_farthest_from_all_agents(sorted_inds)
+        goal_xy = want_points_xy[neighbor_squares[chosen_ind]]
+
+    else:
+        if agent.goal_counter < 1:
+            goal_xy = agent.get_local_goal_position_as_xy()
+            agent.goal_counter += 1
+        else:
+            lower = 2
+            look_ahead = 10
+            br = p['boundary'].real - lower
+            bi = p['boundary'].imag - lower
+            r = agent.current_position
+            head = agent.current_heading.real
+            x_end = r.real + look_ahead * np.cos(head)
+            y_end = r.imag + look_ahead * np.sin(head)
+            if x_end > br or x_end < lower or y_end > bi or y_end < lower:  # close to any edge
+                goal_xy = [p['boundary'].real // 2, p['boundary'].imag // 2]
+            else:
+                goal_xy = [x_end, y_end]
+            agent.goal_counter = 0
+
+    goal_complex = goal_xy[0] + 1j * goal_xy[1]
+    agent.final_goal_position = goal_complex
+    path = [agent.get_current_position_as_xy(), goal_xy]
+    agent.set_path_coords(path)
+    agent.set_local_goal_position_from_xy_tup(path[1])
+    return agent
 
 def greedy_goals( agent, p ):
     [X, Y] = get_spaced_X_Y(p)

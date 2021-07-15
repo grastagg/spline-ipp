@@ -107,7 +107,8 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     f = get_beta(r, boundary, p)
 
     # eith = np.asarray( [ np.exp(t) * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0]) ] )
-    eith = np.asarray([2 * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0])])
+    speed = 3
+    eith = np.asarray([speed * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0])])
 
     y_dot = eith + f
     tmp_dot = K * (theta_d - theta)

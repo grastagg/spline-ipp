@@ -8,7 +8,7 @@ from calc_error import semi_parametric_error, non_parametric_error
 from plot_code.visualize import simple_quiver_plot, quiver_plot, wind_var_plot
 
 
-def centralized_main( r, z, p, cent_results_p, central_sparse ):
+def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # centralized information filter method
     start = time.time()
     cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
@@ -70,13 +70,13 @@ def centralized_main( r, z, p, cent_results_p, central_sparse ):
         V = q_len * beta.imag + 0 * Y
         p['title_'] = "Non-Parametric Central"
         # if p['nci_samples'] == p['num_samples']:
-        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1])
+        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1], theta)
         # else:
-        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1])
-        # simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0],
-        #                    p['want'][:, 1])
-        simple_quiver_plot(X, Y, U, V, sparse_model.mean_r, sparse_model.mean_i, r, p, p['want'][:, 0],
-                           p['want'][:, 1])
+        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1], theta)
+        simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0],
+                           p['want'][:, 1], theta)
+        # simple_quiver_plot(X, Y, U, V, sparse_model.mean_r, sparse_model.mean_i, r, p, p['want'][:, 0],
+        #                    p['want'][:, 1], theta)
 
         # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'Non_Central')
         p['show_plots'] = False
