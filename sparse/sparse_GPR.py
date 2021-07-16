@@ -74,12 +74,15 @@ class sparse_gpr:
         sample = combined[indices]
         self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
 
-    def optimize_params_and_inducing(self):
+    def optimize_params_and_inducing(self, seeds=None):
         Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
         ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
 
-        self.random_point_samples()  # this choose a random spread of points throughout all the data points we have
-        Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
+        if seeds is None:
+            self.random_point_samples()  # this choose a random spread of points throughout all the data points we have
+            Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
+        else:
+            Us = [seeds[:, 0].reshape(-1, 1), seeds[:, 1].reshape(-1, 1)]
 
         theta, X_ur, X_ui = opt_main(Xs, ys, Us, list(self.theta), self.p, title=self.title)
         theta, X_ur, X_ui = np.asarray(theta), np.asarray(X_ur), np.asarray(X_ui)

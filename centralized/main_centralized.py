@@ -4,6 +4,7 @@ from filters.filters import cent_info_filter
 from gpr.gp import central_update_wind_field
 from ode import get_beta, get_estimated_beta
 from metrics.bhatta import bhattacharyya_gaussian_distance
+from clustering.cluster_positions import cluster_past_positions
 from calc_error import semi_parametric_error, non_parametric_error
 from plot_code.visualize import simple_quiver_plot, quiver_plot, wind_var_plot
 
@@ -16,15 +17,22 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
 
     non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
 
+    cent_results_p['all_r'] = cent_results_p['all_r'] + list(r)
+    cent_results_p['all_z'] = cent_results_p['all_z'] + list(z)
+
+    # Clustering of known data points
+    if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:
+        cluster_time = time.time()
+        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p)
+        print("Cluster time: %s seconds" % str(time.time() - cluster_time))
+
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
     start = time.time()
     sparse_model = central_sparse[0]
-    cent_results_p['all_r'] = cent_results_p['all_r'] + list(r)
-    cent_results_p['all_z'] = cent_results_p['all_z'] + list(z)
     sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
     # sparse_model.add_temp_inducing(list(r), list(z))
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-        sparse_model.optimize_params_and_inducing()
+        sparse_model.optimize_params_and_inducing(seeds=centers)
     sparse_model.prediction(p['want'])
     r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
     cent_sparse_err = non_parametric_error(r_est, i_est, p)
@@ -37,7 +45,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
     # semi_sgpr_model.add_temp_inducing(list(r), list(z))
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-        semi_sgpr_model.optimize_params_and_inducing()
+        semi_sgpr_model.optimize_params_and_inducing(seeds=centers)
     semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])
     r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
     cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])

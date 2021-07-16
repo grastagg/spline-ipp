@@ -53,7 +53,7 @@ class Model(nn.Module):
         # plt.scatter(np.zeros(X_ui.shape), X_ui, label='Inducing Y variables', c='lime')
         plt.plot(self.X_r[-1], self.X_i[-1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2,
                  markersize=12)
-        plt.plot(self.X_r.numpy(), self.X_i.numpy(), label='Agent Path', color='cyan', linewidth=1.5)
+        # plt.scatter(self.X_r.numpy(), self.X_i.numpy(), label='Agent Path', color='cyan', linewidth=1.5)
 
         if self.p['counter_'] > 0:
             bound = self.p['boundary']
@@ -186,7 +186,8 @@ def opt_main(Xs, ys, Us, theta, p, title):
     # plt.show()
     # print(losses[-1])
     print("Total time for semi SGPR optimization: %s seconds" % str(time.time()-start))
-    # m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
+    if "Central Semi SGPR" in title:
+        m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
 
     return m.theta_weights.detach().numpy(), m.weights_r.detach().numpy(), m.weights_i.detach().numpy()
 

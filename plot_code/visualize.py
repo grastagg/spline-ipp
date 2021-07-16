@@ -567,9 +567,9 @@ def all_times_comparison(cent_results_p, p):
     # plt.plot(sgp_time, label="Centralized SGPR Time")
     # plt.plot(semi_sgp_time, label="Centralized Semi SGPR Time")
     plt.plot(new_p, label="Centralized Parametric Time")
-    plt.plot(new_gp, label="Centralized GPR Time")
     plt.plot(new_sgp, label="Centralized SGPR Time")
     plt.plot(new_semi, label="Centralized Semi SGPR Time")
+    plt.plot(new_gp, label="Centralized GPR Time")
 
     plt.ylabel('Time in Seconds')
     plt.xlabel('Time Steps')
@@ -584,7 +584,7 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     cent_param.pop(0) # this is because the first timestep is messy and not all models have an estimation yet
     cent_non.pop(0)
     cent_semi.pop(0)
-    # plt.plot(cent_param, label='Centralized Parametric')
+    plt.plot(cent_param, label='Centralized Parametric')
     plt.plot(cent_non, label='Centralized Non-Parametric')
     plt.plot(cent_semi, label='Centralized Semi-Parametric')
     plt.plot(cent_sparse, label='Centralized Sparse GPR')
