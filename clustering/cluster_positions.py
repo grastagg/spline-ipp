@@ -36,7 +36,7 @@ def cluster_past_positions(all_data, p):
     print("Data shape: %s" % str(data.shape))
 
     # clustered = DBSCAN(eps=3, min_samples=3).fit(data)
-    clustered = MeanShift(bandwidth=3).fit(data)
+    clustered = MeanShift(bandwidth=3, bin_seeding=True).fit(data)
     labels = clustered.labels_  # if there are '-1's in this list then it thinks some points are outliers/noise
     if -1 in labels:
         print("<><><><><><><><><><><><><><><><><><><><> -1 in DBSCAN <><><><><><><><><><><><><><><><><><><><>")
