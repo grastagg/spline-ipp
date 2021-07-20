@@ -21,10 +21,12 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     cent_results_p['all_z'] = cent_results_p['all_z'] + list(z)
 
     # Clustering of known data points
+    cl_time = 0.0
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:
         cluster_time = time.time()
         num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p)
-        print("Cluster time: %s seconds" % str(time.time() - cluster_time))
+        cl_time = time.time() - cluster_time
+        print("Cluster time: %s seconds" % str(cl_time))
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
     start = time.time()
@@ -38,7 +40,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     cent_sparse_err = non_parametric_error(r_est, i_est, p)
     cent_results_p['cent_sparse_gpr_err'].append(cent_sparse_err)
     cent_results_p['cent_sgp_trace'].append(np.trace(sparse_model.cov))
-    cent_results_p['cent_sgp_time'].append((time.time() - start))
+    cent_results_p['cent_sgp_time'].append((time.time() - start) + cl_time)
 
     start = time.time()
     semi_sgpr_model = central_sparse[1]
@@ -51,7 +53,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])
     cent_results_p['cent_semi_sgpr_err'].append(cent_semi_sgpr_err)
     cent_results_p['cent_semi_sgp_trace'].append(np.trace(semi_sgpr_model.cov))
-    cent_results_p['cent_semi_sgp_time'].append((time.time() - start))
+    cent_results_p['cent_semi_sgp_time'].append((time.time() - start) + cl_time)
 
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------

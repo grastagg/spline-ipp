@@ -185,7 +185,7 @@ def opt_main(Xs, ys, Us, theta, p, title):
     # plt.legend()
     # plt.show()
     # print(losses[-1])
-    print("Total time for semi SGPR optimization: %s seconds" % str(time.time()-start))
+    print("Total time for optimization: %s seconds" % str(time.time()-start))
     # if "Central Semi SGPR" in title:
     #     m.plot_inducing_points(m.weights_r.detach().numpy(), m.weights_i.detach().numpy(), show=True, title=title)
 
