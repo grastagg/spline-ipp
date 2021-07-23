@@ -1,14 +1,58 @@
+import random
 import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('seaborn-whitegrid')
+from gpr.gp import create_K_GPR_matrix
 from sklearn.cluster import DBSCAN
 from sklearn.cluster import MeanShift
-from mean_shift.quick_ms import meanshift
-from mean_shift.best_ms import run_best_ms
-from mean_shift import ms_and_kernels as ms
-from mean_shift.ms_scratch import mean_shift_scratch
 
+def centroidnp(arr):
+    length = arr.shape[0]
+    sum_x = np.sum(arr[:, 0])
+    sum_y = np.sum(arr[:, 1])
+    return sum_x/length, sum_y/length
 
+# Kernel Clustering
+def kernel_clustering(K, coords, s_rad, show_plot=False):
+    # Clusters
+    clusters, clusters_idx, all_biggest = [], [], []
+    rad_2 = s_rad ** 2
+    row_sums = K.sum(axis=1)
+
+    while sum([len(sublist) for sublist in clusters_idx]) < len(coords):
+        # Get row sums
+        biggest = np.argmax(row_sums)
+        all_biggest.append(biggest)
+
+        # Gather points found inside biggest's significant radius
+        inside, inside_idx = [], []
+        center_x, center_y = coords[biggest]
+
+        for i, coord in enumerate(coords):
+            cx, cy = coord
+            left = (cx - center_x) ** 2 + (cy - center_y) ** 2
+            if left <= rad_2 and row_sums[i] > 0:
+                inside.append(coord)
+                inside_idx.append(i)
+        clusters.append(inside)
+        clusters_idx.append(inside_idx)
+
+        row_sums[np.asarray(inside_idx)] = 0  # reset all row sum values of clustered coords to 0
+
+    centroids = [centroidnp(np.stack(cluster)) for cluster in clusters]
+
+    if show_plot:
+        c_colors = [('#%06X' % random.randint(0, 0xFFFFFF)) for _ in range(len(clusters))]  # creates random colors
+        for i, cluster in enumerate(clusters):
+            clust = np.stack(cluster)
+            plt.scatter(clust[:, 0], clust[:, 1], color=c_colors[i])
+        lit = "Number of Clusters: " + str(len(clusters))
+        for cent in centroids:
+            plt.scatter(cent[0], cent[1], marker="*", color='black')
+        plt.title(lit)
+        plt.show()
+
+    return centroids, clusters
 
 def cluster_past_positions(all_data, p):
     '''
@@ -40,58 +84,48 @@ def cluster_past_positions(all_data, p):
     data_i = data.imag
     data = np.stack((data_r, data_i), axis=1)
     print("Data shape: %s" % str(data.shape))
-    bandwidth = 2
-    # labels = mean_shift_scratch(data, 1.5)
-
-    # clustered = meanshift(data, bandwidth=2, steps=300)
-    # labels = enumerate(clustered)
-
-    # clustered = DBSCAN(eps=3, min_samples=3).fit(data)
-
-    clustered = MeanShift(bandwidth=bandwidth, bin_seeding=True, n_jobs=-1).fit(data)
-    labels = clustered.labels_  # if there are '-1's in this list then it thinks some points are outliers/noise
-
-    # labels, centers = run_best_ms(data, bandwidth=3)
+    # bandwidth = 2
 
     # model = ms.MeanShift(kernel_func=ms.flat_kernel, bandwidth=3, n_jobs=-1)  # ms.gaussian_kernel
     # labels = model.fit_predict(data)
 
-    if -1 in labels:
-        print("<><><><><><><><><><><><><><><><><><><><> -1 in CLUSTERING <><><><><><><><><><><><><><><><><><><><>")
-    num_cluster = len(set(labels))
+    # IMPORTANT: Kernel Clustering
+    print(f"Significance Radius: {p['sig_radius']}")
+    # K = create_K_GPR_matrix(data, p)
+    K = p['Cent_K_nn']
+    print(f"K shape from central: {K.shape}")
+    centroids, clusters = kernel_clustering(K, data, p['sig_radius'], show_plot=False)
+    stacked_cent = np.stack(centroids)
+
+    num_cluster = stacked_cent.shape[0]  #len(set(labels))
     print("Number of clusters from Clustering: %s" % str(num_cluster))
 
-    clusters = [[] for _ in set(labels)]
-    for lab, dat in zip(labels, data):  # loop through data and labels
-        clusters[lab].append( dat )
+    # clusters = [[] for _ in set(labels)]
+    # for lab, dat in zip(labels, data):  # loop through data and labels
+    #     clusters[lab].append( dat )
 
     # Plot the data
-    # plt.scatter(data, label='Past Positions', color='gold')
-    b_x = p['boundary'].real
-    b_y = p['boundary'].imag
-    fig, ax = plt.subplots()
-    plt.xlim((-1, b_x + 1))
-    plt.ylim((-1, b_y + 1))
-    colors = ['tab:blue', 'tab:orange', 'tab:green', 'tab:red', 'tab:purple', 'tab:brown', 'tab:pink',
-              'tab:gray', 'tab:olive', 'tab:cyan']
-    for i, cluster in enumerate(clusters):
-        cluster_lab = "Cluster " + str(i)
-        x = np.stack(cluster)[:, 0]
-        y = np.stack(cluster)[:, 1]
-        plt.scatter(x, y, color=colors[(i % len(colors))])  #  label=cluster_lab,
 
-    col_1, col_2 = clustered.cluster_centers_[:, 0], clustered.cluster_centers_[:, 1]
+    # b_x = p['boundary'].real
+    # b_y = p['boundary'].imag
+    # fig, ax = plt.subplots()
+    # plt.xlim((-1, b_x + 1))
+    # plt.ylim((-1, b_y + 1))
+    # colors = ['tab:blue', 'tab:orange', 'tab:green', 'tab:red', 'tab:purple', 'tab:brown', 'tab:pink',
+    #           'tab:gray', 'tab:olive', 'tab:cyan']
+    # # colors = [('#%06X' % random.randint(0, 0xFFFFFF)) for _ in range(len(clusters))]  # creates random colors
+    # for i, cluster in enumerate(clusters):
+    #     x = np.stack(cluster)[:, 0]
+    #     y = np.stack(cluster)[:, 1]
+    #     plt.scatter(x, y, color=colors[(i % len(colors))])
+    #
+    # # col_1, col_2 = clustered.cluster_centers_[:, 0], clustered.cluster_centers_[:, 1]
+    # col_1, col_2 = stacked_cent[:, 0], stacked_cent[:, 1]
+    #
+    # plt.scatter(col_1, col_2, marker='*', color='m', label="Centers")
+    # plt.legend()
+    # title_ = "Clustering with " + str(num_cluster) + " clusters"
+    # plt.title(title_)
+    # plt.show()
 
-    plt.scatter(col_1, col_2, marker='*', color='m', label="Centers")
-
-    circles = [ plt.Circle((x,y), bandwidth, fill=False, lw=0.25, color='r') for x,y in zip(col_1, col_2) ]
-    for c in circles:
-        ax.add_patch(c)
-
-    # plt.scatter(centers[:, 0], centers[:, 1], marker='*', color='m', label="Centers")
-    plt.legend()
-    title_ = "Clustering with " + str(num_cluster) + " clusters"
-    plt.title(title_)
-    plt.show()
-
-    return num_cluster, clustered.cluster_centers_  #model.cluster_centers_  #clustered.cluster_centers_
+    return num_cluster, stacked_cent #clustered.cluster_centers_

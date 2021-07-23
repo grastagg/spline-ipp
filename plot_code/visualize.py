@@ -2,6 +2,7 @@ import math
 import time
 import matplotlib
 import numpy as np
+import seaborn as sns
 import matplotlib as mpl
 import matplotlib.collections
 import matplotlib.pyplot as plt
@@ -268,12 +269,14 @@ def quiver_plot(X, Y, U, V, X_, Y_, U_, V_, est_x_slot, est_y_slot, r, p, true_x
 
     # plt.quiver(p['want'][:, 0], p['want'][:, 1], est_x_slot, est_y_slot, color='blue')  # , scale=wind_scalar)
 
-def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y, headings):
+def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y, headings, all_r):
     # q_len = 7
     wind_scalar = 2
     b_x = p['boundary'].real
     b_y = p['boundary'].imag
     fig, ax = plt.subplots()
+    # ax.set_aspect('equal', adjustable='box')
+    plt.axis('square')
     t = p['title_'] + ' ' + str(p['counter_'])
     plt.title(t)
     ax.set_xlim((-2, b_x+2))
@@ -286,9 +289,17 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y,
     for i in range( r.shape[0] ):
         plt.plot( r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
         # circles.append( plt.Circle((r.real[i], r.imag[i]), p['neighbor_radius'], color='firebrick', fill=False) )
-        circles.append(plt.Circle((r.real[i], r.imag[i]), p['greedy_radius'], color='lime', fill=False))
+        # circles.append(plt.Circle((r.real[i], r.imag[i]), p['greedy_radius'], color='lime', fill=False))
+
+    for pos in all_r:
+        circles.append(plt.Circle((pos.real, pos.imag), p['sig_radius'], fill=False, color='lime'))
+
     for circle in circles:
         ax.add_patch(circle)
+
+    for pos in all_r:
+        plt.scatter(pos.real, pos.imag, color='m')
+
     plot_dir = []
     for ii, h in enumerate(headings):
         x_end = r.real[ii] + 5 * np.cos(h)
@@ -318,6 +329,59 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y,
 
     plt.clf()
     plt.close(fig)
+
+def scale(val, minn, maxx, scale_val):
+    return (((val - minn) / (maxx - minn)) * scale_val)
+
+def find_nearest(array, value):
+    array = np.asarray(array)
+    idx = (np.abs(array - value)).argmin()
+    return idx
+
+def visualize_cov( input_mat, descr, all_r=None ):
+    '''
+    Used code from https://juanitorduz.github.io/gaussian_process_reg/
+    '''
+    if all_r is not None:
+        x, y = [], []
+        for comp in all_r:
+            x.append(scale(comp.real, 0, 50, 20))
+            y.append(scale(comp.imag, 0, 50, 20))
+
+    epsilon = 0.5  #0.2 #np.percentile(input_mat.flatten(), 75)
+    # index_closest_eps = find_closest_to_eps(input_mat.flatten(), epsilon)
+    closest_idx = find_nearest(input_mat.flatten(), epsilon)
+    idx_2D = (closest_idx // input_mat.shape[0], closest_idx % input_mat.shape[0])
+
+    highest = np.argmax(input_mat.flatten())
+    highest_2D = (highest // input_mat.shape[0], highest % input_mat.shape[0])
+
+    idx_2D = (idx_2D[1], idx_2D[0])
+    highest_2D = (highest_2D[1]+.5, highest_2D[0]+.5)
+
+    dist = get_distance_to_goal(highest_2D, idx_2D)
+
+    descr += " distance " + str(dist)
+
+    sns.set_style(
+    style='darkgrid',
+    rc={'axes.facecolor': '.9', 'grid.color': '.8'})
+    sns.set_palette(palette='deep')
+    fig, ax = plt.subplots(figsize=(10, 8))
+    sns.heatmap(data=input_mat, cmap='Blues', ax=ax, vmin=epsilon)
+    ax.set(title=descr)
+    ax.invert_yaxis()
+    if all_r is not None:
+        plt.scatter(x, y, label='all_points', color='lightcoral')
+    circ = plt.Circle((highest_2D[0], highest_2D[1]), dist, color='lime', fill=False)
+    ax.add_patch(circ)
+    plt.show()
+    return
+
+def visualize_K(K, p):  # can be K or Ks or Kss
+    print(f"K shape: {K.shape}")
+    visualize_cov(K[p['counter_']].reshape(20,20), "Centralized K_fs")
+    return
 
 
 def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):

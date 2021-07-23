@@ -74,6 +74,13 @@ def main(p):
     if p['redraw_plot']:
         fig, plt_ax, plt_positions, plt_final_goals, plt_greedy_rad = initialize_interactive_plots(agents, p)
 
+    # Calculate length scale circle of significance radius
+    significance_factor = 0.8
+    length_scale = p['length_scale']
+    sigma_f = p['sigma_f']
+    p['sig_radius'] = (np.log(significance_factor) / (sigma_f * -length_scale))
+    print(f"Significance Radius: {p['sig_radius']}")
+
     additive_time_step = 0
 
     print("Loop %s Times" % str(t_span.shape[0]))

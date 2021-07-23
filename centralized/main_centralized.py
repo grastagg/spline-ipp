@@ -8,6 +8,33 @@ from clustering.cluster_positions import cluster_past_positions
 from calc_error import semi_parametric_error, non_parametric_error
 from plot_code.visualize import simple_quiver_plot, quiver_plot, wind_var_plot
 
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+def scale(val, minn, maxx, scale_val):
+    return (((val - minn) / (maxx - minn)) * scale_val)
+
+def visualize_cov( input_mat, all_r, descr ):
+    '''
+    Used code from https://juanitorduz.github.io/gaussian_process_reg/
+    '''
+    x, y = [], []
+    for comp in all_r:
+        x.append(scale(comp.real, 0, 50, 20))
+        y.append(scale(comp.imag, 0, 50, 20))
+
+    sns.set_style(
+    style='darkgrid',
+    rc={'axes.facecolor': '.9', 'grid.color': '.8'})
+    sns.set_palette(palette='deep')
+    fig, ax = plt.subplots(figsize=(10, 8))
+    sns.heatmap(data=input_mat, cmap='Blues', ax=ax)
+    ax.set(title=descr)
+    ax.invert_yaxis()
+    plt.scatter(x, y, label='all_points', color='lightcoral')
+    plt.show()
+    return
+
 
 def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # centralized information filter method
@@ -84,7 +111,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         # else:
         #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1], theta)
         simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0],
-                           p['want'][:, 1], theta)
+                           p['want'][:, 1], theta, cent_results_p['all_r'])
         # simple_quiver_plot(X, Y, U, V, sparse_model.mean_r, sparse_model.mean_i, r, p, p['want'][:, 0],
         #                    p['want'][:, 1], theta)
 
@@ -114,5 +141,11 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         # wind_var_plot(cent_results_p['semi_cov'][-1], p, "Centralized Semi Cov")
         # wind_var_plot(cent_results_p['gpr_cov'][-1], p, "Centralized Non Cov")
         p['save_plots'], p['show_plots'] = False, False
+
+    # # Visualize Some Covs
+    # # visualize_cov(cent_results_p['gpr_cov'][-1], cent_results_p['all_r'], "Centralized GPR Cov")
+    # row_0 = cent_results_p['gpr_cov'][-1][200].reshape(20,20)
+    # print(f"row_0 size: {row_0.shape}")
+    # visualize_cov(row_0, cent_results_p['all_r'], "Centralized GPR Cov Row 0")
 
     return non_param_err, semi_param_err, param_err, cent_results_p  #est_X, est_Y, non_cov, norm_nees, semi_nees, cen_x_hat2_r, cen_x_hat2_i

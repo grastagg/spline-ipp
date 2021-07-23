@@ -8,7 +8,7 @@ from utils import get_spaced_X_Y
 from scipy.interpolate import lagrange
 from metrics.estimation_metrics import NEES, point_wise_std_and_err
 from ode import get_beta, get_estimated_beta
-from plot_code.visualize import plot_flow_field_info
+from plot_code.visualize import plot_flow_field_info, visualize_K
 from filters.dhif import dhif_compute_received_messages
 from calc_error import semi_parametric_error, get_cos_vector
 from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
@@ -321,7 +321,10 @@ def dec_non_parametric( agent, p ):
 
     agent.wind_field_meas = wind_f_m
 
-    estimate_X, estimate_Y, wind_variance = GPR_calc(p, agent.wind_field_meas)
+    agent_bool = False
+    if agent.id == 0:
+        agent_bool = True
+    estimate_X, estimate_Y, wind_variance = GPR_calc(p, agent.wind_field_meas, agent_0=agent_bool)
     # if len(wind_f_m.shape) >= 2 and agent.get_id() == 0:
     #     poly = lagrange_approx(agent.get_wind_field_meas()[:, :2])
     return estimate_X, estimate_Y, wind_variance
@@ -345,7 +348,7 @@ def cen_non_parametric( r, p ):
 
     # p['wind_field_measures'] = prune_measurements(p)
 
-    estimate_X, estimate_Y, wind_variance = GPR_calc(p, p['wind_field_measures'])
+    estimate_X, estimate_Y, wind_variance = GPR_calc(p, p['wind_field_measures'], central_bool=True)
     return estimate_X, estimate_Y, wind_variance
 
 
@@ -353,7 +356,7 @@ def random_wind_sensor_clipped_normal():
     x = np.random.normal(0, 1, 1)
     return x if x >= 0 else 0
 
-def GPR_calc( p, wind, w_sensor_err=None ):
+def GPR_calc( p, wind, w_sensor_err=None, central_bool=False, agent_0=False ):
     '''
         Description
         :param p: Global Parameters for this run
@@ -369,9 +372,13 @@ def GPR_calc( p, wind, w_sensor_err=None ):
         K_GPR = create_K_GPR_matrix(wind, p)  # num_entries x num_entries shape
     else:  # Decentralized version where there is only one measurement...just skip until each agent as at least 2
         return 0, 0, 0
-
+    p['Cent_K_nn'] = np.copy(K_GPR)
     # Update Ks (which is the relationship between measurement points and the grid points)
     Ks = create_Ks_matrix(wind, p)  # num_entries x 400 shape
+
+    # visualize_K(K_GPR, p)
+    # if agent_0:
+    #     visualize_K(Ks, p)
 
     if p['use_cholesky']:
         L = np.linalg.cholesky( (K_GPR + w_sensor_err * np.eye(K_GPR.shape[0])) )
