@@ -677,11 +677,11 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     s_t = post + 'Semi-Parametric Agent'
     spt = post + 'Sparse Agent'
     sst = post + 'Semi SGPR Agent'
-    # plt.plot(param_avg, label=p_t)
-    # plt.plot(non_avg, label=n_t)
-    # plt.plot(semi_avg, label=s_t)
-    # plt.plot(sparse_avg, label=spt)
-    # plt.plot(semi_SGPR_avg, label=sst)
+    plt.plot(param_avg, label=p_t)
+    plt.plot(non_avg, label=n_t)
+    plt.plot(semi_avg, label=s_t)
+    plt.plot(sparse_avg, label=spt)
+    plt.plot(semi_SGPR_avg, label=sst)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')

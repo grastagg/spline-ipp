@@ -175,9 +175,8 @@ def main(p):
 
             semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
             r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
-            agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i,
-                                                        p, murphy_check=p['murphy_semi'])
-            # agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
+            agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
+            agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
             print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
         # ------------------------------ SEMI-GPR ---------------------------------------------
 
@@ -198,6 +197,9 @@ def main(p):
                     # oa.other_u[ii] = (semi_sparse.m_r + 1j * semi_sparse.m_i).flatten().tolist()  #, semi_sparse.Lambda] # TODO: Do we need Lambda since the Z and u are just being used as data and we only need to add some type of process uncertinaty or sensor uncertainty
         # ---- Send Inducing Point Distribution for SPARSE ONLY ----
 
+
+        # ---- SGPR Decentralized Predictive Posterior Calculations ----
+
         for i, agent in enumerate(agents):
             sparse_mod = sparse_models[i]
 
@@ -210,6 +212,8 @@ def main(p):
 
             print("------------AGENT %s SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.sparse_err)))
         print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
+
+        # ---- SGPR Decentralized Predictive Posterior Calculations ----
 
 
 
@@ -329,8 +333,8 @@ def main(p):
                                  cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
     all_times_comparison(cent_results_p, p)
-    all_traces_comparison(cent_results_p, p)
-    bhatta_comparison(cent_results_p, p)
+    # all_traces_comparison(cent_results_p, p)
+    # bhatta_comparison(cent_results_p, p)
 
     # for agent in agents:
     #     agent.show()

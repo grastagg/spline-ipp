@@ -252,9 +252,13 @@ class sparse_gpr:
         if X_test is None:
             X_test = self.p['want']
 
+        # Since the keys refer to which agent sent the information, we will save away one list of keys to maintain order
+        keys = list(Z_dict.keys())
+        print(f"Decentralized prediction keys list: {keys}")
+
         # Combine inducing point locations Z and received values m in complex form
-        all_z = self.stack_dicts(Z_dict, (self.X_ur + 1j*self.X_ui))
-        all_m = self.stack_dicts(m_dict, (self.m_r + 1j * self.m_i))
+        all_z = self.stack_dicts(Z_dict, (self.X_ur + 1j * self.X_ui), keys)
+        all_m = self.stack_dicts(m_dict, (self.m_r + 1j * self.m_i), keys)
         # print(f"all_z shape: {all_z.shape}")
         # print(f"all_m shape: {all_m.shape}")
 
@@ -266,6 +270,7 @@ class sparse_gpr:
         # ---- Build K_su and K_ss ----
         K_su = self.create_Ks_matrix(X_test, Z_comb, self.p)                  # s x u
         K_us = K_su.T                                                         # u x s
+        K_ss = self.vectorized(X_test, self.p)                                # s x s
 
         # --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR -----------------
 
@@ -275,8 +280,25 @@ class sparse_gpr:
         # --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR -----------------
 
         # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
+        # TODO: Make sure to add the current agent's lambda term to the dict or just to the process somehow, this agent's Lambda MUST be first because I PUT Z AND M FIRST up above, concatenations...have this agent's info first
+        # Compute nested sums i.e. this is where the extra terms come in from the received Lambda's
+        u_idx_counter = 0
+        for key in keys:
+            lambda_ = Lambda_dict[key]
+            u_size = lambda_.shape[0]  # this is how many Z/m values corresponds to this given agent
 
-        self.dec_cov = None
+            for key in keys:  # not sure about this? trying to loop through the inner nest summation from pdf
+                K_s_uj = K_su[ K_su.shape[0], u_size ]  # trying to return all columns of K_su for row values from 0 to u_size...idk...we need to do it from u_idx_counter to u_size somehow
+
+            u_idx_counter += u_size  # this is where we adjust our view to the next agent's message values
+
+
+        # Compute "normal" GP covariance term
+        K_su_uu_us = K_su @ inv_K_uu @ K_us
+
+
+        # Add all final decentralized covariance terms together
+        self.dec_cov = K_ss - K_su_uu_us + K_summed
 
         # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
 
@@ -288,9 +310,9 @@ class sparse_gpr:
 
 
 
-    def stack_dicts(self, dict, complex_in):
+    def stack_dicts(self, dict, complex_in, keys):
         form = []
-        for key in dict.keys():
+        for key in keys:
             form.append( dict[key] )
         stacked = np.stack( form ).reshape(-1, 1)
         combined = np.concatenate((complex_in, stacked), axis=0)
