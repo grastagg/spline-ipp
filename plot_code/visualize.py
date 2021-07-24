@@ -158,7 +158,7 @@ def wind_var_plot( wind_var, p, title_, inducing_points=None ):
     d = np.diag( wind_var )
     d_shape = d.reshape(p['flow_x'].shape)
 
-    plt.pcolor(p['flow_x'][0,:], p['flow_y'][:,0], d_shape, shading='auto')#, vmax=.25)
+    plt.pcolor(p['flow_x'][0,:], p['flow_y'][:,0], d_shape, shading='auto', cmap=plt.cm.plasma)#, vmax=.25)
 
     plt.title(title_)
     plt.colorbar()

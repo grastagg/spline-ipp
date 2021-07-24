@@ -1,3 +1,4 @@
+import time
 import random
 import numpy as np
 import matplotlib.pyplot as plt
@@ -12,47 +13,118 @@ def centroidnp(arr):
     sum_y = np.sum(arr[:, 1])
     return sum_x/length, sum_y/length
 
+def plot_clusters(clusters, centroids):
+    fig, ax = plt.subplots()
+    c_colors = [('#%06X' % random.randint(0, 0xFFFFFF)) for _ in range(len(clusters))]  # creates random colors
+    for i, cluster in enumerate(clusters):
+        clust = np.stack(cluster)
+        plt.scatter(clust[:, 0], clust[:, 1], color=c_colors[i])
+    lit = "Number of Clusters: " + str(len(clusters))
+    for cent in centroids:
+        plt.scatter(cent[0], cent[1], marker="*", color='black')
+    plt.title(lit)
+    plt.show()
+
 # Kernel Clustering
 def kernel_clustering(K, coords, s_rad, show_plot=False):
+    # NEW
     # Clusters
-    clusters, clusters_idx, all_biggest = [], [], []
+    clusters, all_biggest, coord_times = [], [], []
     rad_2 = s_rad ** 2
     row_sums = K.sum(axis=1)
 
-    while sum([len(sublist) for sublist in clusters_idx]) < len(coords):
+    w_counter, coord_counter = 0, 0
+    coord_len = len(coords)
+
+    while sum([len(sublist) for sublist in clusters]) < coord_len:
         # Get row sums
         biggest = np.argmax(row_sums)
         all_biggest.append(biggest)
-
-        # Gather points found inside biggest's significant radius
-        inside, inside_idx = [], []
+        inside, inside_idx, temp_coords, temp_sums = [], [], [], []
         center_x, center_y = coords[biggest]
 
-        for i, coord in enumerate(coords):
-            cx, cy = coord
-            left = (cx - center_x) ** 2 + (cy - center_y) ** 2
-            if left <= rad_2 and row_sums[i] > 0:
-                inside.append(coord)
-                inside_idx.append(i)
-        clusters.append(inside)
-        clusters_idx.append(inside_idx)
+        # BROADCAST
+        #         b_sum = np.sum((np.stack(coords) - np.stack(coords[biggest]))**2, axis=1)
+        #         inside_idx = np.where(b_sum <= rad_2)[0]  # looks at whole array and finds indices that are lower
+        #         print(f"inside idx: {inside_idx}")
+        #         print(f"inside idx shape: {inside_idx.shape}")
+        #         print(f"len of coords: {len(coords)}")
+        #         print(f"stacked coords shape: {np.stack(coords).shape}")
+        #         print(f"inside: {np.stack(coords)[inside_idx].shape}")
+        #         inside = np.stack(coords)[inside_idx]
+        #         for i, bs in enumerate(b_sum):
+        #             if bs <= rad_2:
+        #                 inside.append(coords[i])
+        #                 inside_idx.append(i)
+        # BROADCASAT
 
-        row_sums[np.asarray(inside_idx)] = 0  # reset all row sum values of clustered coords to 0
+        # NORMAL
+        # coord_time = time.time()
+        for i, (cx, cy) in enumerate(coords):
+            coord_counter += 1
+            left = (cx - center_x) ** 2 + (cy - center_y) ** 2
+            if left <= rad_2:
+                inside.append((cx, cy))
+            else:
+                temp_sums.append(row_sums[i])
+                temp_coords.append((cx, cy))
+        coords = temp_coords
+        # coord_times.append(time.time() - coord_time)
+        # NORMAL
+
+        clusters.append(inside)
+        row_sums = np.asarray(temp_sums)
+        w_counter += 1
 
     centroids = [centroidnp(np.stack(cluster)) for cluster in clusters]
 
     if show_plot:
-        c_colors = [('#%06X' % random.randint(0, 0xFFFFFF)) for _ in range(len(clusters))]  # creates random colors
-        for i, cluster in enumerate(clusters):
-            clust = np.stack(cluster)
-            plt.scatter(clust[:, 0], clust[:, 1], color=c_colors[i])
-        lit = "Number of Clusters: " + str(len(clusters))
-        for cent in centroids:
-            plt.scatter(cent[0], cent[1], marker="*", color='black')
-        plt.title(lit)
-        plt.show()
+        plot_clusters(clusters, centroids)
 
     return centroids, clusters
+
+    # NEW
+
+    # OLD
+    # # Clusters
+    # clusters, clusters_idx, all_biggest = [], [], []
+    # rad_2 = s_rad ** 2
+    # row_sums = K.sum(axis=1)
+    #
+    # while sum([len(sublist) for sublist in clusters_idx]) < len(coords):
+    #     # Get row sums
+    #     biggest = np.argmax(row_sums)
+    #     all_biggest.append(biggest)
+    #
+    #     # Gather points found inside biggest's significant radius
+    #     inside, inside_idx = [], []
+    #     center_x, center_y = coords[biggest]
+    #
+    #     for i, coord in enumerate(coords):
+    #         cx, cy = coord
+    #         left = (cx - center_x) ** 2 + (cy - center_y) ** 2
+    #         if left <= rad_2 and row_sums[i] > 0:
+    #             inside.append(coord)
+    #             inside_idx.append(i)
+    #     clusters.append(inside)
+    #     clusters_idx.append(inside_idx)
+    #
+    #     row_sums[np.asarray(inside_idx)] = 0  # reset all row sum values of clustered coords to 0
+    #
+    # centroids = [centroidnp(np.stack(cluster)) for cluster in clusters]
+    #
+    # if show_plot:
+    #     c_colors = [('#%06X' % random.randint(0, 0xFFFFFF)) for _ in range(len(clusters))]  # creates random colors
+    #     for i, cluster in enumerate(clusters):
+    #         clust = np.stack(cluster)
+    #         plt.scatter(clust[:, 0], clust[:, 1], color=c_colors[i])
+    #     lit = "Number of Clusters: " + str(len(clusters))
+    #     for cent in centroids:
+    #         plt.scatter(cent[0], cent[1], marker="*", color='black')
+    #     plt.title(lit)
+    #     plt.show()
+    #
+    # return centroids, clusters
 
 def cluster_past_positions(all_data, p):
     '''

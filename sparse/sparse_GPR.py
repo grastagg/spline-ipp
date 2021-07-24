@@ -121,27 +121,39 @@ class sparse_gpr:
 
         # NEW with no numerical stability code changes...so inversions and not cholesky decomps
 
-        X_ur = torch.FloatTensor(self.X_ur)
-        X_ui = torch.FloatTensor(self.X_ui)
-        X_r = torch.FloatTensor(self.X_r)
-        X_i = torch.FloatTensor(self.X_i)
-        X_test = torch.FloatTensor(X_test)
+        # X_ur = torch.FloatTensor(self.X_ur)
+        # X_ui = torch.FloatTensor(self.X_ui)
+        # X_r = torch.FloatTensor(self.X_r)
+        # X_i = torch.FloatTensor(self.X_i)
+        # X_test = torch.FloatTensor(X_test)
+        #
+        # X_u_comb = torch.stack((X_ur, X_ui), dim=1).squeeze(-1)
+        # X_comb = torch.stack((X_r, X_i), dim=1).squeeze(-1)
 
-        X_u_comb = torch.stack((X_ur, X_ui), dim=1).squeeze(-1)
+        # ---- Combine x and y ----
+        X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
+        X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
 
-        X_comb = torch.stack((X_r, X_i), dim=1).squeeze(-1)
+        # K_uu = self.rbf_kernel(X_u_comb).evaluate().detach().numpy()
+        K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])
 
-        K_uu = self.rbf_kernel(X_u_comb).evaluate().detach().numpy()
-        K_uf = self.rbf_kernel(X_u_comb, X_comb).evaluate().detach().numpy()    # we evaluate because it does lazy
+        # ---- Build K_mn ----
+        K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
         K_fu = K_uf.T
+        # K_uf = self.rbf_kernel(X_u_comb, X_comb).evaluate().detach().numpy()    # we evaluate because it does lazy
+        # K_fu = K_uf.T
 
         # L_u = K_uu.cholesky(upper=False).evaluate().detach().numpy()
         inv_K_uu = np.linalg.inv( K_uu )
 
-        K_su = self.rbf_kernel(X_test, X_u_comb).evaluate().detach().numpy()
-        K_us = K_su.T
+        # ---- Build K_su and K_ss ----
+        K_su = self.create_Ks_matrix(X_test, X_u_comb, self.p)  # s x m
+        K_us = K_su.T  # m x s
+        # K_su = self.rbf_kernel(X_test, X_u_comb).evaluate().detach().numpy()
+        # K_us = K_su.T
 
-        K_ss = self.rbf_kernel(X_test).evaluate().detach().numpy()
+        # K_ss = self.rbf_kernel(X_test).evaluate().detach().numpy()
+        K_ss = self.vectorized(X_test, self.p)  # s x s
 
 
         Sigma = np.linalg.inv( K_uu + K_uf @ K_fu )
@@ -158,7 +170,7 @@ class sparse_gpr:
         self.mean_r = K_su @ inv_K_uu @ self.m_r
         self.mean_i = K_su @ inv_K_uu @ self.m_i
         self.cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
-        asdf = 0
+        # asdf = 0
 
         # NEW
 
