@@ -244,6 +244,57 @@ class sparse_gpr:
         return self.mean_r, self.mean_i, self.cov
 
 
+    def dec_prediction(self, Z_dict, m_dict, Lambda_dict, X_test=None):
+        '''
+            Custom Decentralized calculation of global wind-field using received messages from
+            neighbor agents. Equations derived by Grant Stagg (BYU PhD Candidate), July 2021.
+        '''
+        if X_test is None:
+            X_test = self.p['want']
+
+        # Combine inducing point locations Z and received values m in complex form
+        all_z = self.stack_dicts(Z_dict, (self.X_ur + 1j*self.X_ui))
+        all_m = self.stack_dicts(m_dict, (self.m_r + 1j * self.m_i))
+        # print(f"all_z shape: {all_z.shape}")
+        # print(f"all_m shape: {all_m.shape}")
+
+        # ---- Combine x and y and K_uu Kernel ----
+        Z_comb = np.concatenate((all_z.real, all_z.imag), axis=1)             # combine and take out of complex form
+        K_uu = self.vectorized(Z_comb, self.p) + self.jitter(all_z.shape[0])  # pass Z_comb through selected kernel
+        inv_K_uu = np.linalg.inv(K_uu)                                        # invert K_uu
+
+        # ---- Build K_su and K_ss ----
+        K_su = self.create_Ks_matrix(X_test, Z_comb, self.p)                  # s x u
+        K_us = K_su.T                                                         # u x s
+
+        # --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR -----------------
+
+        self.dec_mean_r = K_su @ inv_K_uu @ all_m.real
+        self.dec_mean_i = K_su @ inv_K_uu @ all_m.imag
+
+        # --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR -----------------
+
+        # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
+
+        self.dec_cov = None
+
+        # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
+
+        # print("fin")
+
+        self.dec_mean_r = self.dec_mean_r.flatten()
+        self.dec_mean_i = self.dec_mean_i.flatten()
+        return self.dec_mean_r, self.dec_mean_i, self.dec_cov
+
+
+
+    def stack_dicts(self, dict, complex_in):
+        form = []
+        for key in dict.keys():
+            form.append( dict[key] )
+        stacked = np.stack( form ).reshape(-1, 1)
+        combined = np.concatenate((complex_in, stacked), axis=0)
+        return combined
 
     # ------------------------------------------------- KERNELS --------------------------------------------------------
     def create_Ks_matrix(self, wind, want, p):
