@@ -1,9 +1,10 @@
 import scipy
 import numpy as np
 from semi_sparse.parameter_optimization import opt_main
-
+import seaborn as sns
 import torch
 import gpytorch
+import matplotlib.pyplot as plt
 
 '''
     All code adapted from http://krasserm.github.io/2020/12/12/gaussian-processes-sparse/
@@ -254,7 +255,7 @@ class sparse_gpr:
 
         # Since the keys refer to which agent sent the information, we will save away one list of keys to maintain order
         keys = list(Z_dict.keys())
-        print(f"Decentralized prediction keys list: {keys}")
+        # print(f"Decentralized prediction keys list: {keys}")
 
         # Combine inducing point locations Z and received values m in complex form
         all_z = self.stack_dicts(Z_dict, (self.X_ur + 1j * self.X_ui), keys)
@@ -280,43 +281,119 @@ class sparse_gpr:
         # --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR -----------------
 
         # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
-        # TODO: Make sure to add the current agent's lambda term to the dict or just to the process somehow, this agent's Lambda MUST be first because I PUT Z AND M FIRST up above, concatenations...have this agent's info first
         # Compute nested sums i.e. this is where the extra terms come in from the received Lambda's
-        u_idx_counter = 0
+        all_lambdas = [ self.Lambda ]  # Combine all Lambdas together in correct order
         for key in keys:
-            lambda_ = Lambda_dict[key]
-            u_size = lambda_.shape[0]  # this is how many Z/m values corresponds to this given agent
+            all_lambdas.append( Lambda_dict[key] )
 
-            for key in keys:  # not sure about this? trying to loop through the inner nest summation from pdf
-                K_s_uj = K_su[ K_su.shape[0], u_size ]  # trying to return all columns of K_su for row values from 0 to u_size...idk...we need to do it from u_idx_counter to u_size somehow
+        K_summed = np.zeros(K_ss.shape)
+        ui_running = 0
+        ui_idx_counter = 0
+        for ii, lambda_ in enumerate(all_lambdas):
 
-            u_idx_counter += u_size  # this is where we adjust our view to the next agent's message values
+            combined = np.zeros((K_su.shape[0], lambda_.shape[0]))
+            uj_idx_counter = 0
+            uj_running = 0
+            for jj, lamb in enumerate(all_lambdas):
+                K_s_uj = K_su[:, uj_idx_counter:uj_idx_counter + lamb.shape[0]]
+                B_uj_ui = inv_K_uu[uj_idx_counter:uj_idx_counter + lamb.shape[0], ui_idx_counter:ui_idx_counter + lambda_.shape[0]]
 
+                combined = np.add(combined, (K_s_uj @ B_uj_ui))
+
+                uj_running += lamb.shape[0]
+                uj_idx_counter = uj_running
+
+            ui_running += lambda_.shape[0]
+            ui_idx_counter = ui_running
+
+            inner_sum = combined @ lambda_ @ combined.T
+            K_summed = np.add(K_summed, inner_sum)
 
         # Compute "normal" GP covariance term
         K_su_uu_us = K_su @ inv_K_uu @ K_us
 
 
         # Add all final decentralized covariance terms together
+        pre = K_ss - K_su_uu_us
         self.dec_cov = K_ss - K_su_uu_us + K_summed
+        if self.id == 10:
+            self.visualize_all_3(pre.diagonal().reshape(20,20), K_summed.diagonal().reshape(20,20), self.dec_cov.diagonal().reshape(20,20), ["Nu", "K_summed", "Full Cov"])
+            print(f"------------TRACE PRE:  {np.trace(pre)}")
+            print(f"------------TRACE FULL: {np.trace(self.dec_cov)}")
+            # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
+            x, y = [], []
+            for bx, by in zip(self.X_r, self.X_i):
+                x.append(self.scale(bx, 0, 50, 20))
+                y.append(self.scale(by, 0, 50, 20))
 
-        # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
-
-        # print("fin")
+            plt.scatter(x, y, label="X_r and X_i")
+            x, y = [], []
+            for bx, by in zip(self.X_ur, self.X_ui):
+                x.append(self.scale(bx, 0, 50, 20))
+                y.append(self.scale(by, 0, 50, 20))
+            plt.scatter(x, y, label="X_ur and X_ui", color='m')
+            plt.xlim(0, 20)
+            plt.ylim(0, 20)
+            plt.legend()
+            plt.show()
+            # print("fin")
 
         self.dec_mean_r = self.dec_mean_r.flatten()
         self.dec_mean_i = self.dec_mean_i.flatten()
         return self.dec_mean_r, self.dec_mean_i, self.dec_cov
 
+    def scale(self, val, minn, maxx, scale_val):
+        return (((val - minn) / (maxx - minn)) * scale_val)
 
+    def visualize_all_3(self, mat1, mat2, mat3, descr):
+        '''
+        Used code from https://juanitorduz.github.io/gaussian_process_reg/
+        '''
+        sns.set_style(
+            style='darkgrid',
+            rc={'axes.facecolor': '.9', 'grid.color': '.8'})
+        sns.set_palette(palette='deep')
+        fig, ax = plt.subplots(nrows=1, ncols=3, figsize=(16, 4))
+
+        sns.heatmap(data=mat1, cmap='Blues', ax=ax[0])
+        sns.heatmap(data=mat2, cmap='Blues', ax=ax[1])
+        sns.heatmap(data=mat3, cmap='Blues', ax=ax[2])
+        ax[0].set(title=descr[0])
+        ax[1].set(title=descr[1])
+        ax[2].set(title=descr[2])
+        ax[0].invert_yaxis()
+        ax[1].invert_yaxis()
+        ax[2].invert_yaxis()
+        plt.show()
+
+    def visualize(self, input_mat, descr):
+        '''
+        Used code from https://juanitorduz.github.io/gaussian_process_reg/
+        '''
+        sns.set_style(
+            style='darkgrid',
+            rc={'axes.facecolor': '.9', 'grid.color': '.8'})
+        sns.set_palette(palette='deep')
+        fig, ax = plt.subplots(figsize=(10, 8))
+
+        sns.heatmap(data=input_mat, cmap='Blues', ax=ax)
+        ax.set(title=descr)
+        ax.invert_yaxis()
+        plt.show()
 
     def stack_dicts(self, dict, complex_in, keys):
         form = []
         for key in keys:
-            form.append( dict[key] )
-        stacked = np.stack( form ).reshape(-1, 1)
+            form += dict[key]
+        stacked = np.asarray(form).reshape(-1, 1)
         combined = np.concatenate((complex_in, stacked), axis=0)
         return combined
+        # form = []
+        # for key in keys:
+        #     form.append( dict[key] )
+        # stacked = np.stack( form ).reshape(-1, 1)
+        # combined = np.concatenate((complex_in, stacked), axis=0)
+        # return combined
 
     # ------------------------------------------------- KERNELS --------------------------------------------------------
     def create_Ks_matrix(self, wind, want, p):

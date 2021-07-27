@@ -25,8 +25,8 @@ def plot_clusters(clusters, centroids):
     plt.title(lit)
     plt.show()
 
-# Kernel Clustering
-def kernel_clustering(K, coords, s_rad, show_plot=False):
+# Radial Kernel Clustering
+def radial_kernel_clustering(K, coords, s_rad, show_plot=False):
     # NEW
     # Clusters
     clusters, all_biggest, coord_times = [], [], []
@@ -161,12 +161,12 @@ def cluster_past_positions(all_data, p):
     # model = ms.MeanShift(kernel_func=ms.flat_kernel, bandwidth=3, n_jobs=-1)  # ms.gaussian_kernel
     # labels = model.fit_predict(data)
 
-    # IMPORTANT: Kernel Clustering
+    # IMPORTANT: Radial Kernel Clustering
     print(f"Significance Radius: {p['sig_radius']}")
     # K = create_K_GPR_matrix(data, p)
     K = p['Cent_K_nn']
     print(f"K shape from central: {K.shape}")
-    centroids, clusters = kernel_clustering(K, data, p['sig_radius'], show_plot=False)
+    centroids, clusters = radial_kernel_clustering(K, data, p['sig_radius'], show_plot=False)
     stacked_cent = np.stack(centroids)
 
     num_cluster = stacked_cent.shape[0]  #len(set(labels))

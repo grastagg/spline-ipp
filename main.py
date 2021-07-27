@@ -24,7 +24,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
-    all_traces_comparison, bhatta_comparison
+    all_traces_comparison, bhatta_comparison, wind_var_plot
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -138,14 +138,16 @@ def main(p):
             agent.all_z.append(agent.z)
             sparse_mod = sparse_models[i]
             sparse_mod.update_data(agent.all_r, agent.all_z)
+
             # sparse_mod.add_temp_inducing([agent.r.real], [agent.r.imag])
-            if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-                cluster_time = time.time()
-                num_cluster, centers = cluster_past_positions(agent.all_r, p)
-                cl_time = time.time() - cluster_time
-                print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-                # sparse_mod.optimize_params_and_inducing()
-                sparse_mod.optimize_params_and_inducing(seeds=centers)
+
+            # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+            #     cluster_time = time.time()
+            #     num_cluster, centers = cluster_past_positions(agent.all_r, p)
+            #     cl_time = time.time() - cluster_time
+            #     print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
+            #     # sparse_mod.optimize_params_and_inducing()
+            #     sparse_mod.optimize_params_and_inducing(seeds=centers)
 
             sparse_mod.prediction(p['want'])
             r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
@@ -188,9 +190,9 @@ def main(p):
                 if i == ii:  # skip current agent
                     continue
                 else:
-                    oa.other_Z[ii] = (sparse_mod.X_ur + 1j * sparse_mod.X_ui).flatten().tolist()  # send complex Z inducing points
-                    oa.other_m[ii] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
-                    oa.other_Lambda[ii] = sparse_mod.Lambda                                       # Sends computed local Lambda
+                    oa.other_Z[agent.id] = (sparse_mod.X_ur + 1j * sparse_mod.X_ui).flatten().tolist()  # send complex Z inducing points
+                    oa.other_m[agent.id] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
+                    oa.other_Lambda[agent.id] = sparse_mod.Lambda                                       # Sends computed local Lambda
 
                     # semi_sparse.prep_to_send()
                     # oa.other_u[ii] = (semi_sparse.send_m_r + 1j * semi_sparse.send_m_i).flatten().tolist()
@@ -209,13 +211,25 @@ def main(p):
             r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
             agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
             agent.all_sparse_err.append(agent.sparse_err)
+            if agent.id == 10:
+                p['show_plots'] = True
+                wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov", inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])
+                p['save_plots'], p['show_plots'] = False, False
 
             print("------------AGENT %s SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.sparse_err)))
         print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
 
         # ---- SGPR Decentralized Predictive Posterior Calculations ----
 
-
+        for i, agent in enumerate(agents):
+            if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+                sparse_mod = sparse_models[i]
+                cluster_time = time.time()
+                num_cluster, centers = cluster_past_positions(agent.all_r, p)
+                cl_time = time.time() - cluster_time
+                print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
+                # sparse_mod.optimize_params_and_inducing()
+                sparse_mod.optimize_params_and_inducing(seeds=centers)
 
         # ------------------------------ OSVGPR -----------------------------------------------
         # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
