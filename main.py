@@ -168,6 +168,7 @@ def main(p):
             semi_sparse.update_data(agent.all_r, agent.all_z)
             # semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
             if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+            # if agent.re_cluster_next:
                 cluster_time = time.time()
                 num_cluster, centers = cluster_past_positions(agent.all_r, p)
                 cl_time = time.time() - cluster_time
@@ -220,9 +221,15 @@ def main(p):
         print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
 
         # ---- SGPR Decentralized Predictive Posterior Calculations ----
+        for agent in agents:
+            if agent.re_cluster_next:
+                agent.re_cluster_next = False
+            else:
+                agent.re_cluster_next = True
 
         for i, agent in enumerate(agents):
             if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+            # if agent.re_cluster_next:
                 sparse_mod = sparse_models[i]
                 cluster_time = time.time()
                 num_cluster, centers = cluster_past_positions(agent.all_r, p)

@@ -644,6 +644,50 @@ def all_times_comparison(cent_results_p, p):
 
     plt.show()
 
+
+def avg_times_comparison(cent_results_p, p):
+    from scipy.signal import savgol_filter
+    import numpy as np
+    import matplotlib.pyplot as plt
+
+    x = np.linspace(0, 2 * np.pi, 100)
+    y = np.sin(x) + np.random.random(100) * 0.2
+    yhat = savgol_filter(y, 51, 3)  # window size 51, polynomial order 3
+
+    plt.plot(x, y)
+    plt.plot(x, yhat, color='red')
+    plt.show()
+
+    bb = 50
+    num_breaks = p['counter_'] // bb
+    new_p, new_gp, new_sgp, new_semi = [], [], [], []
+    p_time, gp_time = cent_results_p['cent_p_time'], cent_results_p['cent_gp_time']
+    sgp_time, semi_sgp_time = cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time']
+    for _ in range(bb):
+        new_p.append(np.mean(np.asarray(p_time)[(i * bb) + 1: (i * bb) + bb]))
+        new_gp.append(np.mean(np.asarray(gp_time)[(i * bb) + 1: (i * bb) + bb]))
+        new_sgp.append(np.mean(np.asarray(sgp_time)[(i * bb) + 1: (i * bb) + bb]))
+        new_semi.append(np.mean(np.asarray(semi_sgp_time)[(i * bb) + 1: (i * bb) + bb]))
+
+    # plt.plot(p_time, label="Centralized Parametric Time")
+    # plt.plot(gp_time, label="Centralized GPR Time")
+    # plt.plot(sgp_time, label="Centralized SGPR Time")
+    # plt.plot(semi_sgp_time, label="Centralized Semi SGPR Time")
+    plt.plot(new_p, label="Centralized Parametric Time")
+    plt.plot(new_sgp, label="Centralized SGPR Time")
+    plt.plot(new_semi, label="Centralized Semi SGPR Time")
+    plt.plot(new_gp, label="Centralized GPR Time")
+
+    plt.ylabel('Time in Seconds')
+    plt.xlabel('Time Steps')
+
+    title = "All Times Comparison Smoothed"
+    plt.title(title)
+    plt.legend()
+
+    plt.show()
+
+
 def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, cent_s_sparse, agents, p):
     cent_param.pop(0) # this is because the first timestep is messy and not all models have an estimation yet
     cent_non.pop(0)

@@ -88,11 +88,11 @@ class Efficient_Agent:
         self.p_a = []
         self.p_abs_err = []
 
-        # Sparse
+        # Sparse Methods
         self.all_r, self.all_z = [], []
         self.sparse_err, self.semi_SGPR_err = None, None
         self.all_sparse_err, self.all_semi_SGPR_err = [], []
-        # Semi-Sparse
+        self.re_cluster_next = False
         self.other_Z, self.other_u, self.other_m, self.other_Lambda = {}, {}, {}, {}
 
     def parametric_nci(self):

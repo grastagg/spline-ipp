@@ -49,7 +49,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
 
     # Clustering of known data points
     cl_time = 0.0
-    if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:
+    # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:
+    if p['re_cluster_next']:
         cluster_time = time.time()
         num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p)
         cl_time = time.time() - cluster_time
@@ -61,6 +62,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
     # sparse_model.add_temp_inducing(list(r), list(z))
     if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+    # if p['re_cluster_next']:
         sparse_model.optimize_params_and_inducing(seeds=centers)
     sparse_model.prediction(p['want'])
     r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
@@ -73,7 +75,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     semi_sgpr_model = central_sparse[1]
     semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
     # semi_sgpr_model.add_temp_inducing(list(r), list(z))
-    if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+    # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+    if p['re_cluster_next']:
         semi_sgpr_model.optimize_params_and_inducing(seeds=centers)
     semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])
     r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
