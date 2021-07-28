@@ -158,7 +158,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=15)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1500)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -199,7 +199,7 @@ def get_params():
     parser.add_argument('--greedy_radius', type=float, help='Radius for which greedy agents max distance', default=10)
     parser.add_argument('--cov_trace_threshold', type=float, help='Default radius neighborhoods', default=5.5)
     parser.add_argument('--visited_threshold', type=float, help='Threshold meaning a point is visted', default=0.04)
-    parser.add_argument('--re_cluster_threshold', type=float, help='Threshold for triggering sparse re-clustering', default=0.5)
+    parser.add_argument('--re_cluster_threshold', type=float, help='Threshold for triggering sparse re-clustering', default=0.8)
 
 
     # LISTS

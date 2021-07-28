@@ -126,7 +126,7 @@ def radial_kernel_clustering(K, coords, s_rad, show_plot=False):
     #
     # return centroids, clusters
 
-def cluster_past_positions(all_data, p):
+def cluster_past_positions(all_data, p, show_plots=False):
     '''
     The purpose of this method is to cluster all currently seen data points
     without having to specify the number of clusters manually
@@ -166,7 +166,7 @@ def cluster_past_positions(all_data, p):
     # K = create_K_GPR_matrix(data, p)
     K = p['Cent_K_nn']
     print(f"K shape from central: {K.shape}")
-    centroids, clusters = radial_kernel_clustering(K, data, p['sig_radius'], show_plot=False)
+    centroids, clusters = radial_kernel_clustering(K, data, p['sig_radius'], show_plot=show_plots)
     stacked_cent = np.stack(centroids)
 
     num_cluster = stacked_cent.shape[0]  #len(set(labels))

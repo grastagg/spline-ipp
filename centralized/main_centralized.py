@@ -35,6 +35,10 @@ def visualize_cov( input_mat, all_r, descr ):
     plt.show()
     return
 
+def meaner(lst, p):
+    if len(lst) == 0:
+        return p['re_cluster_threshold']
+    return sum(lst) / len(lst)
 
 def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # centralized information filter method
@@ -50,20 +54,27 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # Clustering of known data points
     cl_time = 0.0
     # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:
-    if p['re_cluster_next']:
+    if meaner(central_sparse[0].re_cluster_list, p) < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
+        # if the mean of the most recent points K_uf max value is too low then we re-cluster, or we have epochs == num_inducing_points
+        print(f"============================= WE ARE RE-CLUSTERING AT TIME STEP: {p['counter_']} =============================")
         cluster_time = time.time()
-        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p)
+        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p, show_plots=False)
         cl_time = time.time() - cluster_time
         print("Cluster time: %s seconds" % str(cl_time))
+        central_sparse[0].re_cluster_bool = True
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
     start = time.time()
     sparse_model = central_sparse[0]
     sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
     # sparse_model.add_temp_inducing(list(r), list(z))
-    if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-    # if p['re_cluster_next']:
-        sparse_model.optimize_params_and_inducing(seeds=centers)
+
+    # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+    if central_sparse[0].re_cluster_bool:  # this gets set up above when the event triggering tells us to re-cluster
+        sparse_model.optimize_params_and_inducing(seeds=centers)  # get centers from if statement above
+        cent_results_p['central_between_clustering'].append( len(central_sparse[0].re_cluster_list) )
+        central_sparse[0].re_cluster_list = []      # must reset list so averages work
+
     sparse_model.prediction(p['want'])
     r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
     cent_sparse_err = non_parametric_error(r_est, i_est, p)
@@ -76,8 +87,11 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
     # semi_sgpr_model.add_temp_inducing(list(r), list(z))
     # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-    if p['re_cluster_next']:
+
+    if central_sparse[0].re_cluster_bool:
         semi_sgpr_model.optimize_params_and_inducing(seeds=centers)
+        central_sparse[0].re_cluster_bool = False  # must turn off so we don't enter again next loop
+
     semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])
     r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
     cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])

@@ -34,6 +34,9 @@ class sparse_gpr:
         else:
             self.title = title
 
+        self.re_cluster_list = []
+        self.re_cluster_bool = False
+
         # self.rbf_kernel = gpytorch.kernels.ScaleKernel(gpytorch.kernels.RBFKernel(ard_num_dims=2))
         # self.rbf_kernel = gpytorch.kernels.RBFKernel()#ard_num_dims=2)#, has_lengthscale=True)
         # self.rbf_kernel.lengthscale = 0.112
@@ -141,6 +144,15 @@ class sparse_gpr:
         # ---- Build K_mn ----
         K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
         K_fu = K_uf.T
+        if self.id > self.p['num_part']:  # THIS MEANS IT IS THE CENTRALIZED, we set id to be 1 + num agents
+            self.re_cluster_list.append( np.max(K_uf[:, -2]) )  # gets max of second to last column
+            self.re_cluster_list.append( np.max(K_uf[:, -1]) )  # gets max of last column
+            print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-2]}")
+            print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-1]}")
+        else:
+            self.re_cluster_list.append(np.max(K_uf[:, -1]))  # gets max of last column
+            print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-1]}")
+            print(f"~~~~~~~~~~~ K_uf most recent row sum: {np.sum(K_uf[-1], axis=0)}\n")
         # K_uf = self.rbf_kernel(X_u_comb, X_comb).evaluate().detach().numpy()    # we evaluate because it does lazy
         # K_fu = K_uf.T
 
