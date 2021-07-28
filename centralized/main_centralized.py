@@ -54,7 +54,10 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # Clustering of known data points
     cl_time = 0.0
     # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:
-    if meaner(central_sparse[0].re_cluster_list, p) < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
+    # if meaner(central_sparse[0].re_cluster_list, p) < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
+    if len(central_sparse[0].re_cluster_list) < 2:
+        pass
+    elif central_sparse[0].re_cluster_list[-1] < p['re_cluster_threshold'] or central_sparse[0].re_cluster_list[-2] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
         # if the mean of the most recent points K_uf max value is too low then we re-cluster, or we have epochs == num_inducing_points
         print(f"============================= WE ARE RE-CLUSTERING AT TIME STEP: {p['counter_']} =============================")
         cluster_time = time.time()

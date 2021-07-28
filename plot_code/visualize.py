@@ -616,25 +616,25 @@ def all_times_comparison(cent_results_p, p):
     new_p, new_gp, new_sgp, new_semi = [], [], [], []
     p_time, gp_time = cent_results_p['cent_p_time'], cent_results_p['cent_gp_time']
     sgp_time, semi_sgp_time = cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time']
-    for i in range(num_breaks):
-        new_p.append(p_time[i*bb])
-        new_gp.append(gp_time[i*bb])
-        new_sgp.append(sgp_time[i*bb])
-        new_semi.append(semi_sgp_time[i*bb])
-        for _ in range(1, bb):
-            new_p.append(np.mean(np.asarray(p_time)[(i * bb) + 1: (i * bb) + bb]))
-            new_gp.append(np.mean(np.asarray(gp_time)[(i * bb) + 1: (i * bb) + bb]))
-            new_sgp.append(np.mean(np.asarray(sgp_time)[(i * bb) + 1: (i * bb) + bb]))
-            new_semi.append(np.mean(np.asarray(semi_sgp_time)[(i * bb) + 1: (i * bb) + bb]))
+    # for i in range(num_breaks):
+    #     new_p.append(p_time[i*bb])
+    #     new_gp.append(gp_time[i*bb])
+    #     new_sgp.append(sgp_time[i*bb])
+    #     new_semi.append(semi_sgp_time[i*bb])
+    #     for _ in range(1, bb):
+    #         new_p.append(np.mean(np.asarray(p_time)[(i * bb) + 1: (i * bb) + bb]))
+    #         new_gp.append(np.mean(np.asarray(gp_time)[(i * bb) + 1: (i * bb) + bb]))
+    #         new_sgp.append(np.mean(np.asarray(sgp_time)[(i * bb) + 1: (i * bb) + bb]))
+    #         new_semi.append(np.mean(np.asarray(semi_sgp_time)[(i * bb) + 1: (i * bb) + bb]))
 
-    # plt.plot(p_time, label="Centralized Parametric Time")
-    # plt.plot(gp_time, label="Centralized GPR Time")
-    # plt.plot(sgp_time, label="Centralized SGPR Time")
-    # plt.plot(semi_sgp_time, label="Centralized Semi SGPR Time")
-    plt.plot(new_p, label="Centralized Parametric Time")
-    plt.plot(new_sgp, label="Centralized SGPR Time")
-    plt.plot(new_semi, label="Centralized Semi SGPR Time")
-    plt.plot(new_gp, label="Centralized GPR Time")
+    plt.plot(p_time, label="Centralized Parametric Time")
+    plt.plot(gp_time, label="Centralized GPR Time")
+    plt.plot(sgp_time, label="Centralized SGPR Time")
+    plt.plot(semi_sgp_time, label="Centralized Semi SGPR Time")
+    # plt.plot(new_p, label="Centralized Parametric Time")
+    # plt.plot(new_sgp, label="Centralized SGPR Time")
+    # plt.plot(new_semi, label="Centralized Semi SGPR Time")
+    # plt.plot(new_gp, label="Centralized GPR Time")
 
     plt.ylabel('Time in Seconds')
     plt.xlabel('Time Steps')
