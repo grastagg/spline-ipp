@@ -628,9 +628,9 @@ def all_times_comparison(cent_results_p, p):
     #         new_semi.append(np.mean(np.asarray(semi_sgp_time)[(i * bb) + 1: (i * bb) + bb]))
 
     plt.plot(p_time, label="Centralized Parametric Time")
-    plt.plot(gp_time, label="Centralized GPR Time")
     plt.plot(sgp_time, label="Centralized SGPR Time")
     plt.plot(semi_sgp_time, label="Centralized Semi SGPR Time")
+    plt.plot(gp_time, label="Centralized GPR Time")
     # plt.plot(new_p, label="Centralized Parametric Time")
     # plt.plot(new_sgp, label="Centralized SGPR Time")
     # plt.plot(new_semi, label="Centralized Semi SGPR Time")
