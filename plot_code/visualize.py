@@ -611,11 +611,24 @@ def all_traces_comparison(cent_results_p, p):
     plt.show()
 
 def all_times_comparison(cent_results_p, p):
-    bb = 15
-    num_breaks = p['counter_'] // bb
-    new_p, new_gp, new_sgp, new_semi = [], [], [], []
+    from torch.utils.tensorboard import SummaryWriter
+    writer = SummaryWriter(log_dir=p['t_board_dir'])
+
+    # bb = 15
+    # num_breaks = p['counter_'] // bb
+    # new_p, new_gp, new_sgp, new_semi = [], [], [], []
     p_time, gp_time = cent_results_p['cent_p_time'], cent_results_p['cent_gp_time']
     sgp_time, semi_sgp_time = cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time']
+
+    for i, (pt, gt, st, sst) in enumerate(zip(p_time, gp_time, sgp_time, semi_sgp_time)):
+        writer.add_scalars('All Model Times', {'Parametric': np.asarray(pt), 'GPR': np.asarray(gt),
+                                              'SGPR': np.asarray(st), 'Semi SGPR': np.asarray(sst)}, i)
+        # writer.add_scalar('All Model Times', np.asarray(pt), i)
+        # writer.add_scalar('All Model Times', np.asarray(gt), i)
+        # writer.add_scalar('All Model Times', np.asarray(st), i)
+        # writer.add_scalar('All Model Times', np.asarray(sst), i)
+    writer.flush()
+    writer.close()
     # for i in range(num_breaks):
     #     new_p.append(p_time[i*bb])
     #     new_gp.append(gp_time[i*bb])
@@ -627,23 +640,26 @@ def all_times_comparison(cent_results_p, p):
     #         new_sgp.append(np.mean(np.asarray(sgp_time)[(i * bb) + 1: (i * bb) + bb]))
     #         new_semi.append(np.mean(np.asarray(semi_sgp_time)[(i * bb) + 1: (i * bb) + bb]))
 
-    plt.plot(p_time, label="Centralized Parametric Time")
-    plt.plot(sgp_time, label="Centralized SGPR Time")
-    plt.plot(semi_sgp_time, label="Centralized Semi SGPR Time")
-    plt.plot(gp_time, label="Centralized GPR Time")
+    # Plain times
+    # plt.plot(p_time, label="Centralized Parametric Time")
+    # plt.plot(sgp_time, label="Centralized SGPR Time")
+    # plt.plot(semi_sgp_time, label="Centralized Semi SGPR Time")
+    # plt.plot(gp_time, label="Centralized GPR Time")
+
+    # bb spread
     # plt.plot(new_p, label="Centralized Parametric Time")
     # plt.plot(new_sgp, label="Centralized SGPR Time")
     # plt.plot(new_semi, label="Centralized Semi SGPR Time")
     # plt.plot(new_gp, label="Centralized GPR Time")
 
-    plt.ylabel('Time in Seconds')
-    plt.xlabel('Time Steps')
-
-    title = "All Times Comparison Smoothed"
-    plt.title(title)
-    plt.legend()
-
-    plt.show()
+    # plt.ylabel('Time in Seconds')
+    # plt.xlabel('Time Steps')
+    #
+    # title = "All Times Comparison Smoothed"
+    # plt.title(title)
+    # plt.legend()
+    #
+    # plt.show()
 
 
 def avg_times_comparison(cent_results_p, p):

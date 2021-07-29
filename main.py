@@ -12,6 +12,7 @@ from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
 from gpr.kernels import vec_laplace_kernel
 from semi_sparse.semi_sparseGPR import semi_SGPR
+from torch.utils.tensorboard import SummaryWriter
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
 from filters.consensus_filter import consensus_initialization
@@ -51,7 +52,7 @@ def main(p):
     cent_results_p['cent_p_time'] = []
     cent_results_p['cent_gp_trace'], cent_results_p['cent_sgp_trace'], cent_results_p['cent_semi_sgp_trace'] = [], [], []
     cent_results_p['bhatta_cent_gp_to_sgp'], cent_results_p['bhatta_cent_semi_to_ssgp'] = [], []
-    cent_results_p['central_between_clustering'] = []
+    cent_results_p['central_time_step_cluster'] = []
 
     # Initializations
     agents = create_agents(p)
@@ -75,6 +76,8 @@ def main(p):
 
     if p['redraw_plot']:
         fig, plt_ax, plt_positions, plt_final_goals, plt_greedy_rad = initialize_interactive_plots(agents, p)
+    # TENSORBOARD WRITER
+    writer = SummaryWriter(log_dir=p['t_board_dir'])
 
     # Calculate length scale circle of significance radius
     significance_factor = 0.8
@@ -168,7 +171,7 @@ def main(p):
             semi_sparse = semi_SGPRs[i]
             semi_sparse.update_data(agent.all_r, agent.all_z)
             # semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
-            if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+            if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
             # if agent.re_cluster_next:
                 cluster_time = time.time()
                 num_cluster, centers = cluster_past_positions(agent.all_r, p)
@@ -229,7 +232,7 @@ def main(p):
                 agent.re_cluster_next = True
 
         for i, agent in enumerate(agents):
-            if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+            if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
             # if agent.re_cluster_next:
                 sparse_mod = sparse_models[i]
                 cluster_time = time.time()
@@ -248,6 +251,26 @@ def main(p):
             p['after_second_time_step'] = True
         p['after_first_time_step'] = True
         p['counter_'] += 1
+
+        # TENSORBOARD WRITING
+        times_tag_name = p['run_name'] + ' Running Centralized Model Times'
+        mse_tag_name = p['run_name'] + ' Running Centralized MSE'
+
+        p_time, gp_time = cent_results_p['cent_p_time'], cent_results_p['cent_gp_time']
+        sgp_time, semi_sgp_time = cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time']
+        writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time[-1]), 'GPR': np.asarray(gp_time[-1]),
+                                            'Semi SGPR': np.asarray(semi_sgp_time[-1]), 'SGPR': np.asarray(sgp_time[-1])},
+                                            (len(p_time) - 1))
+
+        cpe, csemipe = cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err']
+        cnpe, csgpre = cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err']
+        csemisgpre = cent_results_p['cent_semi_sgpr_err']
+        writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe[-1]), 'C Semi Exact': np.asarray(csemipe[-1]),
+                                          'C GPR Exact': np.asarray(cnpe[-1]), 'C SGPR': np.asarray(csgpre[-1]),
+                                          'C Semi SGPR': np.asarray(csemisgpre[-1])}, (len(cpe) - 1))
+
+        if p['counter_'] % 50 == 0:
+            writer.flush()
 
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
 
@@ -355,14 +378,14 @@ def main(p):
                                  cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
     all_times_comparison(cent_results_p, p)
-    avg_times_comparison(cent_results_p, p)
+    # avg_times_comparison(cent_results_p, p)
     # all_traces_comparison(cent_results_p, p)
     # bhatta_comparison(cent_results_p, p)
 
     # for agent in agents:
     #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
-    print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_between_clustering']: {cent_results_p['central_between_clustering']}")
+    print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
     return
 
 if __name__ == '__main__':

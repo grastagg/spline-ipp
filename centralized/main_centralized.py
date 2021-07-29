@@ -75,7 +75,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
     if central_sparse[0].re_cluster_bool:  # this gets set up above when the event triggering tells us to re-cluster
         sparse_model.optimize_params_and_inducing(seeds=centers)  # get centers from if statement above
-        cent_results_p['central_between_clustering'].append( len(central_sparse[0].re_cluster_list) )
+        cent_results_p['central_time_step_cluster'].append( p['counter_'] )
         central_sparse[0].re_cluster_list = []      # must reset list so averages work
 
     sparse_model.prediction(p['want'])
