@@ -163,8 +163,8 @@ def cluster_past_positions(all_data, p, show_plots=False):
 
     # IMPORTANT: Radial Kernel Clustering
     print(f"Significance Radius: {p['sig_radius']}")
-    # K = create_K_GPR_matrix(data, p)
-    K = p['Cent_K_nn']
+    K = create_K_GPR_matrix(data, p)
+    # K = p['Cent_K_nn']
     print(f"K shape from central: {K.shape}")
     centroids, clusters = radial_kernel_clustering(K, data, p['sig_radius'], show_plot=show_plots)
     stacked_cent = np.stack(centroids)

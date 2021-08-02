@@ -113,7 +113,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         cent_results_p['bhatta_cent_semi_to_ssgp'].append( gp_ssgp )
     # ------------------------------------------ BHATTACHARYYA DISTANCE ------------------------------------------------
 
-    p['show_central_quiver'] = False
+    p['show_central_quiver'] = True
     if p['show_central_quiver'] and p['after_first_time_step']:
         p['show_plots'] = True
         p['save_plots'] = False

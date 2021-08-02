@@ -253,21 +253,22 @@ def main(p):
         p['counter_'] += 1
 
         # TENSORBOARD WRITING
-        times_tag_name = p['run_name'] + ' Running Centralized Model Times'
-        mse_tag_name = p['run_name'] + ' Running Centralized MSE'
+        if p['save_to_t_board']:
+            times_tag_name = p['run_name'] + ' Running Centralized Model Times'
+            mse_tag_name = p['run_name'] + ' Running Centralized MSE'
 
-        p_time, gp_time = cent_results_p['cent_p_time'], cent_results_p['cent_gp_time']
-        sgp_time, semi_sgp_time = cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time']
-        writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time[-1]), 'GPR': np.asarray(gp_time[-1]),
-                                            'Semi SGPR': np.asarray(semi_sgp_time[-1]), 'SGPR': np.asarray(sgp_time[-1])},
-                                            (len(p_time) - 1))
+            p_time, gp_time = cent_results_p['cent_p_time'], cent_results_p['cent_gp_time']
+            sgp_time, semi_sgp_time = cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time']
+            writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time[-1]), 'GPR': np.asarray(gp_time[-1]),
+                                                'Semi SGPR': np.asarray(semi_sgp_time[-1]), 'SGPR': np.asarray(sgp_time[-1])},
+                                                (len(p_time) - 1))
 
-        cpe, csemipe = cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err']
-        cnpe, csgpre = cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err']
-        csemisgpre = cent_results_p['cent_semi_sgpr_err']
-        writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe[-1]), 'C Semi Exact': np.asarray(csemipe[-1]),
-                                          'C GPR Exact': np.asarray(cnpe[-1]), 'C SGPR': np.asarray(csgpre[-1]),
-                                          'C Semi SGPR': np.asarray(csemisgpre[-1])}, (len(cpe) - 1))
+            cpe, csemipe = cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err']
+            cnpe, csgpre = cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err']
+            csemisgpre = cent_results_p['cent_semi_sgpr_err']
+            writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe[-1]), 'C Semi Exact': np.asarray(csemipe[-1]),
+                                              'C GPR Exact': np.asarray(cnpe[-1]), 'C SGPR': np.asarray(csgpre[-1]),
+                                              'C Semi SGPR': np.asarray(csemisgpre[-1])}, (len(cpe) - 1))
 
         if p['counter_'] % 50 == 0:
             writer.flush()
