@@ -113,7 +113,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         cent_results_p['bhatta_cent_semi_to_ssgp'].append( gp_ssgp )
     # ------------------------------------------ BHATTACHARYYA DISTANCE ------------------------------------------------
 
-    p['show_central_quiver'] = True
+    p['show_central_quiver'] = False
     if p['show_central_quiver'] and p['after_first_time_step']:
         p['show_plots'] = True
         p['save_plots'] = False
@@ -130,10 +130,15 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1], theta)
         # else:
         #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1], theta)
-        simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0],
-                           p['want'][:, 1], theta, cent_results_p['all_r'])
+
+        # simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0],
+        #                    p['want'][:, 1], theta, cent_results_p['all_r'])
+
         # simple_quiver_plot(X, Y, U, V, sparse_model.mean_r, sparse_model.mean_i, r, p, p['want'][:, 0],
-        #                    p['want'][:, 1], theta)
+        #                    p['want'][:, 1], theta, cent_results_p['all_r'])
+
+        simple_quiver_plot(X, Y, U, V, semi_sgpr_model.mean_r, semi_sgpr_model.mean_i, r, p, p['want'][:, 0],
+                           p['want'][:, 1], theta, cent_results_p['all_r'])
 
         # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'Non_Central')
         p['show_plots'] = False

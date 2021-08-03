@@ -277,7 +277,7 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y,
     b_y = p['boundary'].imag
     fig, ax = plt.subplots()
     # ax.set_aspect('equal', adjustable='box')
-    plt.axis('square')
+    # plt.axis('square')
     t = p['title_'] + ' ' + str(p['counter_'])
     plt.title(t)
     ax.set_xlim((-2, b_x+2))
@@ -292,14 +292,16 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y,
         # circles.append( plt.Circle((r.real[i], r.imag[i]), p['neighbor_radius'], color='firebrick', fill=False) )
         # circles.append(plt.Circle((r.real[i], r.imag[i]), p['greedy_radius'], color='lime', fill=False))
 
-    for pos in all_r:
-        circles.append(plt.Circle((pos.real, pos.imag), p['sig_radius'], fill=False, color='lime'))
+    # for pos in all_r:
+    #     circles.append(plt.Circle((pos.real, pos.imag), p['sig_radius'], fill=False, color='lime'))
+    circles.append(plt.Circle((all_r[-1].real, all_r[-1].imag), p['sig_radius'], fill=False, color='lime'))
+    circles.append(plt.Circle((all_r[-2].real, all_r[-2].imag), p['sig_radius'], fill=False, color='lime'))
 
     for circle in circles:
         ax.add_patch(circle)
 
-    for pos in all_r:
-        plt.scatter(pos.real, pos.imag, color='m')
+    # for pos in all_r:
+    #     plt.scatter(pos.real, pos.imag, color='m')
 
     plot_dir = []
     for ii, h in enumerate(headings):
