@@ -155,7 +155,7 @@ def parametric_plots( X, Y, U, V, a_r_close, a_i_close, beta, r, p, type_, cov):
 
     return param_err
 
-def wind_var_plot( wind_var, p, title_, inducing_points=None ):
+def wind_var_plot( wind_var, p, title_, inducing_points=None, sampled_points=None ):
     d = np.diag( wind_var )
     d_shape = d.reshape(p['flow_x'].shape)
 
@@ -163,6 +163,11 @@ def wind_var_plot( wind_var, p, title_, inducing_points=None ):
 
     plt.title(title_)
     plt.colorbar()
+
+    if sampled_points is not None:
+        x_r = sampled_points[0]
+        x_i = sampled_points[1]
+        plt.scatter(x_r, x_i, label='Sampled Points', c='white', linewidths=.25)
 
     if inducing_points is not None:
         x_ur = inducing_points[0]
@@ -376,8 +381,8 @@ def visualize_cov( input_mat, descr, all_r=None ):
     ax.invert_yaxis()
     if all_r is not None:
         plt.scatter(x, y, label='all_points', color='lightcoral')
-    circ = plt.Circle((highest_2D[0], highest_2D[1]), dist, color='lime', fill=False)
-    ax.add_patch(circ)
+    # circ = plt.Circle((highest_2D[0], highest_2D[1]), dist, color='lime', fill=False)
+    # ax.add_patch(circ)
     plt.show()
     return
 

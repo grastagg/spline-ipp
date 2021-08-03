@@ -216,9 +216,10 @@ def main(p):
             r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
             agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
             agent.all_sparse_err.append(agent.sparse_err)
-            if agent.id == 10:
+            if agent.id == 1:
                 p['show_plots'] = True
-                wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov", inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])
+                wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov",
+                              inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui], sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
                 p['save_plots'], p['show_plots'] = False, False
 
             print("------------AGENT %s SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.sparse_err)))
@@ -226,17 +227,16 @@ def main(p):
 
         # ---- SGPR Decentralized Predictive Posterior Calculations ----
         for agent in agents:
-            # if agent.id == 1:
-            #     agent.show()
             if agent.re_cluster_next:
                 agent.re_cluster_next = False
             else:
                 agent.re_cluster_next = True
 
         for i, agent in enumerate(agents):
-            if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-            # if agent.re_cluster_next:
-                sparse_mod = sparse_models[i]
+            sparse_mod = sparse_models[i]
+            # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+            if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold']  or p['counter_'] == p['num_inducing_points']:
+
                 cluster_time = time.time()
                 num_cluster, centers = cluster_past_positions(agent.all_r, p)
                 cl_time = time.time() - cluster_time
