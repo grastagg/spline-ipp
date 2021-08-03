@@ -226,6 +226,8 @@ def main(p):
 
         # ---- SGPR Decentralized Predictive Posterior Calculations ----
         for agent in agents:
+            # if agent.id == 1:
+            #     agent.show()
             if agent.re_cluster_next:
                 agent.re_cluster_next = False
             else:

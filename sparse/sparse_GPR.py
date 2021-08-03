@@ -1,5 +1,6 @@
 import scipy
 import numpy as np
+from plot_code.visualize import visualize_cov
 from semi_sparse.parameter_optimization import opt_main
 import seaborn as sns
 import torch
@@ -143,6 +144,8 @@ class sparse_gpr:
 
         # ---- Build K_mn ----
         K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
+        if self.id == 1:
+            visualize_cov(K_uf, "Kernel of inducing points and sampled points", all_r=None) # I need to add all_r here from model's Xi,Xr but change to complex
         K_fu = K_uf.T
         if self.id > self.p['num_part']:  # THIS MEANS IT IS THE CENTRALIZED, we set id to be 1 + num agents
             self.re_cluster_list.append( np.max(K_uf[:, -2]) )  # gets max of second to last column
