@@ -216,10 +216,11 @@ def main(p):
             r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
             agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
             agent.all_sparse_err.append(agent.sparse_err)
-            if agent.id == 1:
+            if agent.id == 21:
                 p['show_plots'] = True
+                p['save_plots'] = False
                 wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov",
-                              inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui], sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
+                              inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
                 p['save_plots'], p['show_plots'] = False, False
 
             print("------------AGENT %s SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.sparse_err)))
