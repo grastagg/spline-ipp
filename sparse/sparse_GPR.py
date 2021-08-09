@@ -138,7 +138,7 @@ class sparse_gpr:
         # ---- Combine x and y ----
         X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
         # order inducing points by X_ui
-        # X_u_comb = X_u_comb[X_u_comb[:, -1].argsort()]
+        X_u_comb = X_u_comb[X_u_comb[:, -1].argsort()]
 
         X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
 
@@ -147,8 +147,8 @@ class sparse_gpr:
 
         # ---- Build K_mn ----
         K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
-        # if self.id == 1:
-        #     visualize_cov(K_uf, "Kernel of inducing points and sampled points") # I need to add all_r here from model's Xi,Xr but change to complex
+        if self.id == 1:
+            visualize_cov(K_uf, "Kernel of inducing points and sampled points") # I need to add all_r here from model's Xi,Xr but change to complex
         K_fu = K_uf.T
         if self.id > self.p['num_part']:  # THIS MEANS IT IS THE CENTRALIZED, we set id to be 1 + num agents
             self.re_cluster_list.append( np.max(K_uf[:, -2]) )  # gets max of second to last column
