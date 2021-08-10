@@ -25,6 +25,30 @@ def plot_clusters(clusters, centroids):
     plt.title(lit)
     plt.show()
 
+# Radial Clustering
+def radial_clustering(coords, s_rad, show_plot=False):
+    rad_sqed = s_rad ** 2
+    rad_centers, clusters = [], []
+
+    for (dx, dy) in coords:
+        not_in = True
+        for ir, (rx, ry) in enumerate(rad_centers):
+            dist_from = (dx - rx) ** 2 + (dy - ry) ** 2
+            if dist_from <= rad_sqed:
+                clusters[ir].append((dx, dy))
+                not_in = False
+                break
+        if not_in:
+            rad_centers.append((dx, dy))
+            clusters.append([(dx, dy)])
+
+    centroids = [centroidnp(np.stack(cluster)) for cluster in clusters]
+
+    if show_plot:
+        plot_clusters(clusters, centroids)
+
+    return centroids, clusters
+
 # Radial Kernel Clustering
 def radial_kernel_clustering(K, coords, s_rad, show_plot=False):
     # NEW
@@ -166,7 +190,8 @@ def cluster_past_positions(all_data, p, show_plots=False):
     K = create_K_GPR_matrix(data, p)
     # K = p['Cent_K_nn']
     print(f"K shape from central: {K.shape}")
-    centroids, clusters = radial_kernel_clustering(K, data, p['sig_radius'], show_plot=show_plots)
+    # centroids, clusters = radial_kernel_clustering(K, data, p['sig_radius'], show_plot=show_plots)
+    centroids, clusters = radial_clustering(data, p['sig_radius'], show_plot=show_plots)
     stacked_cent = np.stack(centroids)
 
     num_cluster = stacked_cent.shape[0]  #len(set(labels))

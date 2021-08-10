@@ -147,7 +147,7 @@ class sparse_gpr:
 
         # ---- Build K_mn ----
         K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
-        if self.id == 1:
+        if self.id == 21:
             visualize_cov(K_uf, "Kernel of inducing points and sampled points") # I need to add all_r here from model's Xi,Xr but change to complex
         K_fu = K_uf.T
         if self.id > self.p['num_part']:  # THIS MEANS IT IS THE CENTRALIZED, we set id to be 1 + num agents
