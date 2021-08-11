@@ -151,10 +151,22 @@ class sparse_gpr:
             visualize_cov(K_uf, "Kernel of inducing points and sampled points") # I need to add all_r here from model's Xi,Xr but change to complex
         K_fu = K_uf.T
         if self.id > self.p['num_part']:  # THIS MEANS IT IS THE CENTRALIZED, we set id to be 1 + num agents
-            self.re_cluster_list.append( np.max(K_uf[:, -2]) )  # gets max of second to last column
-            self.re_cluster_list.append( np.max(K_uf[:, -1]) )  # gets max of last column
-            print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-2]}")
-            print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-1]}")
+
+            last_vals = [ np.max(K_uf[:, -ii]) for ii in range(1, (1+self.p['num_part'])) ]  # this gets np max of each agent's last measurement
+            for lv in last_vals:  # add those last measured max values to the re cluster list to check for thresholding
+                self.re_cluster_list.append(lv)
+                print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {lv}")
+
+            if self.p['counter_'] >= (self.p['num_inducing_points'] - 1): # TODO: RUN TEST HERE
+                all_maxes = np.amax(K_uf, axis=0)  # gets all max values for each measured point
+                last_vals = all_maxes[-self.p['num_part']:]
+                the_rest = all_maxes[:-self.p['num_part']]
+                rest_min = np.min(the_rest)
+                if last_vals.any() < rest_min:
+                    self.re_cluster_bool = True
+            # self.re_cluster_list.append( np.max(K_uf[:, -2]) )  # gets max of second to last column
+            # self.re_cluster_list.append( np.max(K_uf[:, -1]) )  # gets max of last column
+
         else:
             self.re_cluster_list.append(np.max(K_uf[:, -1]))  # gets max of last column
             print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-1]}")
