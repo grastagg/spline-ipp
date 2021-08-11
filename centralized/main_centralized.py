@@ -57,14 +57,16 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # if meaner(central_sparse[0].re_cluster_list, p) < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
     if len(central_sparse[0].re_cluster_list) < 2:
         pass
-    elif central_sparse[0].re_cluster_list[-1] < p['re_cluster_threshold'] or central_sparse[0].re_cluster_list[-2] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
-        # if the mean of the most recent points K_uf max value is too low then we re-cluster, or we have epochs == num_inducing_points
+    # elif central_sparse[0].re_cluster_list[-1] < p['re_cluster_threshold'] or central_sparse[0].re_cluster_list[-2] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
+    #     # if the mean of the most recent points K_uf max value is too low then we re-cluster, or we have epochs == num_inducing_points
+    elif central_sparse[0].max_cluster_bool:
         print(f"============================= WE ARE RE-CLUSTERING AT TIME STEP: {p['counter_']} =============================")
         cluster_time = time.time()
-        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p, show_plots=False)
+        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p, show_plots=True)
         cl_time = time.time() - cluster_time
         print("Cluster time: %s seconds" % str(cl_time))
         central_sparse[0].re_cluster_bool = True
+        central_sparse[0].max_cluster_bool = False
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
     start = time.time()

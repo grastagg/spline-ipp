@@ -390,6 +390,7 @@ def main(p):
     #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
+    print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
     return
 
 if __name__ == '__main__':

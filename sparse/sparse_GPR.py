@@ -12,6 +12,13 @@ import matplotlib.pyplot as plt
 '''
 
 # IMPORTANT: Get the covariance to match the sgpr_test.py version...
+def get_distance(p1, p2):
+    '''
+    p1: comes in as (x,y) tuple
+    p2: comes in as (x,y) tuple
+    return dist: returns the Euclidean distance between the two points
+    '''
+    return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)
 
 class sparse_gpr:
     def __init__(self, p, id, title=""):
@@ -36,7 +43,8 @@ class sparse_gpr:
             self.title = title
 
         self.re_cluster_list = []
-        self.re_cluster_bool = False
+        self.re_cluster_bool = False   # Used in conjuction with re_cluster_list
+        self.max_cluster_bool = False  # This bool will change values according to the most recent measurements falling below min of maxes
 
         # self.rbf_kernel = gpytorch.kernels.ScaleKernel(gpytorch.kernels.RBFKernel(ard_num_dims=2))
         # self.rbf_kernel = gpytorch.kernels.RBFKernel()#ard_num_dims=2)#, has_lengthscale=True)
@@ -137,8 +145,8 @@ class sparse_gpr:
 
         # ---- Combine x and y ----
         X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
-        # order inducing points by X_ui
-        X_u_comb = X_u_comb[X_u_comb[:, -1].argsort()]
+        # order inducing points by X_ui  FIXME: NOTE THAT IF SORTING OCCURS THEN OUR CURRENT EVENT TRIGGERING WON'T WORK
+        # X_u_comb = X_u_comb[X_u_comb[:, -1].argsort()]
 
         X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
 
@@ -157,13 +165,22 @@ class sparse_gpr:
                 self.re_cluster_list.append(lv)
                 print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {lv}")
 
-            if self.p['counter_'] >= (self.p['num_inducing_points'] - 1): # TODO: RUN TEST HERE
-                all_maxes = np.amax(K_uf, axis=0)  # gets all max values for each measured point
-                last_vals = all_maxes[-self.p['num_part']:]
-                the_rest = all_maxes[:-self.p['num_part']]
-                rest_min = np.min(the_rest)
-                if last_vals.any() < rest_min:
-                    self.re_cluster_bool = True
+            if self.p['counter_'] >= (self.p['num_inducing_points'] - 1):
+                # all_maxes = np.amax(K_uf, axis=0)  # gets all max values for each measured point
+                # last_vals = all_maxes[-self.p['num_part']:]
+                # the_rest = all_maxes[:-self.p['num_part']]
+                # rest_min = np.min(the_rest)
+                # if (last_vals < rest_min).any():
+                #     self.max_cluster_bool = True
+                last_args = [np.argmax(K_uf[:, -ii]) for ii in range(1, (1 + self.p['num_part']))]
+                last_points = X_comb[-self.p['num_part']:, :]  # last points sampled
+                ind_points = np.flip(X_u_comb[last_args], axis=0)  # gets us the correct order of inducing points for last two data point maxes
+
+                for lp, ip in zip(last_points, ind_points):
+                    dist = get_distance( (lp[0], lp[1]), (ip[0], ip[1]) )
+                    if dist > self.p['sig_radius']:
+                        self.max_cluster_bool = True
+                        break
             # self.re_cluster_list.append( np.max(K_uf[:, -2]) )  # gets max of second to last column
             # self.re_cluster_list.append( np.max(K_uf[:, -1]) )  # gets max of last column
 
