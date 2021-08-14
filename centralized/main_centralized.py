@@ -62,7 +62,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     elif central_sparse[0].max_cluster_bool:
         print(f"============================= WE ARE RE-CLUSTERING AT TIME STEP: {p['counter_']} =============================")
         cluster_time = time.time()
-        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p, show_plots=True)
+        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p, show_plots=False)
         cl_time = time.time() - cluster_time
         print("Cluster time: %s seconds" % str(cl_time))
         central_sparse[0].re_cluster_bool = True
