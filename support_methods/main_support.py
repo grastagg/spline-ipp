@@ -216,12 +216,13 @@ def save_stuff(all_r, all_z, cov):
 
 
 def post_centralized_if_and_appends(cent_results_p, param_err_total, non_param_err_total, semi_param_err_total):
-    if is_pos_def(cent_results_p['gpr_cov'][-1]):
-        pass
-    else:
-        print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-    assert np.all(cent_results_p['gpr_cov'][-1]) > 0
-    cent_results_p['cent_total_cov_sums'].append(np.sum(cent_results_p['gpr_cov'][-1]))
+    if len(cent_results_p['gpr_cov']) > 0:
+        if is_pos_def(cent_results_p['gpr_cov'][-1]):
+            pass
+        else:
+            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+        assert np.all(cent_results_p['gpr_cov'][-1]) > 0
+        cent_results_p['cent_total_cov_sums'].append(np.sum(cent_results_p['gpr_cov'][-1]))
     cent_results_p['cent_param_err'].append(param_err_total)
     cent_results_p['cent_non_param_err'].append(non_param_err_total)
     cent_results_p['cent_semi_param_err'].append(semi_param_err_total)

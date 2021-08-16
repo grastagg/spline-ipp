@@ -41,10 +41,17 @@ def meaner(lst, p):
     return sum(lst) / len(lst)
 
 def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
+    # Errors:
+    cent_sparse_err = ""
+    cent_semi_sgpr_err = ""
+
     # centralized information filter method
     start = time.time()
-    cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
-    cent_results_p['cent_p_time'].append((time.time() - start))
+    if p['run_cent_param']:
+        cen_x_hat2_i, cen_x_hat2_r = cent_info_filter(r, z, p)
+        cent_results_p['cent_p_time'].append((time.time() - start))
+    else:
+        cen_x_hat2_i, cen_x_hat2_r = None, None
 
     non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
 
@@ -69,51 +76,46 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         central_sparse[0].max_cluster_bool = False
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
-    start = time.time()
-    sparse_model = central_sparse[0]
-    sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
-    # sparse_model.add_temp_inducing(list(r), list(z))
+    if p['run_cent_sgpr']:
+        start = time.time()
+        sparse_model = central_sparse[0]
+        sparse_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
+        # sparse_model.add_temp_inducing(list(r), list(z))
 
-    # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-    if central_sparse[0].re_cluster_bool:  # this gets set up above when the event triggering tells us to re-cluster
-        sparse_model.optimize_params_and_inducing(seeds=centers)  # get centers from if statement above
-        cent_results_p['central_time_step_cluster'].append( p['counter_'] )
-        central_sparse[0].re_cluster_list = []      # must reset list so averages work
+        # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+        if central_sparse[0].re_cluster_bool:  # this gets set up above when the event triggering tells us to re-cluster
+            sparse_model.optimize_params_and_inducing(seeds=centers)  # get centers from if statement above
+            cent_results_p['central_time_step_cluster'].append( p['counter_'] )
+            central_sparse[0].re_cluster_list = []      # must reset list so averages work
 
-    sparse_model.prediction(p['want'])
-    r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
-    cent_sparse_err = non_parametric_error(r_est, i_est, p)
-    cent_results_p['cent_sparse_gpr_err'].append(cent_sparse_err)
-    cent_results_p['cent_sgp_trace'].append(np.trace(sparse_model.cov))
-    cent_results_p['cent_sgp_time'].append((time.time() - start) + cl_time)
+        sparse_model.prediction(p['want'])
+        r_est, i_est = sparse_model.mean_r, sparse_model.mean_i
+        cent_sparse_err = non_parametric_error(r_est, i_est, p)
+        cent_results_p['cent_sparse_gpr_err'].append(cent_sparse_err)
+        cent_results_p['cent_sgp_trace'].append(np.trace(sparse_model.cov))
+        cent_results_p['cent_sgp_time'].append((time.time() - start) + cl_time)
 
-    start = time.time()
-    semi_sgpr_model = central_sparse[1]
-    semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
-    # semi_sgpr_model.add_temp_inducing(list(r), list(z))
-    # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+    if p['run_cent_semi_sgpr'] and p['run_cent_param']:
+        start = time.time()
+        semi_sgpr_model = central_sparse[1]
+        semi_sgpr_model.update_data(cent_results_p['all_r'], cent_results_p['all_z'])
+        # semi_sgpr_model.add_temp_inducing(list(r), list(z))
+        # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
 
-    if central_sparse[0].re_cluster_bool:
-        semi_sgpr_model.optimize_params_and_inducing(seeds=centers)
-        central_sparse[0].re_cluster_bool = False  # must turn off so we don't enter again next loop
+        if central_sparse[0].re_cluster_bool:
+            semi_sgpr_model.optimize_params_and_inducing(seeds=centers)
+            central_sparse[0].re_cluster_bool = False  # must turn off so we don't enter again next loop
 
-    semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])
-    r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
-    cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])
-    cent_results_p['cent_semi_sgpr_err'].append(cent_semi_sgpr_err)
-    cent_results_p['cent_semi_sgp_trace'].append(np.trace(semi_sgpr_model.cov))
-    cent_results_p['cent_semi_sgp_time'].append((time.time() - start) + cl_time)
+        semi_sgpr_model.semi_prediction(cen_x_hat2_r, cen_x_hat2_i, p['Y_r_cen'], p['Y_i_cen'], X_test=p['want'])
+        r_est, i_est = semi_sgpr_model.mean_r, semi_sgpr_model.mean_i
+        cent_semi_sgpr_err = semi_parametric_error(r_est, i_est, cen_x_hat2_r, cen_x_hat2_i, p, murphy_check=p['murphy_semi'])
+        cent_results_p['cent_semi_sgpr_err'].append(cent_semi_sgpr_err)
+        cent_results_p['cent_semi_sgp_trace'].append(np.trace(semi_sgpr_model.cov))
+        cent_results_p['cent_semi_sgp_time'].append((time.time() - start) + cl_time)
 
 
     # ------------------------------------------ CENTRAL SPARSE MODELS -------------------------------------------------
 
-    # ------------------------------------------ BHATTACHARYYA DISTANCE ------------------------------------------------
-    if p['counter_'] > 99990:
-        gp_sgp = bhattacharyya_gaussian_distance(cent_results_p['gpr_r'][-1], sparse_model.mean_r, cent_results_p['gpr_cov'][-1], sparse_model.cov)
-        gp_ssgp = bhattacharyya_gaussian_distance(cent_results_p['semi_r'][-1], semi_sgpr_model.mean_r, cent_results_p['semi_cov'][-1], semi_sgpr_model.cov)
-        cent_results_p['bhatta_cent_gp_to_sgp'].append( gp_sgp )
-        cent_results_p['bhatta_cent_semi_to_ssgp'].append( gp_ssgp )
-    # ------------------------------------------ BHATTACHARYYA DISTANCE ------------------------------------------------
 
     p['show_central_quiver'] = False
     if p['show_central_quiver'] and p['after_first_time_step']:
@@ -175,4 +177,4 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # print(f"row_0 size: {row_0.shape}")
     # visualize_cov(row_0, cent_results_p['all_r'], "Centralized GPR Cov Row 0")
 
-    return non_param_err, semi_param_err, param_err, cent_results_p  #est_X, est_Y, non_cov, norm_nees, semi_nees, cen_x_hat2_r, cen_x_hat2_i
+    return non_param_err, semi_param_err, param_err, cent_results_p

@@ -1,5 +1,8 @@
 import sys
 import time
+import copy
+import json
+import socket
 import random
 import pickle
 import numpy as np
@@ -13,6 +16,7 @@ from osvgpr.osvgpr_main import main_osvgpr
 from gpr.kernels import vec_laplace_kernel
 from semi_sparse.semi_sparseGPR import semi_SGPR
 from torch.utils.tensorboard import SummaryWriter
+from multiplex.multiplex_class import multiplexing
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
 from filters.consensus_filter import consensus_initialization
@@ -32,7 +36,16 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements
 
-def main(p):
+
+# -------------- MULTI-THREADING --------------
+# GLOBALS
+global received_dict
+global listen_bool
+received_dict = {}
+listen_bool = True
+# -------------- MULTI-THREADING --------------
+
+def main(p, lock=None):
     print_details(p)
 
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z = [], [], [], [], [], [], [], [], []
@@ -187,6 +200,11 @@ def main(p):
             print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
         # ------------------------------ SEMI-GPR ---------------------------------------------
 
+        # -------------- MULTI-THREADING --------------
+        if p['use_multiplexing']:
+            pass
+        # -------------- MULTI-THREADING --------------
+
         # ---- Send Inducing Point Distribution for SPARSE ONLY ----
         s_time = time.time()
         for i, agent in enumerate(agents):
@@ -236,7 +254,7 @@ def main(p):
         for i, agent in enumerate(agents):
             sparse_mod = sparse_models[i]
             # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-            if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold']  or p['counter_'] == p['num_inducing_points']:
+            if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
 
                 cluster_time = time.time()
                 num_cluster, centers = cluster_past_positions(agent.all_r, p)
@@ -260,18 +278,24 @@ def main(p):
             times_tag_name = p['run_name'] + ' Running Centralized Model Times'
             mse_tag_name = p['run_name'] + ' Running Centralized MSE'
 
-            p_time, gp_time = cent_results_p['cent_p_time'], cent_results_p['cent_gp_time']
-            sgp_time, semi_sgp_time = cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time']
-            writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time[-1]), 'GPR': np.asarray(gp_time[-1]),
-                                                'Semi SGPR': np.asarray(semi_sgp_time[-1]), 'SGPR': np.asarray(sgp_time[-1])},
-                                                (len(p_time) - 1))
+            p_time = cent_results_p['cent_p_time'][-1] if p['run_cent_param'] else 0
+            gp_time = cent_results_p['cent_gp_time'][-1] if p['run_cent_gpr'] else 0
+            sgp_time = cent_results_p['cent_sgp_time'][-1] if p['run_cent_sgpr'] else 0
+            semi_sgp_time = cent_results_p['cent_semi_sgp_time'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
 
-            cpe, csemipe = cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err']
-            cnpe, csgpre = cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err']
-            csemisgpre = cent_results_p['cent_semi_sgpr_err']
-            writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe[-1]), 'C Semi Exact': np.asarray(csemipe[-1]),
-                                              'C GPR Exact': np.asarray(cnpe[-1]), 'C SGPR': np.asarray(csgpre[-1]),
-                                              'C Semi SGPR': np.asarray(csemisgpre[-1])}, (len(cpe) - 1))
+            writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time), 'GPR': np.asarray(gp_time),
+                                                'Semi SGPR': np.asarray(semi_sgp_time), 'SGPR': np.asarray(sgp_time)},
+                                                (p['counter_']-1))#(len(cent_results_p['cent_p_time']) - 1))
+
+            cpe = cent_results_p['cent_param_err'][-1] if p['run_cent_param'] else 0
+            csemipe = cent_results_p['cent_semi_param_err'][-1] if p['run_cent_semi_exact'] and p['run_cent_param'] else 0
+            cnpe = cent_results_p['cent_non_param_err'][-1] if p['run_cent_gpr'] else 0
+            csgpre = cent_results_p['cent_sparse_gpr_err'][-1] if p['run_cent_sgpr'] else 0
+            csemisgpre = cent_results_p['cent_semi_sgpr_err'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
+
+            writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe), 'C Semi Exact': np.asarray(csemipe),
+                                              'C GPR Exact': np.asarray(cnpe), 'C SGPR': np.asarray(csgpre),
+                                              'C Semi SGPR': np.asarray(csemisgpre)}, (p['counter_']-1))#(len(cpe) - 1))
 
         if p['counter_'] % 50 == 0:
             writer.flush()
@@ -320,7 +344,7 @@ def main(p):
     #     print("^^ mse of this: %s" % str(semi_param_err))
 
 
-    error_decrease_values(param_err_total, semi_err_total, non_err_total, agents)
+    # error_decrease_values(param_err_total, semi_err_total, non_err_total, agents) # IMPORTANT: COMMENTED OUT FOR RUNNING DIFFERENT MODELS
 
     print("Total Possible Messages: %s" % str(total_messages + drop_counter))
     print("Total Messages Sent: %s" % str(total_messages))
@@ -391,7 +415,72 @@ def main(p):
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
     print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
+
+    # -------------- MULTI-THREADING --------------
+    if p['use_multiplexing']:
+        global listen_bool
+        lock.acquire()
+        try:
+            listen_bool = False
+        finally:
+            lock.release()
+        send_last_message(p['local_host'], p['port'])
+    # -------------- MULTI-THREADING --------------
     return
+
+# -------------- MULTI-THREADING --------------
+def send_last_message(host, port):
+    global received_dict
+    json_object = json.dumps(received_dict).encode('utf-8')
+    sock = socket.socket()
+    sock.connect((host, port))
+    with sock:
+        sock.sendall(json_object)
+    return
+
+class Listen():
+    def __init__(self, port=65432, host='127.0.0.1'):
+        self.HOST = host  # Standard loopback interface address (localhost)
+        self.PORT = port  # Port to listen on (non-privileged ports are > 1023)
+
+    def multi_plex(self, lock):
+        global listen_bool
+
+        while listen_bool:
+            out_dict = self.accept_and_read(self.HOST, self.PORT)
+
+            global received_dict
+            lock.acquire()
+            try:
+                received_dict = copy.deepcopy(out_dict)
+            finally:
+                lock.release()
+        return
+
+    def accept_and_read(self, host, port):
+        sock = socket.socket()
+        sock.bind((host, port))
+        sock.listen(1)
+        collect_data = []
+
+        with sock:
+            client, addr = sock.accept()
+            start = time.time()
+            with client, client.makefile() as clientfile:
+                while True:
+                    data = clientfile.read(10000)
+                    if not data:
+                        break
+                    collect_data.append(data)
+
+            all_data = ''.join(collect_data)
+            out_dict = json.loads(all_data)
+            # d_size_mb = find_dict_size(out_dict) / 1e6
+            # print("dict keys: %s" % str(out_dict.keys()))
+            # print("Dict size in MB: %s MB" % str(d_size_mb))
+            print("Time from accept to finish: %s seconds" % str(time.time() - start))
+        return out_dict
+# -------------- MULTI-THREADING --------------
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
@@ -405,5 +494,21 @@ if __name__ == '__main__':
         file_ = p['runs_dir'] + p['run_name'] + "/out.txt"
         sys.stdout = open(file_, 'w')
     start = time.time()
-    main(p)
+
+    # -------------- MULTI-THREADING --------------
+    if p['use_multiplexing']:
+        plex = multiplexing(p['port'], p['my_local_ip'], p['ips_out'])
+        listener = Listen(port=p['port'], host=p['my_local_ip'])
+        plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
+        plex.start_thread()
+
+        main(p, lock=plex.lock)  # must pass in the Lock so we can lock our variables while multiple threads have access
+
+        plex.join_thread()
+        print("thread finished...exiting")
+        print("final dict keys: %s" % str(received_dict.keys()))
+    else:
+    # -------------- MULTI-THREADING --------------
+        main(p)
+
     print("The main method took: %s seconds" % str(time.time()-start))

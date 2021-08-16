@@ -144,65 +144,67 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p, cent_results_p ):
 
     #-------------NON-PARAMETRIC MODEL-------------
     start = time.time()
-    estimate_X, estimate_Y, wind_variance = cen_non_parametric(r, p)
-    cent_results_p['cent_gp_trace'].append(np.trace(wind_variance))
-    cent_results_p['cent_gp_time'].append((time.time() - start))
+    if p['run_cent_gpr']:
+        estimate_X, estimate_Y, wind_variance = cen_non_parametric(r, p)
+        cent_results_p['cent_gp_trace'].append(np.trace(wind_variance))
+        cent_results_p['cent_gp_time'].append((time.time() - start))
 
     #-------------SEMI-PARAMETRIC MODEL-------------
-    if p['murphy_semi']:
-        estimate_X_semi, estimate_Y_semi, wind_variance_res = central_murphy_semi_method(r, x_hat2_r, x_hat2_i, p)
-    else:
-        estimate_X_semi, estimate_Y_semi, wind_variance_res = cen_semi_parametric( r, x_hat2_r, x_hat2_i, p)
+    if p['run_cent_semi_exact'] and p['run_cent_param']:
+        if p['murphy_semi']:
+            estimate_X_semi, estimate_Y_semi, wind_variance_res = central_murphy_semi_method(r, x_hat2_r, x_hat2_i, p)
+        else:
+            estimate_X_semi, estimate_Y_semi, wind_variance_res = cen_semi_parametric( r, x_hat2_r, x_hat2_i, p)
 
-    if p['save_plots'] or p['show_plots']:
-        non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_semi,
-                                                        estimate_Y_semi, wind_variance_res, p, x_hat2_r, x_hat2_i, "Central" )
-    else:
+    # if p['save_plots'] or p['show_plots']:
+    #     non_param_err, semi_param_err, param_err = plot_flow_field_info( r, estimate_X, estimate_Y, wind_variance, estimate_X_semi,
+    #                                                     estimate_Y_semi, wind_variance_res, p, x_hat2_r, x_hat2_i, "Central" )
+    # else:
+    #     param_err = parametric_error(x_hat2_r, x_hat2_i, p)
+    #     non_param_err = non_parametric_error(estimate_X, estimate_Y, p)
+    #     semi_param_err = semi_parametric_error(estimate_X_semi, estimate_Y_semi, x_hat2_r, x_hat2_i, p, murphy_check=p['murphy_semi'])
+    param_err, non_param_err, semi_param_err = "", "", ""
+
+    if p['run_cent_param']:
         param_err = parametric_error(x_hat2_r, x_hat2_i, p)
+
+    if p['run_cent_gpr']:
         non_param_err = non_parametric_error(estimate_X, estimate_Y, p)
+
+    if p['run_cent_semi_exact'] and p['run_cent_param']:
         semi_param_err = semi_parametric_error(estimate_X_semi, estimate_Y_semi, x_hat2_r, x_hat2_i, p, murphy_check=p['murphy_semi'])
 
+    if p['run_cent_gpr']:
+        bound = p['boundary']
+        [X, Y] = get_spaced_X_Y(p)
+        estimatee = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+        wind_est = estimate_X + 1j * estimate_Y
+        estimatee = estimatee.reshape(wind_est.shape)
 
-    bound = p['boundary']
-    [X, Y] = get_spaced_X_Y(p)
-    estimatee = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
-    wind_est = estimate_X + 1j * estimate_Y
-    estimatee = estimatee.reshape(wind_est.shape)
+        point_wise_std_and_err( estimatee, wind_est, wind_variance, p, plot=False, save_plot=False )
 
-    point_wise_std_and_err( estimatee, wind_est, wind_variance, p, plot=False, save_plot=False )
+        r_norm_nees, i_norm_nees = NEES(estimatee, wind_est, wind_variance)
 
-    r_norm_nees, i_norm_nees = NEES(estimatee, wind_est, wind_variance)
+        wind_est_res = estimate_X_semi+ 1j * estimate_Y_semi
+        r_semi_nees, i_semi_nees = NEES(estimatee, wind_est_res, wind_variance_res)
 
-    wind_est_res = estimate_X_semi+ 1j * estimate_Y_semi
-    r_semi_nees, i_semi_nees = NEES(estimatee, wind_est_res, wind_variance_res)
+        norm_nees = r_norm_nees + i_norm_nees
+        semi_nees = r_semi_nees + i_semi_nees
 
-    norm_nees = r_norm_nees + i_norm_nees
-    semi_nees = r_semi_nees + i_semi_nees
+        cent_results_p['norm_nees'].append(norm_nees)
+        cent_results_p['semi_nees'].append(semi_nees)
 
-    cent_results_p['norm_nees'].append(norm_nees)
-    cent_results_p['semi_nees'].append(semi_nees)
-    cent_results_p['gpr_cov'].append(wind_variance)
-    cent_results_p['semi_cov_mean'].append( np.mean( wind_variance_res.diagonal() ) )
-    cent_results_p['gpr_cov_mean'].append(np.mean(wind_variance.diagonal()))
+        cent_results_p['gpr_cov'].append(wind_variance)
+        cent_results_p['gpr_cov_mean'].append(np.mean(wind_variance.diagonal()))
+        cent_results_p['gpr_r'].append(estimate_X)
+        cent_results_p['gpr_i'].append(estimate_Y)
 
-    cent_results_p['gpr_r'].append(estimate_X)
-    cent_results_p['gpr_i'].append(estimate_Y)
-    cent_results_p['semi_r'].append(estimate_X_semi)
-    cent_results_p['semi_i'].append(estimate_Y_semi)
-    cent_results_p['semi_cov'].append(wind_variance_res)
+    if p['run_cent_semi_exact'] and p['run_cent_param']:
+        cent_results_p['semi_cov_mean'].append( np.mean( wind_variance_res.diagonal() ) )
 
-    # if p['nci_samples'] == p['num_samples']:
-    #     cent_results_p['gpr_r'].append(estimate_X)
-    #     cent_results_p['gpr_i'].append(estimate_Y)
-    #     cent_results_p['semi_r'].append(estimate_X_semi)
-    #     cent_results_p['semi_i'].append(estimate_Y_semi)
-    #     cent_results_p['semi_cov'].append(wind_variance_res)
-    # else:
-    #     cent_results_p['gpr_r'] = estimate_X
-    #     cent_results_p['gpr_i'] = estimate_Y
-    #     cent_results_p['semi_r'] = estimate_X_semi
-    #     cent_results_p['semi_i'] = estimate_Y_semi
-    #     cent_results_p['semi_cov'] = wind_variance_res
+        cent_results_p['semi_r'].append(estimate_X_semi)
+        cent_results_p['semi_i'].append(estimate_Y_semi)
+        cent_results_p['semi_cov'].append(wind_variance_res)
 
     return non_param_err, semi_param_err, param_err, cent_results_p  #estimate_X, estimate_Y, wind_variance, norm_nees, semi_nees
 
@@ -299,7 +301,9 @@ def central_murphy_semi_method(r, x_hat2_r, x_hat2_i, p):
     Y_i = p['Y_i_cen']
     Y_r = p['Y_r_cen']
 
-    wind = p['wind_field_measures']
+    # wind = p['wind_field_measures']
+    wind = make_wind(r, p)
+
     estX_res, estY_res, wind_var_res = murphy_semi_GPR_calc(p, wind, x_hat2_r, x_hat2_i, Y_r, Y_i)
     return estX_res, estY_res, wind_var_res
 
@@ -329,11 +333,10 @@ def dec_non_parametric( agent, p ):
     #     poly = lagrange_approx(agent.get_wind_field_meas()[:, :2])
     return estimate_X, estimate_Y, wind_variance
 
-def cen_non_parametric( r, p ):
+def make_wind(r, p):
     f = get_beta(r, p['boundary'], p)
-
-    temp_wind = np.concatenate( (p['wind_field_measures'],
-                         np.asarray([r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose() )) \
+    temp_wind = np.concatenate((p['wind_field_measures'],
+                                np.asarray([r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose())) \
         if p['wind_field_measures'].size else np.asarray(
         [r.real, r.imag, (f.real).flatten(), (f.imag).flatten()]).transpose()
     if p['swapped_central'] and p['num_part'] == 2:
@@ -343,7 +346,11 @@ def cen_non_parametric( r, p ):
                 first_agent.append(temp_wind[i])
             else:
                 second_agent.append(temp_wind[i])
-        temp_wind = np.concatenate( (np.asarray(first_agent), np.asarray(second_agent)), axis=0 )
+        temp_wind = np.concatenate((np.asarray(first_agent), np.asarray(second_agent)), axis=0)
+    return temp_wind
+
+def cen_non_parametric( r, p ):
+    temp_wind = make_wind(r, p)
     p['wind_field_measures'] = temp_wind
 
     # p['wind_field_measures'] = prune_measurements(p)

@@ -27,6 +27,10 @@ def adjust_params(p):
     :return: returns a dictionary of the updated parameters
     '''
 
+    # -------------- MULTI-THREADING --------------
+    p['my_local_ip'] = '127.0.0.1'  # socket.gethostbyname(socket.gethostname()) # we listen on this ip
+    # -------------- MULTI-THREADING --------------
+
     # set_random_seeds(p)
 
     create_runs_dir(p)
@@ -158,7 +162,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1500)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=15)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -179,6 +183,11 @@ def get_params():
     parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=-1)
     # Sparse Ints
     parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=30)
+    # --------- MULTIPLEXING
+    parser.add_argument('--host', type=str, help='Host for connections', default='127.0.0.1')
+    parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')
+    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['127.0.0.1', ])
+    parser.add_argument('--port', type=int, help='Port to connect over', default=65432)
 
 
     # FLOATS
@@ -241,7 +250,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='Aug_11_02_5_7')
+                        default='Aug_16_04_5_7')
 
 
     # BOOLS
@@ -308,6 +317,30 @@ def get_params():
     parser.add_argument("--re_cluster_next", help="Whether or not to do sparse re-cluster next time step",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_to_t_board", help="Whether or not to save to tensor board",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    # -------------- Which models to run:
+    parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_dec_gpr", help="Whether or not to run the decentralized exact gpr model",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_dec_semi_exact", help="Whether or not to run the decentralized semi-param exact model",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_dec_sgpr", help="Whether or not to run the decentralized sgpr model",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--run_dec_semi_sgpr", help="Whether or not to run the decentralized semi sgpr model",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    # -------------- MULTIPLEXING:
+    parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()

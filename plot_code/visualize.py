@@ -697,14 +697,22 @@ def avg_times_comparison(cent_results_p, p):
 
 
 def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, cent_s_sparse, agents, p):
-    cent_param.pop(0) # this is because the first timestep is messy and not all models have an estimation yet
-    cent_non.pop(0)
-    cent_semi.pop(0)
-    plt.plot(cent_param, label='Centralized Parametric')
-    plt.plot(cent_non, label='Centralized Non-Parametric')
-    plt.plot(cent_semi, label='Centralized Semi-Parametric')
-    plt.plot(cent_sparse, label='Centralized Sparse GPR')
-    plt.plot(cent_s_sparse, label='Centralized Semi-SGPR')
+    # pop because this is because the first timestep is messy and not all models have an estimation yet
+    if p['run_cent_param']:
+        cent_param.pop(0)
+        plt.plot(cent_param, label='Centralized Parametric')
+    if p['run_cent_gpr']:
+        cent_non.pop(0)
+        plt.plot(cent_non, label='Centralized Non-Parametric')
+    if p['run_cent_semi_exact'] and p['run_cent_param']:
+        cent_semi.pop(0)
+        plt.plot(cent_semi, label='Centralized Semi-Parametric')
+    if p['run_cent_sgpr']:
+        cent_sparse.pop(0)
+        plt.plot(cent_sparse, label='Centralized Sparse GPR')
+    if p['run_cent_semi_sgpr'] and p['run_cent_param']:
+        cent_s_sparse.pop(0)
+        plt.plot(cent_s_sparse, label='Centralized Semi-SGPR')
 
     params, semis, nons, sparse, semi_SGPR = [], [], [], [], []
     for i, agent in enumerate(agents):
