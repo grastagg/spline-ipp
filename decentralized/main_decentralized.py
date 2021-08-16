@@ -1,3 +1,4 @@
+import sys
 import time
 import numpy as np
 from message import Message
@@ -16,11 +17,15 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         # GP stuff
         for jk in range(len(agents)):
             agent = agents[jk]
-            agent = decentral_update_wind_field(agent, p) # calc the gp and the semi gp and do the global dhif (from messages received last time)
+            if p['run_dec_gpr']:
+                agent = decentral_update_wind_field(agent, p) # calc the gp and the semi gp and do the global dhif (from messages received last time)
             agent.param_err_pre.append(agent.param_error)
             agent.non_param_err_pre.append(agent.non_param_error)
-        agents = semi_after_consensus(agents, p)  # calc local semi-param model
+        if p['run_dec_param'] and p['run_dec_semi_exact']:
+            agents = semi_after_consensus(agents, p)  # calc local semi-param model
     elif p['decentralized_filter'] == 'dhif':
+        print("WE SHOULDN'T BE HERE")
+        sys.exit(0)
         agents = dhif_main( agents, r, z, p )
         # GP stuff
         for jk in range(len(agents)):
@@ -30,6 +35,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.append_pre_non_param(agent.get_non_param_error())
         agents = semi_after_consensus(agents, p)  # calc local semi-param model
     elif p['decentralized_filter'] == 'consensus':
+        print("WE SHOULDN'T BE HERE")
+        sys.exit(0)
         all_i, all_r, all_Yi, all_Yr, cfp = consensus_main(r, z, p, cfp)
         # GP stuff
         for jk in range(len(agents)):
@@ -45,6 +52,9 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.non_param_err_pre.append(agent.non_param_error)
         agents = semi_after_consensus(agents, p)  # calc local semi-param model
     elif p['decentralized_filter'] == 'no_filter':
+        print("WE SHOULDN'T BE HERE")
+        sys.exit(0)
+        print("begin for")
         for jk in range(len(agents)):
             agent = agents[jk]
             agent.set_position(r[jk])
@@ -55,6 +65,9 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
     else:
+        print("WE SHOULDN'T BE HERE")
+        sys.exit(0)
+        print("begin for")
         for jk in range(len(agents)):
             agent = agents[jk]
             agent.set_position(r[jk])
@@ -64,10 +77,6 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent = decentral_update_wind_field(agent, p)
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
-
-    # NOTE:
-    #   At this point, we have a form of the global semi parametric model, just not the newest message, but the current
-    #   Semi-Parametric error is based on past messages received
 
     print("Decentralized MODEL TIME: %s seconds" % str(time.time() - model_time))
 
@@ -96,8 +105,10 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             before_y.append(agent.gp_y)
             before_c.append(agent.gp_covariance)
             # cov_time = time.time()
-            agent.cov_intersection_update() # IMPORTANT: Turn these back on to have decentralized
-            agent.semi_cov_intersection_update()
+            if p['run_dec_gpr']:
+                agent.cov_intersection_update() # IMPORTANT: Turn these back on to have decentralized
+            if p['run_dec_param'] and p['run_dec_semi_exact']:
+                agent.semi_cov_intersection_update()
             # print("Covariance Intersection Time: %s seconds" % str(time.time()-cov_time))
         # plot_means(agents[0], p['counter_'], 'after')
         # detailed_plot(agents, before_x, before_y, before_c, p)
@@ -126,39 +137,42 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.total_cov_sums.append(np.sum(agent.gp_covariance))
 
             # --------------------------------------- PSD CHECK --------------------------------------------------------
-            if is_pos_def(agent.gp_covariance):
-                pass
-            else:
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-            if is_pos_def(agent.semi_gp_covariance):
-                pass
-            else:
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-            print("Trace of Agent %s REG  gp cov: %s" % (str(agent.id), str(np.trace(agent.gp_covariance))))
-            print("Trace of Agent %s SEMI gp cov: %s" % (str(agent.id), str(np.trace(agent.semi_gp_covariance))))
+            if p['run_dec_gpr']:
+                if is_pos_def(agent.gp_covariance):
+                    pass
+                else:
+                    print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+                print("Trace of Agent %s REG  gp cov: %s" % (str(agent.id), str(np.trace(agent.gp_covariance))))
+            if p['run_dec_param'] and p['run_dec_semi_exact']:
+                if is_pos_def(agent.semi_gp_covariance):
+                    pass
+                else:
+                    print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+                print("Trace of Agent %s SEMI gp cov: %s" % (str(agent.id), str(np.trace(agent.semi_gp_covariance))))
             # --------------------------------------- PSD CHECK --------------------------------------------------------
 
             # --------------------------------------- CONSISTENCY ------------------------------------------------------
-            agent.calc_gp_nees(semi=False)
-            agent.calc_gp_nees(semi=True)
-            agent.calc_abs_err_std()
-            agent.semi_cov_means.append( np.mean(agent.semi_gp_covariance.diagonal()) )
-            agent.gpr_cov_means.append( np.mean(agent.gp_covariance.diagonal()) )
-            P_ = np.linalg.inv(agent.global_Y_i)
-            agent.param_cov_means.append( np.mean(P_.diagonal()) )
-            agent.p_a.append(P_.diagonal())
-            if p['nb'] == p['tb']:
-                agent.p_abs_err.append( np.abs( ((p['a_r'] + 1j*p['a_i']) - (agent.global_x_hat2_r + 1j*agent.global_x_hat2_i)) ) )
-            if p['nci_samples'] == p['num_samples']:
-                agent.all_global_coeff_r.append(agent.global_x_hat2_r)
-                agent.all_global_coeff_i.append(agent.global_x_hat2_i)
-                agent.all_global_P.append(P_) #  inverting it
-                agent.all_gp_x.append(agent.gp_x)
-                agent.all_gp_y.append(agent.gp_y)
-                agent.all_gp_cov.append(agent.gp_covariance)
-                agent.all_semi_x.append(agent.semi_gp_x)
-                agent.all_semi_y.append(agent.semi_gp_y)
-                agent.all_semi_cov.append(agent.semi_gp_covariance)
+            if p['consistency_stuff']:
+                agent.calc_gp_nees(semi=False)
+                agent.calc_gp_nees(semi=True)
+                agent.calc_abs_err_std()
+                agent.semi_cov_means.append( np.mean(agent.semi_gp_covariance.diagonal()) )
+                agent.gpr_cov_means.append( np.mean(agent.gp_covariance.diagonal()) )
+                P_ = np.linalg.inv(agent.global_Y_i)
+                agent.param_cov_means.append( np.mean(P_.diagonal()) )
+                agent.p_a.append(P_.diagonal())
+                if p['nb'] == p['tb']:
+                    agent.p_abs_err.append( np.abs( ((p['a_r'] + 1j*p['a_i']) - (agent.global_x_hat2_r + 1j*agent.global_x_hat2_i)) ) )
+                if p['nci_samples'] == p['num_samples']:
+                    agent.all_global_coeff_r.append(agent.global_x_hat2_r)
+                    agent.all_global_coeff_i.append(agent.global_x_hat2_i)
+                    agent.all_global_P.append(P_) #  inverting it
+                    agent.all_gp_x.append(agent.gp_x)
+                    agent.all_gp_y.append(agent.gp_y)
+                    agent.all_gp_cov.append(agent.gp_covariance)
+                    agent.all_semi_x.append(agent.semi_gp_x)
+                    agent.all_semi_y.append(agent.semi_gp_y)
+                    agent.all_semi_cov.append(agent.semi_gp_covariance)
             # --------------------------------------- CONSISTENCY ------------------------------------------------------
 
         else:
@@ -186,11 +200,13 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
     #     agent.set_param_spatial_cov_i(cov_i)
     #     _, _, _, _ = dec_super_semi_parametric(agent, p)
     # When p['counter_'] equals 1, we can grab the average total sum of the semi-covariances for all agents to
-    all_traces = [np.trace(agent.semi_gp_covariance) for agent in agents]
-    avg_traces = sum(all_traces) / len(all_traces)
-    if avg_traces < p['cov_trace_threshold'] and p['cov_threshold_counter_'] < 0:
-        p['cov_threshold_counter_'] = p['counter_']
-    agents[0].show(save_plots=True)
+    if p['run_dec_param'] and p['run_dec_semi_exact']:
+        all_traces = [np.trace(agent.semi_gp_covariance) for agent in agents]
+        avg_traces = sum(all_traces) / len(all_traces)
+        if avg_traces < p['cov_trace_threshold'] and p['cov_threshold_counter_'] < 0:
+            p['cov_threshold_counter_'] = p['counter_']
+
+    # agents[0].show(save_plots=True)
     print("End stuff time: %s seconds" % str(time.time() - end_stuff))
     return agents, total_messages, drop_counter, cfp
 

@@ -63,7 +63,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:
     # if meaner(central_sparse[0].re_cluster_list, p) < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
     if len(central_sparse[0].re_cluster_list) < 2:
-        pass
+        pass # IMPORTANT: Today we need to try the best event triggered version for sgpr 5000 and see how many it does...last one did 224 cluster sessions, last cluster session had 324 clusters
     # elif central_sparse[0].re_cluster_list[-1] < p['re_cluster_threshold'] or central_sparse[0].re_cluster_list[-2] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
     #     # if the mean of the most recent points K_uf max value is too low then we re-cluster, or we have epochs == num_inducing_points
     elif central_sparse[0].max_cluster_bool:
@@ -87,6 +87,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
             sparse_model.optimize_params_and_inducing(seeds=centers)  # get centers from if statement above
             cent_results_p['central_time_step_cluster'].append( p['counter_'] )
             central_sparse[0].re_cluster_list = []      # must reset list so averages work
+            if not(p['run_cent_semi_sgpr'] and p['run_cent_param']):
+                central_sparse[0].re_cluster_bool = False  # must turn off so we don't enter again next loop
 
         sparse_model.prediction(p['want'])
         r_est, i_est = sparse_model.mean_r, sparse_model.mean_i

@@ -22,7 +22,7 @@ def determine_goal_position( agents, p ):
         else:
             agent.path_coords[0] = agent.get_current_position_as_xy()
             # ^^ Update coord path every time step, index[0] is cur pos and index[1] is next goal
-        print("Agent %s at position %s has a distance of %s from final goal position %s" % (str(i), pos, str(final_dist), final_goal_p))
+        # print("Agent %s at position %s has a distance of %s from final goal position %s" % (str(i), pos, str(final_dist), final_goal_p))
 
         if p['counter_'] > 2:
             p['save_plots'] = False

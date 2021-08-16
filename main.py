@@ -110,12 +110,12 @@ def main(p, lock=None):
         ##### Interactive Plot Details #####
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
-        start = time.time()
+        # start = time.time()
         theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
-        print("Elapse Time for get_theta: %s" % str(time.time() - start))
-        print("Starting Position Calculations...")
+        # print("Elapse Time for get_theta: %s" % str(time.time() - start))
+        # print("Starting Position Calculations...")
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
-        print("Positions have been calculated...")
+        # print("Positions have been calculated...")
 
         r_s.append(r[0])
         z_s.append(z[0][0])
@@ -149,30 +149,31 @@ def main(p, lock=None):
 
 
         # ------------------------------ SPARSE -----------------------------------------------
-        s_time = time.time()
-        for i, agent in enumerate(agents):
-            agent.all_r.append(agent.r)
-            agent.all_z.append(agent.z)
-            sparse_mod = sparse_models[i]
-            sparse_mod.update_data(agent.all_r, agent.all_z)
+        if p['run_dec_sgpr']:
+            s_time = time.time()
+            for i, agent in enumerate(agents):
+                agent.all_r.append(agent.r)
+                agent.all_z.append(agent.z)
+                sparse_mod = sparse_models[i]
+                sparse_mod.update_data(agent.all_r, agent.all_z)
 
-            # sparse_mod.add_temp_inducing([agent.r.real], [agent.r.imag])
+                # sparse_mod.add_temp_inducing([agent.r.real], [agent.r.imag])
 
-            # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-            #     cluster_time = time.time()
-            #     num_cluster, centers = cluster_past_positions(agent.all_r, p)
-            #     cl_time = time.time() - cluster_time
-            #     print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-            #     # sparse_mod.optimize_params_and_inducing()
-            #     sparse_mod.optimize_params_and_inducing(seeds=centers)
+                # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+                #     cluster_time = time.time()
+                #     num_cluster, centers = cluster_past_positions(agent.all_r, p)
+                #     cl_time = time.time() - cluster_time
+                #     print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
+                #     # sparse_mod.optimize_params_and_inducing()
+                #     sparse_mod.optimize_params_and_inducing(seeds=centers)
 
-            sparse_mod.prediction(p['want'])
-            r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
-            agent.sparse_err = non_parametric_error(r_est, i_est, p)
-            # agent.all_sparse_err.append(agent.sparse_err)
-            # agent.all_semi_SGPR_err.append(0)
-            print("------------AGENT %s SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
-        print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
+                sparse_mod.prediction(p['want'])
+                r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
+                agent.sparse_err = non_parametric_error(r_est, i_est, p)
+                # agent.all_sparse_err.append(agent.sparse_err)
+                # agent.all_semi_SGPR_err.append(0)
+                print("------------AGENT %s SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
+            print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SPARSE -----------------------------------------------
 
         # ------------------------------ SEMI-GPR ---------------------------------------------
@@ -180,24 +181,25 @@ def main(p, lock=None):
         #     loaded = pickle.load(f)
         #     fake = np.split(loaded, 2, axis=1)
         #     fake_r, fake_z = fake[0], fake[1]
-        for i, agent in enumerate(agents):
-            semi_sparse = semi_SGPRs[i]
-            semi_sparse.update_data(agent.all_r, agent.all_z)
-            # semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
-            if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-            # if agent.re_cluster_next:
-                cluster_time = time.time()
-                num_cluster, centers = cluster_past_positions(agent.all_r, p)
-                cl_time = time.time() - cluster_time
-                print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-                semi_sparse.optimize_params_and_inducing(seeds=centers)
-                # semi_sparse.optimize_params_and_inducing()
+        if p['run_dec_param'] and p['run_dec_semi_sgpr']:
+            for i, agent in enumerate(agents):
+                semi_sparse = semi_SGPRs[i]
+                semi_sparse.update_data(agent.all_r, agent.all_z)
+                # semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
+                if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+                # if agent.re_cluster_next:
+                    cluster_time = time.time()
+                    num_cluster, centers = cluster_past_positions(agent.all_r, p)
+                    cl_time = time.time() - cluster_time
+                    print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
+                    semi_sparse.optimize_params_and_inducing(seeds=centers)
+                    # semi_sparse.optimize_params_and_inducing()
 
-            semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
-            r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
-            agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
-            agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
-            print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
+                semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
+                r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
+                agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
+                agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
+                print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
         # ------------------------------ SEMI-GPR ---------------------------------------------
 
         # -------------- MULTI-THREADING --------------
@@ -206,62 +208,64 @@ def main(p, lock=None):
         # -------------- MULTI-THREADING --------------
 
         # ---- Send Inducing Point Distribution for SPARSE ONLY ----
-        s_time = time.time()
-        for i, agent in enumerate(agents):
-            sparse_mod = sparse_models[i]
-            for ii, oa in enumerate(agents):
-                if i == ii:  # skip current agent
-                    continue
-                else:
-                    oa.other_Z[agent.id] = (sparse_mod.X_ur + 1j * sparse_mod.X_ui).flatten().tolist()  # send complex Z inducing points
-                    oa.other_m[agent.id] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
-                    oa.other_Lambda[agent.id] = sparse_mod.Lambda                                       # Sends computed local Lambda
+        if p['run_dec_sgpr']:
+            s_time = time.time()
+            for i, agent in enumerate(agents):
+                sparse_mod = sparse_models[i]
+                for ii, oa in enumerate(agents):
+                    if i == ii:  # skip current agent
+                        continue
+                    else:
+                        oa.other_Z[agent.id] = (sparse_mod.X_ur + 1j * sparse_mod.X_ui).flatten().tolist()  # send complex Z inducing points
+                        oa.other_m[agent.id] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
+                        oa.other_Lambda[agent.id] = sparse_mod.Lambda                                       # Sends computed local Lambda
 
-                    # semi_sparse.prep_to_send()
-                    # oa.other_u[ii] = (semi_sparse.send_m_r + 1j * semi_sparse.send_m_i).flatten().tolist()
-                    # oa.other_u[ii] = (semi_sparse.m_r + 1j * semi_sparse.m_i).flatten().tolist()  #, semi_sparse.Lambda] # TODO: Do we need Lambda since the Z and u are just being used as data and we only need to add some type of process uncertinaty or sensor uncertainty
+                        # semi_sparse.prep_to_send()
+                        # oa.other_u[ii] = (semi_sparse.send_m_r + 1j * semi_sparse.send_m_i).flatten().tolist()
+                        # oa.other_u[ii] = (semi_sparse.m_r + 1j * semi_sparse.m_i).flatten().tolist()  #, semi_sparse.Lambda] # TODO: Do we need Lambda since the Z and u are just being used as data and we only need to add some type of process uncertinaty or sensor uncertainty
         # ---- Send Inducing Point Distribution for SPARSE ONLY ----
 
 
         # ---- SGPR Decentralized Predictive Posterior Calculations ----
+        if p['run_dec_sgpr']:
+            for i, agent in enumerate(agents):
+                sparse_mod = sparse_models[i]
 
-        for i, agent in enumerate(agents):
-            sparse_mod = sparse_models[i]
+                # calculate the decentralized posterior here using received messages
+                sparse_mod.dec_prediction(agent.other_Z, agent.other_m, agent.other_Lambda, X_test=p['want'])
 
-            # calculate the decentralized posterior here using received messages
-            sparse_mod.dec_prediction(agent.other_Z, agent.other_m, agent.other_Lambda, X_test=p['want'])
+                r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
+                agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
+                agent.all_sparse_err.append(agent.sparse_err)
+                if agent.id == 21:
+                    p['show_plots'] = True
+                    p['save_plots'] = False
+                    wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov",
+                                  inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
+                    p['save_plots'], p['show_plots'] = False, False
 
-            r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
-            agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
-            agent.all_sparse_err.append(agent.sparse_err)
-            if agent.id == 21:
-                p['show_plots'] = True
-                p['save_plots'] = False
-                wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov",
-                              inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
-                p['save_plots'], p['show_plots'] = False, False
-
-            print("------------AGENT %s SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.sparse_err)))
-        print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
+                print("------------AGENT %s SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.sparse_err)))
+            print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
 
         # ---- SGPR Decentralized Predictive Posterior Calculations ----
-        for agent in agents:
-            if agent.re_cluster_next:
-                agent.re_cluster_next = False
-            else:
-                agent.re_cluster_next = True
+        if p['run_dec_sgpr']:
+            for agent in agents:
+                if agent.re_cluster_next:
+                    agent.re_cluster_next = False
+                else:
+                    agent.re_cluster_next = True
 
-        for i, agent in enumerate(agents):
-            sparse_mod = sparse_models[i]
-            # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-            if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
+            for i, agent in enumerate(agents):
+                sparse_mod = sparse_models[i]
+                # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+                if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
 
-                cluster_time = time.time()
-                num_cluster, centers = cluster_past_positions(agent.all_r, p)
-                cl_time = time.time() - cluster_time
-                print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-                # sparse_mod.optimize_params_and_inducing()
-                sparse_mod.optimize_params_and_inducing(seeds=centers)
+                    cluster_time = time.time()
+                    num_cluster, centers = cluster_past_positions(agent.all_r, p)
+                    cl_time = time.time() - cluster_time
+                    print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
+                    # sparse_mod.optimize_params_and_inducing()
+                    sparse_mod.optimize_params_and_inducing(seeds=centers)
 
         # ------------------------------ OSVGPR -----------------------------------------------
         # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
@@ -400,8 +404,9 @@ def main(p, lock=None):
         plot_NEES(cent_results_p, norm_avg, semi_avg)
         mean_summed_comparisons(agents, p)
         plot_matlab_errors()
+        if p['run_dec_param'] and p['run_dec_semi_exact']:
+            overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
     p['show_plots'] = True
-    overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
                                  cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)

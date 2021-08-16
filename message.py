@@ -17,8 +17,9 @@ class Message:
         self.y_r_vec = agent.y_r_vec
         self.gp_x = agent.gp_x
         self.gp_y = agent.gp_y
-        # self.gp_co = agent.gp_covariance)
-        self.gp_co = np.round(agent.gp_covariance, 5)
+        self.gp_co = agent.gp_covariance
+        # if p['run_dec_gpr']:
+        #     self.gp_co = np.round(agent.gp_covariance, 5)
         self.semi_gp_x = agent.semi_gp_x
         self.semi_gp_y = agent.semi_gp_y
         self.semi_gp_co = agent.semi_gp_covariance
@@ -31,8 +32,10 @@ class Message:
         self.dhif_y_r = agent.my_y_r
         self.dhif_y_i = agent.my_y_i
         if self.p['after_first_time_step']:
-            self.gp_single_row = self.collapse_symmetric_matrix(agent.gp_covariance)
-            self.semi_gp_single_row = self.collapse_symmetric_matrix(agent.semi_gp_covariance)
+            if p['run_dec_gpr']:
+                self.gp_single_row = self.collapse_symmetric_matrix(agent.gp_covariance)
+            if p['run_dec_param'] and p['run_dec_semi_exact']:
+                self.semi_gp_single_row = self.collapse_symmetric_matrix(agent.semi_gp_covariance)
         # Path Planning
         self.sending_agent_path = agent.path_coords
         self.sending_agent_pos_xy = agent.get_current_position_as_xy()
@@ -47,8 +50,9 @@ class Message:
                                                     self.dhif_S_r, self.dhif_S_i, self.dhif_y_r, self.dhif_y_i)
 
                 # ^^ creates tuple of values as entry in dict for specific agents given by their agent id, replaces old messages
-                p_bytes = self.find_p_message_size()
-            if self.p['after_first_time_step']:
+                if self.p['run_dec_param']:
+                    p_bytes = self.find_p_message_size()
+            if self.p['after_first_time_step'] and self.p['run_dec_param'] and self.p['run_dec_semi_exact']:
                 dst_agent, sgp_bytes = self.update_semi_gp(dst_agent)
         else:
             dst_agent = update_dec_filter( self, dst_agent, self.p)
@@ -56,7 +60,8 @@ class Message:
             dst_agent.set_last_received( self.seq )
         ## GP Recieved
         if self.p['after_first_time_step']:
-            dst_agent, gp_bytes = self.update_gp( dst_agent )
+            if self.p['run_dec_gpr']:
+                dst_agent, gp_bytes = self.update_gp( dst_agent )
 
         # Path Planning Message Portion
         if len(self.sending_agent_path) == 0:

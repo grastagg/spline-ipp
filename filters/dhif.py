@@ -104,7 +104,8 @@ def dhif_main( agents, r, z, p ):
             # agent.set_z(z[jk])
             agent.r = r[jk]
             agent.z = z[jk]
-            agents[jk] = agent_dhif(agent, p)
+            if p['run_dec_param']:
+                agents[jk] = agent_dhif(agent, p)
         return agents
     else:
         for agent in agents:

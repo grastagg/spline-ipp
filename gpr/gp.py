@@ -48,11 +48,12 @@ def decentral_update_wind_field( agent, p ):
     '''
     # ----------- Portion where we do the global dhif based on past messages -----------
     if p['decentralized_filter'] == 'dhif':
-        agent = dhif_compute_received_messages( agent )
+        if p['run_dec_param']:
+            agent = dhif_compute_received_messages( agent )
         # --- Calculate the NEES Metric for DHIF --- #
-        if p['nb'] == p['tb']:
-            agent.calc_param_nees(dhif=True)
-            agent.calc_3_sigma_bound()
+        # if p['nb'] == p['tb']:
+        #     agent.calc_param_nees(dhif=True)
+        #     agent.calc_3_sigma_bound()
         # --- Calculate the NEES Metric for DHIF --- #
 
     # ----------------------------------------------------------------------------------
@@ -67,6 +68,8 @@ def decentral_update_wind_field( agent, p ):
 
     #-------------NON-PARAMETRIC MODEL-------------
     estimate_X, estimate_Y, wind_variance = dec_non_parametric(agent, p)
+    agent.set_all_gp(estimate_X, estimate_Y, wind_variance)
+
     # if p['counter_'] == 100:
     #     title_ = "agent.id " + str(agent.id)
     #     # print(title_)
@@ -78,20 +81,20 @@ def decentral_update_wind_field( agent, p ):
     #     plt.title(title_)
     #     plt.show()
     # We will merge covs and means every epoch so as to retain the information we gained from last epoch's message from neighbors, else we reset that info
-    if p['sliding_data_window'] and p['after_second_time_step']:
-        print("\nMerging an individual agent's GP window size is %s and data size is %s--------------" % (str(p['win_size']), str(agent.wind_field_meas.shape[0])))
-        start = time.time()
-        fast_ci = ImprovedCovarianceIntersection()  # determinant
-        old_gp_x = agent.gp_x
-        old_gp_y = agent.gp_y
-        old_gp_cov = agent.gp_covariance
-        mu_x, x_cov = fast_ci.fuse([old_gp_x, estimate_X], [old_gp_cov, wind_variance])
-        mu_y, y_cov = fast_ci.fuse([old_gp_y, estimate_Y], [old_gp_cov, wind_variance])
-        assert y_cov.shape == wind_variance.shape
-        agent.set_all_gp( mu_x, mu_y, y_cov )
-        print("Total time for merging the old data gp with streamed data gp: %s seconds" % str(time.time() - start))
-    else:
-        agent.set_all_gp(estimate_X, estimate_Y, wind_variance)
+    # if p['sliding_data_window'] and p['after_second_time_step']:
+    #     print("\nMerging an individual agent's GP window size is %s and data size is %s--------------" % (str(p['win_size']), str(agent.wind_field_meas.shape[0])))
+    #     start = time.time()
+    #     fast_ci = ImprovedCovarianceIntersection()  # determinant
+    #     old_gp_x = agent.gp_x
+    #     old_gp_y = agent.gp_y
+    #     old_gp_cov = agent.gp_covariance
+    #     mu_x, x_cov = fast_ci.fuse([old_gp_x, estimate_X], [old_gp_cov, wind_variance])
+    #     mu_y, y_cov = fast_ci.fuse([old_gp_y, estimate_Y], [old_gp_cov, wind_variance])
+    #     assert y_cov.shape == wind_variance.shape
+    #     agent.set_all_gp( mu_x, mu_y, y_cov )
+    #     print("Total time for merging the old data gp with streamed data gp: %s seconds" % str(time.time() - start))
+    # else:
+    #     agent.set_all_gp(estimate_X, estimate_Y, wind_variance)
 
     #-------------SEMI-PARAMETRIC MODEL-------------
     # estimate_X_res, estimate_Y_res, wind_variance_res = dec_semi_parametric( r, x_hat2_r, x_hat2_i, p)
@@ -106,25 +109,36 @@ def decentral_update_wind_field( agent, p ):
     a_gp_x, a_gp_y, a_gp_cov = agent.gp_x, agent.gp_y, agent.gp_covariance
     s_gp_x, s_gp_y, s_gp_cov = agent.semi_gp_x, agent.semi_gp_y, agent.semi_gp_covariance
 
-    if p['save_plots'] or p['show_plots']:
-        non_param_err, semi_param_err, param_err = plot_flow_field_info( r, a_gp_x, a_gp_y, a_gp_cov, estimate_X_res,
-                                                        estimate_Y_res, wind_variance_res, p, global_x_hat2_r, global_x_hat2_i, t )
-    else:
-        param_err = parametric_error( global_x_hat2_r, global_x_hat2_i, p )
-        if 'numpy' in str(type(a_gp_x)):
-            non_param_err = non_parametric_error( a_gp_x, a_gp_y, p )
-            semi_param_err = semi_parametric_error( s_gp_x, s_gp_y, global_x_hat2_r, global_x_hat2_i, p, murphy_check=p['murphy_semi'] )
-        else:
-            non_param_err = 147
-            semi_param_err = 147
-    if 'numpy' in str(type(a_gp_x)):
-        param_err = parametric_error(global_x_hat2_r, global_x_hat2_i, p)
-        non_param_err = non_parametric_error(a_gp_x, a_gp_y, p)
-        semi_param_err = semi_parametric_error(s_gp_x, s_gp_y, global_x_hat2_r, global_x_hat2_i, p, murphy_check=p['murphy_semi'])
+    # if p['save_plots'] or p['show_plots']:
+    #     non_param_err, semi_param_err, param_err = plot_flow_field_info( r, a_gp_x, a_gp_y, a_gp_cov, estimate_X_res,
+    #                                                     estimate_Y_res, wind_variance_res, p, global_x_hat2_r, global_x_hat2_i, t )
+    # else:
+    #     if p['run_dec_param']:
+    #         param_err = parametric_error( global_x_hat2_r, global_x_hat2_i, p )
+    #     if 'numpy' in str(type(a_gp_x)):
+    #         non_param_err = non_parametric_error( a_gp_x, a_gp_y, p )
+    #         semi_param_err = semi_parametric_error( s_gp_x, s_gp_y, global_x_hat2_r, global_x_hat2_i, p, murphy_check=p['murphy_semi'] )
+    #     else:
+    #         non_param_err = 147
+    #         semi_param_err = 147
 
-    agent.non_param_error = non_param_err
-    agent.semi_error = semi_param_err # when p['pass_dhif_later'] == True then this is the semi error for last time step
-    agent.param_error = param_err
+    if 'numpy' in str(type(a_gp_x)):
+        if p['run_dec_param']:
+            param_err = parametric_error(global_x_hat2_r, global_x_hat2_i, p)
+            agent.param_error = param_err
+        if p['run_dec_gpr']:
+            non_param_err = non_parametric_error(a_gp_x, a_gp_y, p)
+            agent.non_param_error = non_param_err
+        if p['run_dec_param'] and p['run_dec_semi_exact']:
+            semi_param_err = semi_parametric_error(s_gp_x, s_gp_y, global_x_hat2_r, global_x_hat2_i, p, murphy_check=p['murphy_semi'])
+            agent.semi_error = semi_param_err # when p['pass_dhif_later'] == True then this is the semi error for last time step
+    else:
+        if p['run_dec_param']:
+            agent.param_error = 0
+        if p['run_dec_gpr']:
+            agent.non_param_error = 0
+        if p['run_dec_param'] and p['run_dec_semi_exact']:
+            agent.semi_error = 0
 
     return agent
 

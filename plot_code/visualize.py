@@ -721,27 +721,45 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
         nons.append(agent.non_param_err_post)
         sparse.append(agent.all_sparse_err)
         semi_SGPR.append( agent.all_semi_SGPR_err )
-    param_avg = np.mean(np.asarray(params), axis=0)
-    semi_avg = np.mean(np.asarray(semis), axis=0)
-    non_avg = np.mean(np.asarray(nons), axis=0)
-    sparse_avg = np.mean(np.asarray(sparse), axis=0)
-    semi_SGPR_avg = np.mean(np.asarray(semi_SGPR), axis=0)
-    param_avg = np.delete(param_avg, 0)
-    semi_avg = np.delete(semi_avg, 0)
-    non_avg = np.delete(non_avg, 0)
-    sparse_avg = np.delete(sparse_avg, 0)
-    semi_SGPR_avg = np.delete(semi_SGPR_avg, 0)
+
+    if p['run_dec_param']:
+        param_avg = np.mean(np.asarray(params), axis=0)
+    if p['run_dec_param'] and p['run_dec_semi_exact']:
+        semi_avg = np.mean(np.asarray(semis), axis=0)
+    if p['run_dec_gpr']:
+        non_avg = np.mean(np.asarray(nons), axis=0)
+    if p['run_dec_sgpr']:
+        sparse_avg = np.mean(np.asarray(sparse), axis=0)
+    if p['run_dec_param'] and p['run_dec_semi_sgpr']:
+        semi_SGPR_avg = np.mean(np.asarray(semi_SGPR), axis=0)
+
+    if p['run_dec_param']:
+        param_avg = np.delete(param_avg, 0)
+    if p['run_dec_param'] and p['run_dec_semi_exact']:
+        semi_avg = np.delete(semi_avg, 0)
+    if p['run_dec_gpr']:
+        non_avg = np.delete(non_avg, 0)
+    if p['run_dec_sgpr']:
+        sparse_avg = np.delete(sparse_avg, 0)
+    if p['run_dec_param'] and p['run_dec_semi_sgpr']:
+        semi_SGPR_avg = np.delete(semi_SGPR_avg, 0)
     post = 'Average '
     p_t = post + 'Parametric Agent'
     n_t = post + 'Non-Parametric Agent'
     s_t = post + 'Semi-Parametric Agent'
     spt = post + 'Sparse Agent'
     sst = post + 'Semi SGPR Agent'
-    plt.plot(param_avg, label=p_t)
-    plt.plot(non_avg, label=n_t)
-    plt.plot(semi_avg, label=s_t)
-    plt.plot(sparse_avg, label=spt)
-    plt.plot(semi_SGPR_avg, label=sst)
+
+    if p['run_dec_param']:
+        plt.plot(param_avg, label=p_t)
+    if p['run_dec_gpr']:
+        plt.plot(non_avg, label=n_t)
+    if p['run_dec_param'] and p['run_dec_semi_exact']:
+        plt.plot(semi_avg, label=s_t)
+    if p['run_dec_sgpr']:
+        plt.plot(sparse_avg, label=spt)
+    if p['run_dec_param'] and p['run_dec_semi_sgpr']:
+        plt.plot(semi_SGPR_avg, label=sst)
 
     plt.ylabel('Error')
     plt.xlabel('Time Steps')

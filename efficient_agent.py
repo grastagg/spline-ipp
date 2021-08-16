@@ -37,7 +37,7 @@ class Efficient_Agent:
         self.semi_gp_x, self.semi_gp_y, self.semi_gp_covariance = None, None, None                      # for Semi-GPR
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []                               # received info
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []                # received info
-        self.semi_error, self.param_error, self.non_param_error = None, None, None                      # all Errors
+        self.semi_error, self.param_error, self.non_param_error = "", "", ""  #None, None, None                      # all Errors
         self.t_hat_r, self.t_hat_i = np.zeros((nb,)), np.zeros((nb,))                         # for filter
         self.wind_field_meas = np.asarray([])                                                           # for GPR
         self.wind_field_meas_res = np.asarray([])                                                       # for GPR
