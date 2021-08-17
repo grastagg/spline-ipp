@@ -168,7 +168,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=23) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=1) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -187,7 +187,7 @@ def get_params():
     parser.add_argument('--host', type=str, help='Host for connections', default='127.0.0.1')
     parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')
     parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['127.0.0.1', ])
-    parser.add_argument('--port', type=int, help='Port to connect over', default=65432)
+    parser.add_argument('--port', type=int, help='Port to connect over', default=65439)
 
 
     # FLOATS
@@ -328,7 +328,7 @@ def get_params():
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",
@@ -338,7 +338,7 @@ def get_params():
     parser.add_argument("--run_dec_semi_exact", help="Whether or not to run the decentralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_sgpr", help="Whether or not to run the decentralized sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_semi_sgpr", help="Whether or not to run the decentralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:

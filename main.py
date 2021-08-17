@@ -9,6 +9,7 @@ import numpy as np
 from ode import get_beta
 from simple_pid import PID
 from termcolor import colored
+from message import JSON_Message_SGPR
 from gpr.gp import murphy_semi_method
 from sparse.sparse_GPR import sparse_gpr
 from efficient_agent import create_agents
@@ -157,30 +158,16 @@ def main(p, lock=None):
                 sparse_mod = sparse_models[i]
                 sparse_mod.update_data(agent.all_r, agent.all_z)
 
-                # sparse_mod.add_temp_inducing([agent.r.real], [agent.r.imag])
-
-                # if p['counter_'] % 15 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-                #     cluster_time = time.time()
-                #     num_cluster, centers = cluster_past_positions(agent.all_r, p)
-                #     cl_time = time.time() - cluster_time
-                #     print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-                #     # sparse_mod.optimize_params_and_inducing()
-                #     sparse_mod.optimize_params_and_inducing(seeds=centers)
-
                 sparse_mod.prediction(p['want'])
                 r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
                 agent.sparse_err = non_parametric_error(r_est, i_est, p)
-                # agent.all_sparse_err.append(agent.sparse_err)
-                # agent.all_semi_SGPR_err.append(0)
-                print("------------AGENT %s SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
+
+                print("------------AGENT %s LOCAL SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
             print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SPARSE -----------------------------------------------
 
+
         # ------------------------------ SEMI-GPR ---------------------------------------------
-        # with open("./pos_meas_04.py", 'rb') as f:
-        #     loaded = pickle.load(f)
-        #     fake = np.split(loaded, 2, axis=1)
-        #     fake_r, fake_z = fake[0], fake[1]
         if p['run_dec_param'] and p['run_dec_semi_sgpr']:
             for i, agent in enumerate(agents):
                 semi_sparse = semi_SGPRs[i]
@@ -207,27 +194,32 @@ def main(p, lock=None):
             pass
         # -------------- MULTI-THREADING --------------
 
-        # ---- Send Inducing Point Distribution for SPARSE ONLY ----
+        # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
         if p['run_dec_sgpr']:
             s_time = time.time()
-            for i, agent in enumerate(agents):
-                sparse_mod = sparse_models[i]
-                for ii, oa in enumerate(agents):
-                    if i == ii:  # skip current agent
-                        continue
-                    else:
-                        oa.other_Z[agent.id] = (sparse_mod.X_ur + 1j * sparse_mod.X_ui).flatten().tolist()  # send complex Z inducing points
-                        oa.other_m[agent.id] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
-                        oa.other_Lambda[agent.id] = sparse_mod.Lambda                                       # Sends computed local Lambda
+            # Message Passing
+            if p['use_multiplexing']:
+                if len(agents) > 1:
+                    raise Exception("Should NOT be doing multiplexing with more than 1 agent -!-!-!-!-!-!")
+                for i, agent in enumerate(agents):
+                    sparse_mod = sparse_models[i]
+                    message_obj = JSON_Message_SGPR(agent, sparse_mod, p)  # create JSON object of message info for sgpr
+                    print(f"Created Message Object: \n{message_obj}")
+                    message_obj.send_message()
+                    agent.message_counter += 1
 
-                        # semi_sparse.prep_to_send()
-                        # oa.other_u[ii] = (semi_sparse.send_m_r + 1j * semi_sparse.send_m_i).flatten().tolist()
-                        # oa.other_u[ii] = (semi_sparse.m_r + 1j * semi_sparse.m_i).flatten().tolist()  #, semi_sparse.Lambda] # TODO: Do we need Lambda since the Z and u are just being used as data and we only need to add some type of process uncertinaty or sensor uncertainty
-        # ---- Send Inducing Point Distribution for SPARSE ONLY ----
+            else:
+                for i, agent in enumerate(agents):
+                    sparse_mod = sparse_models[i]
+                    for ii, oa in enumerate(agents):
+                        if i == ii:  # skip current agent
+                            continue
+                        else:
+                            oa.other_Z[agent.id] = (sparse_mod.X_ur + 1j * sparse_mod.X_ui).flatten().tolist()  # send complex Z inducing points
+                            oa.other_m[agent.id] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
+                            oa.other_Lambda[agent.id] = sparse_mod.Lambda                                       # Sends computed local Lambda
 
-
-        # ---- SGPR Decentralized Predictive Posterior Calculations ----
-        if p['run_dec_sgpr']:
+            # Decentralized predictions
             for i, agent in enumerate(agents):
                 sparse_mod = sparse_models[i]
 
@@ -244,10 +236,13 @@ def main(p, lock=None):
                                   inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
                     p['save_plots'], p['show_plots'] = False, False
 
-                print("------------AGENT %s SGPR ERROR POST MESSAGE: %s --------------" % (str(agent.id), str(agent.sparse_err)))
+                print("------------AGENT %s GLOBAL SGPR ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
             print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
 
-        # ---- SGPR Decentralized Predictive Posterior Calculations ----
+        # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
+
+
+        # ---- SGPR RE-CLUSTERING CHECK ----
         if p['run_dec_sgpr']:
             for agent in agents:
                 if agent.re_cluster_next:
@@ -266,6 +261,11 @@ def main(p, lock=None):
                     print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                     # sparse_mod.optimize_params_and_inducing()
                     sparse_mod.optimize_params_and_inducing(seeds=centers)
+        # ---- SGPR RE-CLUSTERING CHECK ----
+
+
+
+
 
         # ------------------------------ OSVGPR -----------------------------------------------
         # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
@@ -303,10 +303,11 @@ def main(p, lock=None):
 
         if p['counter_'] % 50 == 0:
             writer.flush()
+        # TENSORBOARD WRITING
 
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
 
-    # Time step For Loop End
+    # ~~ Time step For Loop End ~~
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
@@ -463,16 +464,25 @@ class Listen():
         return
 
     def accept_and_read(self, host, port):
+        print("Top of accept and read")
         sock = socket.socket()
+        print("after sock")
         sock.bind((host, port))
+        print("after bind")
         sock.listen(1)
+        print("after listen(1)")
         collect_data = []
+        print("after collect data")
 
         with sock:
+            print("in with sock")
             client, addr = sock.accept()
+            print("after client addr")
             start = time.time()
             with client, client.makefile() as clientfile:
+                print("in with client")
                 while True:
+                    print("in while true")
                     data = clientfile.read(10000)
                     if not data:
                         break
@@ -481,7 +491,7 @@ class Listen():
             all_data = ''.join(collect_data)
             out_dict = json.loads(all_data)
             # d_size_mb = find_dict_size(out_dict) / 1e6
-            # print("dict keys: %s" % str(out_dict.keys()))
+            print("dict keys: %s" % str(out_dict.keys()))
             # print("Dict size in MB: %s MB" % str(d_size_mb))
             print("Time from accept to finish: %s seconds" % str(time.time() - start))
         return out_dict

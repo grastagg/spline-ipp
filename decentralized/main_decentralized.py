@@ -1,10 +1,10 @@
 import sys
 import time
 import numpy as np
-from message import Message
 from random import randrange
 import matplotlib.pyplot as plt
 from filters.dhif import dhif_main
+from message import Message#, JSON_Message
 from filters.filters import dec_info_filter
 from filters.consensus_filter import consensus_main
 from calc_error import parametric_covariance, parametric_error
@@ -212,30 +212,40 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
 
 
 def create_and_send_messages(agents, total_messages, drop_counter, p):
-    # messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
-    messages = []
-    for iter in range(len(agents)):
-        for ii in range(len(agents)):
-            if ii == iter:
-                continue
+    if p['use_multiplexing'] and False:  # IMPORTANT: False here because we are not working on messages for any other model
+        # if len(agents) > 1:
+        #     raise Exception("Should be doing multiplexing and more than 1 agent for main thread -!-!-!-!-!-!")
+        # for agent in agents:
+        #     message_obj = JSON_Message(agent, p)
+        #     message_obj.send_message()
+        #     agent.message_counter += 1
+        return agents, total_messages, drop_counter
+
+    else:
+        # messages = [Message(agents[iter], ((iter + 1) % len(agents)), p) for iter in range(len(agents))]
+        messages = []
+        for iter in range(len(agents)):
+            for ii in range(len(agents)):
+                if ii == iter:
+                    continue
+                else:
+                    messages.append( Message(agents[ii], iter, p) )
+        r_range = 100
+        for message in messages:
+            rand_num = randrange(r_range)
+            if rand_num > p['message_drop_perc'] * r_range:
+                sender_position = agents[message.src_id].get_current_position_as_xy()
+                receipt_position = agents[message.dst_id].get_current_position_as_xy()
+                dist = get_distance(sender_position, receipt_position)
+                if dist <= p['neighbor_radius']: # meaning they are within the same neighborhood
+                    agents[message.dst_id] = message.send_message(agents[message.dst_id])
+                    agents[message.src_id].message_counter += 1
+                    total_messages += 1
+                else:
+                    pass
             else:
-                messages.append( Message(agents[ii], iter, p) )
-    r_range = 100
-    for message in messages:
-        rand_num = randrange(r_range)
-        if rand_num > p['message_drop_perc'] * r_range:
-            sender_position = agents[message.src_id].get_current_position_as_xy()
-            receipt_position = agents[message.dst_id].get_current_position_as_xy()
-            dist = get_distance(sender_position, receipt_position)
-            if dist <= p['neighbor_radius']: # meaning they are within the same neighborhood
-                agents[message.dst_id] = message.send_message(agents[message.dst_id])
-                agents[message.src_id].message_counter += 1
-                total_messages += 1
-            else:
-                pass
-        else:
-            drop_counter += 1
-    return agents, total_messages, drop_counter
+                drop_counter += 1
+        return agents, total_messages, drop_counter
 
 
 

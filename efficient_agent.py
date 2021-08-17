@@ -1,4 +1,5 @@
 import time
+import uuid
 import numpy as np
 import matplotlib.collections
 import matplotlib.pyplot as plt
@@ -94,6 +95,8 @@ class Efficient_Agent:
         self.all_sparse_err, self.all_semi_SGPR_err = [], []
         self.re_cluster_next = False
         self.other_Z, self.other_u, self.other_m, self.other_Lambda = {}, {}, {}, {}
+        self.sgpr_mess_counter = 0
+        self.uuid = uuid.uuid1().int
 
     def parametric_nci(self):
         r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)

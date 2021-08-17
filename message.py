@@ -1,9 +1,115 @@
 import sys
 import time
+import json
+import socket
 import numpy as np
 from scipy import sparse
 from calc_error import parametric_error
 from filters.filters import update_dec_filter
+
+
+class JSON_Message_SGPR:
+    def __init__(self, agent, sparse_mod, p):
+        json_dict = {}
+        json_dict["agent_id"] = agent.uuid
+        json_dict["message_num"] = agent.sgpr_mess_counter
+        json_dict["Z_r"] = sparse_mod.X_ur.tolist()
+        json_dict["Z_i"] = sparse_mod.X_ui.tolist()
+        json_dict["m_r"] = sparse_mod.m_r.tolist()
+        json_dict["m_i"] = sparse_mod.m_i.tolist()
+        json_dict["collapsed_Lambda"] = self.collapse_symmetric_matrix( sparse_mod.Lambda ).tolist()   # collapse and send Lambda
+        json_dict["xy_position"] = agent.get_current_position_as_xy()
+        json_dict["return_ip"] = agent.p['my_local_ip']
+
+        # for j in json_dict:
+        #     print(json_dict[j])
+
+        all_bytes = self.find_dict_size(json_dict)
+        self.bytes = all_bytes
+        self.KB = all_bytes / 1024
+        self.MB = all_bytes / 1024**2
+        print(f"\nJSON Message Creation for agent: {agent.id} -----")
+        print("Total Size in Bytes: %s" % str(self.bytes))
+        print("Total Size in Kilobytes: %s KB" % str(self.KB))
+        print("Total Size in Megabytes: %s MB" % str(self.MB))
+        self.json_dict = json_dict
+
+        self.port = p['port']
+        self.ips_out = p['ips_out']
+
+    def __str__(self):
+        build = "JSON Message for SGPR"
+        build += "\nSize in KB: "
+        build += str(self.KB)
+        build += "\nPort: "
+        build += str(self.port)
+        build += "\nip out: "
+        build += str(self.ips_out)
+        build += "\nCurrent xy: "
+        build += str(self.json_dict['xy_position'])
+        return build
+
+    def send_message(self):
+        print("Sending Message")
+        json_object = json.dumps(self.json_dict).encode('utf-8')
+        # j_out = json.loads(json_object)
+        # print("JOUT: %s" % str(j_out))
+        # dictionary = {
+        #     "id": 2323,
+        #     "name": "sunil",
+        #     "depatment": "HR"
+        # }
+        #
+        # # Serializing json
+        # json_object = json.dumps(dictionary).encode('utf-8')
+        for host in self.ips_out:
+            print("Sending to IP: %s" % str(host))
+            sock = socket.socket()
+            sock.connect((host, self.port))
+            with sock:
+                sock.sendall(json_object)
+        return
+
+    def find_dict_size(self, dict):
+        total_bytes = 0
+        for key in dict:
+            if 'numpy' in str(type(dict[key])):
+                total_bytes += self.get_np_size( dict[key] )
+            else:
+                total_bytes += sys.getsizeof(dict[key])
+            total_bytes += sys.getsizeof( key )
+        return total_bytes
+
+    def get_np_size(self, np_in):
+        return (np_in.size * np_in.itemsize)
+
+    def collapse_symmetric_matrix(self, mat):
+        assert self.check_symmetric(mat)  # if not symmetric collapsing mat will be bad
+        rows = np.asarray([])
+        for i, row in enumerate(mat):
+            rows = np.concatenate((rows, row[i:]), axis=0)
+        return rows
+
+    def expand_collapsed_symmetric(self, vector, size_):
+        '''
+        vector: comes in as a single row which is only one of the corners of the full symmetric matrices
+        size_: tuple that shows what the full symmetric size will be after expansion
+        '''
+        mat = np.zeros(size_)
+        counter = 0
+        for i in range(size_[0]):
+            for j in range(i, size_[1]): # this way we only loop through the indices we need...skip the other half
+                mat[i][j] = vector[counter]
+                counter += 1
+        expanded = mat.transpose() + mat
+        np.fill_diagonal(expanded, mat.diagonal())
+        return expanded
+
+
+    def check_symmetric(self, a, tol=1e-8):
+        return np.all(np.abs(a - a.T) < tol)
+
+
 
 class Message:
     def __init__(self, agent, dst_id, p):
