@@ -11,8 +11,8 @@ if __name__=='__main__':
     dictionary = {
         "id": random.randint(0, 100),
         "name": "sunil",
-        "depatment": "HR",
-        "long_list": [haha for haha in range(10)],  # 80000
+        "department": "HR",
+        "long_list": [haha for haha in range(10000)],  # 80000
         random_key: "random bruv"
     }
     print("Keys: %s" % str(dictionary.keys()))
@@ -32,7 +32,7 @@ if __name__=='__main__':
 
     res = ClientMultiSocket.recv(1024)
     counter = 0
-    while counter < 10:
+    while counter < 1:
         # Input = input('Hey there: ')
         # ClientMultiSocket.send(str.encode(Input))
         ClientMultiSocket.send(json_object)

@@ -13,7 +13,7 @@ random_key = str(random.randint(0, 1000))
 dictionary = {
     "id": random.randint(0, 100),
     "name": "sunil",
-    "depatment": "HR",
+    "department": "HR",
     "long_list": [haha for haha in range(10)], # 80000
     random_key: "random bruv"
 }
