@@ -52,6 +52,7 @@ class JSON_Message_SGPR:
         return build
 
     def send_message(self):
+        print("\nIN SEND MESSAGE in message.py")
         print("Sending Message")
         json_object = json.dumps(self.json_dict).encode('utf-8')
         # j_out = json.loads(json_object)
@@ -66,10 +67,15 @@ class JSON_Message_SGPR:
         # json_object = json.dumps(dictionary).encode('utf-8')
         for host in self.ips_out:
             print("Sending to IP: %s" % str(host))
+            print("Before socket.socket()")
             sock = socket.socket()
+            print(f"Before connect values: host: {host}\tport: {self.port}")
             sock.connect((host, self.port))
+            print("Before with sock")
             with sock:
+                print("Before sendall")
                 sock.sendall(json_object)
+                print("After sendall")
         return
 
     def find_dict_size(self, dict):

@@ -10,7 +10,7 @@ global dict
 global listen_bool
 
 class Listen():
-    def __init__(self, port=65432, host='127.0.0.1'):
+    def __init__(self, port=65451, host='127.0.0.1'):
         self.HOST = host  # Standard loopback interface address (localhost)
         self.PORT = port  # Port to listen on (non-privileged ports are > 1023)
 
@@ -30,12 +30,15 @@ class Listen():
 
 def accept_and_read(host_, port_):
     sock = socket.socket()
-    sock.bind((host_, port_))
+    # sock.bind((host_, port_))
+    sock.bind(('', port_))
     sock.listen(1)
     collect_data = []
 
     with sock:
         client, addr = sock.accept()
+        print(f"Client: {client}")
+        print(f"Addr: {addr}")
         start = time.time()
         with client, client.makefile() as clientfile:
             while True:
@@ -47,7 +50,7 @@ def accept_and_read(host_, port_):
         all_data = ''.join(collect_data)
         out_dict = json.loads(all_data)
         # d_size_mb = find_dict_size(out_dict) / 1e6
-        # print("dict keys: %s" % str(out_dict.keys()))
+        print("dict keys: %s" % str(out_dict.keys()))
         # print("Dict size in MB: %s MB" % str(d_size_mb))
         print("Time from accept to finish: %s seconds" % str(time.time() - start))
     return out_dict
