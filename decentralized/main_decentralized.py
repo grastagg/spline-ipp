@@ -78,21 +78,21 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             agent.append_pre_param(agent.get_param_error())
             agent.append_pre_non_param(agent.get_non_param_error())
 
-    print("Decentralized MODEL TIME: %s seconds" % str(time.time() - model_time))
+    # print("Decentralized MODEL TIME: %s seconds" % str(time.time() - model_time))
 
-    print("\nBEFORE MESSAGES Decentralized Total Errors")
-    print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
+    # print("\nBEFORE MESSAGES Decentralized Total Errors")
+    # print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):
         agent = agents[jk]
         agent.reset_received_gp()
         agent.reset_received_semi_gp()
         agent.reset_received_paths()
         agent.semi_err_pre.append(agent.semi_error)
-        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
+        # print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
 
-    start = time.time()
+    # start = time.time()
     agents, total_messages, drop_counter = create_and_send_messages(agents, total_messages, drop_counter, p) # method for message creation and passing
-    print("Time to send all messages: %s seconds" % str(time.time() - start))
+    # print("Time to send all messages: %s seconds" % str(time.time() - start))
 
     after_first_step_time = time.time()
     if p['after_first_time_step']:
@@ -114,21 +114,21 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
         # detailed_plot(agents, before_x, before_y, before_c, p)
         agent.mean_x_sum_post.append(np.sum(agent.gp_x))
         agent.mean_y_sum_post.append(np.sum(agent.gp_y))
-    print("AFTER FIRST STEP TIME: %s seconds" % str(time.time() - after_first_step_time))
+    # print("AFTER FIRST STEP TIME: %s seconds" % str(time.time() - after_first_step_time))
 
     update_time = time.time()
     if p['decentralized_filter'] == 'dhif' and p['pass_dhif_later']: # this is our novel dec dhif framework
         for iter, agent in enumerate(agents):
             agent.update_global_dhif()
-    print("Update DHIF Time: %s seconds" % str(time.time() - update_time))
+    # print("Update DHIF Time: %s seconds" % str(time.time() - update_time))
 
     end_stuff = time.time()
 
-    print("\nAFTER MESSAGES Decentralized Total Errors")
-    print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
+    # print("\nAFTER MESSAGES Decentralized Total Errors")
+    # print('{:<23} {:<25} {:<25} {:<25}'.format("Agent", "Non-Parametric", "Semi-Parametric", "Parametric"))
     for jk in range(len(agents)):
         agent = agents[jk]
-        print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
+        # print('{:<23} {:<25} {:<25} {:<25}'.format(str(jk), agent.non_param_error, agent.semi_error, agent.param_error))
         agent.param_err_post.append(agent.param_error)
         agent.semi_err_post.append(agent.semi_error)
         agent.non_param_err_post.append(agent.non_param_error)
@@ -207,7 +207,7 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
             p['cov_threshold_counter_'] = p['counter_']
 
     # agents[0].show(save_plots=True)
-    print("End stuff time: %s seconds" % str(time.time() - end_stuff))
+    # print("End stuff time: %s seconds" % str(time.time() - end_stuff))
     return agents, total_messages, drop_counter, cfp
 
 

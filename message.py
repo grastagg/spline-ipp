@@ -39,6 +39,8 @@ class JSON_Message_SGPR:
 
     def __str__(self):
         build = "JSON Message for SGPR"
+        build += "\nAgent UUID: "
+        build += str(self.json_dict["agent_id"])
         build += "\nSize in KB: "
         build += str(self.KB)
         build += "\nPort: "

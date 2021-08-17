@@ -186,7 +186,7 @@ class sparse_gpr:
 
         else:
             self.re_cluster_list.append(np.max(K_uf[:, -1]))  # gets max of last column
-            print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-1]}")
+            # print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-1]}")
             # print(f"~~~~~~~~~~~ K_uf most recent row sum: {np.sum(K_uf[-1], axis=0)}\n")
         # K_uf = self.rbf_kernel(X_u_comb, X_comb).evaluate().detach().numpy()    # we evaluate because it does lazy
         # K_fu = K_uf.T

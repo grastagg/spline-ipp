@@ -131,27 +131,27 @@ def main(p, lock=None):
         # save off the position and wind measurement in a vector
         p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
 
-        start = time.time()
+        # start = time.time()
         # ------------------------------ CENTRALIZED ------------------------------------------
-        print("Starting centralized...")
-        s_time = time.time()
+        # print("Starting centralized...")
+        # s_time = time.time()
         non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse, theta[-1].real)
-        print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
+        # print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         # ------------------------------ DECENTRALIZED ----------------------------------------
-        print("Staring decentralized...")
-        s_time = time.time()
+        # print("Staring decentralized...")
+        # s_time = time.time()
         agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
-        print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
+        # print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
 
 
         # ------------------------------ SPARSE -----------------------------------------------
         if p['run_dec_sgpr']:
-            s_time = time.time()
+            # s_time = time.time()
             for i, agent in enumerate(agents):
                 agent.all_r.append(agent.r)
                 agent.all_z.append(agent.z)
@@ -162,8 +162,8 @@ def main(p, lock=None):
                 r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
                 agent.sparse_err = non_parametric_error(r_est, i_est, p)
 
-                print("------------AGENT %s LOCAL SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
-            print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
+                # print("------------AGENT %s LOCAL SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
+            # print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
         # ------------------------------ SPARSE -----------------------------------------------
 
 
@@ -189,16 +189,13 @@ def main(p, lock=None):
                 print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
         # ------------------------------ SEMI-GPR ---------------------------------------------
 
-        # -------------- MULTI-THREADING --------------
-        if p['use_multiplexing']:
-            pass
-        # -------------- MULTI-THREADING --------------
 
         # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
         if p['run_dec_sgpr']:
             s_time = time.time()
             # Message Passing
             if p['use_multiplexing']:
+                global received_dict
                 if len(agents) > 1:
                     raise Exception("Should NOT be doing multiplexing with more than 1 agent -!-!-!-!-!-!")
                 for i, agent in enumerate(agents):
@@ -207,6 +204,10 @@ def main(p, lock=None):
                     print(f"Created Message Object: \n{message_obj}")
                     message_obj.send_message()
                     agent.message_counter += 1
+                keys = received_dict.keys()
+                print("\nDictionary Keys in Main: %s" % str(keys))
+                if 'xy_position' in keys:
+                    print(f"XY position received: {received_dict['xy_position']}")
 
             else:
                 for i, agent in enumerate(agents):
@@ -236,8 +237,8 @@ def main(p, lock=None):
                                   inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
                     p['save_plots'], p['show_plots'] = False, False
 
-                print("------------AGENT %s GLOBAL SGPR ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
-            print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
+                # print("------------AGENT %s GLOBAL SGPR ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
+            # print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
 
         # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
 
@@ -258,7 +259,7 @@ def main(p, lock=None):
                     cluster_time = time.time()
                     num_cluster, centers = cluster_past_positions(agent.all_r, p)
                     cl_time = time.time() - cluster_time
-                    print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
+                    # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                     # sparse_mod.optimize_params_and_inducing()
                     sparse_mod.optimize_params_and_inducing(seeds=centers)
         # ---- SGPR RE-CLUSTERING CHECK ----
@@ -271,7 +272,7 @@ def main(p, lock=None):
         # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
         # ------------------------------ OSVGPR -----------------------------------------------
 
-        print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
+        # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
         if p['after_first_time_step']:
             p['after_second_time_step'] = True
         p['after_first_time_step'] = True
@@ -407,7 +408,7 @@ def main(p, lock=None):
         plot_matlab_errors()
         if p['run_dec_param'] and p['run_dec_semi_exact']:
             overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
-    p['show_plots'] = True
+    p['show_plots'] = False
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
                                  cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
@@ -450,9 +451,11 @@ class Listen():
         self.PORT = port  # Port to listen on (non-privileged ports are > 1023)
 
     def multi_plex(self, lock):
+        print("multi-plex in listen")
         global listen_bool
 
         while listen_bool:
+            print("in while above accept and red")
             out_dict = self.accept_and_read(self.HOST, self.PORT)
 
             global received_dict
@@ -461,6 +464,7 @@ class Listen():
                 received_dict = copy.deepcopy(out_dict)
             finally:
                 lock.release()
+            print("After locked and copied and released received_dict")
         return
 
     def accept_and_read(self, host, port):
@@ -491,7 +495,10 @@ class Listen():
             all_data = ''.join(collect_data)
             out_dict = json.loads(all_data)
             # d_size_mb = find_dict_size(out_dict) / 1e6
-            print("dict keys: %s" % str(out_dict.keys()))
+            keys = received_dict.keys()
+            print("\nDictionary Keys in Accept and READ: %s" % str(keys))
+            if 'xy_position' in keys:
+                print(f"XY position received: {received_dict['xy_position']}")
             # print("Dict size in MB: %s MB" % str(d_size_mb))
             print("Time from accept to finish: %s seconds" % str(time.time() - start))
         return out_dict
@@ -499,9 +506,9 @@ class Listen():
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
-    seed_ = 6787
-    random.seed(seed_)
-    np.random.seed(seed_)
+    # seed_ = 6787
+    # random.seed(seed_)
+    # np.random.seed(seed_)
 
     p = get_params()
     p = adjust_params(p)

@@ -7,7 +7,7 @@ from path_planning.Main_Path import path_main
 from plot_code.visualize import plot_n_2_space
 
 def determine_goal_position( agents, p ):
-    print(colored("\n--- Determining Goals ---", 'blue'))
+    # print(colored("\n--- Determining Goals ---", 'blue'))
     goals = []
     for i, agent in enumerate(agents):
         # dist = agent.get_distance_to_goal()

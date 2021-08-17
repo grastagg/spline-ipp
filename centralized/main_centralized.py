@@ -97,8 +97,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         cent_results_p['cent_sgp_trace'].append(np.trace(sparse_model.cov))
         inter_time = time.time() - start
         cent_results_p['cent_sgp_time'].append((inter_time + cl_time))
-        if p['counter_'] == 2276:
-            print("hey you")
+        # if p['counter_'] == 2276:
+        #     print("hey you")
 
     if p['run_cent_semi_sgpr'] and p['run_cent_param']:
         start = time.time()
@@ -153,8 +153,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         p['show_plots'] = False
         p['save_plots'] = False
 
-    print('{:<23} {:<25} {:<25} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric", "Sparse", "Semi-Sparse"))
-    print('{:<23} {:<25} {:<25} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err, cent_sparse_err, cent_semi_sgpr_err))
+    # print('{:<23} {:<25} {:<25} {:<25} {:<25} {:<25}'.format("Centralized Total Error", "Non-Parametric", "Semi-Parametric", "Parametric", "Sparse", "Semi-Sparse"))
+    # print('{:<23} {:<25} {:<25} {:<25} {:<25} {:<25}'.format('', non_param_err, semi_param_err, param_err, cent_sparse_err, cent_semi_sgpr_err))
 
     cent_results_p['param_cov_mean'].append( np.mean(np.linalg.inv(p['Y_r_cen']).diagonal()) )
 
