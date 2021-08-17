@@ -19,7 +19,8 @@ if __name__ == '__main__':
     import socket
     import threading
 
-    address = ('localhost', 0) # let the kernel give us a port
+    #address = ('localhost', 0) # let the kernel give us a port
+    address = ('localhost', 65432)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address # find out what port we were given
 

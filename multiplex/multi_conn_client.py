@@ -22,7 +22,7 @@ if __name__=='__main__':
 
     ClientMultiSocket = socket.socket()
     host = '127.0.0.1'
-    port = 65432
+    port = 65433
 
     print('Waiting for connection response')
     try:
@@ -35,7 +35,8 @@ if __name__=='__main__':
     while counter < 1:
         # Input = input('Hey there: ')
         # ClientMultiSocket.send(str.encode(Input))
-        ClientMultiSocket.send(json_object)
+        len_sent = ClientMultiSocket.send(json_object)
+        print(f"LEN SEND: {len_sent}")
         res = ClientMultiSocket.recv(1024)
         print(res.decode('utf-8'))
         counter += 1
