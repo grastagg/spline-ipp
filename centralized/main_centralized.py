@@ -64,9 +64,9 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # if meaner(central_sparse[0].re_cluster_list, p) < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
     if len(central_sparse[0].re_cluster_list) < 2:
         pass # IMPORTANT: Today we need to try the best event triggered version for sgpr 5000 and see how many it does...last one did 224 cluster sessions, last cluster session had 324 clusters
-    # elif central_sparse[0].re_cluster_list[-1] < p['re_cluster_threshold'] or central_sparse[0].re_cluster_list[-2] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
+    elif central_sparse[0].re_cluster_list[-1] < p['re_cluster_threshold'] or central_sparse[0].re_cluster_list[-2] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
     #     # if the mean of the most recent points K_uf max value is too low then we re-cluster, or we have epochs == num_inducing_points
-    elif central_sparse[0].max_cluster_bool:
+    # elif central_sparse[0].max_cluster_bool:
         print(f"============================= WE ARE RE-CLUSTERING AT TIME STEP: {p['counter_']} =============================")
         cluster_time = time.time()
         num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p, show_plots=False)
@@ -95,7 +95,10 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         cent_sparse_err = non_parametric_error(r_est, i_est, p)
         cent_results_p['cent_sparse_gpr_err'].append(cent_sparse_err)
         cent_results_p['cent_sgp_trace'].append(np.trace(sparse_model.cov))
-        cent_results_p['cent_sgp_time'].append((time.time() - start) + cl_time)
+        inter_time = time.time() - start
+        cent_results_p['cent_sgp_time'].append((inter_time + cl_time))
+        if p['counter_'] == 2276:
+            print("hey you")
 
     if p['run_cent_semi_sgpr'] and p['run_cent_param']:
         start = time.time()
