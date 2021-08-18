@@ -201,7 +201,7 @@ def main(p, lock=None):
                 for i, agent in enumerate(agents):
                     sparse_mod = sparse_models[i]
                     message_obj = JSON_Message_SGPR(agent, sparse_mod, p)  # create JSON object of message info for sgpr
-                    print(f"Created Message Object: \n{message_obj}")
+                    # print(f"Created Message Object: \n{message_obj}")
                     message_obj.send_message()
                     agent.message_counter += 1
                 keys = received_dict.keys()

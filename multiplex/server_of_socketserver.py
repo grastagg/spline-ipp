@@ -38,7 +38,7 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         response = '%s: Yeah' % (cur_pid)
 
         data = recv_msg(self.request)
-        print(f"MY DATA: {data}")
+        print(f"\n\nMY DATA: {data}")
         # self.request.sendall(data)
 
         # while True:
@@ -62,7 +62,7 @@ if __name__ == '__main__':
     import threading
 
     #address = ('localhost', 0) # let the kernel give us a port
-    address = ('', 65439)
+    address = ('', 65440)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address # find out what port we were given
 

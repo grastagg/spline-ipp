@@ -1,6 +1,7 @@
 import sys
 import time
 import json
+import struct
 import socket
 import numpy as np
 from scipy import sparse
@@ -51,6 +52,30 @@ class JSON_Message_SGPR:
         build += str(self.json_dict['xy_position'])
         return build
 
+    def send_msg(self, sock, msg):
+        # Prefix each message with a 4-byte length (network byte order)
+        msg = struct.pack('>I', len(msg)) + msg
+        sock.sendall(msg)
+
+    def recv_msg(self, sock):
+        # Read message length and unpack it into an integer
+        raw_msglen = self.recvall(sock, 4)
+        if not raw_msglen:
+            return None
+        msglen = struct.unpack('>I', raw_msglen)[0]
+        # Read the message data
+        return self.recvall(sock, msglen)
+
+    def recvall(self, sock, n):
+        # Helper function to recv n bytes or return None if EOF is hit
+        data = bytearray()
+        while len(data) < n:
+            packet = sock.recv(n - len(data))
+            if not packet:
+                return None
+            data.extend(packet)
+        return data
+
     def send_message(self):
         print("\nIN SEND MESSAGE in message.py")
         print("Sending Message")
@@ -66,16 +91,22 @@ class JSON_Message_SGPR:
         # # Serializing json
         # json_object = json.dumps(dictionary).encode('utf-8')
         for host in self.ips_out:
-            print("Sending to IP: %s" % str(host))
-            print("Before socket.socket()")
-            sock = socket.socket()
-            print(f"Before connect values: host: {host}\tport: {self.port}")
-            sock.connect((host, self.port))
-            print("Before with sock")
-            with sock:
-                print("Before sendall")
-                sock.sendall(json_object)
-                print("After sendall")
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.connect((host, self.port))
+            self.send_msg(s, json_object)
+            data = self.recv_msg(s)  # s.recv(1024)
+            s.close()
+            print('Received', repr(data))
+            # print("Sending to IP: %s" % str(host))
+            # print("Before socket.socket()")
+            # sock = socket.socket()
+            # print(f"Before connect values: host: {host}\tport: {self.port}")
+            # sock.connect((host, self.port))
+            # print("Before with sock")
+            # with sock:
+            #     print("Before sendall")
+            #     sock.sendall(json_object)
+            #     print("After sendall")
         return
 
     def find_dict_size(self, dict):
