@@ -1,0 +1,45 @@
+import struct
+import socket
+from data_creation import create_data
+
+
+def send_msg(sock, msg):
+    # Prefix each message with a 4-byte length (network byte order)
+    msg = struct.pack('>I', len(msg)) + msg
+    sock.sendall(msg)
+
+def recv_msg(sock):
+    # Read message length and unpack it into an integer
+    raw_msglen = recvall(sock, 4)
+    if not raw_msglen:
+        return None
+    msglen = struct.unpack('>I', raw_msglen)[0]
+    # Read the message data
+    return recvall(sock, msglen)
+
+def recvall(sock, n):
+    # Helper function to recv n bytes or return None if EOF is hit
+    data = bytearray()
+    while len(data) < n:
+        packet = sock.recv(n - len(data))
+        if not packet:
+            return None
+        data.extend(packet)
+    return data
+
+
+if __name__ == "__main__":
+    json_object = create_data(big_message_size=80000)
+
+    # echo_client.py
+    import socket
+
+    host = socket.gethostname()
+    port = 65439  # The same port as used by the server
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.connect((host, port))
+    # s.sendall(b'Hello, world')
+    send_msg(s, json_object)
+    data = recv_msg(s)  #s.recv(1024)
+    s.close()
+    print('Received', repr(data))

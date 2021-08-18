@@ -1,17 +1,57 @@
 import os
 import time
+import struct
 import socketserver
+
+def recv_msg(sock):
+    # Read message length and unpack it into an integer
+    raw_msglen = recvall(sock, 4)
+    if not raw_msglen:
+        return None
+    msglen = struct.unpack('>I', raw_msglen)[0]
+    # Read the message data
+    return recvall(sock, msglen)
+
+def recvall(sock, n):
+    # Helper function to recv n bytes or return None if EOF is hit
+    data = bytearray()
+    while len(data) < n:
+        packet = sock.recv(n - len(data))
+        if not packet:
+            return None
+        data.extend(packet)
+    return data
 
 class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
 
     def handle(self):
-        # Echo the back to the client
-        data = self.request.recv(1024)
-        print(f"Received Data: {data}")
+        # # Echo the back to the client
+        # data = self.request.recv(1024)
+        # print(f"Received Data: {data}")
+        # cur_pid = os.getpid()
+        # # response = '%s: %s' % (cur_pid, data)
+        # response = '%s: Yeah' % (cur_pid)
+        # self.request.send(bytes(response, 'utf-8'))
+
+        all_data = []
         cur_pid = os.getpid()
-        # response = '%s: %s' % (cur_pid, data)
         response = '%s: Yeah' % (cur_pid)
-        self.request.send(bytes(response, 'utf-8'))
+
+        data = recv_msg(self.request)
+        print(f"MY DATA: {data}")
+        # self.request.sendall(data)
+
+        # while True:
+        #     data = self.request.recv(1024)
+        #     all_data.append(data)
+        #     if not data:
+        #         print(f"SERVER DATA: {all_data}")
+        #         break
+        #     # self.request.sendall(data)
+        #     self.request.send(bytes(response, 'utf-8'))
+
+        # conn.close()
+
         return
 
 class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
@@ -22,7 +62,7 @@ if __name__ == '__main__':
     import threading
 
     #address = ('localhost', 0) # let the kernel give us a port
-    address = ('localhost', 65433)
+    address = ('', 65439)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address # find out what port we were given
 
