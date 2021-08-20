@@ -1,3 +1,4 @@
+import time
 import struct
 import socket
 from data_creation import create_data
@@ -29,17 +30,23 @@ def recvall(sock, n):
 
 
 if __name__ == "__main__":
-    json_object = create_data(big_message_size=80000)
+    json_object = create_data(big_message_size=8)
 
     # echo_client.py
     import socket
 
-    host = socket.gethostname()
-    port = 65439  # The same port as used by the server
+    # host = socket.gethostname()
+    host = '192.168.1.130' #'10.32.114.106' #'192.168.1.130'
+    port = 65440  # The same port as used by the server
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # print("Before connect")
     s.connect((host, port))
+    # print("Connected..")
     # s.sendall(b'Hello, world')
+    # print("Before send message")
     send_msg(s, json_object)
+    # print("After send message")
     data = recv_msg(s)  #s.recv(1024)
+    # print("After data")
     s.close()
     print('Received', repr(data))
