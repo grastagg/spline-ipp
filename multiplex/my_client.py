@@ -29,13 +29,16 @@ def recvall(sock, n):
 
 
 if __name__ == "__main__":
-    json_object = create_data(big_message_size=80000)
+    json_object = create_data(big_message_size=8)
 
     # echo_client.py
     import socket
 
-    host = socket.gethostname()
-    port = 65439  # The same port as used by the server
+    # host = socket.gethostname()
+    #host = '10.32.114.148'
+    #port = 65440  # The same port as used by the server
+    host = '192.168.1.178'
+    port = 65440
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.connect((host, port))
     # s.sendall(b'Hello, world')
