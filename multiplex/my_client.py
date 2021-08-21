@@ -36,8 +36,14 @@ if __name__ == "__main__":
     import socket
 
     # host = socket.gethostname()
+    # Use this when on desktop
     host = '192.168.1.130' #'10.32.114.106' #'192.168.1.130'
     port = 65440  # The same port as used by the server
+
+    # Use this when on tx2
+    # host = '192.168.1.178'
+    # port = 65440
+
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     # print("Before connect")
     s.connect((host, port))
