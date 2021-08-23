@@ -91,12 +91,16 @@ class JSON_Message_SGPR:
         # # Serializing json
         # json_object = json.dumps(dictionary).encode('utf-8')
         for host in self.ips_out:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.connect((host, self.port))
-            self.send_msg(s, json_object)
-            data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
-            s.close()
-            print('Received', repr(data))
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.connect((host, self.port))
+                self.send_msg(s, json_object)
+                data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
+                s.close()
+                print('Received', repr(data))
+            except Exception as e:
+                print(f"Exception: {str(e)}")
+                continue
             # print("Sending to IP: %s" % str(host))
             # print("Before socket.socket()")
             # sock = socket.socket()

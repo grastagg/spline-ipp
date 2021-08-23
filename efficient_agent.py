@@ -97,6 +97,7 @@ class Efficient_Agent:
         self.other_Z, self.other_u, self.other_m, self.other_Lambda = {}, {}, {}, {}
         self.sgpr_mess_counter = 0
         self.uuid = uuid.uuid1().int
+        print(f"AGENT UUID: {self.uuid}")
 
     def parametric_nci(self):
         r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)

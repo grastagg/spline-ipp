@@ -535,7 +535,9 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
     def handle(self):
         cur_pid = os.getpid()
         data = recv_msg(self.request)
-        # print(f"\n\nMY DATA: {data}")
+        print(f"\n\nMY DATA: {data}")
+        response = '%s: Yeah' % (cur_pid)
+        self.request.send(bytes(response, 'utf-8'))
         return
 
 class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
