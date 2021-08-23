@@ -1,5 +1,6 @@
 import os
 import time
+import json
 import struct
 import socketserver
 
@@ -38,17 +39,31 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         response = '%s: Yeah' % (cur_pid)
 
         data = recv_msg(self.request)
-        print(f"\n\nMY DATA: {data}")
-<<<<<<< HEAD
+        # print(f"\n\nMY DATA TYPE: {type(data)}")
+
+        my_json = data.decode('utf8').replace("'", '"')
+        data = json.loads(my_json)
+        s = json.dumps(data, indent=4, sort_keys=True)
+        data_dict = json.loads(s)
+
+        print('- ' * 20)
+        print(f"\nData dict Keys: {type(data_dict.keys())}")
+        print(f"data_dict['agent_id']: {data_dict['agent_id']}")
+
+        # print(f"data_dict['Z_r']: {type(data_dict['Z_r'])}")
+        # print(f"data_dict['Z_i']: {type(data_dict['Z_i'])}")
+        # print(f"data_dict['agent_id']: {type(data_dict['agent_id'])}")
+        # print(f"data_dict['collapsed_Lambda']: {type(data_dict['collapsed_Lambda'])}")
+        # print(f"data_dict['m_i']: {type(data_dict['m_i'])}")
+        # print(f"data_dict['m_r']: {type(data_dict['m_r'])}")
+        # print(f"data_dict['message_num']: {type(data_dict['message_num'])}")
+        # print(f"data_dict['return_ip']: {type(data_dict['return_ip'])}")
+        # print(f"data_dict['xy_position']: {type(data_dict['xy_position'])}")
+
        
         response = '%s: Yeah' % (cur_pid)
         self.request.send(bytes(response, 'utf-8'))
-=======
-        
-        response = '%s: Yeah' % (cur_pid)
-        self.request.send(bytes(response, 'utf-8'))
-        
->>>>>>> e52b5c71f03bff4da09cdef95ebddf095fee1d3c
+
         # self.request.sendall(data)
 
         # while True:
@@ -72,7 +87,7 @@ if __name__ == '__main__':
     import threading
 
     #address = ('localhost', 0) # let the kernel give us a port
-    address = ('', 65442)
+    address = ('', 65432)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address # find out what port we were given
 

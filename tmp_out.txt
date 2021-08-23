@@ -1,0 +1,631 @@
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Server loop running in process: 59366
+[32m---Top of the Main Method For Wind Estimation---
+[0m
+
+Parameters:
+Key:                                               Value:                   
+boundary                                           (50+50j)                 
+R_i                                                (0.001+0.001j)           
+counter_                                           0                        
+n_2                                                20                       
+K                                                  2                        
+num_samples                                        200                      
+nb                                                 5                        
+tb                                                 7                        
+wind_field_meas_max                                500                      
+num_potential_goals                                5                        
+random_seed                                        6787                     
+num_part                                           1                        
+point_evaluation                                   82                       
+intersection                                       4                        
+win_size                                           100                      
+K_points                                           45                       
+tune_samples                                       250                      
+num_rand_starts                                    2                        
+num_coeff_runs                                     2                        
+nees_samples                                       -1                       
+nci_samples                                        -1                       
+num_inducing_points                                30                       
+host                                               127.0.0.1                
+local_host                                         127.0.0.1                
+ips_out                                            ['192.168.1.127']        
+port                                               65437                    
+length_scale                                       0.09                     
+sigma_f                                            1                        
+time_step                                          0.5                      
+wind_sensor_error                                  0.7                      
+eith_factor                                        2.0                      
+flow_param_float                                   0.3                      
+d_to_0                                             0.3                      
+message_drop_perc                                  -1                       
+goal_radius                                        3                        
+collision_radius                                   2                        
+obs_radius                                         1                        
+neighbor_radius                                    75                       
+greedy_radius                                      10                       
+cov_trace_threshold                                5.5                      
+visited_threshold                                  0.04                     
+re_cluster_threshold                               0.6                      
+theta_d                                            [0.6632251157578452]     
+r_0                                                [(32+28j)]               
+created_dirs                                       []                       
+local_goal_positions                               [(32+28j)]               
+preset_obs                                         []                       
+ode_function                                       particle_ode             
+which_controller                                   PID                      
+which_path                                         RRT                      
+decentralized_filter                               dhif                     
+kernel                                             <function laplace_kernel at 0x7fd90615f790>
+runs_dir                                           /home/tannort5/repos/wind_estimation/runs/
+t_board_dir                                        /home/tannort5/repos/wind_estimation/t_board/
+nees_dir                                           /Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/
+nci_dir                                            /Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NCI/
+tune_data_dir                                      /Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/
+tune_data_file                                     data.py                  
+run_name                                           Aug_18_01_multiplexing   
+print_whole_arrays                                 False                    
+show_plots                                         False                    
+save_plots                                         False                    
+show_central_quiver                                True                     
+save_animations                                    False                    
+add_noise                                          False                    
+distributed                                        True                     
+after_first_time_step                              False                    
+after_second_time_step                             False                    
+sliding_data_window                                False                    
+all_intersection_algs                              False                    
+swapped_central                                    False                    
+stdout_to_file                                     False                    
+PID                                                True                     
+murphy_semi                                        True                     
+turn_off_B                                         False                    
+use_cholesky                                       True                     
+asserts                                            False                    
+pass_dhif_later                                    True                     
+overwrite_tune_data                                True                     
+random_gp_noise                                    False                    
+random_start_goal                                  True                     
+save_tune_data_from_main                           False                    
+ranked_path_planning                               False                    
+greedy_path_planning                               False                    
+random_path_planning                               True                     
+K_point_path_planning                              False                    
+redraw_plot                                        False                    
+vectorize_kernel                                   True                     
+torch_opt                                          True                     
+re_cluster_next                                    False                    
+save_to_t_board                                    True                     
+consistency_stuff                                  False                    
+run_cent_param                                     False                    
+run_cent_gpr                                       False                    
+run_cent_semi_exact                                False                    
+run_cent_sgpr                                      False                    
+run_cent_semi_sgpr                                 False                    
+run_dec_param                                      False                    
+run_dec_gpr                                        False                    
+run_dec_semi_exact                                 False                    
+run_dec_sgpr                                       True                     
+run_dec_semi_sgpr                                  False                    
+use_multiplexing                                   True                     
+my_local_ip                                        127.0.0.1                
+final_goals                                        [(32+28j)]               
+tmp_2                                              Numpy Array with shape: (20,)
+tmp_size                                           20                       
+flow_x                                             Numpy Array with shape: (20, 20)
+flow_y                                             Numpy Array with shape: (20, 20)
+want                                               Numpy Array with shape: (400, 2)
+k_ss                                               Numpy Array with shape: (400, 400)
+theta_0                                            [0.9632251157578451]     
+y_0                                                Numpy Array with shape: (2,)
+n                                                  30                       
+Y_r_cen                                            Numpy Array with shape: (5, 5)
+Y_r_dec                                            Numpy Array with shape: (5, 5)
+F_r                                                Numpy Array with shape: (5, 5)
+Q_r                                                Numpy Array with shape: (5, 5)
+t_hat_r_cen                                        Numpy Array with shape: (5,)
+t_hat_r_dec                                        Numpy Array with shape: (5,)
+Y_i_cen                                            Numpy Array with shape: (5, 5)
+Y_i_dec                                            Numpy Array with shape: (5, 5)
+F_i                                                Numpy Array with shape: (5, 5)
+Q_i                                                Numpy Array with shape: (5, 5)
+t_hat_i_cen                                        Numpy Array with shape: (5,)
+t_hat_i_dec                                        Numpy Array with shape: (5,)
+a_r                                                Numpy Array with shape: (7,)
+a_i                                                Numpy Array with shape: (7,)
+wind_field_measures                                Numpy Array with shape: (0,)
+wind_field_measures_res                            Numpy Array with shape: (0,)
+dec_wind_field_measures                            Numpy Array with shape: (0,)
+dec_wind_field_measures_res                        Numpy Array with shape: (0,)
+
+AGENT UUID: 246913091901753007851336170215850566960
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Significance Radius: 2.479372792380108
+Loop 201 Times
+[1m[36m
+---Iteration value: 0 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 1 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 2 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 3 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 4 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 5 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 6 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 7 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 8 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 9 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 10 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5776: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 11 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5780: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 12 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 13 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5788: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 14 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5792: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 15 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 16 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 17 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 18 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 19 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+TOP OF RECV_MSG
+run_dec_sgpr                                       True                     
+run_dec_semi_sgpr                                  False                    
+use_multiplexing                                   True                     
+my_local_ip                                        127.0.0.1                
+final_goals                                        [(32+28j)]               
+tmp_2                                              Numpy Array with shape: (20,)
+tmp_size                                           20                       
+flow_x                                             Numpy Array with shape: (20, 20)
+flow_y                                             Numpy Array with shape: (20, 20)
+want                                               Numpy Array with shape: (400, 2)
+k_ss                                               Numpy Array with shape: (400, 400)
+theta_0                                            [0.9632251157578451]     
+y_0                                                Numpy Array with shape: (2,)
+n                                                  30                       
+Y_r_cen                                            Numpy Array with shape: (5, 5)
+Y_r_dec                                            Numpy Array with shape: (5, 5)
+F_r                                                Numpy Array with shape: (5, 5)
+Q_r                                                Numpy Array with shape: (5, 5)
+t_hat_r_cen                                        Numpy Array with shape: (5,)
+t_hat_r_dec                                        Numpy Array with shape: (5,)
+Y_i_cen                                            Numpy Array with shape: (5, 5)
+Y_i_dec                                            Numpy Array with shape: (5, 5)
+F_i                                                Numpy Array with shape: (5, 5)
+Q_i                                                Numpy Array with shape: (5, 5)
+t_hat_i_cen                                        Numpy Array with shape: (5,)
+t_hat_i_dec                                        Numpy Array with shape: (5,)
+a_r                                                Numpy Array with shape: (7,)
+a_i                                                Numpy Array with shape: (7,)
+wind_field_measures                                Numpy Array with shape: (0,)
+wind_field_measures_res                            Numpy Array with shape: (0,)
+dec_wind_field_measures                            Numpy Array with shape: (0,)
+dec_wind_field_measures_res                        Numpy Array with shape: (0,)
+
+AGENT UUID: 246913091901753007851336170215850566960
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Aug_18_01_multiplexing Directory already exists in the runs directory!
+Significance Radius: 2.479372792380108
+Loop 201 Times
+[1m[36m
+---Iteration value: 0 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 1 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 2 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 3 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Exception: [Errno 111] Connection refused
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 4 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 5 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 6 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 7 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 8 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 9 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 10 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5776: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 11 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5780: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 12 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 13 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5788: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 14 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5792: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 15 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 16 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 17 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 18 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 19 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 20 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 21 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5820: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 22 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 23 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5828: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 24 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 25 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b'5836: Yeah'
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 26 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message
+Received b''
+
+Dictionary Keys in Main: dict_keys([])
+[1m[36m
+---Iteration value: 27 ---[0m
+[32mUpdating Wind Field...[0m
+
+Sending Message

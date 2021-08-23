@@ -520,7 +520,6 @@ def recv_msg(sock):
 
 def recvall(sock, n):
     print("TOP OF RECVALL")
-    # Helper function to recv n bytes or return None if EOF is hit
     data = bytearray()
     while len(data) < n:
         packet = sock.recv(n - len(data))
@@ -536,6 +535,18 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         cur_pid = os.getpid()
         data = recv_msg(self.request)
         # print(f"\n\nMY DATA: {data}")
+
+        my_json = data.decode('utf8').replace("'", '"')
+        data = json.loads(my_json)
+        s = json.dumps(data, indent=4, sort_keys=True)
+        data_dict = json.loads(s)
+
+        print('- ' * 20)
+        print(f"\nData dict Keys: {type(data_dict.keys())}")
+        print(f"data_dict['agent_id']: {data_dict['agent_id']}")
+
+        response = '%s: Yeah' % (cur_pid)
+        self.request.send(bytes(response, 'utf-8'))
         return
 
 class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
