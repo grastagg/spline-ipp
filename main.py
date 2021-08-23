@@ -1,14 +1,18 @@
+import os
 import sys
 import time
 import copy
 import json
+import struct
 import socket
 import random
 import pickle
 import numpy as np
+import socketserver
 from ode import get_beta
 from simple_pid import PID
 from termcolor import colored
+from threading import Thread, Lock
 from message import JSON_Message_SGPR
 from gpr.gp import murphy_semi_method
 from sparse.sparse_GPR import sparse_gpr
@@ -431,7 +435,7 @@ def main(p, lock=None):
             listen_bool = False
         finally:
             lock.release()
-        send_last_message(p['local_host'], p['port'])
+        # send_last_message(p['local_host'], p['port'])
     # -------------- MULTI-THREADING --------------
     return
 
@@ -446,7 +450,7 @@ def send_last_message(host, port):
     return
 
 class Listen():
-    def __init__(self, port=65432, host='127.0.0.1'):
+    def __init__(self, port=65432, host=''):
         self.HOST = host  # Standard loopback interface address (localhost)
         self.PORT = port  # Port to listen on (non-privileged ports are > 1023)
 
@@ -502,7 +506,44 @@ class Listen():
             # print("Dict size in MB: %s MB" % str(d_size_mb))
             print("Time from accept to finish: %s seconds" % str(time.time() - start))
         return out_dict
+
+
+def recv_msg(sock):
+    # Read message length and unpack it into an integer
+    print("TOP OF RECV_MSG")
+    raw_msglen = recvall(sock, 4)
+    if not raw_msglen:
+        return None
+    msglen = struct.unpack('>I', raw_msglen)[0]
+    # Read the message data
+    return recvall(sock, msglen)
+
+def recvall(sock, n):
+    print("TOP OF RECVALL")
+    # Helper function to recv n bytes or return None if EOF is hit
+    data = bytearray()
+    while len(data) < n:
+        packet = sock.recv(n - len(data))
+        if not packet:
+            return None
+        data.extend(packet)
+    print(f"RECVALL DATA: {type(data.decode())}")
+    return data
+
+class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
+
+    def handle(self):
+        cur_pid = os.getpid()
+        data = recv_msg(self.request)
+        # print(f"\n\nMY DATA: {data}")
+        return
+
+class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
+    pass
+
 # -------------- MULTI-THREADING --------------
+
+
 
 if __name__ == '__main__':
     # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
@@ -512,6 +553,7 @@ if __name__ == '__main__':
 
     p = get_params()
     p = adjust_params(p)
+
     if p['stdout_to_file']:
         file_ = p['runs_dir'] + p['run_name'] + "/out.txt"
         sys.stdout = open(file_, 'w')
@@ -519,14 +561,30 @@ if __name__ == '__main__':
 
     # -------------- MULTI-THREADING --------------
     if p['use_multiplexing']:
-        plex = multiplexing(p['port'], p['my_local_ip'], p['ips_out'])
-        listener = Listen(port=p['port'], host=p['my_local_ip'])
-        plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
-        plex.start_thread()
+        # plex = multiplexing(p['port'], p['my_local_ip'], p['ips_out'])
+        # listener = Listen(port=p['port'], host='')
+        # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
+        # plex.start_thread()
 
-        main(p, lock=plex.lock)  # must pass in the Lock so we can lock our variables while multiple threads have access
+        address = ('', p['port'])
+        server = ForkingEchoServer(address, ForkingEchoRequestHandler)
+        # ip, port = server.server_address  # find out what port we were given
 
-        plex.join_thread()
+        t = Thread(target=server.serve_forever)
+        t.setDaemon(True)  # don't hang on exit
+        t.start()
+        print('Server loop running in process:', os.getpid())
+        # while True:
+        #     time.sleep(1)
+        # server.socket.close()
+
+        # CREATE LOCK
+        lock = Lock()
+
+        main(p, lock=lock)  # must pass in the Lock so we can lock our variables while multiple threads have access
+
+        # plex.join_thread()
+        server.socket.close()
         print("thread finished...exiting")
         print("final dict keys: %s" % str(received_dict.keys()))
     else:

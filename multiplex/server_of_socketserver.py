@@ -39,6 +39,10 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
 
         data = recv_msg(self.request)
         print(f"\n\nMY DATA: {data}")
+        
+        response = '%s: Yeah' % (cur_pid)
+        self.request.send(bytes(response, 'utf-8'))
+        
         # self.request.sendall(data)
 
         # while True:
@@ -61,8 +65,7 @@ if __name__ == '__main__':
     import socket
     import threading
 
-    #address = ('localhost', 0) # let the kernel give us a port
-    address = ('', 65440)
+    address = ('', 65441)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address # find out what port we were given
 
@@ -72,20 +75,4 @@ if __name__ == '__main__':
     print( 'Server loop running in process:', os.getpid() )
     while True:
         time.sleep(1)
-#     # Connect to the server
-#     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-#     s.connect((ip, port))
-#
-#     # Send the data
-#     message = 'Hello, world'
-#     print( 'Sending : "%s"' % message )
-#     len_sent = s.send(bytes(message, 'utf-8')
-# )
-#
-#     # Receive a response
-#     response = s.recv(1024)
-#     print( 'Received: "%s"' % response )
-#
-#     # Clean up
-#     s.close()
     server.socket.close()
