@@ -79,10 +79,10 @@ class JSON_Message_SGPR:
 
     def send_message(self):
         # print("\nIN SEND MESSAGE in message.py")
-        print("\nSending Message")
+        print("\n>>>>>>>>Sending Message")
         random_key = str(random.randint(0, 1000))
         self.json_dict[random_key] = "RANDOM KEY"
-        print(f"Message KEYS: {self.json_dict.keys()}")
+        print(f">>>>>>>>Message KEYS: {self.json_dict.keys()}")
         json_object = json.dumps(self.json_dict).encode('utf-8')
         # j_out = json.loads(json_object)
         # print("JOUT: %s" % str(j_out))
@@ -101,7 +101,7 @@ class JSON_Message_SGPR:
                 self.send_msg(s, json_object)
                 data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
                 s.close()
-                print('Received', repr(data))
+                print('>>>>>>>>Received', repr(data))
             except Exception as e:
                 print(f"Exception: {str(e)}")
                 continue

@@ -151,7 +151,7 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p, cent_results_p ):
         :param p: Global Parameters for this run
         :return :
     '''
-    print(colored("Updating Wind Field...", 'green'))
+    # print(colored("Updating Wind Field...", 'green'))
     num_vehicles = r.shape[0]
     '''get the true wind field at the particle locations.  Note: particle is synonomous with UAV or vehicle since we
     are using a "particle" model for the behavior of the system (i.e. control the turn-rate, but not the speed)'''

@@ -209,9 +209,9 @@ def main(p, lock=None):
                     message_obj.send_message()
                     agent.message_counter += 1
                 keys = received_dict.keys()
-                print("\nDictionary Keys in Main: %s" % str(keys))
-                if 'xy_position' in keys:
-                    print(f"XY position received: {received_dict['xy_position']}")
+                # print("\nDictionary Keys in Main: %s" % str(keys))
+                # if 'xy_position' in keys:
+                #     print(f"XY position received: {received_dict['xy_position']}")
 
             else:
                 for i, agent in enumerate(agents):
@@ -311,7 +311,7 @@ def main(p, lock=None):
         # TENSORBOARD WRITING
 
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
-        time.sleep(1)
+        # time.sleep(.5)
     # ~~ Time step For Loop End ~~
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
@@ -510,25 +510,26 @@ class Listen():
 
 def recv_msg(sock):
     # Read message length and unpack it into an integer
-    print("TOP OF RECV_MSG")
+    # print("TOP OF RECV_MSG")
     raw_msglen = recvall(sock, 4)
     if not raw_msglen:
         return None
     msglen = struct.unpack('>I', raw_msglen)[0]
+    # print(f"MSGLEN: {msglen}")
     # Read the message data
     return recvall(sock, msglen)
 
 def recvall(sock, n):
-    print("TOP OF RECVALL")
+    # print("TOP OF RECVALL")
     data = bytearray()
     while len(data) < n:
         packet = sock.recv(n - len(data))
         if not packet:
             return None
         data.extend(packet)
-    print(f"RECVALL DATA: {data}")
-    print(f"RECVALL DATA type: {type(data)}")
-    print(f"RECVALL DATA: {type(data.decode('utf-8'))}")
+    # print(f"RECVALL DATA: {data}")
+    # print(f"RECVALL DATA type: {type(data)}")
+    # print(f"RECVALL DATA: {type(data.decode('utf-8'))}")
     return data
 
 class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
@@ -543,9 +544,9 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         s = json.dumps(data, indent=4, sort_keys=True)
         data_dict = json.loads(s)
 
-        print('- ' * 20)
-        print(f"\nData dict Keys: {data_dict.keys()}")
-        print(f"data_dict['agent_id']: {data_dict['agent_id']}")
+        # print('- ' * 20)
+        print(f"\n<<<<<<<<Data dict Keys: {data_dict.keys()}")
+        print(f"<<<<<<<<data_dict['agent_id']: {data_dict['agent_id']}")
 
         response = '%s: Yeah' % (cur_pid)
         self.request.send(bytes(response, 'utf-8'))
@@ -579,7 +580,7 @@ if __name__ == '__main__':
         # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
         # plex.start_thread()
 
-        address = ('', 65439)#p['port'])
+        address = ('', 55126)#p['port'])
         server = ForkingEchoServer(address, ForkingEchoRequestHandler)
         # ip, port = server.server_address  # find out what port we were given
 
