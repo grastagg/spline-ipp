@@ -311,7 +311,7 @@ def main(p, lock=None):
         # TENSORBOARD WRITING
 
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
-        time.sleep(1)
+        # time.sleep(.3)
     # ~~ Time step For Loop End ~~
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
@@ -526,9 +526,9 @@ def recvall(sock, n):
         if not packet:
             return None
         data.extend(packet)
-    print(f"RECVALL DATA: {data}")
-    print(f"RECVALL DATA type: {type(data)}")
-    print(f"RECVALL DATA: {type(data.decode('utf-8'))}")
+    # print(f"RECVALL DATA: {data}")
+    # print(f"RECVALL DATA type: {type(data)}")
+    # print(f"RECVALL DATA: {type(data.decode('utf-8'))}")
     return data
 
 class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
@@ -579,7 +579,7 @@ if __name__ == '__main__':
         # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
         # plex.start_thread()
 
-        address = ('', 65439)#p['port'])
+        address = ('', 65424)#p['port'])
         server = ForkingEchoServer(address, ForkingEchoRequestHandler)
         # ip, port = server.server_address  # find out what port we were given
 
