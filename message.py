@@ -101,6 +101,7 @@ class JSON_Message_SGPR:
             except Exception as e:
                 print(f"Exception: {str(e)}")
                 continue
+
             # print("Sending to IP: %s" % str(host))
             # print("Before socket.socket()")
             # sock = socket.socket()
