@@ -192,7 +192,7 @@ def get_params():
     # Use this one when running tx2_01
     parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.178',])#'127.0.0.1', ])
 
-    parser.add_argument('--port', type=int, help='Port to connect over', default=65442)
+    parser.add_argument('--port', type=int, help='Port to connect over', default=65430)
 
 
     # FLOATS
@@ -243,14 +243,14 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
-    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                     default='/home/tannort5/repos/wind_estimation/runs/')
-    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/tannort5/repos/wind_estimation/t_board/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/nvidia/tannort5/wind_estimation/runs/')
+                        default='/home/tannort5/repos/wind_estimation/runs/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/nvidia/tannort5/wind_estimation/t_board/')
+                        default='/home/tannort5/repos/wind_estimation/t_board/')
+    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+    #                     default='/home/nvidia/tannort5/wind_estimation/runs/')
+    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
+    #                     default='/home/nvidia/tannort5/wind_estimation/t_board/')
     parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/')
     parser.add_argument('--nci_dir', type=str, help='Directory where all nci are stored',

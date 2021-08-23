@@ -29,10 +29,10 @@ class JSON_Message_SGPR:
         self.bytes = all_bytes
         self.KB = all_bytes / 1024
         self.MB = all_bytes / 1024**2
-        print(f"\nJSON Message Creation for agent: {agent.id} -----")
-        print("Total Size in Bytes: %s" % str(self.bytes))
-        print("Total Size in Kilobytes: %s KB" % str(self.KB))
-        print("Total Size in Megabytes: %s MB" % str(self.MB))
+        # print(f"\nJSON Message Creation for agent: {agent.id} -----")
+        # print("Total Size in Bytes: %s" % str(self.bytes))
+        # print("Total Size in Kilobytes: %s KB" % str(self.KB))
+        # print("Total Size in Megabytes: %s MB" % str(self.MB))
         self.json_dict = json_dict
 
         self.port = p['port']
@@ -77,8 +77,8 @@ class JSON_Message_SGPR:
         return data
 
     def send_message(self):
-        print("\nIN SEND MESSAGE in message.py")
-        print("Sending Message")
+        # print("\nIN SEND MESSAGE in message.py")
+        print("\nSending Message")
         json_object = json.dumps(self.json_dict).encode('utf-8')
         # j_out = json.loads(json_object)
         # print("JOUT: %s" % str(j_out))
@@ -94,7 +94,7 @@ class JSON_Message_SGPR:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.connect((host, self.port))
             self.send_msg(s, json_object)
-            data = self.recv_msg(s)  # s.recv(1024)
+            data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
             s.close()
             print('Received', repr(data))
             # print("Sending to IP: %s" % str(host))
