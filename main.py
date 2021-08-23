@@ -311,7 +311,7 @@ def main(p, lock=None):
         # TENSORBOARD WRITING
 
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
-
+        time.sleep(1)
     # ~~ Time step For Loop End ~~
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
@@ -450,7 +450,7 @@ def send_last_message(host, port):
     return
 
 class Listen():
-    def __init__(self, port=65432, host=''):
+    def __init__(self, port=65439, host=''):
         self.HOST = host  # Standard loopback interface address (localhost)
         self.PORT = port  # Port to listen on (non-privileged ports are > 1023)
 
@@ -534,9 +534,6 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
     def handle(self):
         cur_pid = os.getpid()
         data = recv_msg(self.request)
-<<<<<<< HEAD
-        print(f"\n\nMY DATA: {data}")
-=======
         # print(f"\n\nMY DATA: {data}")
 
         my_json = data.decode('utf8').replace("'", '"')
@@ -545,10 +542,9 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         data_dict = json.loads(s)
 
         print('- ' * 20)
-        print(f"\nData dict Keys: {type(data_dict.keys())}")
+        print(f"\nData dict Keys: {data_dict.keys()}")
         print(f"data_dict['agent_id']: {data_dict['agent_id']}")
 
->>>>>>> 477d61447a2650372411555ec37db0ab1a6eaba2
         response = '%s: Yeah' % (cur_pid)
         self.request.send(bytes(response, 'utf-8'))
         return
@@ -581,7 +577,7 @@ if __name__ == '__main__':
         # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
         # plex.start_thread()
 
-        address = ('', p['port'])
+        address = ('', 65439)#p['port'])
         server = ForkingEchoServer(address, ForkingEchoRequestHandler)
         # ip, port = server.server_address  # find out what port we were given
 
