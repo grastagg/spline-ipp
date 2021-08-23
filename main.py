@@ -526,7 +526,9 @@ def recvall(sock, n):
         if not packet:
             return None
         data.extend(packet)
-    print(f"RECVALL DATA: {type(data.decode())}")
+    print(f"RECVALL DATA: {data}")
+    print(f"RECVALL DATA type: {type(data)}")
+    print(f"RECVALL DATA: {type(data.decode('utf-8'))}")
     return data
 
 class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
