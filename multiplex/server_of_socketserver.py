@@ -47,7 +47,7 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         data_dict = json.loads(s)
 
         print('- ' * 20)
-        print(f"\nData dict Keys: {type(data_dict.keys())}")
+        print(f"\nData dict Keys: {data_dict.keys()}")
         print(f"data_dict['agent_id']: {data_dict['agent_id']}")
 
         # print(f"data_dict['Z_r']: {type(data_dict['Z_r'])}")
@@ -87,7 +87,7 @@ if __name__ == '__main__':
     import threading
 
     #address = ('localhost', 0) # let the kernel give us a port
-    address = ('', 65431)
+    address = ('', 65432)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address # find out what port we were given
 

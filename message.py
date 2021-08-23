@@ -3,6 +3,7 @@ import time
 import json
 import struct
 import socket
+import random
 import numpy as np
 from scipy import sparse
 from calc_error import parametric_error
@@ -79,6 +80,9 @@ class JSON_Message_SGPR:
     def send_message(self):
         # print("\nIN SEND MESSAGE in message.py")
         print("\nSending Message")
+        random_key = str(random.randint(0, 1000))
+        self.json_dict[random_key] = "RANDOM KEY"
+        print(f"Message KEYS: {self.json_dict.keys()}")
         json_object = json.dumps(self.json_dict).encode('utf-8')
         # j_out = json.loads(json_object)
         # print("JOUT: %s" % str(j_out))
