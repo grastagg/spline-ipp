@@ -209,9 +209,9 @@ def main(p, lock=None):
                     message_obj.send_message()
                     agent.message_counter += 1
                 keys = received_dict.keys()
-                print("\nDictionary Keys in Main: %s" % str(keys))
-                if 'xy_position' in keys:
-                    print(f"XY position received: {received_dict['xy_position']}")
+                # print("\nDictionary Keys in Main: %s" % str(keys))
+                # if 'xy_position' in keys:
+                #     print(f"XY position received: {received_dict['xy_position']}")
 
             else:
                 for i, agent in enumerate(agents):
@@ -510,16 +510,17 @@ class Listen():
 
 def recv_msg(sock):
     # Read message length and unpack it into an integer
-    print("TOP OF RECV_MSG")
+    # print("TOP OF RECV_MSG")
     raw_msglen = recvall(sock, 4)
     if not raw_msglen:
         return None
     msglen = struct.unpack('>I', raw_msglen)[0]
+    # print(f"MSGLEN: {msglen}")
     # Read the message data
     return recvall(sock, msglen)
 
 def recvall(sock, n):
-    print("TOP OF RECVALL")
+    # print("TOP OF RECVALL")
     data = bytearray()
     while len(data) < n:
         packet = sock.recv(n - len(data))
@@ -543,9 +544,9 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         s = json.dumps(data, indent=4, sort_keys=True)
         data_dict = json.loads(s)
 
-        print('- ' * 20)
-        print(f"\nData dict Keys: {data_dict.keys()}")
-        print(f"data_dict['agent_id']: {data_dict['agent_id']}")
+        # print('- ' * 20)
+        print(f"\n<<<<<<<<Data dict Keys: {data_dict.keys()}")
+        print(f"<<<<<<<<data_dict['agent_id']: {data_dict['agent_id']}")
 
         response = '%s: Yeah' % (cur_pid)
         self.request.send(bytes(response, 'utf-8'))
