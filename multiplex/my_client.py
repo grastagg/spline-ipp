@@ -37,12 +37,12 @@ if __name__ == "__main__":
 
     # host = socket.gethostname()
     # Use this when on desktop
-    host = '192.168.1.130' #'10.32.114.106' #'192.168.1.130'
-    port = 65440  # The same port as used by the server
+    # host = '192.168.1.130' #'10.32.114.106' #'192.168.1.130'
+    # port = 65440  # The same port as used by the server
 
     # Use this when on tx2
-    # host = '192.168.1.178'
-    # port = 65440
+    host = '192.168.1.178'
+    port = 65441
 
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     # print("Before connect")
@@ -52,7 +52,8 @@ if __name__ == "__main__":
     # print("Before send message")
     send_msg(s, json_object)
     # print("After send message")
-    data = recv_msg(s)  #s.recv(1024)
+    # data = recv_msg(s)  #s.recv(1024)
+    data = s.recv(1024)
     # print("After data")
     s.close()
     print('Received', repr(data))
