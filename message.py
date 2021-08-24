@@ -104,11 +104,11 @@ class JSON_Message_SGPR:
 
                 print("After send msg")
                 # s.settimeout(0.3)
-                data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
+                # data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
                 print("After recv")
 
                 s.close()
-                print('>>>>>>>>Received', repr(data))
+                # print('>>>>>>>>Received', repr(data))
             except Exception as e:
                 print(f"Exception: {str(e)}")
                 continue

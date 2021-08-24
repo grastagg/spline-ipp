@@ -66,35 +66,27 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
 
         # self.request.sendall(data)
 
-        # while True:
-        #     data = self.request.recv(1024)
-        #     all_data.append(data)
-        #     if not data:
-        #         print(f"SERVER DATA: {all_data}")
-        #         break
-        #     # self.request.sendall(data)
-        #     self.request.send(bytes(response, 'utf-8'))
-
-        # conn.close()
 
         return
 
 class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
     pass
 
-if __name__ == '__main__':
-    import socket
+def start_stuff(lock=None):
     import threading
 
-    #address = ('localhost', 0) # let the kernel give us a port
-    address = ('', 65437)
+    address = ('', 44445)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
-    ip, port = server.server_address # find out what port we were given
+    ip, port = server.server_address  # find out what port we were given
 
     t = threading.Thread(target=server.serve_forever)
-    t.setDaemon(True) # don't hang on exit
+    t.setDaemon(True)  # don't hang on exit
     t.start()
-    print( 'Server loop running in process:', os.getpid() )
+    print('Server loop running in process:', os.getpid())
     while True:
         time.sleep(1)
     server.socket.close()
+
+
+if __name__ == '__main__':
+    start_stuff()

@@ -7,6 +7,8 @@ import struct
 import socket
 import random
 import pickle
+import signal
+import subprocess
 import numpy as np
 import socketserver
 from ode import get_beta
@@ -22,6 +24,7 @@ from gpr.kernels import vec_laplace_kernel
 from semi_sparse.semi_sparseGPR import semi_SGPR
 from torch.utils.tensorboard import SummaryWriter
 from multiplex.multiplex_class import multiplexing
+from multiplex.server_of_socketserver import start_stuff
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
 from filters.consensus_filter import consensus_initialization
@@ -548,8 +551,10 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         print(f"\n<<<<<<<<Data dict Keys: {data_dict.keys()}")
         print(f"<<<<<<<<data_dict['agent_id']: {data_dict['agent_id']}")
 
-        response = '%s: Yeah' % (cur_pid)
-        self.request.send(bytes(response, 'utf-8'))
+        # response = '%s: Yeah' % (cur_pid)
+        # time.sleep(0.3)
+        # self.request.send(bytes(response, 'utf-8'))
+        self.request.socket.close()
         return
 
 class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
@@ -575,32 +580,50 @@ if __name__ == '__main__':
 
     # -------------- MULTI-THREADING --------------
     if p['use_multiplexing']:
+        # 1st attempt
         # plex = multiplexing(p['port'], p['my_local_ip'], p['ips_out'])
-        # listener = Listen(port=p['port'], host='')
-        # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
+        # # listener = Listen(port=p['port'], host='')
+        # # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
+        # plex.get_thread_for_multi_plex(start_stuff, (plex.lock,))
         # plex.start_thread()
+        # 1st attempt
 
-        address = ('', 44444)#65424)#p['port'])
-        server = ForkingEchoServer(address, ForkingEchoRequestHandler)
-        # ip, port = server.server_address  # find out what port we were given
-
-        t = Thread(target=server.serve_forever)
-        t.setDaemon(True)  # don't hang on exit
-        t.start()
-        print('Server loop running in process:', os.getpid())
+        # 2nd attempt
+        # address = ('', 44444)#65424)#p['port'])
+        # server = ForkingEchoServer(address, ForkingEchoRequestHandler)
+        # # ip, port = server.server_address  # find out what port we were given
+        #
+        # t = Thread(target=server.serve_forever)
+        # t.setDaemon(True)  # don't hang on exit
+        # t.start()
+        # print('Server loop running in process:', os.getpid())
         # while True:
         #     time.sleep(1)
         # server.socket.close()
 
         # CREATE LOCK
         lock = Lock()
+        # 2nd attempt
+
+        # 3rd attempt
+        command = "./multiplex/server_of_socketserver.py"
+        the_other_process = subprocess.Popen(['python3', command])
+        print(f"socket server pid: {the_other_process.pid}")
+        # result = the_other_process.poll()
+        # if result is not None:
+        #     print('the other process has finished and retuned %s' % result)
+
+        # 3rd attempt
 
         main(p, lock=lock)  # must pass in the Lock so we can lock our variables while multiple threads have access
+        # time.sleep(15)
 
         # plex.join_thread()
-        server.socket.close()
-        print("thread finished...exiting")
-        print("final dict keys: %s" % str(received_dict.keys()))
+        # server.socket.close()
+        print(f"KILLING socket server pid: {the_other_process.pid}")
+        os.kill(the_other_process.pid, signal.SIGTERM)
+        print("both processes finished...exiting")
+
     else:
     # -------------- MULTI-THREADING --------------
         main(p)
