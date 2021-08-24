@@ -548,8 +548,10 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
         print(f"\n<<<<<<<<Data dict Keys: {data_dict.keys()}")
         print(f"<<<<<<<<data_dict['agent_id']: {data_dict['agent_id']}")
 
-        response = '%s: Yeah' % (cur_pid)
-        self.request.send(bytes(response, 'utf-8'))
+        # response = '%s: Yeah' % (cur_pid)
+        # time.sleep(0.3)
+        # self.request.send(bytes(response, 'utf-8'))
+        self.request.socket.close()
         return
 
 class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
@@ -580,7 +582,7 @@ if __name__ == '__main__':
         # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
         # plex.start_thread()
 
-        address = ('', 44444)#65424)#p['port'])
+        address = ('', 65424)#65424)#p['port'])
         server = ForkingEchoServer(address, ForkingEchoRequestHandler)
         # ip, port = server.server_address  # find out what port we were given
 
