@@ -1,8 +1,33 @@
 import os
 import time
 import json
+import fcntl
 import struct
 import socketserver
+
+def acquireLock():
+    ''' acquire exclusive lock file access '''
+    locked_file_descriptor = open('lockfile.LOCK', 'w+')
+    fcntl.lockf(locked_file_descriptor, fcntl.LOCK_EX)
+    return locked_file_descriptor
+
+def releaseLock(locked_file_descriptor):
+    ''' release exclusive lock file access '''
+    locked_file_descriptor.close()
+
+
+def update_file(agent_name, dict):
+    file_name = "./files/" + agent_name + ".txt"
+    print(f"Updating file: {file_name}")
+    str_dict = str(dict)
+
+    lock_fd = acquireLock()
+    with open(file_name, "w") as file:
+        file.write(str_dict)
+    releaseLock(lock_fd)
+    print(f"File is updated!\n")
+    return
+
 
 def recv_msg(sock):
     # Read message length and unpack it into an integer
@@ -26,29 +51,21 @@ def recvall(sock, n):
 class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
 
     def handle(self):
-        # # Echo the back to the client
-        # data = self.request.recv(1024)
-        # print(f"Received Data: {data}")
-        # cur_pid = os.getpid()
-        # # response = '%s: %s' % (cur_pid, data)
-        # response = '%s: Yeah' % (cur_pid)
-        # self.request.send(bytes(response, 'utf-8'))
-
-        all_data = []
         cur_pid = os.getpid()
-        response = '%s: Yeah' % (cur_pid)
 
         data = recv_msg(self.request)
-        # print(f"\n\nMY DATA TYPE: {type(data)}")
 
         my_json = data.decode('utf8').replace("'", '"')
         data = json.loads(my_json)
         s = json.dumps(data, indent=4, sort_keys=True)
         data_dict = json.loads(s)
+        agent_id = str(data_dict['agent_id'])
 
         print('- ' * 20)
         print(f"\nData dict Keys: {data_dict.keys()}")
-        print(f"data_dict['agent_id']: {data_dict['agent_id']}")
+        print(f"data_dict['agent_id']: {agent_id}")
+
+        update_file(agent_id, data_dict)
 
         # print(f"data_dict['Z_r']: {type(data_dict['Z_r'])}")
         # print(f"data_dict['Z_i']: {type(data_dict['Z_i'])}")
@@ -63,9 +80,6 @@ class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
        
         response = '%s: Yeah' % (cur_pid)
         self.request.send(bytes(response, 'utf-8'))
-
-        # self.request.sendall(data)
-
 
         return
 
