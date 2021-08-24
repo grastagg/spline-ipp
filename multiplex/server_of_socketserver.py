@@ -75,7 +75,7 @@ class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
 def start_stuff(lock=None):
     import threading
 
-    address = ('', 44445)
+    address = ('', 65437)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address  # find out what port we were given
 

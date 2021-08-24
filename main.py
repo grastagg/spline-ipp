@@ -607,7 +607,7 @@ if __name__ == '__main__':
 
         # 3rd attempt
         command = "./multiplex/server_of_socketserver.py"
-        the_other_process = subprocess.Popen(['python3', command])
+        the_other_process = subprocess.Popen(['python3.9', command])
         print(f"socket server pid: {the_other_process.pid}")
         # result = the_other_process.poll()
         # if result is not None:
