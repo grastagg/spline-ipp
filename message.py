@@ -97,9 +97,14 @@ class JSON_Message_SGPR:
         for host in self.ips_out:
             try:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                print(f">>>>>>>>Sending info: port: {self.port}\t send to host: {host}")
                 s.connect((host, self.port))
+                print("After connect")
                 self.send_msg(s, json_object)
+                print("After send msg")
+                # s.settimeout(0.3)
                 data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
+                print("After recv")
                 s.close()
                 print('>>>>>>>>Received', repr(data))
             except Exception as e:

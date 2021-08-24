@@ -580,7 +580,7 @@ if __name__ == '__main__':
         # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
         # plex.start_thread()
 
-        address = ('', 65424)#p['port'])
+        address = ('', 44444)#65424)#p['port'])
         server = ForkingEchoServer(address, ForkingEchoRequestHandler)
         # ip, port = server.server_address  # find out what port we were given
 
