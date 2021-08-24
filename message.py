@@ -101,10 +101,12 @@ class JSON_Message_SGPR:
                 s.connect((host, self.port))
                 print("After connect")
                 self.send_msg(s, json_object)
+
                 print("After send msg")
                 # s.settimeout(0.3)
                 data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
                 print("After recv")
+
                 s.close()
                 print('>>>>>>>>Received', repr(data))
             except Exception as e:
