@@ -30,6 +30,9 @@ def releaseLock(locked_file_descriptor):
     locked_file_descriptor.close()
 
 def update_dicts_from_files(agent, p):
+    # filename = "input.txt"
+    # obj = os.stat(filename)
+    # print("modified time: {}".format(obj.st_mtime))
     print("\nChecking files...")
     directory = './files/'
     print(f"Length of other_Z before: {len(agent.other_Z)}")
@@ -37,6 +40,23 @@ def update_dicts_from_files(agent, p):
         if filename.endswith(".txt"):
             path = os.path.join(directory, filename)
             print(f"Looking at file: {path}")
+
+            # Check if its the same file as last time
+            obj = os.stat(path)
+            m_time = obj.st_mtime
+
+            if path in p['file_mods'].keys():
+                # print(f"Diff in times: {m_time - p['file_mods'][path]}")
+                if m_time == p['file_mods'][path]:
+                    print("NOT READING AGAIN *******************************")
+                    continue  # meaning it hasn't been updated so we shouldn't read it
+            else:  # meaning its a new file
+                p['file_times'][path] = []
+                p['file_mods'][path] = m_time
+
+            diff = m_time - p['file_mods'][path]
+            p['file_times'][path].append(diff)
+            p['file_mods'][path] = m_time
             # Reading from file
             lock_fd = acquireLock()
             with open(path, "r") as file1:

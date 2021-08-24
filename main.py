@@ -46,17 +46,18 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements
 
 
-# -------------- MULTI-THREADING --------------
-# GLOBALS
-global received_dict
-global listen_bool
-received_dict = {}
-listen_bool = True
-# -------------- MULTI-THREADING --------------
+# # -------------- MULTI-THREADING --------------
+# # GLOBALS
+# global received_dict
+# global listen_bool
+# received_dict = {}
+# listen_bool = True
+# # -------------- MULTI-THREADING --------------
 
 def main(p, lock=None):
     print_details(p)
 
+    p['file_mods'], p['file_times'] = {}, {}
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z = [], [], [], [], [], [], [], [], []
 
     cent_results_p = {}
@@ -421,7 +422,7 @@ def main(p, lock=None):
     # avg_times_comparison(cent_results_p, p)
     # all_traces_comparison(cent_results_p, p)
     # bhatta_comparison(cent_results_p, p)
-
+    print(p['file_times'])
     # for agent in agents:
     #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
