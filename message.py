@@ -99,7 +99,8 @@ class JSON_Message_SGPR:
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 s.connect((host, self.port))
                 self.send_msg(s, json_object)
-                data = s.recv(1024)#self.recv_msg(s)  # s.recv(1024)
+                # s.settimeout(0.3)
+                data = s.recv(1024) #self.recv_msg(s)  # s.recv(1024)
                 s.close()
                 print('>>>>>>>>Received', repr(data))
             except Exception as e:

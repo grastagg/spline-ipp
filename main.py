@@ -580,17 +580,13 @@ if __name__ == '__main__':
         # plex.get_thread_for_multi_plex(listener.multi_plex, (plex.lock,))
         # plex.start_thread()
 
-        address = ('', 65424)#p['port'])
-        server = ForkingEchoServer(address, ForkingEchoRequestHandler)
-        # ip, port = server.server_address  # find out what port we were given
+        # address = ('', 65424)#p['port'])
+        # server = ForkingEchoServer(address, ForkingEchoRequestHandler)
 
-        t = Thread(target=server.serve_forever)
-        t.setDaemon(True)  # don't hang on exit
-        t.start()
-        print('Server loop running in process:', os.getpid())
-        # while True:
-        #     time.sleep(1)
-        # server.socket.close()
+        # t = Thread(target=server.serve_forever)
+        # t.setDaemon(True)  # don't hang on exit
+        # t.start()
+        # print('Server loop running in process:', os.getpid())
 
         # CREATE LOCK
         lock = Lock()
