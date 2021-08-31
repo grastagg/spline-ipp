@@ -884,8 +884,8 @@ def redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions[iiter][0].set_xdata(ag_x)
         plt_positions[iiter][0].set_ydata(ag_y)
-        plt_final_goals[iiter][0].set_xdata(g_x)
-        plt_final_goals[iiter][0].set_ydata(g_y)
+        # plt_final_goals[iiter][0].set_xdata(g_x)
+        # plt_final_goals[iiter][0].set_ydata(g_y)
         if p['greedy_path_planning']:
             plt_greedy_rad[iiter].center = ag_x, ag_y
     fig.canvas.draw()
@@ -901,7 +901,7 @@ def initialize_interactive_plots(agents, p):
     fig = plt.figure()
     plt_ax = fig.add_subplot(111)
     #
-    plt_ax.set_title("Live Position and Goal Updates")
+    plt_ax.set_title("Live Positions")
     [plt_X, plt_Y] = get_spaced_X_Y(p)
     x_row = plt_X[0]
     x_half = x_row[1] / 2

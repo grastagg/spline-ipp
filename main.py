@@ -61,6 +61,7 @@ def main(p, lock=None):
 
     p['file_mods'], p['file_times'] = {}, {}
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z = [], [], [], [], [], [], [], [], []
+    my_file_size = []
 
     cent_results_p = {}
     cent_results_p['norm_nees'], cent_results_p['semi_nees'], cent_results_p['coeffs_r'] = [], [], []
@@ -230,6 +231,7 @@ def main(p, lock=None):
                 for i, agent in enumerate(agents):
                     sparse_mod = sparse_models[i]
                     message_obj = JSON_Message_SGPR(agent, sparse_mod, p)  # create JSON object of message info for sgpr
+                    my_file_size.append( message_obj.MB )
                     # print(f"Created Message Object: \n{message_obj}")
                     message_obj.send_message()
                     agent.message_counter += 1
@@ -383,6 +385,12 @@ def main(p, lock=None):
     print("Total Possible Messages: %s" % str(total_messages + drop_counter))
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
+
+    if p['use_multiplexing']:
+        file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].UUID) + "_file_sizes.txt"
+        with open(file_title, 'w') as f:
+            for item in my_file_size:
+                f.write("%s\n" % item)
 
     total_dist = calculate_total_combined_distance(all_r, p['cov_threshold_counter_'], p)
     print("\nTotal_Distance Traveled by all agents combined: %s\tbefore total "

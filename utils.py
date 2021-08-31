@@ -322,7 +322,7 @@ def get_params():
     parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--torch_opt", help="Whether or not to use the pytorch parameter optimization for semi-SGPR",
