@@ -28,11 +28,13 @@ from multiplex.multiplex_class import multiplexing
 from multiplex.server_of_socketserver import start_stuff
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
+from path_planning.lawn_mower_control import LawnMowerControl
 from filters.consensus_filter import consensus_initialization
 from path_planning.Controller import get_theta_from_controller
 from decentralized.main_decentralized import decentralized_main
 from clustering.cluster_positions import cluster_past_positions
 from calc_error import semi_parametric_error, non_parametric_error
+
 
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
@@ -111,6 +113,11 @@ def main(p, lock=None):
 
     additive_time_step = 0
 
+    # Path Planning
+    if p['lawn_mower']:
+        lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
+        theta_in = np.zeros(len(agents))
+
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
         additive_time_step += fixed_step_size[-1]
@@ -120,12 +127,25 @@ def main(p, lock=None):
         ##### Interactive Plot Details #####
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
-        # start = time.time()
-        theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
-        # print("Elapse Time for get_theta: %s" % str(time.time() - start))
-        # print("Starting Position Calculations...")
+
+        if p['lawn_mower']:
+            for k, age in enumerate(agents):
+                theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
+                age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
+        else:
+            theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
+
+        print("Starting Position Calculations...")
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
-        # print("Positions have been calculated...")
+
+        print("Positions have been calculated...")
+        print("positions", r)
+
+        if p['lawn_mower']:
+            for g, ag in enumerate(agents):
+                ag.current_position = r[g]
+                ag.current_heading = theta[0][g].real
+
 
         r_s.append(r[0])
         z_s.append(z[0][0])
@@ -133,7 +153,7 @@ def main(p, lock=None):
             r_s_1.append(r[1])
             z_s_1.append(z[0][1])
 
-        check_for_collisions(r, p)  # check if any of the agents have collided with each other
+        # check_for_collisions(r, p)  # check if any of the agents have collided with each other
 
         all_r.append(r)
         all_z.append(z)
@@ -270,8 +290,10 @@ def main(p, lock=None):
                     sparse_mod.optimize_params_and_inducing(seeds=centers)
         # ---- SGPR RE-CLUSTERING CHECK ----
 
-
-
+        # if p['counter_'] > 2:
+        #     for agent in agents:
+        #         agent.show()
+        #         break
 
 
         # ------------------------------ OSVGPR -----------------------------------------------

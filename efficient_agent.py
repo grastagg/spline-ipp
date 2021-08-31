@@ -558,8 +558,9 @@ class Efficient_Agent:
         U = q_len * beta.real + 0 * X
         V = q_len * beta.imag + 0 * Y
 
-        est_x = self.semi_gp_x
-        est_y = self.semi_gp_y
+        if self.p['run_dec_semi_exact']:
+            est_x = self.semi_gp_x
+            est_y = self.semi_gp_y
 
         fig, ax = plt.subplots()
         ax.set_xlim((-2, b_x + 2))
@@ -567,7 +568,8 @@ class Efficient_Agent:
         t = 'Show Agent ' + str(self.id) + ' ' + str(self.p['counter_'])
         plt.title(t)
         plt.quiver(X, Y, U, V, color='grey', pivot='tip')  # , scale=wind_scalar)
-        Qv = ax.quiver(want_x, want_y, est_x, est_y, color='blue', pivot='tip')  # , scale=wind_scalar)
+        if self.p['run_dec_semi_exact']:
+            Qv = ax.quiver(want_x, want_y, est_x, est_y, color='blue', pivot='tip')  # , scale=wind_scalar)
 
         # Plot Path to Goal
         for coords in self.path_coords:

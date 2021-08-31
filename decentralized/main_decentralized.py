@@ -186,8 +186,8 @@ def decentralized_main( agents, r, z, p, total_messages, drop_counter, cfp ):
                 agent.error_plot(agent.gp_x, agent.gp_y, "Non-Parametric")
                 agent.error_plot(agent.semi_gp_x, agent.semi_gp_y, "Semi-Parametric")
         # update path planning obstacles
-        if p['PID']:
-            agent.update_obstacles()
+        # if p['PID']:
+        #     agent.update_obstacles()
         # p['show_plots'] = False
         # p['save_plots'] = False
         # agent.quiver_plots(agent.semi_gp_x, agent.semi_gp_y, agent.semi_gp_covariance, "Semi-Parametric", cov_on=False, semi=True)

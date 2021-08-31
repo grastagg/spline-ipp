@@ -895,7 +895,8 @@ def redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig
     return plt_positions, plt_final_goals, plt_greedy_rad, fig
 
 def initialize_interactive_plots(agents, p):
-    mpl.use('macosx')
+    # mpl.use('macosx')
+    matplotlib.use('Qt5Agg')
     plt.ion()
     fig = plt.figure()
     plt_ax = fig.add_subplot(111)
@@ -925,7 +926,7 @@ def initialize_interactive_plots(agents, p):
         (ag_x, ag_y) = agent.get_current_position_as_xy()
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions.append(plt_ax.plot(ag_x, ag_y, c='white', marker='o', mec='red', mew=2, ms=12))
-        plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
+        # plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
         if p['greedy_path_planning']:
             circles.append(plt.Circle((ag_x, ag_y), p['greedy_radius'], color='lime', fill=False))
 

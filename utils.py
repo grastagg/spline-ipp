@@ -57,6 +57,10 @@ def adjust_params(p):
         p['local_goal_positions'] = copy.deepcopy(p['r_0'])#[get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
         p['final_goals'] = copy.deepcopy(p['r_0'])
 
+    if p['lawn_mower']:  # this means we will use the lawn mower path planner (creates columns for agents to follow)
+        # compute the conditional independence distance
+        c_d = 5  # distance in meters # TODO: stubbed conditional independence # IMPORTANT: Dr. Peterson said we don't need to do this
+
 
     p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
 
@@ -168,7 +172,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=6787) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=1) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -259,7 +263,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='Aug_24_01_multiplexing')
+                        default='Aug_30_01_lawn')
 
 
     # BOOLS
@@ -318,7 +322,7 @@ def get_params():
     parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--torch_opt", help="Whether or not to use the pytorch parameter optimization for semi-SGPR",
@@ -329,6 +333,8 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--consistency_stuff", help="Whether or not to do consistency calcs",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- Which models to run:
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -352,7 +358,7 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 
