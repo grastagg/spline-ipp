@@ -166,13 +166,13 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1500)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=6787) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=1) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -263,7 +263,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='Aug_30_01_lawn')
+                        default='Aug_31_01_multi')
 
 
     # BOOLS
@@ -358,7 +358,7 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 
