@@ -192,11 +192,11 @@ def get_params():
     parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')
 
     # Use this one when running on desktop
-    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
+    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
     # Use this one when running tx2_01
-    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.178',])#'127.0.0.1', ])
+    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.169',])#'192.168.1.178',])#'127.0.0.1', ])
 
-    parser.add_argument('--port', type=int, help='Send port', default=65424)
+    parser.add_argument('--port', type=int, help='Send port', default=44445)
 
 
     # FLOATS
@@ -263,7 +263,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='Aug_31_01_multi')
+                        default='Sept_01_01_multi')
 
 
     # BOOLS

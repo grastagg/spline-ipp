@@ -387,7 +387,7 @@ def main(p, lock=None):
     print("Total Messages Dropped: %s" % str(drop_counter))
 
     if p['use_multiplexing']:
-        file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].UUID) + "_file_sizes.txt"
+        file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].uuid) + "_file_sizes.txt"
         with open(file_title, 'w') as f:
             for item in my_file_size:
                 f.write("%s\n" % item)
