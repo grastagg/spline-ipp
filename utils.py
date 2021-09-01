@@ -193,9 +193,13 @@ def get_params():
 
     # Use this one when running on desktop
     # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
+    
     # Use this one when running tx2_01
     parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.169',])#'192.168.1.178',])#'127.0.0.1', ])
 
+    # Use this one when running tx2_02
+    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'127.0.0.1', ])
+    
     parser.add_argument('--port', type=int, help='Send port', default=44445)
 
 
