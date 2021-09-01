@@ -57,6 +57,10 @@ def adjust_params(p):
         p['local_goal_positions'] = copy.deepcopy(p['r_0'])#[get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
         p['final_goals'] = copy.deepcopy(p['r_0'])
 
+    if p['lawn_mower']:  # this means we will use the lawn mower path planner (creates columns for agents to follow)
+        # compute the conditional independence distance
+        c_d = 5  # distance in meters # TODO: stubbed conditional independence # IMPORTANT: Dr. Peterson said we don't need to do this
+
 
     p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
 
@@ -162,7 +166,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1500)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -188,9 +192,9 @@ def get_params():
     parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')
 
     # Use this one when running on desktop
-    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
+    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
     # Use this one when running tx2_01
-    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.178',])#'127.0.0.1', ])
+    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.178',])#'127.0.0.1', ])
 
     parser.add_argument('--port', type=int, help='Send port', default=65424)
 
@@ -259,7 +263,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='Aug_18_01_multiplexing')
+                        default='Aug_31_01_multi')
 
 
     # BOOLS
@@ -329,6 +333,8 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--consistency_stuff", help="Whether or not to do consistency calcs",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- Which models to run:
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))

@@ -28,11 +28,13 @@ from multiplex.multiplex_class import multiplexing
 from multiplex.server_of_socketserver import start_stuff
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
+from path_planning.lawn_mower_control import LawnMowerControl
 from filters.consensus_filter import consensus_initialization
 from path_planning.Controller import get_theta_from_controller
 from decentralized.main_decentralized import decentralized_main
 from clustering.cluster_positions import cluster_past_positions
 from calc_error import semi_parametric_error, non_parametric_error
+
 
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
@@ -46,18 +48,20 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements
 
 
-# -------------- MULTI-THREADING --------------
-# GLOBALS
-global received_dict
-global listen_bool
-received_dict = {}
-listen_bool = True
-# -------------- MULTI-THREADING --------------
+# # -------------- MULTI-THREADING --------------
+# # GLOBALS
+# global received_dict
+# global listen_bool
+# received_dict = {}
+# listen_bool = True
+# # -------------- MULTI-THREADING --------------
 
 def main(p, lock=None):
     print_details(p)
 
+    p['file_mods'], p['file_times'] = {}, {}
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z = [], [], [], [], [], [], [], [], []
+    my_file_size = []
 
     cent_results_p = {}
     cent_results_p['norm_nees'], cent_results_p['semi_nees'], cent_results_p['coeffs_r'] = [], [], []
@@ -110,6 +114,11 @@ def main(p, lock=None):
 
     additive_time_step = 0
 
+    # Path Planning
+    if p['lawn_mower']:
+        lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
+        theta_in = np.zeros(len(agents))
+
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
         additive_time_step += fixed_step_size[-1]
@@ -119,12 +128,25 @@ def main(p, lock=None):
         ##### Interactive Plot Details #####
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
-        # start = time.time()
-        theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
-        # print("Elapse Time for get_theta: %s" % str(time.time() - start))
-        # print("Starting Position Calculations...")
+
+        if p['lawn_mower']:
+            for k, age in enumerate(agents):
+                theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
+                age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
+        else:
+            theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
+
+        print("Starting Position Calculations...")
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
-        # print("Positions have been calculated...")
+
+        print("Positions have been calculated...")
+        print("positions", r)
+
+        if p['lawn_mower']:
+            for g, ag in enumerate(agents):
+                ag.current_position = r[g]
+                ag.current_heading = theta[0][g].real
+
 
         r_s.append(r[0])
         z_s.append(z[0][0])
@@ -132,7 +154,7 @@ def main(p, lock=None):
             r_s_1.append(r[1])
             z_s_1.append(z[0][1])
 
-        check_for_collisions(r, p)  # check if any of the agents have collided with each other
+        # check_for_collisions(r, p)  # check if any of the agents have collided with each other
 
         all_r.append(r)
         all_z.append(z)
@@ -209,6 +231,7 @@ def main(p, lock=None):
                 for i, agent in enumerate(agents):
                     sparse_mod = sparse_models[i]
                     message_obj = JSON_Message_SGPR(agent, sparse_mod, p)  # create JSON object of message info for sgpr
+                    my_file_size.append( message_obj.MB )
                     # print(f"Created Message Object: \n{message_obj}")
                     message_obj.send_message()
                     agent.message_counter += 1
@@ -269,8 +292,10 @@ def main(p, lock=None):
                     sparse_mod.optimize_params_and_inducing(seeds=centers)
         # ---- SGPR RE-CLUSTERING CHECK ----
 
-
-
+        # if p['counter_'] > 2:
+        #     for agent in agents:
+        #         agent.show()
+        #         break
 
 
         # ------------------------------ OSVGPR -----------------------------------------------
@@ -361,6 +386,12 @@ def main(p, lock=None):
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
+    if p['use_multiplexing']:
+        file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].UUID) + "_file_sizes.txt"
+        with open(file_title, 'w') as f:
+            for item in my_file_size:
+                f.write("%s\n" % item)
+
     total_dist = calculate_total_combined_distance(all_r, p['cov_threshold_counter_'], p)
     print("\nTotal_Distance Traveled by all agents combined: %s\tbefore total "
           "Uncertainty Threshold was reached at time step: %s" % (str(total_dist), str(p['cov_threshold_counter_'])))
@@ -421,7 +452,7 @@ def main(p, lock=None):
     # avg_times_comparison(cent_results_p, p)
     # all_traces_comparison(cent_results_p, p)
     # bhatta_comparison(cent_results_p, p)
-
+    print(p['file_times'])
     # for agent in agents:
     #     agent.show()
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------

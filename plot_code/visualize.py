@@ -884,8 +884,8 @@ def redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions[iiter][0].set_xdata(ag_x)
         plt_positions[iiter][0].set_ydata(ag_y)
-        plt_final_goals[iiter][0].set_xdata(g_x)
-        plt_final_goals[iiter][0].set_ydata(g_y)
+        # plt_final_goals[iiter][0].set_xdata(g_x)
+        # plt_final_goals[iiter][0].set_ydata(g_y)
         if p['greedy_path_planning']:
             plt_greedy_rad[iiter].center = ag_x, ag_y
     fig.canvas.draw()
@@ -895,12 +895,13 @@ def redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig
     return plt_positions, plt_final_goals, plt_greedy_rad, fig
 
 def initialize_interactive_plots(agents, p):
-    mpl.use('macosx')
+    # mpl.use('macosx')
+    matplotlib.use('Qt5Agg')
     plt.ion()
     fig = plt.figure()
     plt_ax = fig.add_subplot(111)
     #
-    plt_ax.set_title("Live Position and Goal Updates")
+    plt_ax.set_title("Live Positions")
     [plt_X, plt_Y] = get_spaced_X_Y(p)
     x_row = plt_X[0]
     x_half = x_row[1] / 2
@@ -925,7 +926,7 @@ def initialize_interactive_plots(agents, p):
         (ag_x, ag_y) = agent.get_current_position_as_xy()
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions.append(plt_ax.plot(ag_x, ag_y, c='white', marker='o', mec='red', mew=2, ms=12))
-        plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
+        # plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
         if p['greedy_path_planning']:
             circles.append(plt.Circle((ag_x, ag_y), p['greedy_radius'], color='lime', fill=False))
 

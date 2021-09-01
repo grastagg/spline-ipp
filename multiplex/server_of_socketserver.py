@@ -36,6 +36,7 @@ def recv_msg(sock):
         return None
     msglen = struct.unpack('>I', raw_msglen)[0]
     # Read the message data
+    print(f"MESSAGE LENGTH IN BYTES: {msglen + 4}")
     return recvall(sock, msglen)
 
 def recvall(sock, n):
@@ -89,7 +90,7 @@ class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
 def start_stuff(lock=None):
     import threading
 
-    address = ('', 65437)
+    address = ('', 44445)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address  # find out what port we were given
 
