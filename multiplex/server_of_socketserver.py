@@ -37,6 +37,12 @@ def recv_msg(sock):
     msglen = struct.unpack('>I', raw_msglen)[0]
     # Read the message data
     print(f"MESSAGE LENGTH IN BYTES: {msglen + 4}")
+     
+    file_n = '/home/nvidia/tannort5/wind_estimation/tx2_01_server_OUT.txt'
+    build = str(msglen + 4) + "\n"
+    with open(file_n, "a") as myfile:
+        myfile.write(build)
+
     return recvall(sock, msglen)
 
 def recvall(sock, n):
@@ -90,6 +96,11 @@ class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
 def start_stuff(lock=None):
     import threading
 
+    str_file = "-----START OF NEW RUN----\n"
+    file_n = '/home/nvidia/tannort5/wind_estimation/tx2_01_server_OUT.txt'
+    with open(file_n, "w") as file_:
+        file_.write(str_file)
+
     address = ('', 65425)
     server = ForkingEchoServer(address, ForkingEchoRequestHandler)
     ip, port = server.server_address  # find out what port we were given
@@ -98,7 +109,8 @@ def start_stuff(lock=None):
     t.setDaemon(True)  # don't hang on exit
     t.start()
     print('Server loop running in process:', os.getpid())
-    while True:
+    counter = 0
+    while True:#counter < 20:#True:
         time.sleep(1)
     server.socket.close()
 
