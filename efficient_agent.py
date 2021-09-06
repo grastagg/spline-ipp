@@ -99,6 +99,10 @@ class Efficient_Agent:
         self.uuid = uuid.uuid1().int
         print(f"AGENT UUID: {self.uuid}")
 
+        # Time
+        self.all_sgpr_times = []
+        self.running_time = 0
+
     def parametric_nci(self):
         r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)
         i_truth = self.p['a_i'].reshape(self.p['a_i'].shape[0], 1)

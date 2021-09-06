@@ -42,9 +42,13 @@ def adjust_params(p):
         p['r_0'] = [23 + 1j*25, 25 + 1j*25, 27 + 25*1j]
         p['local_goal_positions'] = [22 + 1j*25, 25 + 1j*25, 28 + 25*1j]
         p['final_goals'] = [23 + 1j * 25, 25 + 1j * 25, 27 + 25 * 1j]
-        # p['r_0'] = [-0.5 + 1j * 40, -0.5 + 1j * 0.5, -0.5 + 1j * 20]
-        # p['local_goal_positions'] = [4 + 1j * 35, 4 + 1j * 4, 4 + 15 * 1j]
-        # p['final_goal_positions'] = [4 + 1j * 35, 4 + 1j * 4, 4 + 15 * 1j]
+
+    if p['num_part'] == 4:
+        p['theta_d'] = [0, 0, 0, 0]
+        p['r_0'] = [0 + 1j * 0, 12 + 1j * 0, 24 + 0 * 1j, 36 + 0 * 1j]
+        p['local_goal_positions'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
+        p['final_goals'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
+
 
     if p['random_start_goal']:
         # Randomize each agents starting positions
@@ -166,13 +170,13 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1500)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1200)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=6787) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=1) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -186,7 +190,7 @@ def get_params():
     # NCI Ints
     parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=-1)
     # Sparse Ints
-    parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=30)
+    parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=5)
     # --------- MULTIPLEXING
     parser.add_argument('--host', type=str, help='Host for connections', default='127.0.0.1')
     parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')
@@ -205,7 +209,7 @@ def get_params():
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
-    parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.7)  # 1
+    parser.add_argument('--wind_sensor_error', type=float, help='??', default=1)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.3) #0.7 original
     parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
@@ -263,7 +267,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='Aug_31_01_multi')
+                        default='Sept_03_04_sim')
 
 
     # BOOLS
@@ -310,7 +314,7 @@ def get_params():
     parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_tune_data_from_main", help="Whether or not save main data run for tuning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
@@ -330,7 +334,7 @@ def get_params():
     parser.add_argument("--re_cluster_next", help="Whether or not to do sparse re-cluster next time step",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_to_t_board", help="Whether or not to save to tensor board",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--consistency_stuff", help="Whether or not to do consistency calcs",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",
@@ -339,11 +343,11 @@ def get_params():
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",
@@ -358,7 +362,7 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 

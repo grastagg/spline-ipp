@@ -199,14 +199,14 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p, cent_results_p ):
 
         r_norm_nees, i_norm_nees = NEES(estimatee, wind_est, wind_variance)
 
-        wind_est_res = estimate_X_semi+ 1j * estimate_Y_semi
-        r_semi_nees, i_semi_nees = NEES(estimatee, wind_est_res, wind_variance_res)
+
+
 
         norm_nees = r_norm_nees + i_norm_nees
-        semi_nees = r_semi_nees + i_semi_nees
+
 
         cent_results_p['norm_nees'].append(norm_nees)
-        cent_results_p['semi_nees'].append(semi_nees)
+
 
         cent_results_p['gpr_cov'].append(wind_variance)
         cent_results_p['gpr_cov_mean'].append(np.mean(wind_variance.diagonal()))
@@ -214,6 +214,17 @@ def central_update_wind_field( r, x_hat2_r, x_hat2_i, p, cent_results_p ):
         cent_results_p['gpr_i'].append(estimate_Y)
 
     if p['run_cent_semi_exact'] and p['run_cent_param']:
+        bound = p['boundary']
+        [X, Y] = get_spaced_X_Y(p)
+        estimatee = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+        wind_est = estimate_X + 1j * estimate_Y
+        estimatee = estimatee.reshape(wind_est.shape)
+        wind_est_res = estimate_X_semi + 1j * estimate_Y_semi
+        r_semi_nees, i_semi_nees = NEES(estimatee, wind_est_res, wind_variance_res)
+        semi_nees = r_semi_nees + i_semi_nees
+        cent_results_p['semi_nees'].append(semi_nees)
+
+
         cent_results_p['semi_cov_mean'].append( np.mean( wind_variance_res.diagonal() ) )
 
         cent_results_p['semi_r'].append(estimate_X_semi)

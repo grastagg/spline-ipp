@@ -703,13 +703,13 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
         plt.plot(cent_param, label='Centralized Parametric')
     if p['run_cent_gpr']:
         cent_non.pop(0)
-        plt.plot(cent_non, label='Centralized Non-Parametric')
+        plt.plot(cent_non, label='Centralized Exact GPR', color='#2A2B2DFF')#'#404040')
     if p['run_cent_semi_exact'] and p['run_cent_param']:
         cent_semi.pop(0)
         plt.plot(cent_semi, label='Centralized Semi-Parametric')
     if p['run_cent_sgpr']:
         cent_sparse.pop(0)
-        plt.plot(cent_sparse, label='Centralized Sparse GPR')
+        plt.plot(cent_sparse, label='Centralized SGPR', color='#D9514EFF')#'#f2f261')
     if p['run_cent_semi_sgpr'] and p['run_cent_param']:
         cent_s_sparse.pop(0)
         plt.plot(cent_s_sparse, label='Centralized Semi-SGPR')
@@ -747,7 +747,7 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     p_t = post + 'Parametric Agent'
     n_t = post + 'Non-Parametric Agent'
     s_t = post + 'Semi-Parametric Agent'
-    spt = post + 'Sparse Agent'
+    spt = post + 'Decentralized SGPR'
     sst = post + 'Semi SGPR Agent'
 
     if p['run_dec_param']:
@@ -757,14 +757,14 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     if p['run_dec_param'] and p['run_dec_semi_exact']:
         plt.plot(semi_avg, label=s_t)
     if p['run_dec_sgpr']:
-        plt.plot(sparse_avg, label=spt)
+        plt.plot(sparse_avg, label=spt, color='#2DA8D8FF')#'#a0b6f7')
     if p['run_dec_param'] and p['run_dec_semi_sgpr']:
         plt.plot(semi_SGPR_avg, label=sst)
 
-    plt.ylabel('Error')
-    plt.xlabel('Time Steps')
+    plt.ylabel('MSE')
+    plt.xlabel('Samples')
 
-    title = "All Methods Error Comparison"  # + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    title = "GPR Error Comparison"  # + str(100 * p['message_drop_perc']) + "% Drop Rate"
     plt.title(title)
     plt.legend()
 

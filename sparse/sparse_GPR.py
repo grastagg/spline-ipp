@@ -204,11 +204,11 @@ class sparse_gpr:
         K_ss = self.vectorized(X_test, self.p)  # s x s
 
 
-        Sigma = np.linalg.inv( K_uu + K_uf @ K_fu )
+        Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / self.wind_sensor_error) )
         self.Lambda = K_uu @ Sigma @ K_uu
 
-        self.m_r = K_uu @ Sigma @ K_uf @ self.y_r
-        self.m_i = K_uu @ Sigma @ K_uf @ self.y_i
+        self.m_r = (K_uu @ Sigma @ K_uf @ self.y_r) / self.wind_sensor_error
+        self.m_i = (K_uu @ Sigma @ K_uf @ self.y_i) / self.wind_sensor_error
 
         # self.Lambda = inv_K_uu + inv_K_uu @ K_uf @ K_fu @ inv_K_uu / self.wind_sensor_error
         # inv_Lambda = np.linalg.inv(self.Lambda)

@@ -183,6 +183,12 @@ def main(p, lock=None):
         if p['run_dec_sgpr']:
             # s_time = time.time()
             for i, agent in enumerate(agents):
+
+                # TIME
+                agent.running_time = 0
+                a_start = time.time()
+                # TIME
+
                 agent.all_r.append(agent.r)
                 agent.all_z.append(agent.z)
                 sparse_mod = sparse_models[i]
@@ -191,6 +197,11 @@ def main(p, lock=None):
                 sparse_mod.prediction(p['want'])
                 r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
                 agent.sparse_err = non_parametric_error(r_est, i_est, p)
+
+                # TIME
+                whole_time = time.time() - a_start
+                agent.running_time += whole_time
+                # TIME
 
                 # print("------------AGENT %s LOCAL SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
             # print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
@@ -239,6 +250,11 @@ def main(p, lock=None):
 
             else:
                 for i, agent in enumerate(agents):
+
+                    # TIME
+                    a_start = time.time()
+                    # TIME
+
                     sparse_mod = sparse_models[i]
                     for ii, oa in enumerate(agents):
                         if i == ii:  # skip current agent
@@ -248,8 +264,18 @@ def main(p, lock=None):
                             oa.other_m[agent.id] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
                             oa.other_Lambda[agent.id] = sparse_mod.Lambda                                       # Sends computed local Lambda
 
+                    # TIME
+                    whole_time = time.time() - a_start
+                    agent.running_time += whole_time
+                    # TIME
+
             # Decentralized predictions
             for i, agent in enumerate(agents):
+
+                # TIME
+                a_start = time.time()
+                # TIME
+
                 sparse_mod = sparse_models[i]
 
                 # calculate the decentralized posterior here using received messages
@@ -265,6 +291,11 @@ def main(p, lock=None):
                                   inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
                     p['save_plots'], p['show_plots'] = False, False
 
+                # TIME
+                whole_time = time.time() - a_start
+                agent.running_time += whole_time
+                # TIME
+
                 # print("------------AGENT %s GLOBAL SGPR ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
             # print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
 
@@ -274,12 +305,26 @@ def main(p, lock=None):
         # ---- SGPR RE-CLUSTERING CHECK ----
         if p['run_dec_sgpr']:
             for agent in agents:
+                # TIME
+                a_start = time.time()
+                # TIME
+
                 if agent.re_cluster_next:
                     agent.re_cluster_next = False
                 else:
                     agent.re_cluster_next = True
 
+                # TIME
+                whole_time = time.time() - a_start
+                agent.running_time += whole_time
+                # TIME
+
             for i, agent in enumerate(agents):
+                # TIME
+                a_start = time.time()
+                # TIME
+
+
                 sparse_mod = sparse_models[i]
                 # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
                 if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
@@ -290,6 +335,13 @@ def main(p, lock=None):
                     # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                     # sparse_mod.optimize_params_and_inducing()
                     sparse_mod.optimize_params_and_inducing(seeds=centers)
+
+                # TIME
+                whole_time = time.time() - a_start
+                agent.running_time += whole_time
+                agent.all_sgpr_times.append(agent.running_time)
+                # TIME
+
         # ---- SGPR RE-CLUSTERING CHECK ----
 
         # if p['counter_'] > 2:
@@ -328,9 +380,21 @@ def main(p, lock=None):
             csgpre = cent_results_p['cent_sparse_gpr_err'][-1] if p['run_cent_sgpr'] else 0
             csemisgpre = cent_results_p['cent_semi_sgpr_err'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
 
+            a1_sgpr = agents[0].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+            if p['num_part'] == 2:
+                a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+                a3_sgpr = 0
+            elif p['num_part'] == 3:
+                a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+                a3_sgpr = agents[2].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+            else:
+                a2_sgpr, a3_sgpr = 0, 0
+
             writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe), 'C Semi Exact': np.asarray(csemipe),
                                               'C GPR Exact': np.asarray(cnpe), 'C SGPR': np.asarray(csgpre),
-                                              'C Semi SGPR': np.asarray(csemisgpre)}, (p['counter_']-1))#(len(cpe) - 1))
+                                              'C Semi SGPR': np.asarray(csemisgpre), 'A1 SGPR': np.asarray(a1_sgpr),
+                                              'A2 SGPR': np.asarray(a2_sgpr), 'A3 SGPR': np.asarray(a3_sgpr)},
+                                              (p['counter_']-1))#(len(cpe) - 1))
 
         if p['counter_'] % 50 == 0:
             writer.flush()
@@ -339,6 +403,34 @@ def main(p, lock=None):
         # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
         # time.sleep(.3)
     # ~~ Time step For Loop End ~~
+
+            # TIME
+            print("\n--- ALL TIMES ---")
+            print(f"Cent Exact GPR Times: {cent_results_p['cent_gp_time']}")
+            print(f"Cent SGPR Times: {cent_results_p['cent_sgp_time']}")
+            if p['num_part'] == 2:
+                avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
+                print(f"Average Agent Dec SGPR Times: {avg_list}")
+            else:
+                for i, agent in enumerate(agents):
+                    print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
+
+            egpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_exact_gpr_times.txt"
+            sgpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_sgpr_times.txt"
+            dsgpr_file_title = p['runs_dir'] + p['run_name'] + "/dec_sgpr_times.txt"
+            if p['num_part'] == 2:
+                with open(egpr_file_title, 'w') as f:
+                    for item in cent_results_p['cent_gp_time']:
+                        f.write("%s\n" % item)
+                with open(sgpr_file_title, 'w') as f:
+                    for item in cent_results_p['cent_sgp_time']:
+                        f.write("%s\n" % item)
+                with open(dsgpr_file_title, 'w') as f:
+                    for item in avg_list:
+                        f.write("%s\n" % item)
+
+            # TIME
+
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
@@ -387,7 +479,7 @@ def main(p, lock=None):
     print("Total Messages Dropped: %s" % str(drop_counter))
 
     if p['use_multiplexing']:
-        file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].UUID) + "_file_sizes.txt"
+        file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].uuid) + "_file_sizes.txt"
         with open(file_title, 'w') as f:
             for item in my_file_size:
                 f.write("%s\n" % item)
@@ -444,11 +536,11 @@ def main(p, lock=None):
         plot_matlab_errors()
         if p['run_dec_param'] and p['run_dec_semi_exact']:
             overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
-    p['show_plots'] = False
-    all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
-                                 cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
-                                 cent_results_p['cent_semi_sgpr_err'], agents, p)
-    all_times_comparison(cent_results_p, p)
+    # p['show_plots'] = False
+    #all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
+                                 # cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
+                                 # cent_results_p['cent_semi_sgpr_err'], agents, p)
+    #all_times_comparison(cent_results_p, p)
     # avg_times_comparison(cent_results_p, p)
     # all_traces_comparison(cent_results_p, p)
     # bhatta_comparison(cent_results_p, p)
