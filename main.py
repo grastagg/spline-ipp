@@ -596,9 +596,11 @@ if __name__ == '__main__':
         # 2nd attempt
 
         # 3rd attempt
+        
         command = "./multiplex/server_of_socketserver.py"
-        the_other_process = subprocess.Popen(['python3.9', command])
+        the_other_process = subprocess.Popen(['python3.9', command], shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         print(f"socket server pid: {the_other_process.pid}")
+        
         # result = the_other_process.poll()
         # if result is not None:
         #     print('the other process has finished and retuned %s' % result)
@@ -610,6 +612,9 @@ if __name__ == '__main__':
 
         # plex.join_thread()
         # server.socket.close()
+        
+        # out, err = the_other_process.communicate()
+        # print(f"\nSTART OF SERVER OUT: \n{out}")
         print(f"KILLING socket server pid: {the_other_process.pid}")
         os.kill(the_other_process.pid, signal.SIGTERM)
         print("both processes finished...exiting")
@@ -619,156 +624,3 @@ if __name__ == '__main__':
         main(p)
 
     print("The main method took: %s seconds" % str(time.time()-start))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    # # -------------- MULTI-THREADING --------------
-    # if p['use_multiplexing']:
-    #     global listen_bool
-    #     lock.acquire()
-    #     try:
-    #         listen_bool = False
-    #     finally:
-    #         lock.release()
-    #     # send_last_message(p['local_host'], p['port'])
-    # # -------------- MULTI-THREADING --------------
-
-# # -------------- MULTI-THREADING --------------
-# def send_last_message(host, port):
-#     global received_dict
-#     json_object = json.dumps(received_dict).encode('utf-8')
-#     sock = socket.socket()
-#     sock.connect((host, port))
-#     with sock:
-#         sock.sendall(json_object)
-#     return
-#
-# class Listen():
-#     def __init__(self, port=65439, host=''):
-#         self.HOST = host  # Standard loopback interface address (localhost)
-#         self.PORT = port  # Port to listen on (non-privileged ports are > 1023)
-#
-#     def multi_plex(self, lock):
-#         print("multi-plex in listen")
-#         global listen_bool
-#
-#         while listen_bool:
-#             print("in while above accept and red")
-#             out_dict = self.accept_and_read(self.HOST, self.PORT)
-#
-#             global received_dict
-#             lock.acquire()
-#             try:
-#                 received_dict = copy.deepcopy(out_dict)
-#             finally:
-#                 lock.release()
-#             print("After locked and copied and released received_dict")
-#         return
-#
-#     def accept_and_read(self, host, port):
-#         print("Top of accept and read")
-#         sock = socket.socket()
-#         print("after sock")
-#         sock.bind((host, port))
-#         print("after bind")
-#         sock.listen(1)
-#         print("after listen(1)")
-#         collect_data = []
-#         print("after collect data")
-#
-#         with sock:
-#             print("in with sock")
-#             client, addr = sock.accept()
-#             print("after client addr")
-#             start = time.time()
-#             with client, client.makefile() as clientfile:
-#                 print("in with client")
-#                 while True:
-#                     print("in while true")
-#                     data = clientfile.read(10000)
-#                     if not data:
-#                         break
-#                     collect_data.append(data)
-#
-#             all_data = ''.join(collect_data)
-#             out_dict = json.loads(all_data)
-#             # d_size_mb = find_dict_size(out_dict) / 1e6
-#             keys = received_dict.keys()
-#             print("\nDictionary Keys in Accept and READ: %s" % str(keys))
-#             if 'xy_position' in keys:
-#                 print(f"XY position received: {received_dict['xy_position']}")
-#             # print("Dict size in MB: %s MB" % str(d_size_mb))
-#             print("Time from accept to finish: %s seconds" % str(time.time() - start))
-#         return out_dict
-#
-#
-# def recv_msg(sock):
-#     # Read message length and unpack it into an integer
-#     # print("TOP OF RECV_MSG")
-#     raw_msglen = recvall(sock, 4)
-#     if not raw_msglen:
-#         return None
-#     msglen = struct.unpack('>I', raw_msglen)[0]
-#     # print(f"MSGLEN: {msglen}")
-#     # Read the message data
-#     return recvall(sock, msglen)
-#
-# def recvall(sock, n):
-#     # print("TOP OF RECVALL")
-#     data = bytearray()
-#     while len(data) < n:
-#         packet = sock.recv(n - len(data))
-#         if not packet:
-#             return None
-#         data.extend(packet)
-#     # print(f"RECVALL DATA: {data}")
-#     # print(f"RECVALL DATA type: {type(data)}")
-#     # print(f"RECVALL DATA: {type(data.decode('utf-8'))}")
-#     return data
-#
-# class ForkingEchoRequestHandler(socketserver.BaseRequestHandler):
-#
-#     def handle(self):
-#         cur_pid = os.getpid()
-#         data = recv_msg(self.request)
-#         # print(f"\n\nMY DATA: {data}")
-#
-#         my_json = data.decode('utf8').replace("'", '"')
-#         data = json.loads(my_json)
-#         s = json.dumps(data, indent=4, sort_keys=True)
-#         data_dict = json.loads(s)
-#
-#         # print('- ' * 20)
-#         print(f"\n<<<<<<<<Data dict Keys: {data_dict.keys()}")
-#         print(f"<<<<<<<<data_dict['agent_id']: {data_dict['agent_id']}")
-#
-#         # response = '%s: Yeah' % (cur_pid)
-#         # time.sleep(0.3)
-#         # self.request.send(bytes(response, 'utf-8'))
-#         self.request.socket.close()
-#         return
-#
-# class ForkingEchoServer(socketserver.ForkingMixIn, socketserver.TCPServer):
-#     pass
-#
-# # -------------- MULTI-THREADING --------------

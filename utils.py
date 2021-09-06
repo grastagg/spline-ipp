@@ -196,11 +196,15 @@ def get_params():
     parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')
 
     # Use this one when running on desktop
-    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
+    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
+    
     # Use this one when running tx2_01
-    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.178',])#'127.0.0.1', ])
+    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.169',])#'192.168.1.178',])#'127.0.0.1', ])
 
-    parser.add_argument('--port', type=int, help='Send port', default=65424)
+    # Use this one when running tx2_02
+    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'127.0.0.1', ])
+    
+    parser.add_argument('--port', type=int, help='Send port', default=44445)
 
 
     # FLOATS
@@ -251,14 +255,14 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
-    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/tannort5/repos/wind_estimation/runs/')
-    parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/tannort5/repos/wind_estimation/t_board/')
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                     default='/home/nvidia/tannort5/wind_estimation/runs/')
+    #                     default='/home/tannort5/repos/wind_estimation/runs/')
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/nvidia/tannort5/wind_estimation/t_board/')
+    #                     default='/home/tannort5/repos/wind_estimation/t_board/')
+    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+                        default='/home/nvidia/tannort5/wind_estimation/runs/')
+    parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
+                        default='/home/nvidia/tannort5/wind_estimation/t_board/')
     parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/')
     parser.add_argument('--nci_dir', type=str, help='Directory where all nci are stored',
@@ -266,8 +270,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name',
-                        default='Sept_03_04_sim')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_01_03_multi')
 
 
     # BOOLS

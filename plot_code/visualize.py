@@ -768,7 +768,7 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     plt.title(title)
     plt.legend()
 
-    plt.show()
+    #plt.show()
 
 def get_animated_max(cent_param_err, agents_err):
     all_err, maxes = [], []
