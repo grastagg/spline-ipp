@@ -40,7 +40,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
-    all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison
+    all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -330,7 +330,7 @@ def main(p, lock=None):
                 if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
 
                     cluster_time = time.time()
-                    num_cluster, centers = cluster_past_positions(agent.all_r, p)
+                    num_cluster, centers = cluster_past_positions(agent.all_r, p, show_plots=False)
                     cl_time = time.time() - cluster_time
                     # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                     # sparse_mod.optimize_params_and_inducing()
@@ -348,6 +348,17 @@ def main(p, lock=None):
         #     for agent in agents:
         #         agent.show()
         #         break
+
+        # VIDEO PLOT
+        p['save_plots'] = False
+        if p['save_plots']:
+            if p['run_dec_sgpr']:
+                # video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
+                inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, p)
+                for agent in agents:
+                    agent.all_positions.append(agent.r)
+        p['save_plots'] = False
+        # VIDEO PLOT
 
 
         # ------------------------------ OSVGPR -----------------------------------------------
@@ -409,7 +420,8 @@ def main(p, lock=None):
             print(f"Cent Exact GPR Times: {cent_results_p['cent_gp_time']}")
             print(f"Cent SGPR Times: {cent_results_p['cent_sgp_time']}")
             if p['num_part'] == 2:
-                avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
+                # avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
+                avg_list = agents[0].all_sgpr_times
                 print(f"Average Agent Dec SGPR Times: {avg_list}")
             else:
                 for i, agent in enumerate(agents):

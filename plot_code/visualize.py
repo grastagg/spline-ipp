@@ -695,6 +695,105 @@ def avg_times_comparison(cent_results_p, p):
 
     plt.show()
 
+def inducing_vid(agents, headings, r, X_ur, X_ui, p):
+    fig, ax = plt.subplots()
+
+    b_x = p['boundary'].real
+    b_y = p['boundary'].imag
+
+    ax.set_xlim((-2, b_x + 2))
+    ax.set_ylim((-2, b_y + 2))
+
+    circles = []
+    for i in range(r.shape[0]):
+        plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2,
+                 markersize=12)
+
+    for circle in circles:
+        ax.add_patch(circle)
+
+    plot_dir = []
+    for ii, h in enumerate(headings):
+        x_end = r.real[ii] + 2 * np.cos(h)
+        y_end = r.imag[ii] + 2 * np.sin(h)
+        plot_dir.append(Line2D(np.array([r.real[ii], x_end]), np.array([r.imag[ii], y_end]), color="red"))
+    for pl in plot_dir:
+        ax.add_line(pl)
+
+    for agent in agents:
+        plt.scatter(np.asarray(agent.all_positions).real, np.asarray(agent.all_positions).imag, s=4, color='blue')
+
+    for agent in agents:
+        plt.scatter(X_ur, X_ui, s=12, color='m', marker='*')
+
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+
+    name_ = p['runs_dir'] + p['run_name'] + '/Video/' + str(p['counter_']) + '.png'
+    plt.savefig(name_)
+    plt.clf()
+    plt.close(fig)
+
+def video_plot(agents, headings, r, mean_r, mean_i, cov, p):
+    fig, ax = plt.subplots()
+
+    # HEATMAP
+    d = np.diag(cov)
+    d_shape = d.reshape(p['flow_x'].shape)
+    plt.pcolor(p['flow_x'][0, :], p['flow_y'][:, 0], d_shape, shading='auto')
+    plt.colorbar()
+    # HEATMAP
+
+
+    bound = p['boundary']
+    alen = bound.real
+    alen_linspace = np.linspace(0, alen, p['n_2'])
+    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    q_len = 7
+    U = q_len * beta.real + 0 * X
+    V = q_len * beta.imag + 0 * Y
+
+    true_x = p['want'][:, 0]
+    true_y = p['want'][:, 1]
+
+
+    b_x = p['boundary'].real
+    b_y = p['boundary'].imag
+
+    ax.set_xlim((-2, b_x + 2))
+    ax.set_ylim((-2, b_y + 2))
+    plt.quiver(X, Y, U, V, color='gold', pivot='tip')
+    Qv = ax.quiver(true_x, true_y, mean_r, mean_i, color='blue', pivot='tip')
+
+    circles = []
+    for i in range(r.shape[0]):
+        plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+
+    for circle in circles:
+        ax.add_patch(circle)
+
+    plot_dir = []
+    for ii, h in enumerate(headings):
+        x_end = r.real[ii] + 2 * np.cos(h)
+        y_end = r.imag[ii] + 2 * np.sin(h)
+        plot_dir.append(Line2D(np.array([r.real[ii], x_end]), np.array([r.imag[ii], y_end]), color="red"))
+    for pl in plot_dir:
+        ax.add_line(pl)
+
+    # for agent in agents:
+    #     # plt.scatter(np.asarray(agent.all_positions).real, np.asarray(agent.all_positions).imag, s=4, color='red')
+    #     plt.plot(np.asarray(agent.all_positions).real, np.asarray(agent.all_positions).imag, color='hotpink', linewidth=1.2)
+
+    plt.xlabel('East (m)')
+    plt.ylabel('North (m)')
+
+    name_ = p['runs_dir'] + p['run_name'] + '/Video/' + str(p['counter_']) + '.png'
+    plt.savefig(name_)
+    plt.clf()
+    plt.close(fig)
+
 
 def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, cent_s_sparse, agents, p):
     # pop because this is because the first timestep is messy and not all models have an estimation yet

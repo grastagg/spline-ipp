@@ -20,18 +20,25 @@ def hard_plot():
     server_01 = [float(element.strip()) for element in server_01]
     server_02 = [float(element.strip()) for element in server_02]
 
+    server_01 = [ element for i, element in enumerate(server_01) if i < 1000 ]
+    server_02 = [ element for i, element in enumerate(server_02) if i < 1000 ]
+
     print(f"Server 01: {server_01}")
     print(f"Server 02: {server_02}")
 
     MB_server_01 = [byte / 1024**2 for byte in server_01]
     MB_server_02 = [byte / 1024**2 for byte in server_02]
 
+    # fig, ax = plt.subplots()
+    # ax.set_aspect(3 / 3)
+    plt.figure(figsize=(8,4.5), dpi=80)
+
     # plt.plot(MB_server_01, label="Tx2 01")
     plt.plot(MB_server_02, label="Tx2 Agent 2")
-    plt.legend()
-    plt.xlabel("Messages Received")
-    plt.ylabel("Megabytes")
-    plt.title("Received Message Sizes in MB")
+    # plt.legend()
+    plt.xlabel("Messages Received", fontsize=14)
+    plt.ylabel("Megabytes", fontsize=14)
+    plt.title("Received Message Sizes in MB", fontsize=18)
     plt.show()
 
     MB_sum_01 = sum(MB_server_01)

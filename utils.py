@@ -163,14 +163,14 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # COMPLEX
-    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
+    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(300 + 1j*300))#(50 + 1j*50))
     parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
 
     # INTS
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1200)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=2000)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -255,14 +255,14 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
-    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                     default='/home/tannort5/repos/wind_estimation/runs/')
-    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/tannort5/repos/wind_estimation/t_board/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/nvidia/tannort5/wind_estimation/runs/')
+                        default='/home/tannort5/repos/wind_estimation/runs/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/nvidia/tannort5/wind_estimation/t_board/')
+                        default='/home/tannort5/repos/wind_estimation/t_board/')
+    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+    #                     default='/home/nvidia/tannort5/wind_estimation/runs/')
+    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
+    #                     default='/home/nvidia/tannort5/wind_estimation/t_board/')
     parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/')
     parser.add_argument('--nci_dir', type=str, help='Directory where all nci are stored',
@@ -270,7 +270,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_01_03_multi')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_07_01_clustering')
 
 
     # BOOLS
@@ -436,6 +436,7 @@ def add_agent_dirs(p, agents):
     dirs.append('Central/Semi_Sparse')
     dirs.append('Central/Sparse/Heat')
     dirs.append('Central/Semi_Sparse/Heat')
+    dirs.append('Video')
     for ij in range(len(agents)):
         name_ = "Agent_" + str(ij)
         agents[ij].my_dir = name_

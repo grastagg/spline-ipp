@@ -1,10 +1,17 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+
+def running_mean(x, N):
+    cumsum = np.cumsum(np.insert(x, 0, 0))
+    return (cumsum[N:] - cumsum[:-N]) / float(N)
+
 def time_plot():
     main_path = '/home/tannort5/repos/wind_estimation/runs/'
-    dirs_lst = ['time_sims_06', 'time_sims_07', 'time_sims_08', 'time_sims_09', 'time_sims_10',
-                'time_sims_11', 'time_sims_12', 'time_sims_13', 'time_sims_14', 'time_sims_15']
+    # dirs_lst = ['time_sims_06', 'time_sims_07', 'time_sims_08', 'time_sims_09', 'time_sims_10',
+    #             'time_sims_11', 'time_sims_12', 'time_sims_13', 'time_sims_14', 'time_sims_15']
+    # dirs_lst = ['ttime_sims_01', 'ttime_sims_02', 'ttime_sims_03', 'ttime_sims_04', 'ttime_sims_05']
+    dirs_lst = ['ltime_sims_01', 'ltime_sims_02', 'ltime_sims_03', 'ltime_sims_04', 'ltime_sims_05']
     file_names = ['/cent_exact_gpr_times.txt', '/cent_sgpr_times.txt', '/dec_sgpr_times.txt']
 
     gpr_times, sgpr_times, dsgpr_times = [], [], []
@@ -48,6 +55,10 @@ def time_plot():
     print(f"GPR Mean Shape: {g_mean.shape}")
     print(f"SGPR Mean Shape: {s_mean.shape}")
     print(f"Dec SGPR Mean Shape: {ds_mean.shape}")
+
+    g_mean = running_mean(g_mean, 20)
+    s_mean = running_mean(s_mean, 20)
+    ds_mean = running_mean(ds_mean, 20)
 
 
     plt.plot(g_mean, label="Centralized Exact GPR")
