@@ -695,7 +695,18 @@ def avg_times_comparison(cent_results_p, p):
 
     plt.show()
 
-def inducing_vid(agents, headings, r, X_ur, X_ui, p):
+def centroidnp(arr):
+    length = arr.shape[0]
+    sum_x = np.sum(arr[:, 0])
+    sum_y = np.sum(arr[:, 1])
+    return sum_x/length, sum_y/length
+
+def get_cmap(n, name='hsv'):
+    '''Returns a function that maps each index in 0, 1, ..., n-1 to a distinct
+    RGB color; the keyword argument name must be a standard mpl colormap name.'''
+    return plt.cm.get_cmap(name, n)
+
+def inducing_vid(agents, headings, r, X_ur, X_ui, clusters, p):  # IMPORTANT only works for one agent
     fig, ax = plt.subplots()
 
     b_x = p['boundary'].real
@@ -720,11 +731,62 @@ def inducing_vid(agents, headings, r, X_ur, X_ui, p):
     for pl in plot_dir:
         ax.add_line(pl)
 
-    for agent in agents:
-        plt.scatter(np.asarray(agent.all_positions).real, np.asarray(agent.all_positions).imag, s=4, color='blue')
+    # # cmap = get_cmap(X_ur.shape[0], name='tab20c')
+    # import random
+    # cmap = [('#%06X' % random.randint(0, 0xFF0000)) for _ in range(X_ur.shape[0])]  # creates random colors
+    # # cmap = list(np.random.choice(range(256), size=X_ur.shape[0]))
+    # for agent in agents:
+    #     # plt.scatter(np.asarray(agent.all_positions).real, np.asarray(agent.all_positions).imag, s=4, color='blue')
+    #     for r, (xr, xi) in enumerate(zip(X_ur, X_ui)):
+    #         # Loop through each inducing point
+    #         cluster_x, cluster_y = [], []
+    #         for pos in agent.all_positions:  # loops through the complex numbers
+    #             if get_distance_to_goal((xr, xi), (pos.real, pos.imag)) <= p['sig_radius']:
+    #                 cluster_x.append(pos.real)
+    #                 cluster_y.append(pos.imag)
+    #         plt.scatter(cluster_x, cluster_y, s=12, color=cmap[r])
+    import random
+    my_rad = (np.log(p['re_cluster_threshold']) / (p['sigma_f'] * -p['length_scale']))
+
+    # cmap = get_cmap(X_ur.shape[0], name='Set1')#'tab20c')
+    cmap = [('#%06X' % random.randint(0, 0xFF0000)) for _ in range(X_ur.shape[0])]  # creates random colors
+
+    centroids = [centroidnp(np.stack(cluster)) for cluster in clusters]  # centroids are in order of clusters
 
     for agent in agents:
-        plt.scatter(X_ur, X_ui, s=12, color='m', marker='*')
+        for pos in agent.all_positions:
+            # check to see if its already been clustered
+            for cluster in clusters:
+                for point in cluster:
+                    comp_point = point[0] + 1j * point[1]
+                    if pos == comp_point:
+                        continue  # if clustered already then we just skip it
+
+            minn = np.inf
+            best_point = None
+            for (ur, ui) in zip(X_ur, X_ui):
+                dist = get_distance_to_goal((ur, ui), (pos.real, pos.imag))
+                if dist < minn and dist <= my_rad:  # meaning that it is the best ind point and our point is within its radius
+                    best_point = (ur, ui)
+
+            if best_point == None:  # this means that it falls outside the range of inducing points and should be reclustered
+                plt.scatter(pos.real, pos.imag, s=30, color='black')
+            else:
+                for c, cent in enumerate(centroids):
+                    if cent == best_point:  # meaning this is the cluster this point belongs to
+                        plt.scatter(pos.real, pos.imag, s=30, color=cmap[c])#cmap(c))
+                        break
+
+    # cmap = get_cmap(X_ur.shape[0], name='tab20c')
+    cmap = []
+    for c, cluster in enumerate(clusters):
+        xx = [x[0] for x in cluster]
+        yy = [y[1] for y in cluster]
+        plt.scatter(xx, yy, s=8, color="pink")#cmap[c])#cmap(c))
+
+
+    for _ in agents:
+        plt.scatter(X_ur, X_ui, s=8, color='m', marker='*')
 
 
     plt.xlabel('East (m)')

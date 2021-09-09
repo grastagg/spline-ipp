@@ -9,7 +9,8 @@ class LawnMowerControl:
         self.p = p
         self.agent_id = agent_id
         self.test_points = self.get_test_points(p['n_2'], p['n_2'])
-        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 3)  # num_agents, agent_id, step_size
+        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
+        self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
         self.current_waypoint = 0
         self.kp = .5  # Proportional Gain
         self.kd = .2  # Derivative Gain

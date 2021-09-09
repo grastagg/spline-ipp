@@ -114,10 +114,16 @@ def main(p, lock=None):
 
     additive_time_step = 0
 
+    clusters = []
+
     # Path Planning
     if p['lawn_mower']:
         lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
         theta_in = np.zeros(len(agents))
+    if p['lawn_mower']:
+        for i, agent in enumerate(agents):
+            if i % 2 != 0:  # meaning its even
+                lawn_mowers[i].waypoints = np.flip(lawn_mowers[i].waypoints)
 
     print("Loop %s Times" % str(t_span.shape[0]))
     for i in range( t_span.shape[0] ):
@@ -330,7 +336,7 @@ def main(p, lock=None):
                 if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
 
                     cluster_time = time.time()
-                    num_cluster, centers = cluster_past_positions(agent.all_r, p, show_plots=False)
+                    num_cluster, centers, clusters = cluster_past_positions(agent.all_r, p, show_plots=False)
                     cl_time = time.time() - cluster_time
                     # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                     # sparse_mod.optimize_params_and_inducing()
@@ -351,13 +357,15 @@ def main(p, lock=None):
 
         # VIDEO PLOT
         p['save_plots'] = False
-        if p['save_plots']:
+        if p['save_plots'] and p['counter_'] > 1:
             if p['run_dec_sgpr']:
-                # video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
-                inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, p)
-                for agent in agents:
-                    agent.all_positions.append(agent.r)
+                video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
+                # inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, clusters, p)  # IMPORTANT only works for one agent
+                # for agent in agents:
+                #     agent.all_positions.append(agent.r)
         p['save_plots'] = False
+        for agent in agents:
+            agent.all_positions.append(agent.r)
         # VIDEO PLOT
 
 

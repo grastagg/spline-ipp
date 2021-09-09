@@ -37,6 +37,12 @@ def adjust_params(p):
 
     p['final_goals'] = copy.deepcopy(p['local_goal_positions'])
 
+    if p['num_part'] == 1:
+        p['theta_d'] = [0]
+        p['r_0'] = [5 + 1j * 5]
+        p['local_goal_positions'] = [0 + 1j * 0]
+        p['final_goals'] = [0 + 1j * 0]
+
     if p['num_part'] == 3:
         p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
         p['r_0'] = [23 + 1j*25, 25 + 1j*25, 27 + 25*1j]
@@ -45,7 +51,7 @@ def adjust_params(p):
 
     if p['num_part'] == 4:
         p['theta_d'] = [0, 0, 0, 0]
-        p['r_0'] = [0 + 1j * 0, 12 + 1j * 0, 24 + 0 * 1j, 36 + 0 * 1j]
+        p['r_0'] = [0 + 1j * 0, 25 + 1j * 99, 50 + 0 * 1j, 75 + 99 * 1j]
         p['local_goal_positions'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
         p['final_goals'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
 
@@ -163,20 +169,20 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # COMPLEX
-    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(300 + 1j*300))#(50 + 1j*50))
+    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
     parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
 
     # INTS
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=2000)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=800)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=6787) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=1) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -270,7 +276,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_07_01_clustering')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_08_05_clustering')
 
 
     # BOOLS
@@ -346,11 +352,11 @@ def get_params():
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",

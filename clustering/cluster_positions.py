@@ -225,4 +225,4 @@ def cluster_past_positions(all_data, p, show_plots=False):
     # plt.title(title_)
     # plt.show()
 
-    return num_cluster, stacked_cent #clustered.cluster_centers_
+    return num_cluster, stacked_cent, clusters #clustered.cluster_centers_
