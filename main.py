@@ -40,7 +40,8 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
-    all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid
+    all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
+    current_state_fs_agents
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -58,6 +59,9 @@ from support_methods.main_support import print_details, save_tune_data_from_main
 
 def main(p, lock=None):
     print_details(p)
+
+    if p['3D']:
+        current_state_fs_agents(p['r_0'], p['theta_d'], "Current State", p)
 
     p['file_mods'], p['file_times'] = {}, {}
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z = [], [], [], [], [], [], [], [], []

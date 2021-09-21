@@ -1212,6 +1212,43 @@ def plot_matlab_errors():
 
     plt.show()
 
+def helper_3d(ax, lst, color=None, size_s=None, alpha_=None):
+    x, y, z = [], [], []
+    for tup in lst:
+        x.append(tup[0])
+        y.append(tup[1])
+        z.append(tup[2])
+    ax.scatter(x, y, z, s=size_s, c=color, alpha=alpha_)
+    return ax
+
+### 3D Plots ###
+def current_state_fs_agents(r, headings, title_, p):
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+
+    # Plot Test Points
+    ax = helper_3d(ax, p['want'], size_s=1, alpha_=0.3)
+
+    # Plot Agent Orientations
+    for ii, (alpha, beta) in enumerate(headings):  # alpha is on x plane and beta on y plane
+        x_end = r[ii][0] + 5 * np.cos(alpha)*np.sin(beta)
+        y_end = r[ii][1] + 5 * np.sin(alpha)*np.sin(beta)
+        z_end = r[ii][2] + 5 * np.cos(beta)
+        xa, ya, za = np.array([r[ii][0], x_end]), np.array([r[ii][1], y_end]), np.array([r[ii][2], z_end])
+        ax.plot(xa, ya, za, color='red', linewidth=.5)
+
+    # Plot Agent Positions
+    ax = helper_3d(ax, r, color='m', size_s=15)
+
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
+    plt.title(title_)
+    plt.show()
+
+    return
+
+
 
 def get_matlab_param():
     param_err = [

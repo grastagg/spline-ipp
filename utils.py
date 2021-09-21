@@ -17,6 +17,15 @@ def get_rand_range_complex(lower, upper):
     imag = random.randrange(lower, upper)
     return real + 1j * imag
 
+def get_rand_3D(lower, upper):
+    x = random.randrange(lower, upper)
+    y = random.randrange(lower, upper)
+    z = random.randrange(lower, upper)
+    return (x, y, z)
+
+def get_rand_angle_radians_3D():
+    return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180))
+
 def get_rand_angle_radians():
     return (random.randrange(0, 360) * math.pi / 180)
 
@@ -158,6 +167,36 @@ def adjust_params(p):
     p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
     p['dec_wind_field_measures'], p['dec_wind_field_measures_res'] = np.asarray([]), np.asarray([])
 
+    if p['3D']:  # drones work in 3D wind-field:
+        p['boundary'] = (p['boundary'].real, p['boundary'].real, p['boundary'].real)  # creates cube
+        if p['random_start_goal']:
+            # Starting Pose
+            p['r_0'] = [get_rand_3D(0, p['boundary'][0]) for _ in range(p['num_part'])]  # comes out as (x,y,z)
+            p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
+            p['local_goal_positions'] = copy.deepcopy(p['r_0'])
+            p['final_goals'] = copy.deepcopy(p['r_0'])
+            # Starting Pose
+            # Test Points
+            p['tmp_2'] = np.linspace(0, p['boundary'][0], p['n_2'])
+
+            p['tmp_size'] = p['tmp_2'].shape[0]
+
+            [p['flow_x'], p['flow_y'], p['flow_z']] = np.meshgrid(p['tmp_2'], p['tmp_2'], p['tmp_2'])  # outputs list of size 3, all have shape n_2 x n_2 x n_2
+
+            p['want'] = np.zeros((p['tmp_size'] ** 3, 3))  # this is the test set data
+
+            for i in range(p['tmp_size']):
+                for j in range(p['tmp_size']):
+                    for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
+                        computed = k + (j * p['tmp_size']) + (i * p['tmp_size']**2)
+                        print(f"Computed: {computed}")
+                        p['want'][computed][0] = p['tmp_2'][k]
+                        p['want'][computed][1] = p['tmp_2'][j]
+                        p['want'][computed][2] = p['tmp_2'][i]
+
+        else:
+            raise Exception("Have not implemented non random 3D starting positions for agents")
+
     return p
 
 def get_params():
@@ -182,7 +221,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=6787) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=1) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3) # 2
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -276,7 +315,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_08_05_clustering')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_20_3D_01')
 
 
     # BOOLS
@@ -323,7 +362,7 @@ def get_params():
     parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_tune_data_from_main", help="Whether or not save main data run for tuning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
@@ -348,6 +387,8 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--3D", help="Drones work and estimate in 3D wind-field instead of 2D",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- Which models to run:
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
