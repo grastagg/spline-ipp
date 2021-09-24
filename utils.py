@@ -6,22 +6,13 @@ import argparse
 import numpy as np
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel
 
-#
-# Methods for the whole file in order:
-# adjust_params() - get_params() - pretty_print_params() - create_runs_dir()
-# create_dir() - add_agent_dirs() - set_random_seeds()
-#
-
 def get_rand_range_complex(lower, upper):
     real = random.randrange(lower, upper)
     imag = random.randrange(lower, upper)
     return real + 1j * imag
 
-def get_rand_3D(lower, upper):
-    x = random.randrange(lower, upper)
-    y = random.randrange(lower, upper)
-    z = random.randrange(lower, upper)
-    return (x, y, z)
+def get_rand_positions(lower, upper, num_dims):
+    return (random.randrange(lower, upper) for _ in range(num_dims))
 
 def get_rand_angle_radians_3D():
     return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180))
@@ -41,58 +32,55 @@ def adjust_params(p):
     # -------------- MULTI-THREADING --------------
 
     set_random_seeds(p)
-
     create_runs_dir(p)
-
-    p['final_goals'] = copy.deepcopy(p['local_goal_positions'])
-
-    if p['num_part'] == 1:
-        p['theta_d'] = [0]
-        p['r_0'] = [5 + 1j * 5]
-        p['local_goal_positions'] = [0 + 1j * 0]
-        p['final_goals'] = [0 + 1j * 0]
-
-    if p['num_part'] == 3:
-        p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
-        p['r_0'] = [23 + 1j*25, 25 + 1j*25, 27 + 25*1j]
-        p['local_goal_positions'] = [22 + 1j*25, 25 + 1j*25, 28 + 25*1j]
-        p['final_goals'] = [23 + 1j * 25, 25 + 1j * 25, 27 + 25 * 1j]
-
-    if p['num_part'] == 4:
-        p['theta_d'] = [0, 0, 0, 0]
-        p['r_0'] = [0 + 1j * 0, 25 + 1j * 99, 50 + 0 * 1j, 75 + 99 * 1j]
-        p['local_goal_positions'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
-        p['final_goals'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
-
 
     if p['random_start_goal']:
         # Randomize each agents starting positions
-        p['r_0'] = [get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
+        p['r_0'] = [get_rand_positions(0, p['boundary'], p['num_spatial_dims']) for _ in range(p['num_part'])]
+        # r_0 is list of tuples describing each agent's position in either 2D or 3D space (x,y) or (x,y,z)
 
         # Randomize each agents starting headings
-        p['theta_d'] = [get_rand_angle_radians() for _ in range(p['num_part'])]
-
-        # Randomize each agents starting goals
-        p['local_goal_positions'] = copy.deepcopy(p['r_0'])#[get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
-        p['final_goals'] = copy.deepcopy(p['r_0'])
-
-    if p['lawn_mower']:  # this means we will use the lawn mower path planner (creates columns for agents to follow)
-        # compute the conditional independence distance
-        c_d = 5  # distance in meters # TODO: stubbed conditional independence # IMPORTANT: Dr. Peterson said we don't need to do this
+        if p['num_spatial_dims'] == 2:
+            p['theta_d'] = [get_rand_angle_radians() for _ in range(p['num_part'])]
+        elif p['num_spatial_dims'] == 3:
+            p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
+        else:
+            raise Exception("Num Spatial Dims is not set to valid value")
 
 
-    p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
+    p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
 
     p['tmp_size'] = p['tmp_2'].shape[0]
 
-    [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
+    if p['num_spatial_dims'] == 2:
+        [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
+        p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2']**2, 1), p['flow_y'].reshape(p['n_2']**2, 1)), axis=1)
+    elif p['num_spatial_dims'] == 3:
+        [p['flow_x'], p['flow_y'], p['flow_z']] = np.meshgrid(p['tmp_2'], p['tmp_2'], p['tmp_2'])
+        p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2'] ** 3, 1), p['flow_y'].reshape(p['n_2'] ** 3, 1),
+                                    p['flow_z'].reshape(p['n_2'] ** 3, 1)), axis=1)
+    else:
+        raise Exception("Cannot handle this number of dims for flows")
 
-    p['want'] = np.zeros( (p['tmp_size']**2, 2) )               # this is the test set data
+    p['want'] = np.zeros( (p['tmp_size']**p['num_spatial_dims'], p['num_spatial_dims']) )
+
+    # variable dimensions
+    # for i in range(p['tmp_size']**p['num_spatial_dims']):
+
 
     for i in range(p['tmp_size']):
         for j in range(p['tmp_size']):
             p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
             p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
+
+    for i in range(p['tmp_size']):
+        for j in range(p['tmp_size']):
+            for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
+                computed = k + (j * p['tmp_size']) + (i * p['tmp_size'] ** 2)
+                print(f"Computed: {computed}")
+                p['want'][computed][0] = p['tmp_2'][k]
+                p['want'][computed][1] = p['tmp_2'][j]
+                p['want'][computed][2] = p['tmp_2'][i]
 
     # p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
     # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
@@ -119,7 +107,7 @@ def adjust_params(p):
                                 p['want'][:,1].reshape(w_s,1).transpose(), p['want'][:,1].reshape(w_s,1), p)
 
 
-    p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]     # probs need to convert these to np
+    p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]
 
     p['y_0'] = [ p['r_0'], p['theta_0'] ]
     p['y_0'] = np.asarray( [item for sublist in p['y_0'] for item in sublist] ) # flatten and turn to numpy array
@@ -147,34 +135,22 @@ def adjust_params(p):
     for i in range(num_zero):
         x1[np.random.random_integers(0, t_b - 1)] = 0.0
         x2[np.random.random_integers(0, t_b - 1)] = 0.0
-    # x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
-    # x2[0] = x2[0] / 20
-    # x2[1] = x2[1] / 10
-    # x2[5] = 0.1 * x2[5]
-    # x2[6] = 0.1 * x2[6]
+
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
-    # hard code to match matlab version for rng(123)
-    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114])#, 0.0271, 0.0353 ]) # originals
-    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336])#, 0.0190, 0.0167 ]) # originals
-    # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
-    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
-    # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
-    # p['a_i'] = np.asarray([0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167, 0.123, 0.65, 0.0, 0.5, 0.4, 0.3, 0.2, 0.1])
-    # p['a_r'] = np.asarray([0.02, 0.20, 0.0889, 0.05, 0.14, 0.71, 0.03342])
-    # p['a_i'] = np.asarray([0.987, 0.0, 0.0, 0.034, 0.002336, 0.05190, 0.67])
+
 
     p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
     p['dec_wind_field_measures'], p['dec_wind_field_measures_res'] = np.asarray([]), np.asarray([])
 
-    if p['3D']:  # drones work in 3D wind-field:
+
+    if p['more_dims'] and p['num_spatial_dims'] == 3:  # drones work in 3D wind-field:
         p['boundary'] = (p['boundary'].real, p['boundary'].real, p['boundary'].real)  # creates cube
         if p['random_start_goal']:
             # Starting Pose
-            p['r_0'] = [get_rand_3D(0, p['boundary'][0]) for _ in range(p['num_part'])]  # comes out as (x,y,z)
+            # p['r_0'] = [get_rand_3D(0, p['boundary'][0]) for _ in range(p['num_part'])]  # comes out as (x,y,z)
             p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
-            p['local_goal_positions'] = copy.deepcopy(p['r_0'])
-            p['final_goals'] = copy.deepcopy(p['r_0'])
+
             # Starting Pose
             # Test Points
             p['tmp_2'] = np.linspace(0, p['boundary'][0], p['n_2'])
@@ -208,10 +184,11 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # COMPLEX
-    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
+    # parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
     parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
 
     # INTS
+    parser.add_argument('--boundary', type=int, help='Length of one side of square or cubic boundary space', default=50)
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
@@ -226,6 +203,7 @@ def get_params():
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
+    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=3)
     # Tune Ints
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=2)
@@ -387,29 +365,29 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--3D", help="Drones work and estimate in 3D wind-field instead of 2D",
+    parser.add_argument("--more_dims", help="Drones work and estimate in 3D+ wind-field instead of 2D",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- Which models to run:
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_gpr", help="Whether or not to run the decentralized exact gpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_semi_exact", help="Whether or not to run the decentralized semi-param exact model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_sgpr", help="Whether or not to run the decentralized sgpr model",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_semi_sgpr", help="Whether or not to run the decentralized semi sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))

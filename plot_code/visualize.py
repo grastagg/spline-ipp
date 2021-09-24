@@ -316,12 +316,6 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y,
     for pl in plot_dir:
         ax.add_line(pl)
 
-    if p['PID']:
-        for pos in p['local_goal_positions']:
-            plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)
-        for gg in p['final_goals']:
-            plt.plot( gg.real, gg.imag, color='white', marker='o', markeredgecolor='cyan', markeredgewidth=2, markersize=12)
-
     plt.xlabel('East (m)')
     plt.ylabel('North (m)')
 
@@ -1038,22 +1032,20 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
 
     plt.show()
 
-def redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig, p):
+def redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p):
     start = time.time()
     for iiter, agent in enumerate(agents):
         (ag_x, ag_y) = agent.get_current_position_as_xy()
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions[iiter][0].set_xdata(ag_x)
         plt_positions[iiter][0].set_ydata(ag_y)
-        # plt_final_goals[iiter][0].set_xdata(g_x)
-        # plt_final_goals[iiter][0].set_ydata(g_y)
         if p['greedy_path_planning']:
             plt_greedy_rad[iiter].center = ag_x, ag_y
     fig.canvas.draw()
     plt.pause(0.0001)
     fig.canvas.flush_events()
     print("-=-=-=-=-=-=-=-=-=-=-=-=-= The redraw stuff took: %s seconds" % str(time.time() - start))
-    return plt_positions, plt_final_goals, plt_greedy_rad, fig
+    return plt_positions, plt_greedy_rad, fig
 
 def initialize_interactive_plots(agents, p):
     # mpl.use('macosx')
@@ -1082,12 +1074,12 @@ def initialize_interactive_plots(agents, p):
 
     plt_ax.quiver(plt_X, plt_Y, U, V, color='grey', pivot='tip')
 
-    plt_positions, plt_final_goals, circles = [], [], []
+    plt_positions, circles = [], []
     for agent in agents:
         (ag_x, ag_y) = agent.get_current_position_as_xy()
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions.append(plt_ax.plot(ag_x, ag_y, c='white', marker='o', mec='red', mew=2, ms=12))
-        # plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
+
         if p['greedy_path_planning']:
             circles.append(plt.Circle((ag_x, ag_y), p['greedy_radius'], color='lime', fill=False))
 
@@ -1101,7 +1093,7 @@ def initialize_interactive_plots(agents, p):
     for circle in circles:
         plt_ax.add_patch(circle)
 
-    return fig, plt_ax, plt_positions, plt_final_goals, circles
+    return fig, plt_ax, plt_positions, circles
 
 def plot_n_2_space( agent, data_tup, title_, p ):
     w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads = data_tup

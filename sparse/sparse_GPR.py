@@ -30,7 +30,7 @@ class sparse_gpr:
         self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
         self.wind_sensor_error = p['wind_sensor_error'] #0.2
-        if self.p['3D']:  # IMPORTANT switch to vector inducing points if we want to scale 3D and 4D
+        if self.p['more_dims']:  # IMPORTANT switch to vector inducing points if we want to scale 3D and 4D
             self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
             self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
         else:

@@ -60,7 +60,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
 def main(p, lock=None):
     print_details(p)
 
-    if p['3D']:
+    if p['num_spatial_dims'] == 3:
         current_state_fs_agents(p['r_0'], p['theta_d'], "Current State", p)
 
     p['file_mods'], p['file_times'] = {}, {}
@@ -105,7 +105,7 @@ def main(p, lock=None):
         cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
 
     if p['redraw_plot']:
-        fig, plt_ax, plt_positions, plt_final_goals, plt_greedy_rad = initialize_interactive_plots(agents, p)
+        fig, plt_ax, plt_positions, plt_greedy_rad = initialize_interactive_plots(agents, p)
     # TENSORBOARD WRITER
     writer = SummaryWriter(log_dir=p['t_board_dir'])
 
@@ -134,7 +134,7 @@ def main(p, lock=None):
         additive_time_step += fixed_step_size[-1]
         ##### Interactive Plot Details #####
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
-            plt_positions, plt_final_goals, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig, p)
+            plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
         ##### Interactive Plot Details #####
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
@@ -144,7 +144,8 @@ def main(p, lock=None):
                 theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
                 age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
         else:
-            theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
+            # theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
+            raise Exception("No other path planner supported at this time")
 
         print("Starting Position Calculations...")
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
