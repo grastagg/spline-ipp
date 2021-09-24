@@ -8,12 +8,14 @@ import socket
 import random
 import pickle
 import signal
+import warnings
 import subprocess
 import numpy as np
 import socketserver
 from ode import get_beta
 from simple_pid import PID
 from termcolor import colored
+warnings.filterwarnings("ignore")
 from threading import Thread, Lock
 from message import JSON_Message_SGPR
 from gpr.gp import murphy_semi_method
@@ -60,7 +62,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
 def main(p, lock=None):
     print_details(p)
 
-    if p['num_spatial_dims'] == 3:
+    if len(p['dim_sizes']) > 2:  # i.e. not 2D
         current_state_fs_agents(p['r_0'], p['theta_d'], "Current State", p)
 
     p['file_mods'], p['file_times'] = {}, {}

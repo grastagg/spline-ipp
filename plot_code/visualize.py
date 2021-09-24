@@ -1222,7 +1222,7 @@ def current_state_fs_agents(r, headings, title_, p):
     ax = helper_3d(ax, p['want'], size_s=1, alpha_=0.3)
 
     # Plot Agent Orientations
-    for ii, (alpha, beta) in enumerate(headings):  # alpha is on x plane and beta on y plane
+    for ii, (alpha, beta, gamma) in enumerate(headings):  # alpha is on x plane and beta on y plane
         x_end = r[ii][0] + 5 * np.cos(alpha)*np.sin(beta)
         y_end = r[ii][1] + 5 * np.sin(alpha)*np.sin(beta)
         z_end = r[ii][2] + 5 * np.cos(beta)
