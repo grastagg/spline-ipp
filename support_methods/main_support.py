@@ -289,7 +289,7 @@ def position_calculations(p, t_span, fixed_step_size, theta_in):
     r = y[:, :p["num_spatial_dims"]*p['num_part']]
     # get theta out of y
     theta = y[-1][-p["num_part"]*2:]
-    print("theta",theta)
+    # print("theta",theta)
 
     # get initial starting conditions for next iteration
     p['y_0'] = y[-1]

@@ -55,12 +55,14 @@ def ode45( f, step_size, theta_in, p ):
         :return y:
     '''
     y0 = p['y_0']
+    # print("Y0",y0)
     y_temp = []
-    for ele in y0:
-        for e in ele:
-            y_temp.append(e)
-    # y0 = [list(ele) for ele in y0]
-    y0 = y_temp
+    if isinstance(y0[0],tuple):
+        for ele in y0:
+            for e in ele:
+                y_temp.append(e)
+        # y0 = [list(ele) for ele in y0]
+        y0 = y_temp
     N = p['num_part']
     theta_d = theta_in
     K = p['K']
@@ -119,7 +121,7 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     theta = y[ (N*p["num_spatial_dims"]): ]
     # print("theta",theta)
 
-    #f = get_beta(r, boundary, p)
+    f = get_beta(r, boundary, p)
 
     # eith = np.asarray( [ np.exp(t) * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0]) ] )
     speed = 3
@@ -128,10 +130,10 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     # print(eith)
     for i in range(len(theta)):
         if i % 2 ==0:
-            thet = theta[i]
-            phi = theta[i+1]
+            alpha = theta[i]
+            beta = theta[i+1]
 
-            temp = speed * [np.cos(phi)*np.cos(thet), np.cos(phi)*np.sin(thet),np.sin(phi)]
+            temp = speed * [np.sin(beta)*np.cos(alpha), np.sin(beta)*np.sin(alpha),np.cos(beta)]
             for i in range(3):
                 eith[ind] = temp[i]
                 ind += 1
@@ -139,9 +141,10 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     # print(eith)
     # eith = np.asarray([speed * [np.cos(theta[iter]), np.sin(theta[iter] )] for iter in range(theta.shape[0])])
 
-    y_dot = eith# + f
+    y_dot = eith #+ f
+    print("f",f)
 
-    tmp_dot = K * (theta_d.reshape(6) - theta)
+    tmp_dot = K * (theta_d.reshape(2*p['num_part']) - theta)
     # print("tmp_dot", tmp_dot)
     y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
     # print("y_dot",y_dot)
@@ -156,7 +159,8 @@ def get_beta( r, boundary, p ):
         :param p: The parameters of the whole run
         :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
     '''
-    return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary) + get_estimated_beta(r, p['a_i'], boundary) * 1j ] )
+    # print("test",get_estimated_beta( r, p['a_r'], boundary))
+    return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary)])#, get_estimated_beta(r, p['a_i'], boundary), get_estimated_beta( r, p['a_r'], boundary)] )
 
 
 def get_estimated_beta( r, a, boundary ):
@@ -190,8 +194,8 @@ def get_flow_field_basis( r, boundary, r_count, i_count ):
         :param i_count: descr
         :return bs:
     '''
-    factor_r = math.pi / boundary.real
-    factor_i = math.pi / boundary.imag
+    factor_r = math.pi / boundary
+    factor_i = math.pi / boundary
     bs = np.cos( factor_i * i_count * r.imag ) * np.cos( factor_r * r_count * r.real )
     return bs
 

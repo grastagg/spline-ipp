@@ -41,7 +41,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
-    current_state_fs_agents
+    current_state_fs_agents,current_state_fs_agents_non_tuple
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -123,7 +123,7 @@ def main(p, lock=None):
     # Path Planning
     if p['lawn_mower']:
         lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
-        theta_in = np.zeros(len(agents))
+        theta_in = np.zeros((p['num_part'],2))
     if p['lawn_mower']:
         for i, agent in enumerate(agents):
             if i % 2 != 0:  # meaning its even
@@ -143,6 +143,7 @@ def main(p, lock=None):
             for k, age in enumerate(agents):
                 theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
                 age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
+
         else:
             # theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
             raise Exception("No other path planner supported at this time")
@@ -150,20 +151,27 @@ def main(p, lock=None):
         print("Starting Position Calculations...")
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
 
+
+
         print("Positions have been calculated...")
         print("positions", r)
+        print("current heading", theta)
+        print("desired heading", theta_in)
 
         if p['lawn_mower']:
             for g, ag in enumerate(agents):
-                ag.current_position = r[g]
-                ag.current_heading = theta[0][g].real
+                ag.current_position = r[p["num_spatial_dims"]*g:p["num_part"]*g+p["num_spatial_dims"]]
+                ag.current_heading = theta[2*g:2*g+2]
+                ag.path_coordsx.append(ag.current_position[0])
+                ag.path_coordsy.append(ag.current_position[1])
+                ag.path_coordsz.append(ag.current_position[2])
 
-
-        r_s.append(r[0])
-        z_s.append(z[0][0])
-        if p['num_part'] > 1:
-            r_s_1.append(r[1])
-            z_s_1.append(z[0][1])
+        # current_state_fs_agents_non_tuple(r, theta, "test", p,pathsx = agents[0].path_coordsx,pathsy = agents[0].path_coordsy,pathsz = agents[0].path_coordsz)
+        # r_s.append(r[0])
+        # z_s.append(z[0][0])
+        # if p['num_part'] > 1:
+        #     r_s_1.append(r[1])
+        #     z_s_1.append(z[0][1])
 
         # check_for_collisions(r, p)  # check if any of the agents have collided with each other
 
@@ -176,15 +184,15 @@ def main(p, lock=None):
         # ------------------------------ CENTRALIZED ------------------------------------------
         # print("Starting centralized...")
         # s_time = time.time()
-        non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse, theta[-1].real)
+        # non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse, theta[-1].real)
         # print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
-        cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
+        # cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
         # ------------------------------ CENTRALIZED ------------------------------------------
 
         # ------------------------------ DECENTRALIZED ----------------------------------------
         # print("Staring decentralized...")
         # s_time = time.time()
-        agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
+        # agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
         # print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
         # ------------------------------ DECENTRALIZED ----------------------------------------
 
@@ -361,14 +369,14 @@ def main(p, lock=None):
         #         break
 
         # VIDEO PLOT
-        p['save_plots'] = False
+        p['save_plots'] = True
         if p['save_plots'] and p['counter_'] > 1:
             if p['run_dec_sgpr']:
                 video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
                 # inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, clusters, p)  # IMPORTANT only works for one agent
                 # for agent in agents:
                 #     agent.all_positions.append(agent.r)
-        p['save_plots'] = False
+        p['save_plots'] = True
         for agent in agents:
             agent.all_positions.append(agent.r)
         # VIDEO PLOT
@@ -575,7 +583,8 @@ def main(p, lock=None):
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
     print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
-
+    current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[0].path_coordsx, pathsy=agents[0].path_coordsy,
+                                      pathsz=agents[0].path_coordsz)
     return
 
 

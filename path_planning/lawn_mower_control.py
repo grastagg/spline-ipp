@@ -10,13 +10,15 @@ class LawnMowerControl:
         self.agent_id = agent_id
         self.test_points = self.get_test_points(p['n_2'], p['n_2'])
         # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
-        self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
+        self.waypoints = np.asarray([[0,0,0],[50,50,50],[0,50,0]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
         self.current_waypoint = 0
         self.kp = .5  # Proportional Gain
         self.kd = .2  # Derivative Gain
         self.ki = 0   # Integral Gain
         self.prev_error = 0
         self. pre_integral = 0
+        self.past_alpha_angles = []
+        self.past_beta_angles = []
         self.past_angles = []
 
     def get_test_points(self, num_points_real, num_points_imag):
@@ -157,14 +159,25 @@ class LawnMowerControl:
                     i_high = not i_high
         # print(waypoints)
         return waypoints
-    def get_distance_complex(self, p1, p2):
-        return math.sqrt((p1.real-p2.real)**2+(p1.imag-p2.imag)**2)
+    def get_distance(self, p1, p2):
+        temp = 0
+        for i in range(len(p1)):
+            temp += (p1[i]-p2[i])**2
+        return math.sqrt(temp)
 
     def check_reached_targ(self, current_pos):
-        if self.get_distance_complex(self.waypoints[self.current_waypoint], current_pos) < 2:
+        print("current position",current_pos)
+        print(self.waypoints[self.current_waypoint])
+        if self.get_distance(self.waypoints[self.current_waypoint], current_pos) < 2:
             self.current_waypoint += 1
             if self.current_waypoint >= self.waypoints.shape[0]:
                 self.current_waypoint = 0
+
+    def calculate_desired_heading3d(self,current_pos):
+        alpha = math.atan2((self.waypoints[self.current_waypoint][1] - current_pos[1]), (self.waypoints[self.current_waypoint][0] - current_pos[0]))
+        temp_dist = math.sqrt(((self.waypoints[self.current_waypoint][1] - current_pos[1])**2+(self.waypoints[self.current_waypoint][0] - current_pos[0])**2))
+        beta = math.atan2(temp_dist,(self.waypoints[self.current_waypoint][2] - current_pos[2]))
+        return alpha,beta
 
     def calculate_desired_heading(self, current_pos):
 
@@ -172,11 +185,21 @@ class LawnMowerControl:
         # return math.atan2((self.waypoints[self.current_waypoint].real - current_pos.real), (self.waypoints[self.current_waypoint].imag - current_pos.imag))
 
     def get_u(self, current_position, theta):  # TODO Maybe delete some parts of the list self.past_angles if too big
+        print("path",self.waypoints[self.current_waypoint])
         self.check_reached_targ(current_position)
-        theta_desired = self.calculate_desired_heading(current_position)
-        self.past_angles.append(theta_desired)
-        unwrapped = np.unwrap( self.past_angles )
-        latest = unwrapped[-1]
+        if self.p['num_spatial_dims'] == 3:
+            alpha_desired,beta_desired = self.calculate_desired_heading3d(current_position)
+            self.past_alpha_angles.append(alpha_desired)
+            self.past_beta_angles.append(beta_desired)
+            unwrapped_alpha = np.unwrap( self.past_alpha_angles )
+            unwrapped_beta = np.unwrap(self.past_beta_angles)
+            latest = [unwrapped_alpha[-1],unwrapped_beta[-1]]
+        elif self.p['num_spatial_dims'] == 2:
+            theta_desired = self.calculate_desired_heading(current_position)
+            self.past_angles.append(theta_desired)
+            unwrapped = np.unwrap( self.past_angles )
+            latest = unwrapped[-1]
+
         return latest
         # error = theta_desired - theta
         # derivative = (error - self.prev_error) * .5
