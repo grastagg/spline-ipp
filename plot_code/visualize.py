@@ -1282,7 +1282,8 @@ def current_state_fs_agents_non_tuple(r, headings, title_, p,pathsx = None,paths
     plt.title(title_)
     plt.plot(pathsx,pathsy,pathsz,c='r')
     if p['save_plots']:
-        name_ = p['runs_dir']+"test/" + p['run_name'] + str(p['counter_']) + '.png'
+        #name_ = p['runs_dir']+"test/" + p['run_name'] + str(p['counter_']) + '.png'
+        name_ = p['runs_dir'] + p['run_name'] + str(p['counter_']) + '.png'
         plt.savefig(name_)
     plt.show()
     plt.close()
