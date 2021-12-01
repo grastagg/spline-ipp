@@ -56,11 +56,12 @@ def ode45( f, step_size, theta_in, p ):
     N = p['num_part']
     theta_d = theta_in
     K = p['K']
-    boundary = p['boundary']
+    # boundary = p['boundary']
+    boundary = p['dim_sizes'][0]
     t0, t1 = step_size[0], step_size[1]                # start and end
     t = np.linspace(t0, t1, p['point_evaluation'])  # the points of evaluation of solution
 
-    y = np.zeros((len(t), len(y0)), dtype=complex)   # array for solution
+    y = np.zeros((len(t), len(y0)))#, dtype=complex)   # array for solution
     y[0, :] = y0
     case = myfuncs(particle_ode, fargs=[N, theta_d, K, boundary, p])
 

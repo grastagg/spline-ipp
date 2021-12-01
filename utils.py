@@ -271,8 +271,8 @@ def get_params():
     # parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
     #                     default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D # FOR LARGE 100 x 100
     parser.add_argument('--dim_sizes', nargs='*', help='dims for gps and spatial, first 3 are x,y,z', required=False,
-                        default=[50, 50, 50])
-                        # default = [50, 50])
+                        # default=[50, 50, 50])
+                        default = [50, 50])
     parser.add_argument('--preset_obs', nargs='*', help='Obstacles fed into the system, (x,y) coords', required=False,
                         default=[])  # [ (25,25) ]
 
@@ -375,25 +375,25 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- Which models to run:
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_gpr", help="Whether or not to run the decentralized exact gpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_semi_exact", help="Whether or not to run the decentralized semi-param exact model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_sgpr", help="Whether or not to run the decentralized sgpr model",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_semi_sgpr", help="Whether or not to run the decentralized semi sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
