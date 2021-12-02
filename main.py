@@ -127,7 +127,7 @@ def main(p, lock=None):
     # Path Planning
     if p['lawn_mower']:
         lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
-        theta_in = np.zeros((p['num_part'],2))
+        theta_in = np.zeros((p['num_part'],p['num_spatial_dims'] - 1))
     if p['lawn_mower']:
         for i, agent in enumerate(agents):
             if i % 2 != 0:  # meaning its even
@@ -168,7 +168,8 @@ def main(p, lock=None):
                 ag.current_heading = theta[2*g:2*g+2]
                 ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
                 ag.path_coordsy.append(ag.current_position[1])
-                ag.path_coordsz.append(ag.current_position[2])
+                if p['num_spatial_dims'] == 3:
+                    ag.path_coordsz.append(ag.current_position[2])
 
         # current_state_fs_agents_non_tuple(r, theta, "test", p,pathsx = agents[0].path_coordsx,pathsy = agents[0].path_coordsy,pathsz = agents[0].path_coordsz)
         # r_s.append(r[0])
@@ -561,6 +562,7 @@ def main(p, lock=None):
         # sigma_3_a1(agents, p)
         # modded_sigma_3_a1(agents, p)
 
+
     p['show_plots'] = False
     if p['show_plots']:
         all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'], cent_results_p['cent_non_param_err'], agents, p)
@@ -582,15 +584,15 @@ def main(p, lock=None):
     # all_traces_comparison(cent_results_p, p)
     # bhatta_comparison(cent_results_p, p)
     print(p['file_times'])
-    # for agent in agents:
-    #     agent.show()
+
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
     print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
-    current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[0].path_coordsx, pathsy=agents[0].path_coordsy,
-                                      pathsz=agents[0].path_coordsz)
-    current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[1].path_coordsx, pathsy=agents[1].path_coordsy,
-                                      pathsz=agents[1].path_coordsz)
+    if p['num_spatial_dims'] == 3:
+        current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[0].path_coordsx, pathsy=agents[0].path_coordsy,
+                                          pathsz=agents[0].path_coordsz)
+        current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[1].path_coordsx, pathsy=agents[1].path_coordsy,
+                                          pathsz=agents[1].path_coordsz)
     return
 
 

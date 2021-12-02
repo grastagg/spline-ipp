@@ -26,7 +26,7 @@ def get_rand_angle_radians_3D():
 
 
 def get_rand_angle_radians():
-    return (random.randrange(0, 360) * math.pi / 180)
+    return ((random.randrange(0, 360) * math.pi / 180), )
 
 def adjust_params(p):
     '''
@@ -63,10 +63,10 @@ def adjust_params(p):
 
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
-    p['tmp_dims'] = [np.linspace(0, ds, p['n_2']) for ds in p['dim_sizes']]
+    #p['tmp_dims'] = [np.linspace(0, ds, p['n_2']) for ds in p['dim_sizes']]
 
     p['tmp_size'] = p['tmp_2'].shape[0]
-    p['tmp_sizes'] = [dim.shape[0] for dim in p['tmp_dims']]
+    #p['tmp_sizes'] = [dim.shape[0] for dim in p['tmp_dims']]
 
     # p['flows'] = np.meshgrid(*(dim for i, dim in enumerate(p['tmp_dims'])))  # if i < 3))  # this creates a meshgrid for all our spatial input dimensions
     #
@@ -88,20 +88,25 @@ def adjust_params(p):
     # variable dimensions
     # for i in range(p['tmp_size']**p['num_spatial_dims']):
 
+    if p['num_spatial_dims'] == 2:
+        for i in range(p['tmp_size']):
+            for j in range(p['tmp_size']):
+                p['want'][(j + (p['tmp_size'] * i))][0] = p['tmp_2'][j]
+                p['want'][(j + (p['tmp_size'] * i))][1] = p['tmp_2'][i]
+    else: # == 3
+        for i in range(p['tmp_size']):
+            for j in range(p['tmp_size']):
+                p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
+                p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
 
-    for i in range(p['tmp_size']):
-        for j in range(p['tmp_size']):
-            p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
-            p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
-
-    for i in range(p['tmp_size']):
-        for j in range(p['tmp_size']):
-            for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
-                computed = k + (j * p['tmp_size']) + (i * p['tmp_size'] ** 2)
-                # print(f"Computed: {computed}")
-                p['want'][computed][0] = p['tmp_2'][k]
-                p['want'][computed][1] = p['tmp_2'][j]
-                p['want'][computed][2] = p['tmp_2'][i]
+        for i in range(p['tmp_size']):
+            for j in range(p['tmp_size']):
+                for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
+                    computed = k + (j * p['tmp_size']) + (i * p['tmp_size'] ** 2)
+                    # print(f"Computed: {computed}")
+                    p['want'][computed][0] = p['tmp_2'][k]
+                    p['want'][computed][1] = p['tmp_2'][j]
+                    p['want'][computed][2] = p['tmp_2'][i]
 
     # p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
     # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
@@ -230,7 +235,7 @@ def get_params():
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
-    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=3)
+    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
     # Tune Ints
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=2)

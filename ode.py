@@ -134,26 +134,29 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     eith = np.zeros(r.shape)
     ind = 0
     # print(eith)
-    for i in range(len(theta)):
-        if i % 2 == 0:
-            alpha = theta[i]
-            beta = theta[i+1]
+    if p['num_spatial_dims'] == 3:
+        for i in range(len(theta)):
+            if i % 2 == 0:
+                alpha = theta[i]
+                beta = theta[i+1]
 
-            temp = speed * [np.sin(beta)*np.cos(alpha), np.sin(beta)*np.sin(alpha),np.cos(beta)]
-            for i in range(3):
-                eith[ind] = temp[i]
-                ind += 1
+                temp = speed * [np.sin(beta)*np.cos(alpha), np.sin(beta)*np.sin(alpha),np.cos(beta)]
+                for i in range(3):
+                    eith[ind] = temp[i]
+                    ind += 1
+        y_dot = eith  # + f
+        # print("f",f)
 
-    # print(eith)
-    # eith = np.asarray([speed * [np.cos(theta[iter]), np.sin(theta[iter] )] for iter in range(theta.shape[0])])
+        tmp_dot = K * (theta_d.reshape((p['num_spatial_dims'] - 1) * p['num_part']) - theta)
+        # print("tmp_dot", tmp_dot)
+        y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
+        # print("y_dot",y_dot)
 
-    y_dot = eith #+ f
-    # print("f",f)
-
-    tmp_dot = K * (theta_d.reshape(2*p['num_part']) - theta)
-    # print("tmp_dot", tmp_dot)
-    y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
-    # print("y_dot",y_dot)
+    else:
+        eith = np.asarray([[ speed * np.cos(theta[iter]), speed * np.sin(theta[iter] )] for iter in range(theta.shape[0])])
+        y_dot = eith  # + f
+        tmp_dot = K * (theta_d.flatten() - theta)
+        y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
     return y_dot
 
 

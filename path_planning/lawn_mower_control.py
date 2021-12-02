@@ -16,8 +16,12 @@ class LawnMowerControl:
         #                                  self.waypoints.imag.reshape(self.waypoints.shape[0],1)), axis=1)
 
         # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
+
         # both agents' waypoints are intialized here and one of them will go backwards through these
-        self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
+        if self.p['num_spatial_dims'] == 2:
+            self.waypoints = np.asarray([[np.random.randint(0, 50), 0], [50, np.random.randint(0, 50)], [0, np.random.randint(0, 50)]])
+        else:  # == 3
+            self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
         self.current_waypoint = 0
         self.kp = .5  # Proportional Gain
@@ -198,7 +202,8 @@ class LawnMowerControl:
 
 
     def calculate_desired_heading(self, current_pos):
-        return math.atan2((self.waypoints[self.current_waypoint].imag - current_pos.imag), (self.waypoints[self.current_waypoint].real - current_pos.real))
+        return math.atan2((self.waypoints[self.current_waypoint][0] - current_pos[0]), (self.waypoints[self.current_waypoint][1] - current_pos[1]))
+        # return math.atan2((self.waypoints[self.current_waypoint].imag - current_pos.imag), (self.waypoints[self.current_waypoint].real - current_pos.real))
         # return math.atan2((self.waypoints[self.current_waypoint].real - current_pos.real), (self.waypoints[self.current_waypoint].imag - current_pos.imag))
 
     def get_u(self, current_position, theta):  # TODO Maybe delete some parts of the list self.past_angles if too big

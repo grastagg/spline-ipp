@@ -554,11 +554,12 @@ class Efficient_Agent:
     def show(self, save_plots=False):
         want_x = self.p['want'][:, 0]
         want_y = self.p['want'][:, 1]
-        r = np.asarray( self.r )
+        # r = np.asarray( self.r )
+        r = np.array(self.get_current_position_as_xy())
         bound = self.p['boundary']
-        b_x = bound.real
-        b_y = bound.imag
-        alen = bound.real
+        b_x = bound
+        b_y = bound
+        alen = bound
         alen_linspace = np.linspace(0, alen, self.p['n_2'])
         [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
         beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
@@ -579,23 +580,23 @@ class Efficient_Agent:
         if self.p['run_dec_semi_exact']:
             Qv = ax.quiver(want_x, want_y, est_x, est_y, color='blue', pivot='tip')  # , scale=wind_scalar)
 
-        # Plot Path to Goal
-        for coords in self.path_coords:
-            plt.plot(coords[0], coords[1], color='white', marker='o', markeredgecolor='green' , markeredgewidth=2, markersize=12)
+        # # Plot Path to Goal
+        # for coords in self.path_coords:
+        #     plt.plot(coords[0], coords[1], color='white', marker='o', markeredgecolor='green' , markeredgewidth=2, markersize=12)
 
         circles = []
         if len(r.shape) == 0:
             # Plot Current Position
-            plt.plot(r.real, r.imag, color='white',marker='o',markeredgecolor='red',markeredgewidth=2,markersize=12)
-            circles.append(plt.Circle((r.real, r.imag), self.p['neighbor_radius'], color='firebrick', fill=False))
+            plt.plot(r[0], r[1], color='white',marker='o',markeredgecolor='red',markeredgewidth=2,markersize=12)
+            circles.append(plt.Circle((r[0], r[1]), self.p['neighbor_radius'], color='firebrick', fill=False))
             if self.p['greedy_path_planning']:
-                circles.append(plt.Circle((r.real, r.imag), self.p['greedy_radius'], color='lime', fill=False))
+                circles.append(plt.Circle((r[0], r[1]), self.p['greedy_radius'], color='lime', fill=False))
             # Plot Final Goal Position
-            f = self.final_goal_position
-            plt.plot(f.real, f.imag, color='white',marker='o',markeredgecolor='gold',markeredgewidth=2,markersize=12)
+            # f = self.final_goal_position
+            # plt.plot(f.real, f.imag, color='white',marker='o',markeredgecolor='gold',markeredgewidth=2,markersize=12)
         else:
             for i in range(r.shape[0]):
-                plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+                plt.plot(r[i][0], r[i][1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
 
         for circle in circles:
             ax.add_patch(circle)
