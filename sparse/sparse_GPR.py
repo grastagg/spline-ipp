@@ -58,10 +58,12 @@ class sparse_gpr:
         # self.rbf_kernel.lengthscale = 50
 
     def update_data(self, X, y):
-        self.X_r = np.asarray( X ).reshape(-1, 1).real
-        self.X_i = np.asarray( X ).reshape(-1, 1).imag
-        self.y_r = np.asarray( y ).reshape(-1, 1).real
-        self.y_i = np.asarray( y ).reshape(-1, 1).imag
+        X = np.stack(X)
+        y = np.stack(y)
+        self.X_r = X[:, 0].reshape(-1, 1)  #np.asarray( X ).reshape(-1, 1).real
+        self.X_i = X[:, 1].reshape(-1, 1)  #np.asarray( X ).reshape(-1, 1).imag
+        self.y_r = y[:, 0].reshape(-1, 1)  #np.asarray( y ).reshape(-1, 1).real
+        self.y_i = y[:, 1].reshape(-1, 1)  #np.asarray( y ).reshape(-1, 1).imag
 
         # if self.X_ur.shape[0] < self.num_inducing_points:  # meaning we haven't optimized points yet
         if self.p['counter_'] < self.num_inducing_points:
@@ -136,7 +138,7 @@ class sparse_gpr:
         if X_test is None:
             X_test = self.p['want']
 
-        # NEW with no numerical stability code changes...so inversions and not cholesky decomps
+        # current version has no numerical stability code changes...so inversions and not cholesky decomps
 
         # X_ur = torch.FloatTensor(self.X_ur)
         # X_ui = torch.FloatTensor(self.X_ui)

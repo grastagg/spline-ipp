@@ -388,9 +388,9 @@ def visualize_K(K, p):  # can be K or Ks or Kss
 
 def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     bound = p['boundary']
-    b_x = bound.real
-    b_y = bound.imag
-    alen = bound.real
+    b_x = bound#.real
+    b_y = bound#.imag
+    alen = bound#.real
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
@@ -411,11 +411,12 @@ def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     colors = ['limegreen', 'orange', 'magenta', 'lavender', 'khaki']
     circles = []
     for i, a_p in enumerate(a_pos):
-        x_s = np.asarray(a_p).real
-        y_s = np.asarray(a_p).imag
+        x_s = np.asarray(a_p)[:, 0]  #.real
+        y_s = np.asarray(a_p)[:, 1]  #.imag
         plt.plot(x_s, y_s, linewidth=1.5, color=colors[i])
-        plt.plot(a_p[0].real, a_p[0].imag, color='white', marker='o', markeredgecolor='green', markeredgewidth=2, markersize=10)
-        plt.plot(a_p[-1].real, a_p[-1].imag, color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=10)
+        # next two lines are agent's starting and ending positions respectively
+        plt.plot(a_p[0][0], a_p[0][1], color='white', marker='o', markeredgecolor='green', markeredgewidth=2, markersize=10)
+        plt.plot(a_p[-1][0], a_p[-1][1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=10)
         # circles.append(plt.Circle((a_p[-1].real, a_p[-1].imag), p['neighbor_radius'], color='firebrick', fill=False))
     # for circle in circles:
     #     ax.add_patch(circle)
@@ -923,7 +924,7 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     plt.title(title)
     plt.legend()
 
-    #plt.show()
+    plt.show()
 
 def get_animated_max(cent_param_err, agents_err):
     all_err, maxes = [], []

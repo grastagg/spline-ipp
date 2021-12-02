@@ -23,6 +23,13 @@ class LawnMowerControl:
         else:  # == 3
             self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
+        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)
+
+        left_col = self.waypoints.real.reshape(-1, 1)
+        right_col = self.waypoints.imag.reshape(-1, 1)
+        self.waypoints = np.concatenate((left_col, right_col), axis=1)
+
+
         self.current_waypoint = 0
         self.kp = .5  # Proportional Gain
         self.kd = .2  # Derivative Gain
@@ -75,7 +82,7 @@ class LawnMowerControl:
         i = 0
         r_index = 0
         for k in range(num_waypoints):
-            print(r, i)
+            # print(r, i)
             waypoints[k] = sub_section[r, i]
             if k%2 == 1:
                 i = i + step_size
@@ -202,7 +209,7 @@ class LawnMowerControl:
 
 
     def calculate_desired_heading(self, current_pos):
-        return math.atan2((self.waypoints[self.current_waypoint][0] - current_pos[0]), (self.waypoints[self.current_waypoint][1] - current_pos[1]))
+        return math.atan2((self.waypoints[self.current_waypoint][1] - current_pos[1]), (self.waypoints[self.current_waypoint][0] - current_pos[0]))
         # return math.atan2((self.waypoints[self.current_waypoint].imag - current_pos.imag), (self.waypoints[self.current_waypoint].real - current_pos.real))
         # return math.atan2((self.waypoints[self.current_waypoint].real - current_pos.real), (self.waypoints[self.current_waypoint].imag - current_pos.imag))
 

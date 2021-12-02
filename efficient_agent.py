@@ -36,6 +36,7 @@ class Efficient_Agent:
         self.param_spatial_cov_r, self.param_spatial_cov_i = None, None                                 # for filter
         self.gp_x, self.gp_y, self.gp_covariance = None, None, None                                     # for GPR
         self.semi_gp_x, self.semi_gp_y, self.semi_gp_covariance = None, None, None                      # for Semi-GPR
+        self.dec_sgpr_r, self.dec_sgpr_i = None, None
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []                               # received info
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []                # received info
         self.semi_error, self.param_error, self.non_param_error = "", "", ""  #None, None, None                      # all Errors

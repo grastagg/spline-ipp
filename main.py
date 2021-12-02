@@ -152,20 +152,23 @@ def main(p, lock=None):
             # theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
             raise Exception("No other path planner supported at this time")
 
-        print("Starting Position Calculations...")
+        # print("Starting Position Calculations...")
         p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
 
 
 
-        print("Positions have been calculated...")
-        print("positions", r)
-        print("current heading", theta)
-        print("desired heading", theta_in)
+        # print("Positions have been calculated...")
+        # print("positions", r)
+        # print("current heading", theta)
+        # print("desired heading", theta_in)
 
         if p['lawn_mower']:
             for g, ag in enumerate(agents):
+                flat_z = z.flatten()
+                n_angles = p['num_spatial_dims'] - 1
                 ag.current_position = r[p["num_spatial_dims"]*g:p["num_spatial_dims"]*g+p["num_spatial_dims"]] # grab xyz etc from r [x1, y1, z1, x2, y2, z2]
-                ag.current_heading = theta[2*g:2*g+2]
+                ag.current_heading = theta[n_angles * g: n_angles * g + n_angles]
+                ag.r, ag.z = ag.current_position, flat_z[p["num_spatial_dims"] * g: p["num_spatial_dims"] * g + p["num_spatial_dims"]]  #tuple(ag.current_position), tuple(ag.current_heading)
                 ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
                 ag.path_coordsy.append(ag.current_position[1])
                 if p['num_spatial_dims'] == 3:
@@ -306,13 +309,13 @@ def main(p, lock=None):
                 sparse_mod.dec_prediction(agent.other_Z, agent.other_m, agent.other_Lambda, X_test=p['want'])
 
                 r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
+                agent.dec_sgpr_r, agent.dec_sgpr_i = r_est, i_est
                 agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
                 agent.all_sparse_err.append(agent.sparse_err)
-                if agent.id == 21:
+                if agent.id > 0 and p['counter_'] > 85:
                     p['show_plots'] = True
                     p['save_plots'] = False
-                    wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov",
-                                  inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
+                    wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov", inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
                     p['save_plots'], p['show_plots'] = False, False
 
                 # TIME
@@ -374,7 +377,7 @@ def main(p, lock=None):
         #         break
 
         # VIDEO PLOT
-        p['save_plots'] = True
+        p['save_plots'] = False
         if p['save_plots'] and p['counter_'] > 1:
             if p['run_dec_sgpr']:
                 video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
@@ -448,7 +451,7 @@ def main(p, lock=None):
             if p['num_part'] == 2:
                 # avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
                 avg_list = agents[0].all_sgpr_times
-                print(f"Average Agent Dec SGPR Times: {avg_list}")
+                # print(f"Average Agent Dec SGPR Times: {avg_list}")
             else:
                 for i, agent in enumerate(agents):
                     print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
@@ -474,7 +477,7 @@ def main(p, lock=None):
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
 
 
-    a_pos = get_all_agent_positions(all_r)  # Gets all agent positions in list of lists
+    a_pos = get_all_agent_positions(all_r, p)  # Gets all agent positions in list of lists
 
 
     # # # this section checks to see if the points we measured matches our estimation of those points, draw from dist
@@ -575,11 +578,12 @@ def main(p, lock=None):
         plot_matlab_errors()
         if p['run_dec_param'] and p['run_dec_semi_exact']:
             overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
-    # p['show_plots'] = False
-    #all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
-                                 # cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
-                                 # cent_results_p['cent_semi_sgpr_err'], agents, p)
-    #all_times_comparison(cent_results_p, p)
+    p['show_plots'] = True
+    overall_run_plot(agents[0].dec_sgpr_r, agents[0].dec_sgpr_i, a_pos, p)
+    all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
+                                 cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
+                                 cent_results_p['cent_semi_sgpr_err'], agents, p)
+    # all_times_comparison(cent_results_p, p)
     # avg_times_comparison(cent_results_p, p)
     # all_traces_comparison(cent_results_p, p)
     # bhatta_comparison(cent_results_p, p)

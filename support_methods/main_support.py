@@ -157,12 +157,19 @@ def animation_saving(agents, cent_param_err, cent_non_param_err, cent_semi_param
     animated_error_plots(cent_non_param_err, post_non_agent_errors(agents), p, writer, 'Non-Parametric')
     animated_error_plots(cent_semi_param_err, post_semi_agent_errors(agents), p, writer, 'Semi-Parametric')
 
-def get_all_agent_positions(all_r):
-    a_pos = [[] for _ in range(all_r[0].shape[0])]  # creates a list for each agent
+def get_all_agent_positions(all_r, p):
+    a_pos = [[] for _ in range(p['num_part'])]  # creates a list for each agent
     for row in all_r:  # a row is a single time step in this case
-        for i in range(row.shape[0]):  # loop through each agent in a row
-            a_pos[i].append(row[i])
+        for i in range(p['num_part']):
+            a_pos[i].append(tuple(row[i * p['num_part']: i * p['num_part'] + p['num_part']]))
     return a_pos
+
+# def get_all_agent_positions(all_r):
+#     a_pos = [[] for _ in range(all_r[0].shape[0])]  # creates a list for each agent
+#     for row in all_r:  # a row is a single time step in this case
+#         for i in range(row.shape[0]):  # loop through each agent in a row
+#             a_pos[i].append(row[i])
+#     return a_pos
 
 def get_all_agent_measurements(all_z):
     a_z = [[] for _ in range(all_z[0].shape[0])]  # creates a list for each agent
@@ -288,7 +295,7 @@ def position_calculations(p, t_span, fixed_step_size, theta_in):
     # get r out of y
     r = y[:, :p["num_spatial_dims"]*p['num_part']]
     # get theta out of y
-    theta = y[-1][-p["num_part"]*2:]
+    theta = y[-1][-p["num_part"]*(p["num_spatial_dims"]-1):]
     # print("theta",theta)
 
     # get initial starting conditions for next iteration
