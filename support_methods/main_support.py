@@ -6,7 +6,7 @@ import matplotlib.animation as animation
 from plot_code.visualize import animated_error_plots
 from utils import pretty_print_params, get_spaced_X_Y
 from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
-
+np.set_printoptions(threshold=100000)
 # # # # # Methods that support the main.py file # # # # #
 
 # # # # # # # # # # # # # # # # # # # Non-credible Indices Calculations # # # # # # # # # # # # # # # # # # #
@@ -283,15 +283,18 @@ def post_semi_agent_errors(agents):
 
 def position_calculations(p, t_span, fixed_step_size, theta_in):
     t, y = calc_ode45(fixed_step_size, theta_in, p)
+    # print("y_ode",y)
     # write_y(i, y)
     # get r out of y
-    r = y[:, :p['num_part']]
+    r = y[:, :p["num_spatial_dims"]*p['num_part']]
     # get theta out of y
-    theta = y[:, p['num_part']:2 * p['num_part']]
+    theta = y[-1][-p["num_part"]*2:]
+    # print("theta",theta)
 
     # get initial starting conditions for next iteration
     p['y_0'] = y[-1]
     r = r[-1]
+    # z=[0,0,0]
     z = get_beta(r, p['boundary'], p)
     if p['add_noise']:
         noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)

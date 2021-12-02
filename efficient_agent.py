@@ -59,7 +59,9 @@ class Efficient_Agent:
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
         self.goal_counter = 0
-        self.path_coords = []
+        self.path_coordsx = []
+        self.path_coordsy = []
+        self.path_coordsz = []
         self.known_obstacles = [] # This is (x,y) coords of where the obstacles are
         self.obstacle_radii = [] # floats that describe the radius of each obstacle
         self.K_xy_points = [] # List of the K xy coords we are wanting to visit to reduce total uncertainty

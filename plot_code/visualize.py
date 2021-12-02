@@ -1213,6 +1213,21 @@ def helper_3d(ax, lst, color=None, size_s=None, alpha_=None):
     ax.scatter(x, y, z, s=size_s, c=color, alpha=alpha_)
     return ax
 
+def helper_3d_non_tuple(ax, lst, p,color=None, size_s=None, alpha_=None):
+    x, y, z = [], [], []
+    for ii,ele in enumerate(lst):
+        if ii % p['num_spatial_dims'] == 0:
+            x.append(ele)
+        elif ii % p['num_spatial_dims'] == 1:
+            y.append(ele)
+        else:
+            z.append(ele)
+        # x.append(ele)
+        # y.append(tup[1])
+        # z.append(tup[2])
+    ax.scatter(x, y, z, s=size_s, c=color, alpha=alpha_)
+    return ax
+
 ### 3D Plots ###
 def current_state_fs_agents(r, headings, title_, p):
     fig = plt.figure()
@@ -1240,7 +1255,40 @@ def current_state_fs_agents(r, headings, title_, p):
 
     return
 
+def current_state_fs_agents_non_tuple(r, headings, title_, p,pathsx = None,pathsy = None,pathsz = None):
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
 
+    # Plot Test Points
+    ax = helper_3d(ax, p['want'], size_s=1, alpha_=0.3)
+
+    # Plot Agent Orientations
+    for i in range(p["num_part"]):
+        alpha = headings[i*2]
+        beta  = headings[i*2+1]
+        x_end = r[i*p["num_spatial_dims"]] + 5 * np.cos(alpha)*np.sin(beta)
+        y_end = r[i * p["num_spatial_dims"]+1] + 5 * np.sin(alpha) * np.sin(beta)
+        z_end = r[i * p["num_spatial_dims"]+2] + 5 * np.cos(beta)
+        xa, ya, za = np.array([r[i*p["num_spatial_dims"]] , x_end]), np.array([r[i * p["num_spatial_dims"]+1], y_end]), np.array([r[i * p["num_spatial_dims"]+2], z_end])
+
+        ax.plot(xa, ya, za, color='red', linewidth=.5)
+
+    # Plot Agent Positions
+    ax = helper_3d_non_tuple(ax, r, p, color='m', size_s=15)
+
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
+    plt.title(title_)
+    plt.plot(pathsx,pathsy,pathsz,c='r')
+    if p['save_plots']:
+        #name_ = p['runs_dir']+"test/" + p['run_name'] + str(p['counter_']) + '.png'
+        name_ = p['runs_dir'] + p['run_name'] + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    plt.show()
+    plt.close()
+
+    return
 
 def get_matlab_param():
     param_err = [

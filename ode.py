@@ -3,6 +3,7 @@ import numpy as np
 from scipy import integrate
 
 
+
 class myfuncs(object):
     '''
         This is an extra wrapper class for integrate, it allows us to do ode45 for complex numbers
@@ -17,7 +18,7 @@ class myfuncs(object):
         return self._f(t, y, *self.fargs)
 
 
-def calc_ode45( step_size, theta_in, p ):
+def calc_ode45( step_size, theta_in, p):
     '''
         Descr
         :param step_size: Also known as tspan, this is the total time span we cover for this whole ode45
@@ -25,6 +26,7 @@ def calc_ode45( step_size, theta_in, p ):
         :return t:
         :return y:
     '''
+    # print("theta_in",theta_in)
     # print(colored("---Top of calc_ode45---", 'blue'))
     if p['ode_function'] == 'particle_ode':
         f = particle_ode
@@ -53,6 +55,14 @@ def ode45( f, step_size, theta_in, p ):
         :return y:
     '''
     y0 = p['y_0']
+    # print("Y0",y0)
+    y_temp = []
+    if isinstance(y0[0],tuple):
+        for ele in y0:
+            for e in ele:
+                y_temp.append(e)
+        # y0 = [list(ele) for ele in y0]
+        y0 = y_temp
     N = p['num_part']
     theta_d = theta_in
     K = p['K']
@@ -61,16 +71,25 @@ def ode45( f, step_size, theta_in, p ):
     t0, t1 = step_size[0], step_size[1]                # start and end
     t = np.linspace(t0, t1, p['point_evaluation'])  # the points of evaluation of solution
 
-    y = np.zeros((len(t), len(y0)))#, dtype=complex)   # array for solution
-    y[0, :] = y0
+
+    # y = np.zeros((len(t), len(y0)))#, dtype=complex)   # array for solution
+    # y[0, :] = y0
+
+    # y = np.zeros((len(t),len(y0)))   # array for solution
+    # print("y",y)
+    # y[0, :] = y0
+
     case = myfuncs(particle_ode, fargs=[N, theta_d, K, boundary, p])
 
     return actual_ode(case, y0, t0, t)
 
 
 def actual_ode( case, y0, t0, t ):
-    solver = integrate.complex_ode(case.f)
-    solver.set_initial_value(y0, t0)
+    # print("Y0",y0)
+    # print("t0",t0)
+    solver = integrate.ode(case.f)
+
+    solver.set_initial_value(y0, [t0])
 
     t_, y_ = [], []
     t_.append(t0)
@@ -82,6 +101,7 @@ def actual_ode( case, y0, t0, t ):
 
     y = np.asarray(y_)
     t = np.asarray(t_)
+    # print("y_ode_func",y.shape)
     # print("t type: %s" % str(type(t)))
     # print("t size: %s" % str(t.size))
     # print("t: %s" % str(t))
@@ -102,18 +122,38 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
         :param p: Global Parameters for this run
         :return: y_dot,
     '''
-    r = y[0:N]
-    theta = y[ N: (2*N) ]
+    r = y[0:(N*p["num_spatial_dims"])]
+    # print("r",r)
+    theta = y[ (N*p["num_spatial_dims"]): ]
+    # print("theta",theta)
 
     f = get_beta(r, boundary, p)
 
     # eith = np.asarray( [ np.exp(t) * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0]) ] )
     speed = 3
-    eith = np.asarray([speed * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0])])
+    eith = np.zeros(r.shape)
+    ind = 0
+    # print(eith)
+    for i in range(len(theta)):
+        if i % 2 == 0:
+            alpha = theta[i]
+            beta = theta[i+1]
 
-    y_dot = eith + f
-    tmp_dot = K * (theta_d - theta)
+            temp = speed * [np.sin(beta)*np.cos(alpha), np.sin(beta)*np.sin(alpha),np.cos(beta)]
+            for i in range(3):
+                eith[ind] = temp[i]
+                ind += 1
+
+    # print(eith)
+    # eith = np.asarray([speed * [np.cos(theta[iter]), np.sin(theta[iter] )] for iter in range(theta.shape[0])])
+
+    y_dot = eith #+ f
+    print("f",f)
+
+    tmp_dot = K * (theta_d.reshape(2*p['num_part']) - theta)
+    # print("tmp_dot", tmp_dot)
     y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
+    # print("y_dot",y_dot)
     return y_dot
 
 
@@ -125,7 +165,8 @@ def get_beta( r, boundary, p ):
         :param p: The parameters of the whole run
         :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
     '''
-    return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary) + get_estimated_beta(r, p['a_i'], boundary) * 1j ] )
+    # print("test",get_estimated_beta( r, p['a_r'], boundary))
+    return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary)])#, get_estimated_beta(r, p['a_i'], boundary), get_estimated_beta( r, p['a_r'], boundary)] )
 
 
 def get_estimated_beta( r, a, boundary ):
@@ -159,8 +200,8 @@ def get_flow_field_basis( r, boundary, r_count, i_count ):
         :param i_count: descr
         :return bs:
     '''
-    factor_r = math.pi / boundary.real
-    factor_i = math.pi / boundary.imag
+    factor_r = math.pi / boundary
+    factor_i = math.pi / boundary
     bs = np.cos( factor_i * i_count * r.imag ) * np.cos( factor_r * r_count * r.real )
     return bs
 

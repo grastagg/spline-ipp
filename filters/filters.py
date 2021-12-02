@@ -87,7 +87,7 @@ def cent_info_filter( r, z, p ):
     C_real = np.zeros((p['nb'], p['nb']))   # creates a 5 x 5 of zeros
     y_real = np.zeros((p['nb'],))           # creates a 5 x 1 of zeros
     y_imag = np.zeros((p['nb'],))           # creates a 5 x 1 of zeros
-    z = z.flatten()                         # flatten z
+    # z = z.flatten()                         # flatten z
 
     '''N is the number of particles traveling in the flow field and that Ri is the variance of the sensors'''
     for iter in range(p['num_part']):

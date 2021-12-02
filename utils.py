@@ -11,12 +11,19 @@ def get_rand_range_complex(lower, upper):
     imag = random.randrange(lower, upper)
     return real + 1j * imag
 
-def get_rand_positions(lower, dim_sizes):
-    return tuple([random.randrange(lower, ds) for ds in dim_sizes])
 
+# def get_rand_positions(lower, dim_sizes):
+#     return tuple([random.randrange(lower, ds) for ds in dim_sizes])
+
+def get_rand_positions(lower, upper, num_dims):
+    return tuple([random.randrange(lower, upper) for _ in range(num_dims)])
+
+# def get_rand_angle_radians_3D():
+#     return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180),
+#             (random.randrange(0, 360) * math.pi / 180))
 def get_rand_angle_radians_3D():
-    return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180),
-            (random.randrange(0, 360) * math.pi / 180))
+    return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180))
+
 
 def get_rand_angle_radians():
     return (random.randrange(0, 360) * math.pi / 180)
@@ -37,7 +44,13 @@ def adjust_params(p):
 
     if p['random_start_goal']:
         # Randomize each agents starting positions
-        p['r_0'] = [get_rand_positions(0, p['dim_sizes']) for _ in range(p['num_part'])]
+
+        #p['r_0'] = [get_rand_positions(0, p['dim_sizes']) for _ in range(p['num_part'])]
+
+        # print(type(get_rand_positions(0, p['boundary'], p['num_spatial_dims'])))
+        p['r_0'] = [get_rand_positions(0, p['boundary'], p['num_spatial_dims']) for _ in range(p['num_part'])]
+        # print("test", p['r_0'])
+
         # r_0 is list of tuples describing each agent's position in either 2D or 3D space (x,y) or (x,y,z)
 
         # Randomize each agents starting headings
@@ -49,46 +62,46 @@ def adjust_params(p):
             raise Exception("Num Spatial Dims is not set to valid value")
 
 
-    # p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
+    p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
     p['tmp_dims'] = [np.linspace(0, ds, p['n_2']) for ds in p['dim_sizes']]
 
-    # p['tmp_size'] = p['tmp_2'].shape[0]
+    p['tmp_size'] = p['tmp_2'].shape[0]
     p['tmp_sizes'] = [dim.shape[0] for dim in p['tmp_dims']]
 
-    p['flows'] = np.meshgrid(*(dim for i, dim in enumerate(p['tmp_dims'])))  # if i < 3))  # this creates a meshgrid for all our spatial input dimensions
-
-    tup = tuple([flow.reshape(p['n_2']**len(p['dim_sizes']), 1) for i, flow in enumerate(p['flows'])])
-    p['want'] = np.concatenate(tup, axis=1)
-
-    # if p['num_spatial_dims'] == 2:
-    #     [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
-    #     p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2']**2, 1), p['flow_y'].reshape(p['n_2']**2, 1)), axis=1)
-    # elif p['num_spatial_dims'] == 3:
-    #     [p['flow_x'], p['flow_y'], p['flow_z']] = np.meshgrid(p['tmp_2'], p['tmp_2'], p['tmp_2'])
-    #     p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2'] ** 3, 1), p['flow_y'].reshape(p['n_2'] ** 3, 1),
-    #                                 p['flow_z'].reshape(p['n_2'] ** 3, 1)), axis=1)
-    # else:
-    #     raise Exception("Cannot handle this number of dims for flows")
+    # p['flows'] = np.meshgrid(*(dim for i, dim in enumerate(p['tmp_dims'])))  # if i < 3))  # this creates a meshgrid for all our spatial input dimensions
     #
-    # p['want'] = np.zeros( (p['tmp_size']**p['num_spatial_dims'], p['num_spatial_dims']) )
+    # tup = tuple([flow.reshape(p['n_2']**len(p['dim_sizes']), 1) for i, flow in enumerate(p['flows'])])
+    # p['want'] = np.concatenate(tup, axis=1)
+
+    if p['num_spatial_dims'] == 2:
+        [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
+        p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2']**2, 1), p['flow_y'].reshape(p['n_2']**2, 1)), axis=1)
+    elif p['num_spatial_dims'] == 3:
+        [p['flow_x'], p['flow_y'], p['flow_z']] = np.meshgrid(p['tmp_2'], p['tmp_2'], p['tmp_2'])
+        p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2'] ** 3, 1), p['flow_y'].reshape(p['n_2'] ** 3, 1),
+                                    p['flow_z'].reshape(p['n_2'] ** 3, 1)), axis=1)
+    else:
+        raise Exception("Cannot handle this number of dims for flows")
+
+    p['want'] = np.zeros( (p['tmp_size']**p['num_spatial_dims'], p['num_spatial_dims']) )
 
     # variable dimensions
     # for i in range(p['tmp_size']**p['num_spatial_dims']):
 
 
-    # for i in range(p['tmp_size']):
-    #     for j in range(p['tmp_size']):
-    #         p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
-    #         p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
-    #
-    # for i in range(p['tmp_size']):
-    #     for j in range(p['tmp_size']):
-    #         for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
-    #             computed = k + (j * p['tmp_size']) + (i * p['tmp_size'] ** 2)
-    #             print(f"Computed: {computed}")
-    #             p['want'][computed][0] = p['tmp_2'][k]
-    #             p['want'][computed][1] = p['tmp_2'][j]
-    #             p['want'][computed][2] = p['tmp_2'][i]
+    for i in range(p['tmp_size']):
+        for j in range(p['tmp_size']):
+            p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
+            p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
+
+    for i in range(p['tmp_size']):
+        for j in range(p['tmp_size']):
+            for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
+                computed = k + (j * p['tmp_size']) + (i * p['tmp_size'] ** 2)
+                # print(f"Computed: {computed}")
+                p['want'][computed][0] = p['tmp_2'][k]
+                p['want'][computed][1] = p['tmp_2'][j]
+                p['want'][computed][2] = p['tmp_2'][i]
 
     # p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
     # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
@@ -107,8 +120,14 @@ def adjust_params(p):
     diffs = [dim[np.newaxis, :] - dim[:, np.newaxis] for dim in alls]
     p['k_ss'] = unbound_vec_laplace_kernel(diffs, p)
 
+    print(type(p['d_to_0']))
+    for ele in copy.deepcopy(p['theta_d']):
+        print(type(ele))
 
-    # p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ] idk why we need this?
+
+    # p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]
+    p['theta_0'] = [ ele  for ele in copy.deepcopy(p['theta_d']) ]
+
 
     p['y_0'] = [ p['r_0'], p['theta_d'] ] # p['theta_0'] ]
     p['y_0'] = np.asarray( [item for sublist in p['y_0'] for item in sublist] ) # flatten and turn to numpy array
@@ -194,16 +213,19 @@ def get_params():
     parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
 
     # INTS
+    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=50)
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=800)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=300)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=345)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=3) # 2
+
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=6787) #None #1992)
+    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=1) # 2
+
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
@@ -282,12 +304,17 @@ def get_params():
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
+
+    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+                                            default='/home/tannort5/repos/wind_estimation/runs/')
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
-    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/tannort5/repos/wind_estimation/runs/')
+    #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+    #                    default='/home/grant/Desktop/research/Research code/wind_estimation/runs/')#'/home/tannort5/repos/wind_estimation/runs/')
+    #parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
+    #                    default='/home/grant/Desktop/research/Research code/wind_estimation/t_board/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/tannort5/repos/wind_estimation/t_board/')
+                       default='/home/tannort5/repos/wind_estimation/t_board/')
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/home/nvidia/tannort5/wind_estimation/runs/')
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
@@ -308,7 +335,7 @@ def get_params():
     parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--show_central_quiver", help="Whether or not to show central quiver plot only",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_animations", help="Whether or not to save error animations",
@@ -391,7 +418,7 @@ def get_params():
     parser.add_argument("--run_dec_semi_exact", help="Whether or not to run the decentralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_sgpr", help="Whether or not to run the decentralized sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_semi_sgpr", help="Whether or not to run the decentralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
@@ -426,6 +453,9 @@ def pretty_print_params(params):
     for k, v in params.items():
         if 'numpy' in str(type(v)) and not(params['print_whole_arrays']):
             v = 'Numpy Array with shape: ' + str(v.shape)
+        if 'list' in str(type(v)) and len(v) > 0:
+            if 'numpy' in str(type(v[0])):
+                v = 'List has numpy array elements of shape: ' + str(v[0].shape)
         print("{:<50} {:<25}".format(k, str(v)))
     print()
 
