@@ -164,9 +164,9 @@ def main(p, lock=None):
 
         if p['lawn_mower']:
             for g, ag in enumerate(agents):
-                ag.current_position = r[p["num_spatial_dims"]*g:p["num_part"]*g+p["num_spatial_dims"]]
+                ag.current_position = r[p["num_spatial_dims"]*g:p["num_spatial_dims"]*g+p["num_spatial_dims"]] # grab xyz etc from r [x1, y1, z1, x2, y2, z2]
                 ag.current_heading = theta[2*g:2*g+2]
-                ag.path_coordsx.append(ag.current_position[0])
+                ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
                 ag.path_coordsy.append(ag.current_position[1])
                 ag.path_coordsz.append(ag.current_position[2])
 
@@ -589,6 +589,8 @@ def main(p, lock=None):
     print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
     current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[0].path_coordsx, pathsy=agents[0].path_coordsy,
                                       pathsz=agents[0].path_coordsz)
+    current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[1].path_coordsx, pathsy=agents[1].path_coordsy,
+                                      pathsz=agents[1].path_coordsz)
     return
 
 

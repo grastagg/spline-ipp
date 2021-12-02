@@ -148,7 +148,7 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     # eith = np.asarray([speed * [np.cos(theta[iter]), np.sin(theta[iter] )] for iter in range(theta.shape[0])])
 
     y_dot = eith #+ f
-    print("f",f)
+    # print("f",f)
 
     tmp_dot = K * (theta_d.reshape(2*p['num_part']) - theta)
     # print("tmp_dot", tmp_dot)

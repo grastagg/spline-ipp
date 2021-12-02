@@ -1263,6 +1263,7 @@ def current_state_fs_agents_non_tuple(r, headings, title_, p,pathsx = None,paths
     ax = helper_3d(ax, p['want'], size_s=1, alpha_=0.3)
 
     # Plot Agent Orientations
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
     for i in range(p["num_part"]):
         alpha = headings[i*2]
         beta  = headings[i*2+1]
@@ -1271,7 +1272,7 @@ def current_state_fs_agents_non_tuple(r, headings, title_, p,pathsx = None,paths
         z_end = r[i * p["num_spatial_dims"]+2] + 5 * np.cos(beta)
         xa, ya, za = np.array([r[i*p["num_spatial_dims"]] , x_end]), np.array([r[i * p["num_spatial_dims"]+1], y_end]), np.array([r[i * p["num_spatial_dims"]+2], z_end])
 
-        ax.plot(xa, ya, za, color='red', linewidth=.5)
+        ax.plot(xa, ya, za, color=colors[i], linewidth=.5)
 
     # Plot Agent Positions
     ax = helper_3d_non_tuple(ax, r, p, color='m', size_s=15)

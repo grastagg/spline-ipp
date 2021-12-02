@@ -16,7 +16,8 @@ class LawnMowerControl:
         #                                  self.waypoints.imag.reshape(self.waypoints.shape[0],1)), axis=1)
 
         # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
-        self.waypoints = np.asarray([[0,0,0],[50,50,50],[0,50,0]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
+        # both agents' waypoints are intialized here and one of them will go backwards through these
+        self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
         self.current_waypoint = 0
         self.kp = .5  # Proportional Gain
