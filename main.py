@@ -599,32 +599,48 @@ def main(p, lock=None):
                                           pathsz=agents[1].path_coordsz)
     return
 
-def super_simple_quiver(X, Y, U, V):
-    import matplotlib.pyplot as plt
-    fig, ax = plt.subplots()
-    ax.set_aspect('equal')
-    t = "2D Random Exponential Vector-Field"
-    plt.title(t)
-    plt.quiver(X, Y, U, V, color='grey', pivot='tip')
-    plt.show()
-    print("fone")
+# def super_simple_quiver(X, Y, U, V):
+#     import matplotlib.pyplot as plt
+#     fig, ax = plt.subplots()
+#     plt.scatter(X, Y, color='blue', s=10, alpha=0.5)
+#     ax.set_aspect('equal')
+#     t = "2D Random Exponential Vector-Field"
+#     plt.title(t)
+#     plt.quiver(X, Y, U, V, color='grey', pivot='tail')
+#     plt.show()
+#     print("fone")
+#
+# def explore_wind():
+#     import numpy as np
+#     import gstools as gs
+#
+#     x = np.arange(10)
+#     y = np.arange(10)
+#
+#     dims = 2
+#
+#     model = gs.Exponential(dim=dims, var=5, len_scale=5)  # gs.Gaussian(dim=2, var=1, len_scale=10)
+#     srf = gs.SRF(model, generator="VectorField", seed=532)
+#
+#     tmp_2 = x
+#     tmp_size = tmp_2.shape[0]
+#     meshee = np.zeros((tmp_size ** dims, dims))
+#     for i in range(tmp_size):
+#         for j in range(tmp_size):
+#             meshee[(j + (tmp_size * i))][0] = tmp_2[j]
+#             meshee[(j + (tmp_size * i))][1] = tmp_2[i]
+#     # srf(meshee, mesh_type='unstructured')
 
-def explore_wind():
-    import numpy as np
-    import gstools as gs
 
-    x = np.arange(20)
-    y = np.arange(20)
-
-    model = gs.Exponential(dim=2, var=3, len_scale=5)  # gs.Gaussian(dim=2, var=1, len_scale=10)
-    srf = gs.SRF(model, generator="VectorField", seed=35)
     srf((x, y), mesh_type="structured")
     srf.plot()
     field = srf.field
     fields = [field[i,...] for i in range(field.shape[0])]
-    meshed = np.meshgrid(x, y)
-    super_simple_quiver(meshed[0], meshed[1], fields[0], fields[1])
-    srf.unstructured([np.asarray([0, 1, 2, 3, 4]), np.asarray([0, 0, 0, 0, 0])])
+    # meshed = np.meshgrid(x, y)
+
+    super_simple_quiver(meshee[:, 0], meshee[:, 1], fields[0], fields[1])
+    #super_simple_quiver(meshed[0], meshed[1], fields[0], fields[1])
+    # srf.unstructured([np.asarray([0, 1, 2, 3, 4]), np.asarray([0, 0, 0, 0, 0])])
     print("done") # TODO: create 3d wind-field next and plot it and play with smoothness, this should work though
 
 if __name__ == '__main__':
@@ -641,7 +657,7 @@ if __name__ == '__main__':
         sys.stdout = open(file_, 'w')
     start = time.time()
 
-    explore_wind()
+    #explore_wind()
 
     # -------------- MULTI-THREADING --------------
     if p['use_multiplexing']:
