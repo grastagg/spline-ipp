@@ -2,13 +2,13 @@ import numpy as np
 import gstools as gs
 import matplotlib.pyplot as plt
 
-class Filter(object):
-    def __init__(self, p):
-        self.p = p
+class Wind_Generator(object):
+    def __init__(self):
         self.dim = None
         self.srf = None
         self.test_points = None
         self.test_point_field = None
+        self.model_type, self.variance, self.length_scale, self.rand_seed = None, None, None, None
 
     def spatial_random_field(self, model_type, dimension, variance, length_scale, seed_in=23):
         '''
@@ -32,6 +32,7 @@ class Filter(object):
 
         model = mod_type(dim=dimension, var=variance, len_scale=length_scale)
         srf = gs.SRF(model, generator="VectorField", seed=seed_in)
+        self.model_type, self.variance, self.length_scale, self.rand_seed = model_type, variance, length_scale, seed_in
         self.dim = dimension
         self.srf = srf
 
@@ -40,7 +41,7 @@ class Filter(object):
         '''
             Sample from the SRF
             vector_list: List of 1D numpy arrays that represent the points for each corresponding dimension
-            return: n dimensional numpy array of the input points and their corresponding vector-field values
+            return: n dimensional numpy array of input points and their vector-field values, will be n x dims
         '''
         assert (self.dim is not None and self.srf is not None)
         assert len(vector_lst) == self.dim
@@ -49,20 +50,25 @@ class Filter(object):
 
         # unstructured ensures it takes our vectors as is, structured would make a meshgrid and then find the field
         self.srf( vector_tups, mesh_type='unstructured')
+        field = self.srf.field.T
 
         if test_points_bool:
-            self.test_points = vector_lst
-            self.test_point_field = self.srf.field
+            vector_tups = tuple([vec_lst.reshape(-1, 1) for vec_lst in vector_lst])
+            self.test_points = np.concatenate(vector_tups, axis=1)
+            self.test_point_field = field
 
-        return self.srf.field  # TODO: check dimensions here
+        return field
 
     def plot_2D_test_points(self, show, save):
         fig, ax = plt.subplots()
         ax.set_aspect('equal')
-        plt.title("2D Vector Field")
+        t = "2D Vector Field - Model: " + self.model_type + " - Var: " + str(self.variance) + " - Len Scale: " + \
+            str(self.length_scale) + " - Rand Seed: " + str(self.rand_seed)
+        plt.title(t)
 
         X, Y = self.test_points[:, 0], self.test_points[:, 1]
         U, V = self.test_point_field[:, 0], self.test_point_field[:, 1]
+        plt.scatter(X, Y, color='blue', s=10, alpha=0.5)
         plt.quiver(X, Y, U, V, color='grey', pivot='tip')
         if save:
             pass  # TODO: implement this if needed
@@ -71,7 +77,9 @@ class Filter(object):
     def plot_3D_test_points(self, show, save):
         ax = plt.figure().add_subplot(projection='3d')
         # ax.set_aspect('equal')
-        plt.title("3D Vector Field")
+        t = "3D Vector Field - Model: " + self.model_type + " - Var: " + str(self.variance) + " - Len Scale: " + \
+            str(self.length_scale) + " - Rand Seed: " + str(self.rand_seed)
+        plt.title(t)
 
         X, Y, Z = self.test_points[:, 0], self.test_points[:, 1], self.test_points[:, 2]
         U, V, W = self.test_point_field[:, 0], self.test_point_field[:, 1], self.test_point_field[:, 2]
@@ -82,9 +90,9 @@ class Filter(object):
             plt.show()
 
     def plot_test_point_field(self, show=True, save=False):
-        if len(self.test_points) == 2:  # 2D case
+        if self.test_points.shape[1] == 2:  # 2D case
             self.plot_2D_test_points(show, save)
-        elif len(self.test_points) == 3:  # 3D case
+        elif self.test_points.shape[1] == 3:  # 3D case
             self.plot_3D_test_points(show, save)
         else:
             raise Exception("Cannot plot when the dimensions of the test_points variable is not 2D or 3D.")

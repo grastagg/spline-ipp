@@ -4,6 +4,7 @@ import math
 import random
 import argparse
 import numpy as np
+from generate_wind.Wind_Gen import Wind_Generator
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel
 
 def get_rand_range_complex(lower, upper):
@@ -203,6 +204,16 @@ def adjust_params(p):
     else:
         p['2D'] = False
 
+    # ---------- Create object for generating wind-field ----------
+    vector_lst = [p['want'][:, i] for i in range(p['want'].shape[1])]  # this will get the column dimension that we want
+
+    p['wind_generator'] = Wind_Generator()
+    p['wind_generator'].spatial_random_field(p['wind_function'], p['num_spatial_dims'], p['wind_variance'], p['wind_len_scale'], seed_in=p['random_seed'])
+    p['wind_generator'].sample_field(vector_lst, test_points_bool=True)
+    p['wind_generator'].plot_test_point_field(show=True, save=False)
+    # ---------- Create object for generating wind-field ----------
+    import sys
+    sys.exit(0)
     return p
 
 def get_params():
@@ -228,7 +239,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=73) #None #1992)
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3535) #None #1992)
     parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
@@ -236,6 +247,8 @@ def get_params():
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
+    parser.add_argument('--wind_variance', type=int, help='Variance for wind-field creation', default=2)
+    parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
     # Tune Ints
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=2)
@@ -305,6 +318,7 @@ def get_params():
 
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
+    parser.add_argument('--wind_function', type=str, help='Which function to use for creating wind_field', default='Exponential')#'Gaussian')
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
