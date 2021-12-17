@@ -127,7 +127,16 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     theta = y[ (N*p["num_spatial_dims"]): ]
     # print("theta",theta)
 
-    f = get_beta(r, boundary, p)
+    # ------ REPLACES GET BETA ------
+    # adjust r to come in according to the correct column form [[x1, y1, z1], [x2, y2, z2], ... ]
+    # nsd = p['num_spatial_dims']
+    # column_dims = np.stack( [ r[ i*nsd : ((i*nsd) + nsd)] for i in range( int(r.shape[0]/nsd) )] )
+    # f_field = get_beta(column_dims, boundary, p)
+    # f = f_field.flatten().reshape(1, -1)
+    f = get_beta_wrapper(r, boundary, p)
+    # f = get_beta(r, boundary, p)
+    # ------ REPLACES GET BETA ------
+    # f = get_beta(r, boundary, p)  # OLD GET_BETA
 
     # eith = np.asarray( [ np.exp(t) * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0]) ] )
     speed = 3
@@ -159,17 +168,49 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
         y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
     return y_dot
 
+# ------ REPLACES GET BETA ------
+def get_beta_wrapper(r, boundary, p, flatten=True):
+    '''
+        This is a wrapper for the legacy code pieces that need to turn the r data into the correct format
+        Not all the methods need to use this method, they can access get_beta directly, this is for the
+        methods that have r in the format of [x, y, x,y, x,y] etc. this will return the f field in the
+        correct format as well which is the same format as r...the other method returns everything in
+        terms of columns which makes more sense, but we don't want to re-write all the code so we
+        wrap it for legacy
+    '''
+    nsd = p['num_spatial_dims']
+    column_dims = np.stack([r[i * nsd: ((i * nsd) + nsd)] for i in range(int(r.shape[0] / nsd))])
+    f = get_beta(column_dims, boundary, p)
+    if flatten:
+        f = f.flatten().reshape(-1, 1)
+    return f
 
-def get_beta( r, boundary, p ):
+def get_beta(r, boundary, p):
     '''
-        Gets Beta
-        :param r: The current position of the particle in a complex number form?
-        :param boundary: The boundary of the windfield in complex number form?
-        :param p: The parameters of the whole run
-        :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
+        r comes in where the number of columns is the number of dimensions
+        example: [ [x1, y1, z1], [x2, y2, z2] ... ]
     '''
-    # print("test",get_estimated_beta( r, p['a_r'], boundary))
-    return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary)])#, get_estimated_beta(r, p['a_i'], boundary), get_estimated_beta( r, p['a_r'], boundary)] )
+
+    nsd = p['num_spatial_dims']
+    # stacked_r = np.stack([r[i * nsd:i * nsd + nsd] for i in range(p['num_part'])])
+    # ^^ stacks r such that it is in the form of columns of [[x, y], [x, y], ..., [x,y]]
+    r_vector = [r[:, i] for i in range(r.shape[1])]
+    # ^^ turns the stacks into array of arrays with form [ array[x,y], array[x,y], ..., ] don't ask why
+    f_field = p['wind_generator'].sample_field(r_vector, test_points_bool=False)
+    # this var comes back and shows the wind-field in each corresponding column of input
+    return f_field
+# ------ REPLACES GET BETA ------
+
+# def get_beta( r, boundary, p ):
+#     '''
+#         Gets Beta
+#         :param r: The current position of the particle in a complex number form?
+#         :param boundary: The boundary of the windfield in complex number form?
+#         :param p: The parameters of the whole run
+#         :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
+#     '''
+#     # print("test",get_estimated_beta( r, p['a_r'], boundary))
+#     return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary)])#, get_estimated_beta(r, p['a_i'], boundary), get_estimated_beta( r, p['a_r'], boundary)] )
 
 
 def get_estimated_beta( r, a, boundary ):

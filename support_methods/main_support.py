@@ -301,8 +301,13 @@ def position_calculations(p, t_span, fixed_step_size, theta_in):
     # get initial starting conditions for next iteration
     p['y_0'] = y[-1]
     r = r[-1]
-    # z=[0,0,0]
-    z = get_beta(r, p['boundary'], p)
+
+    nsd = p['num_spatial_dims']
+    column_dims = np.stack([r[i * nsd: ((i * nsd) + nsd)] for i in range(int(r.shape[0] / nsd))])
+    f_field = get_beta(column_dims, p['boundary'], p)
+    z = f_field.flatten().reshape(1, -1)
+    # z = get_beta(r, p['boundary'], p)
+
     if p['add_noise']:
         noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
         z = (z.transpose() + noise).flatten()

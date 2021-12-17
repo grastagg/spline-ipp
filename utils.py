@@ -212,8 +212,7 @@ def adjust_params(p):
     p['wind_generator'].sample_field(vector_lst, test_points_bool=True)
     p['wind_generator'].plot_test_point_field(show=True, save=False)
     # ---------- Create object for generating wind-field ----------
-    import sys
-    sys.exit(0)
+
     return p
 
 def get_params():
@@ -233,7 +232,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -246,7 +245,7 @@ def get_params():
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
-    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=3)
+    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
     parser.add_argument('--wind_variance', type=int, help='Variance for wind-field creation', default=2)
     parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
     # Tune Ints
@@ -423,7 +422,7 @@ def get_params():
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",

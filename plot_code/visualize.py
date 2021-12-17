@@ -11,7 +11,7 @@ from matplotlib.lines import Line2D
 from scipy.signal import savgol_filter
 import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
-from ode import get_beta, get_estimated_beta
+from ode import get_beta, get_estimated_beta, get_beta_wrapper
 
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
@@ -393,8 +393,15 @@ def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     alen = bound#.real
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
-    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    # added this section line for wind-field changes
+    combined = []
+    for x, y in zip(X.flatten(), Y.flatten()):
+        combined.append(x)
+        combined.append(y)
+    ac = np.array(combined)
+    beta = get_beta_wrapper(ac, bound, p, flatten=False) # get_beta(X + Y * 1j, bound, p).reshape(X.shape)
     q_len = 7
+    # this section of code is broken for the 3 dim case # IMPORTANT
     U = q_len * beta.real + 0 * X
     V = q_len * beta.imag + 0 * Y
     true_x = p['want'][:, 0]

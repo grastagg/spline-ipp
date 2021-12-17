@@ -59,14 +59,28 @@ def parametric_error( x_hat2_r, x_hat2_i, p ):
 def non_parametric_error(gp_x, gp_y, p):
     bound = p['boundary']
     [X, Y] = get_spaced_X_Y(p)
-    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
 
-    # wind_est = agent.get_gp_x() + 1j * agent.get_gp_y()
-    wind_est = gp_x + 1j * gp_y
-    wind_est_2 = wind_est.reshape(X.shape)
-    diff = (beta - wind_est_2)
+    # added this section line for wind-field changes
+    combined = []
+    for x, y in zip(X.flatten(), Y.flatten()):
+        combined.append(x)
+        combined.append(y)
+    ac = np.array(combined)
+    nsd = p['num_spatial_dims']
+    column_dims = np.stack([ac[i * nsd: ((i * nsd) + nsd)] for i in range(int(ac.shape[0] / nsd))])
+    beta = get_beta(column_dims, bound, p)
+    # beta comes out as np.array that is num_points x spatial_dims e.g. 400 x 2
+    # beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    # added this section line for wind-field changes
+
+    wind_est = np.concatenate((gp_x.reshape(-1,1), gp_y.reshape(-1,1)), axis=1) #gp_x + 1j * gp_y
+    # wind_est is put into the same shape as beta
+
+    diff = (beta - wind_est)
     summed = np.sum(np.sqrt( diff.real**2 + diff.imag**2 ))
-    non_param_err = summed / (beta.shape[0] * beta.shape[1])
+    non_param_err = summed / beta.shape[0]
+    # non_param_err = summed / (beta.shape[0] * beta.shape[1])
+
     return non_param_err
 
 def semi_parametric_error(est_X, est_Y, a_r_close, a_i_close, p, murphy_check=False):
