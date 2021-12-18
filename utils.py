@@ -213,6 +213,12 @@ def adjust_params(p):
     p['wind_generator'].plot_test_point_field(show=True, save=False)
     # ---------- Create object for generating wind-field ----------
 
+    p['file_mods'], p['file_times'] = {}, {}
+    p['cov_threshold_counter_'] = -1
+
+    p['t_span'] = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
+    p['fixed_step_size'] = p['t_span'][:2]
+
     return p
 
 def get_params():
@@ -279,6 +285,7 @@ def get_params():
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
+    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=1)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)

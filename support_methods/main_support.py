@@ -1,13 +1,108 @@
+import sys
 import pickle
 import numpy as np
 from termcolor import colored
 from ode import calc_ode45, get_beta
+from sparse.sparse_GPR import sparse_gpr
 import matplotlib.animation as animation
-from plot_code.visualize import animated_error_plots
+from semi_sparse.semi_sparseGPR import semi_SGPR
 from utils import pretty_print_params, get_spaced_X_Y
+from path_planning.lawn_mower_control import LawnMowerControl
+from filters.consensus_filter import consensus_initialization
 from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
+from plot_code.visualize import animated_error_plots, current_state_fs_agents
+
 np.set_printoptions(threshold=100000)
 # # # # # Methods that support the main.py file # # # # #
+
+def perform_path_planning(agents, lawn_mowers, theta_in, p):
+    ''' Find the correct heading for each agent for this time step '''
+    if p['lawn_mower']:
+        for k, age in enumerate(agents):
+            theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
+            age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
+    else:
+        raise Exception("No other path planner supported at this time")
+    return theta_in, agents
+
+def initialize_lawn_mowers(agents, p):
+    '''
+        Initialize the path planning for the LawnMower option
+        Outputs lawn_mowers and the theta_in variable essential
+        for the position calculation in main
+    '''
+    lawn_mowers, theta_in = None, None
+    if p['lawn_mower']:
+        lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
+        theta_in = np.zeros((p['num_part'],p['num_spatial_dims'] - 1))
+    if p['lawn_mower']:
+        for i, agent in enumerate(agents):
+            if i % 2 != 0:  # meaning its even
+                lawn_mowers[i].waypoints = np.flip(lawn_mowers[i].waypoints)
+    return lawn_mowers, theta_in
+
+def create_GP_models(agents, p):
+    ''' Create lists of models for the number of agents we are using, each agent has their own model '''
+    sparse_models = [sparse_gpr(p, i) for i in range(len(agents))]
+    cent_sparse_gpr = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
+    semi_SGPRs = [semi_SGPR(p, i) for i in range(len(agents))]
+    cent_semi_sgpr = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
+    central_sparse = [cent_sparse_gpr, cent_semi_sgpr]
+    return sparse_models, cent_sparse_gpr, semi_SGPRs, cent_semi_sgpr, central_sparse
+
+def determine_sig_rad(p):
+    ''' Determine the significance radius given the sig factor and length scale and sigma_f '''
+    significance_factor = p['sig_factor']
+    length_scale = p['length_scale']
+    sigma_f = p['sigma_f']
+    sig_rad = (np.log(significance_factor) / (sigma_f * -length_scale))
+    print(f"Significance Radius: {sig_rad}")
+    return significance_factor, length_scale, sigma_f, sig_rad
+
+def get_cfp(p):
+    cfp = None
+    if p['decentralized_filter'] == 'consensus':
+        cfp = consensus_initialization(p)  #
+    return cfp
+
+def plot_if_3D(p):
+    ''' Will only plot if it is 3D '''
+    if len(p['dim_sizes']) > 2:  # i.e. not 2D
+        current_state_fs_agents(p['r_0'], p['theta_d'], "Current State", p)
+
+def write_stdout(p):
+    '''
+        Takes in the parameters and if stdout_to_file bool
+        is set to True then it will write all stdout to
+        the specified file
+    '''
+    if p['stdout_to_file']:
+        file_ = p['runs_dir'] + p['run_name'] + "/out.txt"
+        sys.stdout = open(file_, 'w')
+
+def set_empty_lists_for_cent_p():
+    '''
+        This method creates all the lists that gather information
+        from the centralized runs that we use for plotting and
+        evaluating tests
+    '''
+    cent_results_p = {}
+    cent_results_p['norm_nees'], cent_results_p['semi_nees'], cent_results_p['coeffs_r'] = [], [], []
+    cent_results_p['coeffs_i'], cent_results_p['coeffs_P'], cent_results_p['gpr_r'] = [], [], []
+    cent_results_p['gpr_i'], cent_results_p['gpr_cov'], cent_results_p['semi_r'] = [], [], []
+    cent_results_p['semi_i'], cent_results_p['semi_cov'] = [], []
+    cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'] = [], []
+    cent_results_p['cent_semi_param_err'], cent_results_p['cent_total_cov_sums'] = [], []
+    cent_results_p['cent_sparse_gpr_err'], cent_results_p['cent_semi_sgpr_err'] = [], []
+    cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
+    cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
+    cent_results_p['all_r'], cent_results_p['all_z'] = [], []
+    cent_results_p['cent_gp_time'], cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time'] = [], [], []
+    cent_results_p['cent_p_time'] = []
+    cent_results_p['cent_gp_trace'], cent_results_p['cent_sgp_trace'], cent_results_p['cent_semi_sgp_trace'] = [], [], []
+    cent_results_p['bhatta_cent_gp_to_sgp'], cent_results_p['bhatta_cent_semi_to_ssgp'] = [], []
+    cent_results_p['central_time_step_cluster'] = []
+    return cent_results_p
 
 # # # # # # # # # # # # # # # # # # # Non-credible Indices Calculations # # # # # # # # # # # # # # # # # # #
 def NCI_results(agents, cent_results_p, p):
@@ -288,8 +383,13 @@ def post_semi_agent_errors(agents):
     semi_param_err = [agent.semi_param_err_post_list for agent in agents]
     return semi_param_err
 
-def position_calculations(p, t_span, fixed_step_size, theta_in):
-    t, y = calc_ode45(fixed_step_size, theta_in, p)
+def position_calculations(p, theta_in):
+    '''
+        Using the ode45 calculator we are able to compute
+        the positions of each agent after one time step
+        according to the generated wind-field and heading
+    '''
+    t, y = calc_ode45(p['fixed_step_size'], theta_in, p)
     # print("y_ode",y)
     # write_y(i, y)
     # get r out of y

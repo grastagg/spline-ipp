@@ -19,19 +19,15 @@ warnings.filterwarnings("ignore")
 from threading import Thread, Lock
 from message import JSON_Message_SGPR
 from gpr.gp import murphy_semi_method
-from sparse.sparse_GPR import sparse_gpr
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
 from gpr.kernels import vec_laplace_kernel
 from file_methods import update_dicts_from_files
-from semi_sparse.semi_sparseGPR import semi_SGPR
 from torch.utils.tensorboard import SummaryWriter
 from multiplex.multiplex_class import multiplexing
 from multiplex.server_of_socketserver import start_stuff
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
-from path_planning.lawn_mower_control import LawnMowerControl
-from filters.consensus_filter import consensus_initialization
 from path_planning.Controller import get_theta_from_controller
 from decentralized.main_decentralized import decentralized_main
 from clustering.cluster_positions import cluster_past_positions
@@ -43,12 +39,14 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
-    current_state_fs_agents, visualize_cov, current_state_fs_agents_non_tuple
+    visualize_cov, current_state_fs_agents_non_tuple
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
-    ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements
+    ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
+    plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
+    initialize_lawn_mowers, perform_path_planning
 
 
 # # -------------- MULTI-THREADING --------------
@@ -60,108 +58,67 @@ from support_methods.main_support import print_details, save_tune_data_from_main
 # # -------------- MULTI-THREADING --------------
 
 def main(p, lock=None):
+    '''
+        def main(p, lock=None) is the method that directs the flow of each
+        test, it calls all the sub-processes for each test
+        - p is a var that comes in as a dictionary with keys that are strings
+        with names corresponding to what is set in utils.py
+        - lock=None is used for the multi-threading section...not sure if
+        it is currently being used
+    '''
+
+    ''' Print parameters of the run to record what was set for these results '''
     print_details(p)
 
-    if len(p['dim_sizes']) > 2:  # i.e. not 2D
-        current_state_fs_agents(p['r_0'], p['theta_d'], "Current State", p)
-        # visualize_cov(p['k_ss'], "3D Kss")
+    plot_if_3D(p)
 
+    ''' Lists to store various values below '''
+    all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z, my_file_size, clusters = [], [], [], [], [], [], \
+                                                                                             [], [], [], [], []
 
-    p['file_mods'], p['file_times'] = {}, {}
-    all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z = [], [], [], [], [], [], [], [], []
-    my_file_size = []
+    ''' Create lists and dicts to store our centralized results '''
+    cent_results_p = set_empty_lists_for_cent_p()
 
-    cent_results_p = {}
-    cent_results_p['norm_nees'], cent_results_p['semi_nees'], cent_results_p['coeffs_r'] = [], [], []
-    cent_results_p['coeffs_i'], cent_results_p['coeffs_P'], cent_results_p['gpr_r'] = [], [], []
-    cent_results_p['gpr_i'], cent_results_p['gpr_cov'], cent_results_p['semi_r'] = [], [], []
-    cent_results_p['semi_i'], cent_results_p['semi_cov'] = [], []
-    cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'] = [], []
-    cent_results_p['cent_semi_param_err'], cent_results_p['cent_total_cov_sums'] = [], []
-    cent_results_p['cent_sparse_gpr_err'], cent_results_p['cent_semi_sgpr_err'] = [], []
-    cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
-    cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
-    cent_results_p['all_r'], cent_results_p['all_z'] = [], []
-    cent_results_p['cent_gp_time'], cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time'] = [], [], []
-    cent_results_p['cent_p_time'] = []
-    cent_results_p['cent_gp_trace'], cent_results_p['cent_sgp_trace'], cent_results_p['cent_semi_sgp_trace'] = [], [], []
-    cent_results_p['bhatta_cent_gp_to_sgp'], cent_results_p['bhatta_cent_semi_to_ssgp'] = [], []
-    cent_results_p['central_time_step_cluster'] = []
-
-    # Initializations
+    ''' Initialize Agents and their Dirs '''
     agents = create_agents(p)
     p, agents = add_agent_dirs(p, agents)
-    t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
-    fixed_step_size = t_span[:2]
+
+    ''' Create counter variables '''
     non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
-    p['cov_threshold_counter_'] = -1
 
-    pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1 # 1.0, 0.2, 0.3 long time
+    ''' Create lists of models for the number of agents we are using, each agent has their own model '''
+    sparse_models, cent_sparse_gpr, semi_SGPRs, cent_semi_sgpr, central_sparse = create_GP_models(agents, p)
 
-    sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
-    cent_sparse_gpr = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
-    semi_SGPRs = [ semi_SGPR(p, i) for i in range(len(agents)) ]
-    cent_semi_sgpr = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
-    central_sparse = [ cent_sparse_gpr, cent_semi_sgpr ]
+    ''' Returns dictionary of parameters for the consensus filter '''
+    cfp = get_cfp(p)
 
-    cfp = None
-    if p['decentralized_filter'] == 'consensus':
-        cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
-
+    ''' Perform live plotting if Bool True '''
     if p['redraw_plot']:
         fig, plt_ax, plt_positions, plt_greedy_rad = initialize_interactive_plots(agents, p)
-    # TENSORBOARD WRITER
+
+    ''' Set up TensorBoard SummaryWriter '''
     writer = SummaryWriter(log_dir=p['t_board_dir'])
 
-    # Calculate length scale circle of significance radius
-    significance_factor = 0.8
-    length_scale = p['length_scale']
-    sigma_f = p['sigma_f']
-    p['sig_radius'] = (np.log(significance_factor) / (sigma_f * -length_scale))
-    print(f"Significance Radius: {p['sig_radius']}")
+    ''' Calculate length scale circle of significance radius '''
+    significance_factor, length_scale, sigma_f, p['sig_radius'] = determine_sig_rad(p)
 
-    additive_time_step = 0
+    ''' Initialize Path Planning for the LawnMower option '''
+    lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
 
-    clusters = []
-
-    # Path Planning
-    if p['lawn_mower']:
-        lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
-        theta_in = np.zeros((p['num_part'],p['num_spatial_dims'] - 1))
-    if p['lawn_mower']:
-        for i, agent in enumerate(agents):
-            if i % 2 != 0:  # meaning its even
-                lawn_mowers[i].waypoints = np.flip(lawn_mowers[i].waypoints)
-
-    print("Loop %s Times" % str(t_span.shape[0]))
-    for i in range( t_span.shape[0] ):
-        additive_time_step += fixed_step_size[-1]
-        ##### Interactive Plot Details #####
+    print(f"Loop {p['t_span'].shape[0]} Times")
+    for i in range( p['t_span'].shape[0] ):
+        ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
-        ##### Interactive Plot Details #####
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
 
-        if p['lawn_mower']:
-            for k, age in enumerate(agents):
-                theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
-                age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
+        ''' Get the correct heading according to our path planning '''
+        theta_in, agents = perform_path_planning(agents, lawn_mowers, theta_in, p)
+        ''' Get pose of each agent at this time step '''
+        p, r, z, theta = position_calculations(p, theta_in)
 
-        else:
-            # theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
-            raise Exception("No other path planner supported at this time")
-
-        # print("Starting Position Calculations...")
-        p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
-
-
-
-        # print("Positions have been calculated...")
-        # print("positions", r)
-        # print("current heading", theta)
-        # print("desired heading", theta_in)
-
+        ''' --- Stopped here --- ''' # IMPORTANT
         if p['lawn_mower']:
             for g, ag in enumerate(agents):
                 flat_z = z.flatten()
@@ -174,14 +131,6 @@ def main(p, lock=None):
                 if p['num_spatial_dims'] == 3:
                     ag.path_coordsz.append(ag.current_position[2])
 
-        # current_state_fs_agents_non_tuple(r, theta, "test", p,pathsx = agents[0].path_coordsx,pathsy = agents[0].path_coordsy,pathsz = agents[0].path_coordsz)
-        # r_s.append(r[0])
-        # z_s.append(z[0][0])
-        # if p['num_part'] > 1:
-        #     r_s_1.append(r[1])
-        #     z_s_1.append(z[0][1])
-
-        # check_for_collisions(r, p)  # check if any of the agents have collided with each other
 
         all_r.append(r)
         all_z.append(z)
@@ -599,65 +548,28 @@ def main(p, lock=None):
                                           pathsz=agents[1].path_coordsz)
     return
 
-# def super_simple_quiver(X, Y, U, V):
-#     import matplotlib.pyplot as plt
-#     fig, ax = plt.subplots()
-#     plt.scatter(X, Y, color='blue', s=10, alpha=0.5)
-#     ax.set_aspect('equal')
-#     t = "2D Random Exponential Vector-Field"
-#     plt.title(t)
-#     plt.quiver(X, Y, U, V, color='grey', pivot='tail')
-#     plt.show()
-#     print("fone")
-#
-# def explore_wind():
-#     import numpy as np
-#     import gstools as gs
-#
-#     x = np.arange(10)
-#     y = np.arange(10)
-#
-#     dims = 2
-#
-#     model = gs.Exponential(dim=dims, var=5, len_scale=5)  # gs.Gaussian(dim=2, var=1, len_scale=10)
-#     srf = gs.SRF(model, generator="VectorField", seed=532)
-#
-#     tmp_2 = x
-#     tmp_size = tmp_2.shape[0]
-#     meshee = np.zeros((tmp_size ** dims, dims))
-#     for i in range(tmp_size):
-#         for j in range(tmp_size):
-#             meshee[(j + (tmp_size * i))][0] = tmp_2[j]
-#             meshee[(j + (tmp_size * i))][1] = tmp_2[i]
-#     # srf(meshee, mesh_type='unstructured')
-
-
-    srf((x, y), mesh_type="structured")
-    srf.plot()
-    field = srf.field
-    fields = [field[i,...] for i in range(field.shape[0])]
-    # meshed = np.meshgrid(x, y)
-
-    super_simple_quiver(meshee[:, 0], meshee[:, 1], fields[0], fields[1])
-    #super_simple_quiver(meshed[0], meshed[1], fields[0], fields[1])
-    # srf.unstructured([np.asarray([0, 1, 2, 3, 4]), np.asarray([0, 0, 0, 0, 0])])
-    print("done") # TODO: create 3d wind-field next and plot it and play with smoothness, this should work though
 
 if __name__ == '__main__':
-    # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
-    # seed_ = 6787
-    # random.seed(seed_)
-    # np.random.seed(seed_)
+    '''
+        The __main__ will: 
+        1). Gather the parameters for the run
+        2). Perform multi-threading for TX2 tests
+        3). Call the main() method for the actual run
+        4). Time the whole run to see how fast it was
+    '''
 
+    ''' 
+        Gather the parameters i.e. get them from argparse
+        Adjust the params meaning build K_ss and the 'want' var etc.
+    '''
     p = get_params()
     p = adjust_params(p)
 
-    if p['stdout_to_file']:
-        file_ = p['runs_dir'] + p['run_name'] + "/out.txt"
-        sys.stdout = open(file_, 'w')
-    start = time.time()
+    ''' Write all the stdout to a file if bool is set to True  '''
+    write_stdout(p)
 
-    #explore_wind()
+    ''' Start the timer for the whole run '''
+    start = time.time()
 
     # -------------- MULTI-THREADING --------------
     if p['use_multiplexing']:
@@ -712,6 +624,7 @@ if __name__ == '__main__':
 
     else:
     # -------------- MULTI-THREADING --------------
+        ''' Call the main method if multi-threading is not set to run '''
         main(p)
 
     print("The main method took: %s seconds" % str(time.time()-start))
