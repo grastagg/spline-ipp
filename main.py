@@ -46,7 +46,8 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
-    initialize_lawn_mowers, perform_path_planning
+    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, \
+    update_centralized_models
 
 
 # # -------------- MULTI-THREADING --------------
@@ -87,7 +88,7 @@ def main(p, lock=None):
     non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
 
     ''' Create lists of models for the number of agents we are using, each agent has their own model '''
-    sparse_models, cent_sparse_gpr, semi_SGPRs, cent_semi_sgpr, central_sparse = create_GP_models(agents, p)
+    sparse_models, semi_SGPRs, central_models = create_GP_models(agents, p)
 
     ''' Returns dictionary of parameters for the consensus filter '''
     cfp = get_cfp(p)
@@ -118,44 +119,31 @@ def main(p, lock=None):
         ''' Get pose of each agent at this time step '''
         p, r, z, theta = position_calculations(p, theta_in)
 
-        ''' --- Stopped here --- ''' # IMPORTANT
-        if p['lawn_mower']:
-            for g, ag in enumerate(agents):
-                flat_z = z.flatten()
-                n_angles = p['num_spatial_dims'] - 1
-                ag.current_position = r[p["num_spatial_dims"]*g:p["num_spatial_dims"]*g+p["num_spatial_dims"]] # grab xyz etc from r [x1, y1, z1, x2, y2, z2]
-                ag.current_heading = theta[n_angles * g: n_angles * g + n_angles]
-                ag.r, ag.z = ag.current_position, flat_z[p["num_spatial_dims"] * g: p["num_spatial_dims"] * g + p["num_spatial_dims"]]  #tuple(ag.current_position), tuple(ag.current_heading)
-                ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
-                ag.path_coordsy.append(ag.current_position[1])
-                if p['num_spatial_dims'] == 3:
-                    ag.path_coordsz.append(ag.current_position[2])
+        ''' Update all agent positions and path planning info '''
+        agents = update_agents_path_planning(agents, r, z, theta, p)
 
+        ''' Save off measurements/calculations '''
+        all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
 
-        all_r.append(r)
-        all_z.append(z)
-        # save off the position and wind measurement in a vector
-        p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
-
-        # start = time.time()
-        # ------------------------------ CENTRALIZED ------------------------------------------
+        ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
         print("Starting centralized...")
         s_time = time.time()
-        non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse, theta[-1].real)
+        central_models = update_centralized_models(r, z, p, cent_results_p, theta[-1].real, central_models)
+        # non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_models, theta[-1].real)
         print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
-        # ------------------------------ CENTRALIZED ------------------------------------------
+        ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
 
-        # ------------------------------ DECENTRALIZED ----------------------------------------
+        # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
         # print("Staring decentralized...")
         # s_time = time.time()
         # agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
         # print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
-        # ------------------------------ DECENTRALIZED ----------------------------------------
+        # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
 
 
 
-        # ------------------------------ SPARSE -----------------------------------------------
+        ''' ------------------------------ SPARSE ----------------------------------------------- '''
         if p['run_dec_sgpr']:
             # s_time = time.time()
             for i, agent in enumerate(agents):
@@ -181,10 +169,10 @@ def main(p, lock=None):
 
                 # print("------------AGENT %s LOCAL SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
             # print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
-        # ------------------------------ SPARSE -----------------------------------------------
+        ''' ------------------------------ SPARSE ----------------------------------------------- '''
 
 
-        # ------------------------------ SEMI-GPR ---------------------------------------------
+        ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
         if p['run_dec_param'] and p['run_dec_semi_sgpr']:
             for i, agent in enumerate(agents):
                 semi_sparse = semi_SGPRs[i]
@@ -204,7 +192,7 @@ def main(p, lock=None):
                 agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
                 agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
                 print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
-        # ------------------------------ SEMI-GPR ---------------------------------------------
+        ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
 
 
         # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----

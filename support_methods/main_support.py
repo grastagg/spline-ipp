@@ -15,6 +15,34 @@ from plot_code.visualize import animated_error_plots, current_state_fs_agents
 np.set_printoptions(threshold=100000)
 # # # # # Methods that support the main.py file # # # # #
 
+def save_measurements(r, z, all_r, all_z):
+    ''' Save off measurements from calculate positions method '''
+    all_r.append(r)
+    all_z.append(z)
+    temp_meas = np.asarray([r.real.transpose(), r.imag.transpose(), z.real, z.imag], dtype=object)
+    return all_r, all_z, temp_meas
+
+def update_agents_path_planning(agents, r, z, theta, p):
+    '''
+        This method is called after the calculate positions method
+        Essentially this method updates all the agent variables
+        that resulted from that method
+    '''
+    if p['lawn_mower']:
+        for g, ag in enumerate(agents):
+            flat_z = z.flatten()
+            n_angles = p['num_spatial_dims'] - 1
+            ag.current_position = r[p["num_spatial_dims"] * g:p["num_spatial_dims"] * g + p[
+                "num_spatial_dims"]]  # grab xyz etc from r [x1, y1, z1, x2, y2, z2]
+            ag.current_heading = theta[n_angles * g: n_angles * g + n_angles]
+            ag.r, ag.z = ag.current_position, flat_z[p["num_spatial_dims"] * g: p["num_spatial_dims"] * g + p[
+                "num_spatial_dims"]]  # tuple(ag.current_position), tuple(ag.current_heading)
+            ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
+            ag.path_coordsy.append(ag.current_position[1])
+            if p['num_spatial_dims'] == 3:
+                ag.path_coordsz.append(ag.current_position[2])
+    return agents
+
 def perform_path_planning(agents, lawn_mowers, theta_in, p):
     ''' Find the correct heading for each agent for this time step '''
     if p['lawn_mower']:
@@ -43,12 +71,21 @@ def initialize_lawn_mowers(agents, p):
 
 def create_GP_models(agents, p):
     ''' Create lists of models for the number of agents we are using, each agent has their own model '''
+    ''' Create models for each agent '''
     sparse_models = [sparse_gpr(p, i) for i in range(len(agents))]
-    cent_sparse_gpr = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
     semi_SGPRs = [semi_SGPR(p, i) for i in range(len(agents))]
-    cent_semi_sgpr = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
-    central_sparse = [cent_sparse_gpr, cent_semi_sgpr]
-    return sparse_models, cent_sparse_gpr, semi_SGPRs, cent_semi_sgpr, central_sparse
+
+    ''' Create centralized models '''
+    central_models = {}
+    if p['run_cent_sgpr']:
+        central_models['sgpr'] = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
+    if p['run_cent_semi_sgpr']:
+        central_models['semi_sgpr'] = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
+    if p['run_cent_gpr']:
+        # create exact gp model
+        central_exact_gp = None
+        central_models['exact'] = central_exact_gp
+    return sparse_models, semi_SGPRs, central_models
 
 def determine_sig_rad(p):
     ''' Determine the significance radius given the sig factor and length scale and sigma_f '''
