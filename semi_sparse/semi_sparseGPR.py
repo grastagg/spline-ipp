@@ -19,8 +19,8 @@ class semi_SGPR:
         self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
         self.wind_sensor_error = p['wind_sensor_error'] #0.2
-        self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
-        self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
+        self.X_ur = np.linspace(0, p['dim_sizes'][0], self.num_inducing_points).reshape(-1, 1)
+        self.X_ui = np.linspace(0, p['dim_sizes'][1], self.num_inducing_points).reshape(-1, 1)
         self.X_ur = np.asarray([])
         self.X_ui = np.asarray([])
         self.id = id

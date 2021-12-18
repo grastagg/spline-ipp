@@ -176,9 +176,9 @@ def cluster_past_positions(all_data, p, show_plots=False):
 
     '''
     data = np.stack(all_data)
-    data_r = data.real
-    data_i = data.imag
-    data = np.stack((data_r, data_i), axis=1)
+    data_r = data[:, 0]  #data.real
+    data_i = data[:, 1]  #data.imag
+    # data = np.stack((data_r, data_i), axis=1)
     print("Data shape: %s" % str(data.shape))
     # bandwidth = 2
 
@@ -225,4 +225,4 @@ def cluster_past_positions(all_data, p, show_plots=False):
     # plt.title(title_)
     # plt.show()
 
-    return num_cluster, stacked_cent #clustered.cluster_centers_
+    return num_cluster, stacked_cent, clusters #clustered.cluster_centers_

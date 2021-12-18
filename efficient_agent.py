@@ -36,6 +36,7 @@ class Efficient_Agent:
         self.param_spatial_cov_r, self.param_spatial_cov_i = None, None                                 # for filter
         self.gp_x, self.gp_y, self.gp_covariance = None, None, None                                     # for GPR
         self.semi_gp_x, self.semi_gp_y, self.semi_gp_covariance = None, None, None                      # for Semi-GPR
+        self.dec_sgpr_r, self.dec_sgpr_i = None, None
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []                               # received info
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []                # received info
         self.semi_error, self.param_error, self.non_param_error = "", "", ""  #None, None, None                      # all Errors
@@ -54,12 +55,14 @@ class Efficient_Agent:
         self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i, self.my_S_r = None, None, None, None, None
         self.my_S_i, self.my_y_r, self.my_y_i = None, None, None
         # Path Planning
-        self.local_goal_position = self.p['local_goal_positions'][self.id]
-        self.final_goal_position = self.p['final_goals'][self.id]#0+1j*0
+        # self.local_goal_position = self.p['local_goal_positions'][self.id]
+        # self.final_goal_position = self.p['final_goals'][self.id]#0+1j*0
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
         self.goal_counter = 0
-        self.path_coords = []
+        self.path_coordsx = []
+        self.path_coordsy = []
+        self.path_coordsz = []
         self.known_obstacles = [] # This is (x,y) coords of where the obstacles are
         self.obstacle_radii = [] # floats that describe the radius of each obstacle
         self.K_xy_points = [] # List of the K xy coords we are wanting to visit to reduce total uncertainty
@@ -221,10 +224,10 @@ class Efficient_Agent:
     #     return nees
 
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
-    def get_local_distance_to_goal(self):
-        return ( (self.current_position.real - self.local_goal_position.real)**2 + (self.current_position.imag - self.local_goal_position.imag)**2 )**(1.0 / 2.0)
-    def get_final_distance_to_goal(self):
-        return ( (self.current_position.real - self.final_goal_position.real)**2 + (self.current_position.imag - self.final_goal_position.imag)**2 )**(1.0 / 2.0)
+    # def get_local_distance_to_goal(self):
+    #     return ( (self.current_position.real - self.local_goal_position.real)**2 + (self.current_position.imag - self.local_goal_position.imag)**2 )**(1.0 / 2.0)
+    # def get_final_distance_to_goal(self):
+    #     return ( (self.current_position.real - self.final_goal_position.real)**2 + (self.current_position.imag - self.final_goal_position.imag)**2 )**(1.0 / 2.0)
     def update_obstacles(self):
         self.reset_obstacles()
         for key in self.rec_paths.keys():
@@ -360,10 +363,10 @@ class Efficient_Agent:
     # Getters
     # def get_local_goal_position(self):
     #     return self.goal_position
-    def get_local_goal_position_as_xy(self):
-        return (self.local_goal_position.real, self.local_goal_position.imag)
-    def get_final_goal_position_as_xy(self):
-        return (self.final_goal_position.real, self.final_goal_position.imag)
+    # def get_local_goal_position_as_xy(self):
+    #     return (self.local_goal_position.real, self.local_goal_position.imag)
+    # def get_final_goal_position_as_xy(self):
+    #     return (self.final_goal_position.real, self.final_goal_position.imag)
     def get_current_position(self):
         return self.current_position
     def get_current_position_as_xy(self):
@@ -401,10 +404,10 @@ class Efficient_Agent:
 
     # def set_goal_position(self, pos):
     #     self.goal_position = pos
-    def set_local_goal_position_from_xy_tup(self, xy_tup):
-        self.local_goal_position = (xy_tup[0] + 1j * xy_tup[1])
-    def set_final_goal_position_from_xy_tup(self, xy_tup):
-        self.final_goal_position = (xy_tup[0] + 1j * xy_tup[1])
+    # def set_local_goal_position_from_xy_tup(self, xy_tup):
+    #     self.local_goal_position = (xy_tup[0] + 1j * xy_tup[1])
+    # def set_final_goal_position_from_xy_tup(self, xy_tup):
+    #     self.final_goal_position = (xy_tup[0] + 1j * xy_tup[1])
     def set_current_position(self, pos):
         self.current_position = pos
     def set_current_heading(self, heading):
@@ -552,11 +555,12 @@ class Efficient_Agent:
     def show(self, save_plots=False):
         want_x = self.p['want'][:, 0]
         want_y = self.p['want'][:, 1]
-        r = np.asarray( self.r )
+        # r = np.asarray( self.r )
+        r = np.array(self.get_current_position_as_xy())
         bound = self.p['boundary']
-        b_x = bound.real
-        b_y = bound.imag
-        alen = bound.real
+        b_x = bound
+        b_y = bound
+        alen = bound
         alen_linspace = np.linspace(0, alen, self.p['n_2'])
         [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
         beta = get_beta(X + Y * 1j, bound, self.p).reshape(X.shape)
@@ -577,23 +581,23 @@ class Efficient_Agent:
         if self.p['run_dec_semi_exact']:
             Qv = ax.quiver(want_x, want_y, est_x, est_y, color='blue', pivot='tip')  # , scale=wind_scalar)
 
-        # Plot Path to Goal
-        for coords in self.path_coords:
-            plt.plot(coords[0], coords[1], color='white', marker='o', markeredgecolor='green' , markeredgewidth=2, markersize=12)
+        # # Plot Path to Goal
+        # for coords in self.path_coords:
+        #     plt.plot(coords[0], coords[1], color='white', marker='o', markeredgecolor='green' , markeredgewidth=2, markersize=12)
 
         circles = []
         if len(r.shape) == 0:
             # Plot Current Position
-            plt.plot(r.real, r.imag, color='white',marker='o',markeredgecolor='red',markeredgewidth=2,markersize=12)
-            circles.append(plt.Circle((r.real, r.imag), self.p['neighbor_radius'], color='firebrick', fill=False))
+            plt.plot(r[0], r[1], color='white',marker='o',markeredgecolor='red',markeredgewidth=2,markersize=12)
+            circles.append(plt.Circle((r[0], r[1]), self.p['neighbor_radius'], color='firebrick', fill=False))
             if self.p['greedy_path_planning']:
-                circles.append(plt.Circle((r.real, r.imag), self.p['greedy_radius'], color='lime', fill=False))
+                circles.append(plt.Circle((r[0], r[1]), self.p['greedy_radius'], color='lime', fill=False))
             # Plot Final Goal Position
-            f = self.final_goal_position
-            plt.plot(f.real, f.imag, color='white',marker='o',markeredgecolor='gold',markeredgewidth=2,markersize=12)
+            # f = self.final_goal_position
+            # plt.plot(f.real, f.imag, color='white',marker='o',markeredgecolor='gold',markeredgewidth=2,markersize=12)
         else:
             for i in range(r.shape[0]):
-                plt.plot(r.real[i], r.imag[i], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
+                plt.plot(r[i][0], r[i][1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=12)
 
         for circle in circles:
             ax.add_patch(circle)

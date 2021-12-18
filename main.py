@@ -8,28 +8,26 @@ import socket
 import random
 import pickle
 import signal
+import warnings
 import subprocess
 import numpy as np
 import socketserver
 from ode import get_beta
 from simple_pid import PID
 from termcolor import colored
+warnings.filterwarnings("ignore")
 from threading import Thread, Lock
 from message import JSON_Message_SGPR
 from gpr.gp import murphy_semi_method
-from sparse.sparse_GPR import sparse_gpr
 from efficient_agent import create_agents
 from osvgpr.osvgpr_main import main_osvgpr
 from gpr.kernels import vec_laplace_kernel
 from file_methods import update_dicts_from_files
-from semi_sparse.semi_sparseGPR import semi_SGPR
 from torch.utils.tensorboard import SummaryWriter
 from multiplex.multiplex_class import multiplexing
 from multiplex.server_of_socketserver import start_stuff
 from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
-from path_planning.lawn_mower_control import LawnMowerControl
-from filters.consensus_filter import consensus_initialization
 from path_planning.Controller import get_theta_from_controller
 from decentralized.main_decentralized import decentralized_main
 from clustering.cluster_positions import cluster_past_positions
@@ -40,12 +38,16 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
-    all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid
+    all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
+    visualize_cov, current_state_fs_agents_non_tuple
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
-    ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements
+    ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
+    plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
+    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, \
+    update_centralized_models
 
 
 # # -------------- MULTI-THREADING --------------
@@ -57,129 +59,91 @@ from support_methods.main_support import print_details, save_tune_data_from_main
 # # -------------- MULTI-THREADING --------------
 
 def main(p, lock=None):
+    '''
+        def main(p, lock=None) is the method that directs the flow of each
+        test, it calls all the sub-processes for each test
+        - p is a var that comes in as a dictionary with keys that are strings
+        with names corresponding to what is set in utils.py
+        - lock=None is used for the multi-threading section...not sure if
+        it is currently being used
+    '''
+
+    ''' Print parameters of the run to record what was set for these results '''
     print_details(p)
 
-    p['file_mods'], p['file_times'] = {}, {}
-    all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z = [], [], [], [], [], [], [], [], []
-    my_file_size = []
+    plot_if_3D(p)
 
-    cent_results_p = {}
-    cent_results_p['norm_nees'], cent_results_p['semi_nees'], cent_results_p['coeffs_r'] = [], [], []
-    cent_results_p['coeffs_i'], cent_results_p['coeffs_P'], cent_results_p['gpr_r'] = [], [], []
-    cent_results_p['gpr_i'], cent_results_p['gpr_cov'], cent_results_p['semi_r'] = [], [], []
-    cent_results_p['semi_i'], cent_results_p['semi_cov'] = [], []
-    cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'] = [], []
-    cent_results_p['cent_semi_param_err'], cent_results_p['cent_total_cov_sums'] = [], []
-    cent_results_p['cent_sparse_gpr_err'], cent_results_p['cent_semi_sgpr_err'] = [], []
-    cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
-    cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
-    cent_results_p['all_r'], cent_results_p['all_z'] = [], []
-    cent_results_p['cent_gp_time'], cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time'] = [], [], []
-    cent_results_p['cent_p_time'] = []
-    cent_results_p['cent_gp_trace'], cent_results_p['cent_sgp_trace'], cent_results_p['cent_semi_sgp_trace'] = [], [], []
-    cent_results_p['bhatta_cent_gp_to_sgp'], cent_results_p['bhatta_cent_semi_to_ssgp'] = [], []
-    cent_results_p['central_time_step_cluster'] = []
+    ''' Lists to store various values below '''
+    all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z, my_file_size, clusters = [], [], [], [], [], [], \
+                                                                                             [], [], [], [], []
 
-    # Initializations
+    ''' Create lists and dicts to store our centralized results '''
+    cent_results_p = set_empty_lists_for_cent_p()
+
+    ''' Initialize Agents and their Dirs '''
     agents = create_agents(p)
     p, agents = add_agent_dirs(p, agents)
-    t_span = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
-    fixed_step_size = t_span[:2]
+
+    ''' Create counter variables '''
     non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
-    p['cov_threshold_counter_'] = -1
 
-    pids = [ PID(1.0, 0.2, 0.3) for _ in range(p['num_part']) ] # 1, 0.01, 0.1 # 1.0, 0.2, 0.3 long time
+    ''' Create lists of models for the number of agents we are using, each agent has their own model '''
+    sparse_models, semi_SGPRs, central_models = create_GP_models(agents, p)
 
-    sparse_models = [ sparse_gpr(p, i) for i in range(len(agents)) ]
-    cent_sparse_gpr = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
-    semi_SGPRs = [ semi_SGPR(p, i) for i in range(len(agents)) ]
-    cent_semi_sgpr = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
-    central_sparse = [ cent_sparse_gpr, cent_semi_sgpr ]
+    ''' Returns dictionary of parameters for the consensus filter '''
+    cfp = get_cfp(p)
 
-    cfp = None
-    if p['decentralized_filter'] == 'consensus':
-        cfp = consensus_initialization(p)  # returns dictionary of parameters for the consensus filter
-
+    ''' Perform live plotting if Bool True '''
     if p['redraw_plot']:
-        fig, plt_ax, plt_positions, plt_final_goals, plt_greedy_rad = initialize_interactive_plots(agents, p)
-    # TENSORBOARD WRITER
+        fig, plt_ax, plt_positions, plt_greedy_rad = initialize_interactive_plots(agents, p)
+
+    ''' Set up TensorBoard SummaryWriter '''
     writer = SummaryWriter(log_dir=p['t_board_dir'])
 
-    # Calculate length scale circle of significance radius
-    significance_factor = 0.8
-    length_scale = p['length_scale']
-    sigma_f = p['sigma_f']
-    p['sig_radius'] = (np.log(significance_factor) / (sigma_f * -length_scale))
-    print(f"Significance Radius: {p['sig_radius']}")
+    ''' Calculate length scale circle of significance radius '''
+    significance_factor, length_scale, sigma_f, p['sig_radius'] = determine_sig_rad(p)
 
-    additive_time_step = 0
+    ''' Initialize Path Planning for the LawnMower option '''
+    lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
 
-    # Path Planning
-    if p['lawn_mower']:
-        lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
-        theta_in = np.zeros(len(agents))
-
-    print("Loop %s Times" % str(t_span.shape[0]))
-    for i in range( t_span.shape[0] ):
-        additive_time_step += fixed_step_size[-1]
-        ##### Interactive Plot Details #####
+    print(f"Loop {p['t_span'].shape[0]} Times")
+    for i in range( p['t_span'].shape[0] ):
+        ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
-            plt_positions, plt_final_goals, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig, p)
-        ##### Interactive Plot Details #####
+            plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
 
-        if p['lawn_mower']:
-            for k, age in enumerate(agents):
-                theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
-                age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
-        else:
-            theta_in = get_theta_from_controller(agents, pids, additive_time_step, p)
+        ''' Get the correct heading according to our path planning '''
+        theta_in, agents = perform_path_planning(agents, lawn_mowers, theta_in, p)
+        ''' Get pose of each agent at this time step '''
+        p, r, z, theta = position_calculations(p, theta_in)
 
-        print("Starting Position Calculations...")
-        p, r, z, theta = position_calculations(p, t_span, fixed_step_size, theta_in)
+        ''' Update all agent positions and path planning info '''
+        agents = update_agents_path_planning(agents, r, z, theta, p)
 
-        print("Positions have been calculated...")
-        print("positions", r)
+        ''' Save off measurements/calculations '''
+        all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
 
-        if p['lawn_mower']:
-            for g, ag in enumerate(agents):
-                ag.current_position = r[g]
-                ag.current_heading = theta[0][g].real
-
-
-        r_s.append(r[0])
-        z_s.append(z[0][0])
-        if p['num_part'] > 1:
-            r_s_1.append(r[1])
-            z_s_1.append(z[0][1])
-
-        # check_for_collisions(r, p)  # check if any of the agents have collided with each other
-
-        all_r.append(r)
-        all_z.append(z)
-        # save off the position and wind measurement in a vector
-        p['measurements'] = np.asarray( [ r.real.transpose(), r.imag.transpose(), z.real, z.imag ], dtype=object )
-
-        # start = time.time()
-        # ------------------------------ CENTRALIZED ------------------------------------------
-        # print("Starting centralized...")
-        # s_time = time.time()
-        non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_sparse, theta[-1].real)
-        # print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
+        ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
+        print("Starting centralized...")
+        s_time = time.time()
+        central_models = update_centralized_models(r, z, p, cent_results_p, theta[-1].real, central_models)
+        # non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_models, theta[-1].real)
+        print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
-        # ------------------------------ CENTRALIZED ------------------------------------------
+        ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
 
-        # ------------------------------ DECENTRALIZED ----------------------------------------
+        # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
         # print("Staring decentralized...")
         # s_time = time.time()
-        agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
+        # agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
         # print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
-        # ------------------------------ DECENTRALIZED ----------------------------------------
+        # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
 
 
 
-        # ------------------------------ SPARSE -----------------------------------------------
+        ''' ------------------------------ SPARSE ----------------------------------------------- '''
         if p['run_dec_sgpr']:
             # s_time = time.time()
             for i, agent in enumerate(agents):
@@ -205,10 +169,10 @@ def main(p, lock=None):
 
                 # print("------------AGENT %s LOCAL SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
             # print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
-        # ------------------------------ SPARSE -----------------------------------------------
+        ''' ------------------------------ SPARSE ----------------------------------------------- '''
 
 
-        # ------------------------------ SEMI-GPR ---------------------------------------------
+        ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
         if p['run_dec_param'] and p['run_dec_semi_sgpr']:
             for i, agent in enumerate(agents):
                 semi_sparse = semi_SGPRs[i]
@@ -228,7 +192,7 @@ def main(p, lock=None):
                 agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
                 agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
                 print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
-        # ------------------------------ SEMI-GPR ---------------------------------------------
+        ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
 
 
         # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
@@ -282,13 +246,13 @@ def main(p, lock=None):
                 sparse_mod.dec_prediction(agent.other_Z, agent.other_m, agent.other_Lambda, X_test=p['want'])
 
                 r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
+                agent.dec_sgpr_r, agent.dec_sgpr_i = r_est, i_est
                 agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
                 agent.all_sparse_err.append(agent.sparse_err)
-                if agent.id == 21:
+                if agent.id > 0 and p['counter_'] > 85:
                     p['show_plots'] = True
                     p['save_plots'] = False
-                    wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov",
-                                  inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
+                    wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov", inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
                     p['save_plots'], p['show_plots'] = False, False
 
                 # TIME
@@ -330,7 +294,7 @@ def main(p, lock=None):
                 if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
 
                     cluster_time = time.time()
-                    num_cluster, centers = cluster_past_positions(agent.all_r, p, show_plots=False)
+                    num_cluster, centers, clusters = cluster_past_positions(agent.all_r, p, show_plots=False)
                     cl_time = time.time() - cluster_time
                     # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                     # sparse_mod.optimize_params_and_inducing()
@@ -351,13 +315,15 @@ def main(p, lock=None):
 
         # VIDEO PLOT
         p['save_plots'] = False
-        if p['save_plots']:
+        if p['save_plots'] and p['counter_'] > 1:
             if p['run_dec_sgpr']:
-                # video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
-                inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, p)
-                for agent in agents:
-                    agent.all_positions.append(agent.r)
-        p['save_plots'] = False
+                video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
+                # inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, clusters, p)  # IMPORTANT only works for one agent
+                # for agent in agents:
+                #     agent.all_positions.append(agent.r)
+        p['save_plots'] = True
+        for agent in agents:
+            agent.all_positions.append(agent.r)
         # VIDEO PLOT
 
 
@@ -422,7 +388,7 @@ def main(p, lock=None):
             if p['num_part'] == 2:
                 # avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
                 avg_list = agents[0].all_sgpr_times
-                print(f"Average Agent Dec SGPR Times: {avg_list}")
+                # print(f"Average Agent Dec SGPR Times: {avg_list}")
             else:
                 for i, agent in enumerate(agents):
                     print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
@@ -448,7 +414,7 @@ def main(p, lock=None):
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
 
 
-    a_pos = get_all_agent_positions(all_r)  # Gets all agent positions in list of lists
+    a_pos = get_all_agent_positions(all_r, p)  # Gets all agent positions in list of lists
 
 
     # # # this section checks to see if the points we measured matches our estimation of those points, draw from dist
@@ -536,6 +502,7 @@ def main(p, lock=None):
         # sigma_3_a1(agents, p)
         # modded_sigma_3_a1(agents, p)
 
+
     p['show_plots'] = False
     if p['show_plots']:
         all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'], cent_results_p['cent_non_param_err'], agents, p)
@@ -548,36 +515,48 @@ def main(p, lock=None):
         plot_matlab_errors()
         if p['run_dec_param'] and p['run_dec_semi_exact']:
             overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
-    # p['show_plots'] = False
-    #all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
-                                 # cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
-                                 # cent_results_p['cent_semi_sgpr_err'], agents, p)
-    #all_times_comparison(cent_results_p, p)
+    p['show_plots'] = True
+    # overall_run_plot(agents[0].dec_sgpr_r, agents[0].dec_sgpr_i, a_pos, p)
+    all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
+                                 cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
+                                 cent_results_p['cent_semi_sgpr_err'], agents, p)
+    # all_times_comparison(cent_results_p, p)
     # avg_times_comparison(cent_results_p, p)
     # all_traces_comparison(cent_results_p, p)
     # bhatta_comparison(cent_results_p, p)
     print(p['file_times'])
-    # for agent in agents:
-    #     agent.show()
+
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
     print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
-
+    if p['num_spatial_dims'] == 3:
+        current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[0].path_coordsx, pathsy=agents[0].path_coordsy,
+                                          pathsz=agents[0].path_coordsz)
+        current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[1].path_coordsx, pathsy=agents[1].path_coordsy,
+                                          pathsz=agents[1].path_coordsz)
     return
 
 
 if __name__ == '__main__':
-    # np.warnings.filterwarnings('error', category=np.VisibleDeprecationWarning)
-    # seed_ = 6787
-    # random.seed(seed_)
-    # np.random.seed(seed_)
+    '''
+        The __main__ will: 
+        1). Gather the parameters for the run
+        2). Perform multi-threading for TX2 tests
+        3). Call the main() method for the actual run
+        4). Time the whole run to see how fast it was
+    '''
 
+    ''' 
+        Gather the parameters i.e. get them from argparse
+        Adjust the params meaning build K_ss and the 'want' var etc.
+    '''
     p = get_params()
     p = adjust_params(p)
 
-    if p['stdout_to_file']:
-        file_ = p['runs_dir'] + p['run_name'] + "/out.txt"
-        sys.stdout = open(file_, 'w')
+    ''' Write all the stdout to a file if bool is set to True  '''
+    write_stdout(p)
+
+    ''' Start the timer for the whole run '''
     start = time.time()
 
     # -------------- MULTI-THREADING --------------
@@ -633,6 +612,7 @@ if __name__ == '__main__':
 
     else:
     # -------------- MULTI-THREADING --------------
+        ''' Call the main method if multi-threading is not set to run '''
         main(p)
 
     print("The main method took: %s seconds" % str(time.time()-start))

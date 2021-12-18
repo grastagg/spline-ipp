@@ -34,6 +34,10 @@ def vec_laplace_kernel(reals, imags, p):
     # k = p['sigma_f'] * (np.exp(-((p['length_scale'] ** (1 / 2))) * (np.abs(real_left - real_right) + np.abs(imag_left - imag_right))))      # Real Laplacian length scale at 10...            95.6822         9.0395         10.4873
     return k
 
+def unbound_vec_laplace_kernel(diffs, p):
+    k = p['sigma_f'] * ( np.exp(-p['length_scale'] * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))) )
+    return k
+
 def SE_kernel(real_left, real_right, imag_left, imag_right, p):
     '''
     Implementation of the Squared Exponential Kernel Function (it uses an L2 Norm)

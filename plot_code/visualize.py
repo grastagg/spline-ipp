@@ -11,7 +11,7 @@ from matplotlib.lines import Line2D
 from scipy.signal import savgol_filter
 import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
-from ode import get_beta, get_estimated_beta
+from ode import get_beta, get_estimated_beta, get_beta_wrapper
 
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
@@ -316,12 +316,6 @@ def simple_quiver_plot(X, Y, U, V, est_x_slot, est_y_slot, r, p, true_x, true_y,
     for pl in plot_dir:
         ax.add_line(pl)
 
-    if p['PID']:
-        for pos in p['local_goal_positions']:
-            plt.plot( pos.real, pos.imag, color='white', marker='o', markeredgecolor='orange', markeredgewidth=2, markersize=12)
-        for gg in p['final_goals']:
-            plt.plot( gg.real, gg.imag, color='white', marker='o', markeredgecolor='cyan', markeredgewidth=2, markersize=12)
-
     plt.xlabel('East (m)')
     plt.ylabel('North (m)')
 
@@ -394,13 +388,20 @@ def visualize_K(K, p):  # can be K or Ks or Kss
 
 def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     bound = p['boundary']
-    b_x = bound.real
-    b_y = bound.imag
-    alen = bound.real
+    b_x = bound#.real
+    b_y = bound#.imag
+    alen = bound#.real
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
-    beta = get_beta(X + Y * 1j, bound, p).reshape(X.shape)
+    # added this section line for wind-field changes
+    combined = []
+    for x, y in zip(X.flatten(), Y.flatten()):
+        combined.append(x)
+        combined.append(y)
+    ac = np.array(combined)
+    beta = get_beta_wrapper(ac, bound, p, flatten=False) # get_beta(X + Y * 1j, bound, p).reshape(X.shape)
     q_len = 7
+    # this section of code is broken for the 3 dim case # IMPORTANT
     U = q_len * beta.real + 0 * X
     V = q_len * beta.imag + 0 * Y
     true_x = p['want'][:, 0]
@@ -417,11 +418,12 @@ def overall_run_plot(est_x_slot, est_y_slot, a_pos, p):
     colors = ['limegreen', 'orange', 'magenta', 'lavender', 'khaki']
     circles = []
     for i, a_p in enumerate(a_pos):
-        x_s = np.asarray(a_p).real
-        y_s = np.asarray(a_p).imag
+        x_s = np.asarray(a_p)[:, 0]  #.real
+        y_s = np.asarray(a_p)[:, 1]  #.imag
         plt.plot(x_s, y_s, linewidth=1.5, color=colors[i])
-        plt.plot(a_p[0].real, a_p[0].imag, color='white', marker='o', markeredgecolor='green', markeredgewidth=2, markersize=10)
-        plt.plot(a_p[-1].real, a_p[-1].imag, color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=10)
+        # next two lines are agent's starting and ending positions respectively
+        plt.plot(a_p[0][0], a_p[0][1], color='white', marker='o', markeredgecolor='green', markeredgewidth=2, markersize=10)
+        plt.plot(a_p[-1][0], a_p[-1][1], color='white', marker='o', markeredgecolor='red', markeredgewidth=2, markersize=10)
         # circles.append(plt.Circle((a_p[-1].real, a_p[-1].imag), p['neighbor_radius'], color='firebrick', fill=False))
     # for circle in circles:
     #     ax.add_patch(circle)
@@ -695,7 +697,18 @@ def avg_times_comparison(cent_results_p, p):
 
     plt.show()
 
-def inducing_vid(agents, headings, r, X_ur, X_ui, p):
+def centroidnp(arr):
+    length = arr.shape[0]
+    sum_x = np.sum(arr[:, 0])
+    sum_y = np.sum(arr[:, 1])
+    return sum_x/length, sum_y/length
+
+def get_cmap(n, name='hsv'):
+    '''Returns a function that maps each index in 0, 1, ..., n-1 to a distinct
+    RGB color; the keyword argument name must be a standard mpl colormap name.'''
+    return plt.cm.get_cmap(name, n)
+
+def inducing_vid(agents, headings, r, X_ur, X_ui, clusters, p):  # IMPORTANT only works for one agent
     fig, ax = plt.subplots()
 
     b_x = p['boundary'].real
@@ -720,11 +733,62 @@ def inducing_vid(agents, headings, r, X_ur, X_ui, p):
     for pl in plot_dir:
         ax.add_line(pl)
 
-    for agent in agents:
-        plt.scatter(np.asarray(agent.all_positions).real, np.asarray(agent.all_positions).imag, s=4, color='blue')
+    # # cmap = get_cmap(X_ur.shape[0], name='tab20c')
+    # import random
+    # cmap = [('#%06X' % random.randint(0, 0xFF0000)) for _ in range(X_ur.shape[0])]  # creates random colors
+    # # cmap = list(np.random.choice(range(256), size=X_ur.shape[0]))
+    # for agent in agents:
+    #     # plt.scatter(np.asarray(agent.all_positions).real, np.asarray(agent.all_positions).imag, s=4, color='blue')
+    #     for r, (xr, xi) in enumerate(zip(X_ur, X_ui)):
+    #         # Loop through each inducing point
+    #         cluster_x, cluster_y = [], []
+    #         for pos in agent.all_positions:  # loops through the complex numbers
+    #             if get_distance_to_goal((xr, xi), (pos.real, pos.imag)) <= p['sig_radius']:
+    #                 cluster_x.append(pos.real)
+    #                 cluster_y.append(pos.imag)
+    #         plt.scatter(cluster_x, cluster_y, s=12, color=cmap[r])
+    import random
+    my_rad = (np.log(p['re_cluster_threshold']) / (p['sigma_f'] * -p['length_scale']))
+
+    # cmap = get_cmap(X_ur.shape[0], name='Set1')#'tab20c')
+    cmap = [('#%06X' % random.randint(0, 0xFF0000)) for _ in range(X_ur.shape[0])]  # creates random colors
+
+    centroids = [centroidnp(np.stack(cluster)) for cluster in clusters]  # centroids are in order of clusters
 
     for agent in agents:
-        plt.scatter(X_ur, X_ui, s=12, color='m', marker='*')
+        for pos in agent.all_positions:
+            # check to see if its already been clustered
+            for cluster in clusters:
+                for point in cluster:
+                    comp_point = point[0] + 1j * point[1]
+                    if pos == comp_point:
+                        continue  # if clustered already then we just skip it
+
+            minn = np.inf
+            best_point = None
+            for (ur, ui) in zip(X_ur, X_ui):
+                dist = get_distance_to_goal((ur, ui), (pos.real, pos.imag))
+                if dist < minn and dist <= my_rad:  # meaning that it is the best ind point and our point is within its radius
+                    best_point = (ur, ui)
+
+            if best_point == None:  # this means that it falls outside the range of inducing points and should be reclustered
+                plt.scatter(pos.real, pos.imag, s=30, color='black')
+            else:
+                for c, cent in enumerate(centroids):
+                    if cent == best_point:  # meaning this is the cluster this point belongs to
+                        plt.scatter(pos.real, pos.imag, s=30, color=cmap[c])#cmap(c))
+                        break
+
+    # cmap = get_cmap(X_ur.shape[0], name='tab20c')
+    cmap = []
+    for c, cluster in enumerate(clusters):
+        xx = [x[0] for x in cluster]
+        yy = [y[1] for y in cluster]
+        plt.scatter(xx, yy, s=8, color="pink")#cmap[c])#cmap(c))
+
+
+    for _ in agents:
+        plt.scatter(X_ur, X_ui, s=8, color='m', marker='*')
 
 
     plt.xlabel('East (m)')
@@ -867,7 +931,7 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     plt.title(title)
     plt.legend()
 
-    #plt.show()
+    plt.show()
 
 def get_animated_max(cent_param_err, agents_err):
     all_err, maxes = [], []
@@ -976,22 +1040,20 @@ def semi_param_error_plot_comparisons( cent_semi_param_err, agents, p ):
 
     plt.show()
 
-def redraw_positions(agents, plt_positions, plt_final_goals, plt_greedy_rad, fig, p):
+def redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p):
     start = time.time()
     for iiter, agent in enumerate(agents):
         (ag_x, ag_y) = agent.get_current_position_as_xy()
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions[iiter][0].set_xdata(ag_x)
         plt_positions[iiter][0].set_ydata(ag_y)
-        # plt_final_goals[iiter][0].set_xdata(g_x)
-        # plt_final_goals[iiter][0].set_ydata(g_y)
         if p['greedy_path_planning']:
             plt_greedy_rad[iiter].center = ag_x, ag_y
     fig.canvas.draw()
     plt.pause(0.0001)
     fig.canvas.flush_events()
     print("-=-=-=-=-=-=-=-=-=-=-=-=-= The redraw stuff took: %s seconds" % str(time.time() - start))
-    return plt_positions, plt_final_goals, plt_greedy_rad, fig
+    return plt_positions, plt_greedy_rad, fig
 
 def initialize_interactive_plots(agents, p):
     # mpl.use('macosx')
@@ -1020,12 +1082,12 @@ def initialize_interactive_plots(agents, p):
 
     plt_ax.quiver(plt_X, plt_Y, U, V, color='grey', pivot='tip')
 
-    plt_positions, plt_final_goals, circles = [], [], []
+    plt_positions, circles = [], []
     for agent in agents:
         (ag_x, ag_y) = agent.get_current_position_as_xy()
         (g_x, g_y) = agent.get_final_goal_position_as_xy()
         plt_positions.append(plt_ax.plot(ag_x, ag_y, c='white', marker='o', mec='red', mew=2, ms=12))
-        # plt_final_goals.append(plt_ax.plot(g_x, g_y, c='white', marker='o', mec='gold', mew=2, ms=12))
+
         if p['greedy_path_planning']:
             circles.append(plt.Circle((ag_x, ag_y), p['greedy_radius'], color='lime', fill=False))
 
@@ -1039,7 +1101,7 @@ def initialize_interactive_plots(agents, p):
     for circle in circles:
         plt_ax.add_patch(circle)
 
-    return fig, plt_ax, plt_positions, plt_final_goals, circles
+    return fig, plt_ax, plt_positions, circles
 
 def plot_n_2_space( agent, data_tup, title_, p ):
     w, h, rect_x, rect_y, old_goal_index, squares, closest_index, quads = data_tup
@@ -1150,6 +1212,92 @@ def plot_matlab_errors():
 
     plt.show()
 
+def helper_3d(ax, lst, color=None, size_s=None, alpha_=None):
+    x, y, z = [], [], []
+    for tup in lst:
+        x.append(tup[0])
+        y.append(tup[1])
+        z.append(tup[2])
+    ax.scatter(x, y, z, s=size_s, c=color, alpha=alpha_)
+    return ax
+
+def helper_3d_non_tuple(ax, lst, p,color=None, size_s=None, alpha_=None):
+    x, y, z = [], [], []
+    for ii,ele in enumerate(lst):
+        if ii % p['num_spatial_dims'] == 0:
+            x.append(ele)
+        elif ii % p['num_spatial_dims'] == 1:
+            y.append(ele)
+        else:
+            z.append(ele)
+        # x.append(ele)
+        # y.append(tup[1])
+        # z.append(tup[2])
+    ax.scatter(x, y, z, s=size_s, c=color, alpha=alpha_)
+    return ax
+
+### 3D Plots ###
+def current_state_fs_agents(r, headings, title_, p):
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+
+    # Plot Test Points
+    ax = helper_3d(ax, p['want'], size_s=1, alpha_=0.3)
+
+    # Plot Agent Orientations
+    for ii, (alpha, beta, gamma) in enumerate(headings):  # alpha is on x plane and beta on y plane
+        x_end = r[ii][0] + 5 * np.cos(alpha)*np.sin(beta)
+        y_end = r[ii][1] + 5 * np.sin(alpha)*np.sin(beta)
+        z_end = r[ii][2] + 5 * np.cos(beta)
+        xa, ya, za = np.array([r[ii][0], x_end]), np.array([r[ii][1], y_end]), np.array([r[ii][2], z_end])
+        ax.plot(xa, ya, za, color='red', linewidth=.5)
+
+    # Plot Agent Positions
+    ax = helper_3d(ax, r, color='m', size_s=15)
+
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
+    plt.title(title_)
+    plt.show()
+
+    return
+
+def current_state_fs_agents_non_tuple(r, headings, title_, p,pathsx = None,pathsy = None,pathsz = None):
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+
+    # Plot Test Points
+    ax = helper_3d(ax, p['want'], size_s=1, alpha_=0.3)
+
+    # Plot Agent Orientations
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    for i in range(p["num_part"]):
+        alpha = headings[i*2]
+        beta  = headings[i*2+1]
+        x_end = r[i*p["num_spatial_dims"]] + 5 * np.cos(alpha)*np.sin(beta)
+        y_end = r[i * p["num_spatial_dims"]+1] + 5 * np.sin(alpha) * np.sin(beta)
+        z_end = r[i * p["num_spatial_dims"]+2] + 5 * np.cos(beta)
+        xa, ya, za = np.array([r[i*p["num_spatial_dims"]] , x_end]), np.array([r[i * p["num_spatial_dims"]+1], y_end]), np.array([r[i * p["num_spatial_dims"]+2], z_end])
+
+        ax.plot(xa, ya, za, color=colors[i], linewidth=.5)
+
+    # Plot Agent Positions
+    ax = helper_3d_non_tuple(ax, r, p, color='m', size_s=15)
+
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
+    plt.title(title_)
+    plt.plot(pathsx,pathsy,pathsz,c='r')
+    if p['save_plots']:
+        #name_ = p['runs_dir']+"test/" + p['run_name'] + str(p['counter_']) + '.png'
+        name_ = p['runs_dir'] + p['run_name'] + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    plt.show()
+    plt.close()
+
+    return
 
 def get_matlab_param():
     param_err = [

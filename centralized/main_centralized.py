@@ -40,6 +40,12 @@ def meaner(lst, p):
         return p['re_cluster_threshold']
     return sum(lst) / len(lst)
 
+def update_centralized_models(r, z, p, cent_results_p, theta, central_models):
+    if p['run_cent_gpr']:
+        pass
+
+    return central_models
+
 def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # Errors:
     cent_sparse_err = ""
@@ -53,7 +59,10 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     else:
         cen_x_hat2_i, cen_x_hat2_r = None, None
 
-    non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
+    # non_param_err, semi_param_err, param_err, cent_results_p = central_update_wind_field(r, cen_x_hat2_r, cen_x_hat2_i, p, cent_results_p)
+
+    if p['run_cent_semi_exact'] and p['run_cent_param']:
+        raise Exception("Not modified since Dec. 2021, check central_update_wind_field for old implementation")
 
     cent_results_p['all_r'] = cent_results_p['all_r'] + list(r)
     cent_results_p['all_z'] = cent_results_p['all_z'] + list(z)
@@ -69,7 +78,7 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
     # elif central_sparse[0].max_cluster_bool:
         print(f"============================= WE ARE RE-CLUSTERING AT TIME STEP: {p['counter_']} =============================")
         cluster_time = time.time()
-        num_cluster, centers = cluster_past_positions(cent_results_p['all_r'], p, show_plots=False)
+        num_cluster, centers, clusters = cluster_past_positions(cent_results_p['all_r'], p, show_plots=False)
         cl_time = time.time() - cluster_time
         print("Cluster time: %s seconds" % str(cl_time))
         central_sparse[0].re_cluster_bool = True
@@ -97,8 +106,6 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         cent_results_p['cent_sgp_trace'].append(np.trace(sparse_model.cov))
         inter_time = time.time() - start
         cent_results_p['cent_sgp_time'].append((inter_time + cl_time))
-        # if p['counter_'] == 2276:
-        #     print("hey you")
 
     if p['run_cent_semi_sgpr'] and p['run_cent_param']:
         start = time.time()
@@ -135,20 +142,8 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         U = q_len * beta.real + 0 * X
         V = q_len * beta.imag + 0 * Y
         p['title_'] = "Non-Parametric Central"
-        # if p['nci_samples'] == p['num_samples']:
-        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0], p['want'][:, 1], theta)
-        # else:
-        #     simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'], cent_results_p['gpr_i'], r, p, p['want'][:, 0], p['want'][:, 1], theta)
-
-        # simple_quiver_plot(X, Y, U, V, cent_results_p['gpr_r'][-1], cent_results_p['gpr_i'][-1], r, p, p['want'][:, 0],
-        #                    p['want'][:, 1], theta, cent_results_p['all_r'])
-
-        # simple_quiver_plot(X, Y, U, V, sparse_model.mean_r, sparse_model.mean_i, r, p, p['want'][:, 0],
-        #                    p['want'][:, 1], theta, cent_results_p['all_r'])
-
         simple_quiver_plot(X, Y, U, V, semi_sgpr_model.mean_r, semi_sgpr_model.mean_i, r, p, p['want'][:, 0],
                            p['want'][:, 1], theta, cent_results_p['all_r'])
-
         # quiver_plot(X, Y, U, V, None, None, None, None, est_X, est_Y, r, p, p['want'][:, 0], p['want'][:, 1], non_cov, 'Non_Central')
         p['show_plots'] = False
         p['save_plots'] = False
@@ -175,11 +170,5 @@ def centralized_main( r, z, p, cent_results_p, central_sparse, theta ):
         # wind_var_plot(cent_results_p['semi_cov'][-1], p, "Centralized Semi Cov")
         # wind_var_plot(cent_results_p['gpr_cov'][-1], p, "Centralized Non Cov")
         p['save_plots'], p['show_plots'] = False, False
-
-    # # Visualize Some Covs
-    # # visualize_cov(cent_results_p['gpr_cov'][-1], cent_results_p['all_r'], "Centralized GPR Cov")
-    # row_0 = cent_results_p['gpr_cov'][-1][200].reshape(20,20)
-    # print(f"row_0 size: {row_0.shape}")
-    # visualize_cov(row_0, cent_results_p['all_r'], "Centralized GPR Cov Row 0")
 
     return non_param_err, semi_param_err, param_err, cent_results_p

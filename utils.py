@@ -4,21 +4,30 @@ import math
 import random
 import argparse
 import numpy as np
-from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel
-
-#
-# Methods for the whole file in order:
-# adjust_params() - get_params() - pretty_print_params() - create_runs_dir()
-# create_dir() - add_agent_dirs() - set_random_seeds()
-#
+from generate_wind.Wind_Gen import Wind_Generator
+from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel
 
 def get_rand_range_complex(lower, upper):
     real = random.randrange(lower, upper)
     imag = random.randrange(lower, upper)
     return real + 1j * imag
 
+
+# def get_rand_positions(lower, dim_sizes):
+#     return tuple([random.randrange(lower, ds) for ds in dim_sizes])
+
+def get_rand_positions(lower, upper, num_dims):
+    return tuple([random.randrange(lower, upper) for _ in range(num_dims)])
+
+# def get_rand_angle_radians_3D():
+#     return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180),
+#             (random.randrange(0, 360) * math.pi / 180))
+def get_rand_angle_radians_3D():
+    return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180))
+
+
 def get_rand_angle_radians():
-    return (random.randrange(0, 360) * math.pi / 180)
+    return ((random.randrange(0, 360) * math.pi / 180), )
 
 def adjust_params(p):
     '''
@@ -32,52 +41,73 @@ def adjust_params(p):
     # -------------- MULTI-THREADING --------------
 
     set_random_seeds(p)
-
     create_runs_dir(p)
-
-    p['final_goals'] = copy.deepcopy(p['local_goal_positions'])
-
-    if p['num_part'] == 3:
-        p['theta_d'] = [ -30 * math.pi / 180, 45 * math.pi / 180, 15 * math.pi / 180 ]
-        p['r_0'] = [23 + 1j*25, 25 + 1j*25, 27 + 25*1j]
-        p['local_goal_positions'] = [22 + 1j*25, 25 + 1j*25, 28 + 25*1j]
-        p['final_goals'] = [23 + 1j * 25, 25 + 1j * 25, 27 + 25 * 1j]
-
-    if p['num_part'] == 4:
-        p['theta_d'] = [0, 0, 0, 0]
-        p['r_0'] = [0 + 1j * 0, 12 + 1j * 0, 24 + 0 * 1j, 36 + 0 * 1j]
-        p['local_goal_positions'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
-        p['final_goals'] = [0 + 1j * 0, 0 + 1j * 0, 0 + 0 * 1j, 0 + 0 * 1j]
-
 
     if p['random_start_goal']:
         # Randomize each agents starting positions
-        p['r_0'] = [get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
+
+        #p['r_0'] = [get_rand_positions(0, p['dim_sizes']) for _ in range(p['num_part'])]
+
+        # print(type(get_rand_positions(0, p['boundary'], p['num_spatial_dims'])))
+        p['r_0'] = [get_rand_positions(0, p['boundary'], p['num_spatial_dims']) for _ in range(p['num_part'])]
+        # print("test", p['r_0'])
+
+        # r_0 is list of tuples describing each agent's position in either 2D or 3D space (x,y) or (x,y,z)
 
         # Randomize each agents starting headings
-        p['theta_d'] = [get_rand_angle_radians() for _ in range(p['num_part'])]
-
-        # Randomize each agents starting goals
-        p['local_goal_positions'] = copy.deepcopy(p['r_0'])#[get_rand_range_complex(0, p['boundary'].real) for _ in range(p['num_part'])]
-        p['final_goals'] = copy.deepcopy(p['r_0'])
-
-    if p['lawn_mower']:  # this means we will use the lawn mower path planner (creates columns for agents to follow)
-        # compute the conditional independence distance
-        c_d = 5  # distance in meters # TODO: stubbed conditional independence # IMPORTANT: Dr. Peterson said we don't need to do this
+        if len(p['r_0'][0]) == 2:
+            p['theta_d'] = [get_rand_angle_radians() for _ in range(p['num_part'])]
+        elif len(p['r_0'][0]) == 3:
+            p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
+        else:
+            raise Exception("Num Spatial Dims is not set to valid value")
 
 
-    p['tmp_2'] = np.linspace(0, p['boundary'].real, p['n_2'])
+    p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
+    #p['tmp_dims'] = [np.linspace(0, ds, p['n_2']) for ds in p['dim_sizes']]
 
     p['tmp_size'] = p['tmp_2'].shape[0]
+    #p['tmp_sizes'] = [dim.shape[0] for dim in p['tmp_dims']]
 
-    [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
+    # p['flows'] = np.meshgrid(*(dim for i, dim in enumerate(p['tmp_dims'])))  # if i < 3))  # this creates a meshgrid for all our spatial input dimensions
+    #
+    # tup = tuple([flow.reshape(p['n_2']**len(p['dim_sizes']), 1) for i, flow in enumerate(p['flows'])])
+    # p['want'] = np.concatenate(tup, axis=1)
 
-    p['want'] = np.zeros( (p['tmp_size']**2, 2) )               # this is the test set data
+    if p['num_spatial_dims'] == 2:
+        [p['flow_x'], p['flow_y']] = np.meshgrid( p['tmp_2'], p['tmp_2'] )
+        p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2']**2, 1), p['flow_y'].reshape(p['n_2']**2, 1)), axis=1)
+    elif p['num_spatial_dims'] == 3:
+        [p['flow_x'], p['flow_y'], p['flow_z']] = np.meshgrid(p['tmp_2'], p['tmp_2'], p['tmp_2'])
+        p['want'] = np.concatenate((p['flow_x'].reshape(p['n_2'] ** 3, 1), p['flow_y'].reshape(p['n_2'] ** 3, 1),
+                                    p['flow_z'].reshape(p['n_2'] ** 3, 1)), axis=1)
+    else:
+        raise Exception("Cannot handle this number of dims for flows")
 
-    for i in range(p['tmp_size']):
-        for j in range(p['tmp_size']):
-            p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
-            p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
+    p['want'] = np.zeros( (p['tmp_size']**p['num_spatial_dims'], p['num_spatial_dims']) )
+
+    # variable dimensions
+    # for i in range(p['tmp_size']**p['num_spatial_dims']):
+
+    if p['num_spatial_dims'] == 2:
+        for i in range(p['tmp_size']):
+            for j in range(p['tmp_size']):
+                p['want'][(j + (p['tmp_size'] * i))][0] = p['tmp_2'][j]
+                p['want'][(j + (p['tmp_size'] * i))][1] = p['tmp_2'][i]
+    else: # == 3
+        for i in range(p['tmp_size']):
+            for j in range(p['tmp_size']):
+                p['want'][ (j + (p['tmp_size'] * i)) ][0] = p['tmp_2'][j]
+                p['want'][ (j + (p['tmp_size'] * i)) ][1] = p['tmp_2'][i]
+
+        for i in range(p['tmp_size']):
+            for j in range(p['tmp_size']):
+                for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
+                    computed = k + (j * p['tmp_size']) + (i * p['tmp_size'] ** 2)
+                    # print(f"Computed: {computed}")
+                    p['want'][computed][0] = p['tmp_2'][k]
+                    p['want'][computed][1] = p['tmp_2'][j]
+                    p['want'][computed][2] = p['tmp_2'][i]
 
     # p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
     # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
@@ -91,22 +121,21 @@ def adjust_params(p):
     else:
         raise Warning
 
-    w_s = p['want'].shape[0] # k_ss is the result of the kernel function on the test data
+    # CREATE KSS
+    alls = [p['want'][:, i] for i in range(p['want'].shape[1])]
+    diffs = [dim[np.newaxis, :] - dim[:, np.newaxis] for dim in alls]
+    p['k_ss'] = unbound_vec_laplace_kernel(diffs, p)
 
-    if p['vectorize_kernel']:
-        reals = p['want'][:, 0]
-        imags = p['want'][:, 1]
-        r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
-        i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
-        p['k_ss'] = vec_laplace_kernel(r_diff, i_diff, p)
-    else:
-        p['k_ss'] = p['kernel'](p['want'][:,0].reshape(w_s,1).transpose(), p['want'][:,0].reshape(w_s,1),
-                                p['want'][:,1].reshape(w_s,1).transpose(), p['want'][:,1].reshape(w_s,1), p)
+    print(type(p['d_to_0']))
+    for ele in copy.deepcopy(p['theta_d']):
+        print(type(ele))
 
 
-    p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]     # probs need to convert these to np
+    # p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]
+    p['theta_0'] = [ ele  for ele in copy.deepcopy(p['theta_d']) ]
 
-    p['y_0'] = [ p['r_0'], p['theta_0'] ]
+
+    p['y_0'] = [ p['r_0'], p['theta_d'] ] # p['theta_0'] ]
     p['y_0'] = np.asarray( [item for sublist in p['y_0'] for item in sublist] ) # flatten and turn to numpy array
 
     p['n'] = p['nb']**(2)+p['nb']
@@ -132,25 +161,63 @@ def adjust_params(p):
     for i in range(num_zero):
         x1[np.random.random_integers(0, t_b - 1)] = 0.0
         x2[np.random.random_integers(0, t_b - 1)] = 0.0
-    # x1[0], x1[2], x2[3] = 0.0, 0.0, 0.0
-    # x2[0] = x2[0] / 20
-    # x2[1] = x2[1] / 10
-    # x2[5] = 0.1 * x2[5]
-    # x2[6] = 0.1 * x2[6]
+
     p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
     p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
-    # hard code to match matlab version for rng(123)
-    # p['a_r'] = np.asarray([ 0.0, 0.3420, 0.0, 0.1405, 0.1114])#, 0.0271, 0.0353 ]) # originals
-    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.3327, 0.0, 0.2336])#, 0.0190, 0.0167 ]) # originals
-    # p['a_r'] = np.asarray([ 0.0, 0.2020, 0.0, 0.1005, 0.1014, 0.0271, 0.0353 ]) # lower
-    # p['a_i'] = np.asarray([ 0.0103, 0.0476, 0.1327, 0.0, 0.336, 0.0190, 0.0167 ]) # lower
-    # p['a_r'] = np.asarray([0.0, 0.3420, 0.0, 0.1405, 0.1114, 0.0271, 0.0353, 0.33, 0.0, 0.55, 0.1, 0.2, 0.3, 0.4, 0.5])
-    # p['a_i'] = np.asarray([0.0103, 0.0476, 0.3327, 0.0, 0.2336, 0.0190, 0.0167, 0.123, 0.65, 0.0, 0.5, 0.4, 0.3, 0.2, 0.1])
-    # p['a_r'] = np.asarray([0.02, 0.20, 0.0889, 0.05, 0.14, 0.71, 0.03342])
-    # p['a_i'] = np.asarray([0.987, 0.0, 0.0, 0.034, 0.002336, 0.05190, 0.67])
+
 
     p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
     p['dec_wind_field_measures'], p['dec_wind_field_measures_res'] = np.asarray([]), np.asarray([])
+
+    #
+    # if p['more_dims'] and p['num_spatial_dims'] == 3:  # drones work in 3D wind-field:
+    #     p['boundary'] = (p['boundary'].real, p['boundary'].real, p['boundary'].real)  # creates cube
+    #     if p['random_start_goal']:
+    #         # Starting Pose
+    #         # p['r_0'] = [get_rand_3D(0, p['boundary'][0]) for _ in range(p['num_part'])]  # comes out as (x,y,z)
+    #         p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
+    #
+    #         # Starting Pose
+    #         # Test Points
+    #         p['tmp_2'] = np.linspace(0, p['boundary'][0], p['n_2'])
+    #
+    #         p['tmp_size'] = p['tmp_2'].shape[0]
+    #
+    #         [p['flow_x'], p['flow_y'], p['flow_z']] = np.meshgrid(p['tmp_2'], p['tmp_2'], p['tmp_2'])  # outputs list of size 3, all have shape n_2 x n_2 x n_2
+    #
+    #         p['want'] = np.zeros((p['tmp_size'] ** 3, 3))  # this is the test set data
+    #
+    #         for i in range(p['tmp_size']):
+    #             for j in range(p['tmp_size']):
+    #                 for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
+    #                     computed = k + (j * p['tmp_size']) + (i * p['tmp_size']**2)
+    #                     print(f"Computed: {computed}")
+    #                     p['want'][computed][0] = p['tmp_2'][k]
+    #                     p['want'][computed][1] = p['tmp_2'][j]
+    #                     p['want'][computed][2] = p['tmp_2'][i]
+    #
+    #     else:
+    #         raise Exception("Have not implemented non random 3D starting positions for agents")
+
+    if len(p['dim_sizes']) == 2:
+        p['2D'] = True
+    else:
+        p['2D'] = False
+
+    # ---------- Create object for generating wind-field ----------
+    vector_lst = [p['want'][:, i] for i in range(p['want'].shape[1])]  # this will get the column dimension that we want
+
+    p['wind_generator'] = Wind_Generator()
+    p['wind_generator'].spatial_random_field(p['wind_function'], p['num_spatial_dims'], p['wind_variance'], p['wind_len_scale'], seed_in=p['random_seed'])
+    p['wind_generator'].sample_field(vector_lst, test_points_bool=True)
+    p['wind_generator'].plot_test_point_field(show=True, save=False)
+    # ---------- Create object for generating wind-field ----------
+
+    p['file_mods'], p['file_times'] = {}, {}
+    p['cov_threshold_counter_'] = -1
+
+    p['t_span'] = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
+    p['fixed_step_size'] = p['t_span'][:2]
 
     return p
 
@@ -163,24 +230,30 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # COMPLEX
-    parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(300 + 1j*300))#(50 + 1j*50))
+    # parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
     parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
 
     # INTS
+    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=50)
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=2000)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=6787) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles traveling through the flow field', default=2) # 2
+
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3535) #None #1992)
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
+
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
+    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
+    parser.add_argument('--wind_variance', type=int, help='Variance for wind-field creation', default=2)
+    parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
     # Tune Ints
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=2)
@@ -212,6 +285,7 @@ def get_params():
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
+    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=1)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
@@ -229,36 +303,43 @@ def get_params():
 
 
     # LISTS
-    parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
-                        default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
-                        # default=[135 * math.pi / 180, 45 * math.pi / 180]) # good for bottoms
-                        # default=[45 * math.pi / 180, 45 * math.pi / 180])
-    parser.add_argument('--r_0', nargs='*', help='initial positions for each agent', required=False,
-                        default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
-                        # default=[-0.5 + 1j * 90, -0.5 + 1j * 0.5]) # for the 100 x 100 boundary
-                        # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
-                        # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
-                        # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
+    # parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
+    #                     default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
+    #                     # default=[135 * math.pi / 180, 45 * math.pi / 180]) # good for bottoms
+    #                     # default=[45 * math.pi / 180, 45 * math.pi / 180])
+    # parser.add_argument('--r_0', nargs='*', help='initial positions for each agent', required=False,
+    #                     default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
+    #                     # default=[-0.5 + 1j * 90, -0.5 + 1j * 0.5]) # for the 100 x 100 boundary
+    #                     # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
+    #                     # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
+    #                     # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
     parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False, default=[])
     # parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
     #                     default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D # FOR LARGE 100 x 100
-    parser.add_argument('--local_goal_positions', nargs='*', help='goal positions for each agent', required=False,
-                        default=[4 + 1j * 35, 4 + 1j * 4])  # remember that Real is x and Imag is y in 2D
+    parser.add_argument('--dim_sizes', nargs='*', help='dims for gps and spatial, first 3 are x,y,z', required=False,
+                        # default=[50, 50, 50])
+                        default = [50, 50])
     parser.add_argument('--preset_obs', nargs='*', help='Obstacles fed into the system, (x,y) coords', required=False,
                         default=[])  # [ (25,25) ]
 
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
+    parser.add_argument('--wind_function', type=str, help='Which function to use for creating wind_field', default='Exponential')#'Gaussian')
     parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
     parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
+
+    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+                                            default='/home/tannort5/repos/wind_estimation/runs/')
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
-    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/tannort5/repos/wind_estimation/runs/')
+    #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+    #                    default='/home/grant/Desktop/research/Research code/wind_estimation/runs/')#'/home/tannort5/repos/wind_estimation/runs/')
+    #parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
+    #                    default='/home/grant/Desktop/research/Research code/wind_estimation/t_board/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/tannort5/repos/wind_estimation/t_board/')
+                       default='/home/tannort5/repos/wind_estimation/t_board/')
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/home/nvidia/tannort5/wind_estimation/runs/')
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
@@ -270,7 +351,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_07_01_clustering')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_20_3D_01')
 
 
     # BOOLS
@@ -279,7 +360,7 @@ def get_params():
     parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--show_central_quiver", help="Whether or not to show central quiver plot only",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_animations", help="Whether or not to save error animations",
@@ -317,7 +398,7 @@ def get_params():
     parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_tune_data_from_main", help="Whether or not save main data run for tuning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
@@ -342,6 +423,8 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--2D", help="Drones work and estimate in 2D wind-field",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- Which models to run:
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -350,7 +433,7 @@ def get_params():
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",
@@ -395,6 +478,9 @@ def pretty_print_params(params):
     for k, v in params.items():
         if 'numpy' in str(type(v)) and not(params['print_whole_arrays']):
             v = 'Numpy Array with shape: ' + str(v.shape)
+        if 'list' in str(type(v)) and len(v) > 0:
+            if 'numpy' in str(type(v[0])):
+                v = 'List has numpy array elements of shape: ' + str(v[0].shape)
         print("{:<50} {:<25}".format(k, str(v)))
     print()
 
