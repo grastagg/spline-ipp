@@ -26,13 +26,12 @@ from file_methods import update_dicts_from_files
 from torch.utils.tensorboard import SummaryWriter
 from multiplex.multiplex_class import multiplexing
 from multiplex.server_of_socketserver import start_stuff
-from centralized.main_centralized import centralized_main
 from utils import get_params, adjust_params, add_agent_dirs
 from path_planning.Controller import get_theta_from_controller
 from decentralized.main_decentralized import decentralized_main
 from clustering.cluster_positions import cluster_past_positions
 from calc_error import semi_parametric_error, non_parametric_error
-
+from centralized.main_centralized import centralized_main, update_centralized_models
 
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
@@ -46,8 +45,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
-    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, \
-    update_centralized_models
+    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements
 
 
 # # -------------- MULTI-THREADING --------------
@@ -126,11 +124,11 @@ def main(p, lock=None):
         all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
 
         ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
-        print("Starting centralized...")
+        # print("Starting centralized...")
         s_time = time.time()
         central_models = update_centralized_models(r, z, p, cent_results_p, theta[-1].real, central_models)
         # non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_models, theta[-1].real)
-        print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
+        # print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
         cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
         ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
 

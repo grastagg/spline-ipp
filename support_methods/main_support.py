@@ -1,6 +1,7 @@
 import sys
 import pickle
 import numpy as np
+from models.Exact_GP import Exact_GP
 from termcolor import colored
 from ode import calc_ode45, get_beta
 from sparse.sparse_GPR import sparse_gpr
@@ -70,7 +71,12 @@ def initialize_lawn_mowers(agents, p):
     return lawn_mowers, theta_in
 
 def create_GP_models(agents, p):
-    ''' Create lists of models for the number of agents we are using, each agent has their own model '''
+    '''
+        Create lists of models for the number of agents we are using,
+        each agent has their own model, and create the centralized models
+        We return the agent models and a dictionary of the centralized
+        models with a string key with the name of that centralized model
+    '''
     ''' Create models for each agent '''
     sparse_models = [sparse_gpr(p, i) for i in range(len(agents))]
     semi_SGPRs = [semi_SGPR(p, i) for i in range(len(agents))]
@@ -82,9 +88,7 @@ def create_GP_models(agents, p):
     if p['run_cent_semi_sgpr']:
         central_models['semi_sgpr'] = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
     if p['run_cent_gpr']:
-        # create exact gp model
-        central_exact_gp = None
-        central_models['exact'] = central_exact_gp
+        central_models['exact'] = Exact_GP("Exact_GP", p['kernel'], p)
     return sparse_models, semi_SGPRs, central_models
 
 def determine_sig_rad(p):

@@ -42,7 +42,9 @@ def meaner(lst, p):
 
 def update_centralized_models(r, z, p, cent_results_p, theta, central_models):
     if p['run_cent_gpr']:
-        pass
+        exact_model = central_models['exact']
+        exact_model.update_variables(r, z)  # update current heading and position
+        exact_model.run()
 
     return central_models
 
