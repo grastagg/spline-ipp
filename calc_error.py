@@ -1,6 +1,7 @@
 import math
 import numpy as np
 from utils import get_spaced_X_Y
+from sklearn.metrics import mean_squared_error
 from ode import get_estimated_beta, get_beta, real_imag_conditional
 
 
@@ -55,6 +56,21 @@ def parametric_error( x_hat2_r, x_hat2_i, p ):
     summed = np.sum(np.sqrt( diff.real**2 + diff.imag**2 ))
     data = summed / (beta.shape[0] * beta.shape[1])
     return data
+
+def non_param_err_3D(r_est, i_est, p):
+    ''' Compute the MSE error for the non-parametric estimation, i.e. looking at self.estimates '''
+    bound = p['boundary']
+    test_points = p['want']
+
+    ''' Beta is the value of the wind field at each test point '''
+    beta = get_beta(test_points, bound, p)
+
+    ''' Stack all estimates in a similar format to beta '''
+    wind_est = np.stack([r_est, i_est]).T
+
+    ''' Find the mse of our estimate and the ground truth using Sklearn metrics MSE '''
+    mse_non_param_err = mean_squared_error(beta, wind_est)
+    return mse_non_param_err
 
 def non_parametric_error(gp_x, gp_y, p):
     bound = p['boundary']

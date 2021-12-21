@@ -23,11 +23,11 @@ class LawnMowerControl:
         else:  # == 3
             self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
-        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)
-
-        left_col = self.waypoints.real.reshape(-1, 1)
-        right_col = self.waypoints.imag.reshape(-1, 1)
-        self.waypoints = np.concatenate((left_col, right_col), axis=1)
+        ''' I think I comment this out for now because it only handles the 2D case '''
+        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)
+        # left_col = self.waypoints.real.reshape(-1, 1)
+        # right_col = self.waypoints.imag.reshape(-1, 1)
+        # self.waypoints = np.concatenate((left_col, right_col), axis=1)
 
 
         self.current_waypoint = 0

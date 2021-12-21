@@ -236,7 +236,7 @@ def get_params():
     # INTS
     parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=50)
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=20) #20
+    parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
@@ -330,14 +330,14 @@ def get_params():
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
-    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                                            default='/home/tannort5/repos/wind_estimation/runs/')
-    parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/tannort5/repos/wind_estimation/t_board/')
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+    #                                         default='/home/tannort5/repos/wind_estimation/runs/')
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/t_board/')
+    #                     default='/home/tannort5/repos/wind_estimation/t_board/')
+    parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+    parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/t_board/')
 
 
     #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',

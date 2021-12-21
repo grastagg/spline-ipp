@@ -1,11 +1,13 @@
-import scipy
-import numpy as np
-from plot_code.visualize import visualize_cov
-from semi_sparse.parameter_optimization import opt_main
-import seaborn as sns
-import torch
+import time
 import gpytorch
+import numpy as np
+import seaborn as sns
+from ode import get_beta
 import matplotlib.pyplot as plt
+from plot_code.visualize import visualize_cov
+from sklearn.metrics import mean_squared_error
+from semi_sparse.parameter_optimization import opt_main
+
 
 '''
     All code adapted from http://krasserm.github.io/2020/12/12/gaussian-processes-sparse/
@@ -27,17 +29,25 @@ class sparse_gpr:
         self.theta_r = [1.0, 1.0]
         self.theta_i = [1.0, 1.0]
 
-        self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
-        self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
+        self.K_ss = None
+        self.X, self.y, self.cov, self.inducing_points = None, None, None, None
+        self.estimates = []
+
+        # self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
+        # self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
+
         self.wind_sensor_error = p['wind_sensor_error'] #0.2
-        if self.p['2D']:  # IMPORTANT switch to vector inducing points if we want to scale 3D and 4D
-            self.X_ur = np.linspace(0, p['dim_sizes'][0], self.num_inducing_points).reshape(-1, 1)
-            self.X_ui = np.linspace(0, p['dim_sizes'][1], self.num_inducing_points).reshape(-1, 1)
-        else:
-            self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
-            self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
-        self.X_ur = np.asarray([])
-        self.X_ui = np.asarray([])
+
+        # if self.p['2D']:  # IMPORTANT switch to vector inducing points if we want to scale 3D and 4D
+        #     self.X_ur = np.linspace(0, p['dim_sizes'][0], self.num_inducing_points).reshape(-1, 1)
+        #     self.X_ui = np.linspace(0, p['dim_sizes'][1], self.num_inducing_points).reshape(-1, 1)
+        # else:
+        #     self.X_ur = np.linspace(0, p['boundary'].real, self.num_inducing_points).reshape(-1, 1)
+        #     self.X_ui = np.linspace(0, p['boundary'].imag, self.num_inducing_points).reshape(-1, 1)
+        # self.X_ur = np.asarray([])
+        # self.X_ui = np.asarray([])
+
+
         self.id = id
         self.theta = [self.p['sigma_f'], self.p['length_scale']]
 
@@ -58,17 +68,19 @@ class sparse_gpr:
         # self.rbf_kernel.lengthscale = 50
 
     def update_data(self, X, y):
-        X = np.stack(X)
-        y = np.stack(y)
-        self.X_r = X[:, 0].reshape(-1, 1)  #np.asarray( X ).reshape(-1, 1).real
-        self.X_i = X[:, 1].reshape(-1, 1)  #np.asarray( X ).reshape(-1, 1).imag
-        self.y_r = y[:, 0].reshape(-1, 1)  #np.asarray( y ).reshape(-1, 1).real
-        self.y_i = y[:, 1].reshape(-1, 1)  #np.asarray( y ).reshape(-1, 1).imag
+        self.X = np.stack(X)
+        self.y = np.stack(y)
+        # self.X_r = X[:, 0].reshape(-1, 1)  #np.asarray( X ).reshape(-1, 1).real
+        # self.X_i = X[:, 1].reshape(-1, 1)  #np.asarray( X ).reshape(-1, 1).imag
+        # self.y_r = y[:, 0].reshape(-1, 1)  #np.asarray( y ).reshape(-1, 1).real
+        # self.y_i = y[:, 1].reshape(-1, 1)  #np.asarray( y ).reshape(-1, 1).imag
 
         # if self.X_ur.shape[0] < self.num_inducing_points:  # meaning we haven't optimized points yet
+        ''' While the number of timesteps is less than the first set number of inducing points, we use plain data'''
         if self.p['counter_'] < self.num_inducing_points:
-            self.X_ur = self.X_r.copy()
-            self.X_ui = self.X_i.copy()
+            self.inducing_points = self.X.copy()
+            # self.X_ur = self.X_r.copy()
+            # self.X_ui = self.X_i.copy()
 
         # if self.X_r.shape[0] >= self.num_inducing_points:
         #     # randomly choose x,y points that we've measured from as our initial inducing points
@@ -127,6 +139,20 @@ class sparse_gpr:
         # self.theta = theta
         self.theta = np.asarray( [self.p['sigma_f'], self.p['length_scale']] )
 
+    def non_param_MSE_error(self):
+        ''' Compute the MSE error for the non-parametric estimation, i.e. looking at self.estimates '''
+        bound = self.p['boundary']
+        test_points = self.p['want']
+
+        ''' Beta is the value of the wind field at each test point '''
+        beta = get_beta(test_points, bound, self.p)
+
+        ''' Stack all estimates in a similar format to beta '''
+        wind_est = np.stack(self.estimates).T
+
+        ''' Find the mse of our estimate and the ground truth using Sklearn metrics MSE '''
+        mse_non_param_err = mean_squared_error(beta, wind_est)
+        return mse_non_param_err
 
     def prediction(self, X_test=None):
         '''
@@ -135,35 +161,53 @@ class sparse_gpr:
             We follow their choices for stability and scalability
             Calculates Lambda, m, K_uu, inv_K_uu, K_uf, K_fu, K_su, K_us, A, B, L_B, c, and the mean
         '''
-        if X_test is None:
+        ''' ---- Build K_ss ---- '''
+        kss_time = time.time()
+        if X_test is None and self.K_ss is None:
             X_test = self.p['want']
-
-        # current version has no numerical stability code changes...so inversions and not cholesky decomps
-
-        # X_ur = torch.FloatTensor(self.X_ur)
-        # X_ui = torch.FloatTensor(self.X_ui)
-        # X_r = torch.FloatTensor(self.X_r)
-        # X_i = torch.FloatTensor(self.X_i)
-        # X_test = torch.FloatTensor(X_test)
-        #
-        # X_u_comb = torch.stack((X_ur, X_ui), dim=1).squeeze(-1)
-        # X_comb = torch.stack((X_r, X_i), dim=1).squeeze(-1)
+            c_s = X_test.shape[1]
+            diffs = [X_test[:, i][np.newaxis, :] - X_test[:, i][:, np.newaxis] for i in range(c_s)]
+            K_ss = self.p['kernel'](diffs, self.p)
+            self.K_ss = K_ss
+        elif X_test is None:
+            ''' when X_test is None but Kss isn't '''
+            X_test = self.p['want']
+            K_ss = self.K_ss
+        else:
+            ''' When they want K_ss according to the input '''
+            diffs = [X_test[:, i][np.newaxis, :] - X_test[:, i][:, np.newaxis] for i in range(c_s)]
+            K_ss = self.p['kernel'](diffs, self.p)
+        print(f"Kss time: {time.time() - kss_time} seconds")
 
         # ---- Combine x and y ----
-        X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
+        X_u_comb = self.inducing_points  #np.concatenate((self.X_ur, self.X_ui), axis=1)
         # order inducing points by X_ui  FIXME: NOTE THAT IF SORTING OCCURS THEN OUR CURRENT EVENT TRIGGERING WON'T WORK
         # X_u_comb = X_u_comb[X_u_comb[:, -1].argsort()]
 
-        X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
+        X_comb = self.X  # np.concatenate((self.X_r, self.X_i), axis=1)
 
+        ''' ---- Build K_uu ---- '''
         # K_uu = self.rbf_kernel(X_u_comb).evaluate().detach().numpy()
-        K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])
+        ''' Create a list of the differences between each column and themselves (pairwise) '''
+        diff_lst = [X_u_comb[:, i][np.newaxis, :] - X_u_comb[:, i][:, np.newaxis] for i in range(X_u_comb.shape[1])]
+        ''' perform the kernel on the difference list '''
+        K_uu = self.p['kernel'](diff_lst, self.p) + self.jitter(self.inducing_points.shape[0])
+        # K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])
 
-        # ---- Build K_mn ----
-        K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
+        ''' ---- Build K_mn ---- '''
+        # K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
+        ''' Columns are put into a list of columns '''
+        pos_columns = [X_comb[:, i] for i in range(X_comb.shape[1])]
+        ''' Create a list of the differences between each position column and want (star) column (pairwise) '''
+        c_s = len(pos_columns)
+        diffs = [X_u_comb[:, i][np.newaxis, :] - pos_columns[i][:, np.newaxis] for i in range(c_s)]
+        ''' perform the kernel on the difference list '''
+        K_fu = self.p['kernel'](diffs, self.p)
+        K_uf = K_fu.T
+
         if self.id == 21:
             visualize_cov(K_uf, "Kernel of inducing points and sampled points") # I need to add all_r here from model's Xi,Xr but change to complex
-        K_fu = K_uf.T
+
         if self.id > self.p['num_part']:  # THIS MEANS IT IS THE CENTRALIZED, we set id to be 1 + num agents
 
             # last_vals = [ np.max(K_uf[:, -ii]) for ii in range(1, (1+self.p['num_part'])) ]  # this gets np max of each agent's last measurement
@@ -192,110 +236,30 @@ class sparse_gpr:
 
         else:
             self.re_cluster_list.append(np.max(K_uf[:, -1]))  # gets max of last column
-            # print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {self.re_cluster_list[-1]}")
-            # print(f"~~~~~~~~~~~ K_uf most recent row sum: {np.sum(K_uf[-1], axis=0)}\n")
-        # K_uf = self.rbf_kernel(X_u_comb, X_comb).evaluate().detach().numpy()    # we evaluate because it does lazy
-        # K_fu = K_uf.T
 
-        # L_u = K_uu.cholesky(upper=False).evaluate().detach().numpy()
         inv_K_uu = np.linalg.inv( K_uu )
 
-        # ---- Build K_su and K_ss ----
-        K_su = self.create_Ks_matrix(X_test, X_u_comb, self.p)  # s x m
-        K_us = K_su.T  # m x s
-        # K_su = self.rbf_kernel(X_test, X_u_comb).evaluate().detach().numpy()
-        # K_us = K_su.T
-
-        # K_ss = self.rbf_kernel(X_test).evaluate().detach().numpy()
-        K_ss = self.vectorized(X_test, self.p)  # s x s
-
+        ''' ---- Build K_su ---- '''
+        ''' Create a list of the differences between each position column and want (star) column (pairwise) '''
+        c_s = X_test.shape[1]
+        diffs = [X_test[:, i][np.newaxis, :] - X_u_comb[:, i][:, np.newaxis] for i in range(c_s)]
+        ''' perform the kernel on the difference list '''
+        K_us = self.p['kernel'](diffs, self.p)
+        K_su = K_us.T  # m x s
 
         Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / self.wind_sensor_error) )
         self.Lambda = K_uu @ Sigma @ K_uu
 
-        self.m_r = (K_uu @ Sigma @ K_uf @ self.y_r) / self.wind_sensor_error
-        self.m_i = (K_uu @ Sigma @ K_uf @ self.y_i) / self.wind_sensor_error
+        ''' Loop through each column of y to get the estimate for each column '''
+        self.estimates = []
+        for col_idx in range(self.y.shape[1]):
+            m_i = (K_uu @ Sigma @ K_uf @ self.y[:, col_idx]) / self.wind_sensor_error
+            mean_i = K_su @ inv_K_uu @ m_i
+            self.estimates.append(mean_i.flatten())
 
-        # self.Lambda = inv_K_uu + inv_K_uu @ K_uf @ K_fu @ inv_K_uu / self.wind_sensor_error
-        # inv_Lambda = np.linalg.inv(self.Lambda)
-        # self.m_r = inv_Lambda @ inv_K_uu @ K_uf @ self.y_r / self.wind_sensor_error
-        # self.m_i = inv_Lambda @ inv_K_uu @ K_uf @ self.y_i / self.wind_sensor_error
-
-        self.mean_r = K_su @ inv_K_uu @ self.m_r
-        self.mean_i = K_su @ inv_K_uu @ self.m_i
         self.cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
-        # asdf = 0
 
-        # NEW
-
-        # OLD
-
-        # ---- Combine x and y ----
-        # X_u_comb = np.concatenate((self.X_ur, self.X_ui), axis=1)
-        # X_comb = np.concatenate((self.X_r, self.X_i), axis=1)
-        #
-        # # ---- Build K_mm ----
-        # K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])
-        # L_u = np.linalg.cholesky(K_uu)  # m x m
-
-
-        # ---- Build K_mn ----
-        # K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
-        # K_fu = K_uf.T
-
-        # ---- Build K_su and K_ss ----
-        # K_su = self.create_Ks_matrix(X_test, X_u_comb, self.p)  # s x m
-        # K_us = K_su.T  # m x s
-        # K_ss = self.vectorized(X_test, self.p)  # s x s
-
-        # A = scipy.linalg.solve_triangular(L_u, K_uf, lower=True) / self.wind_sensor_error
-        #
-        # AAT = A @ A.T                       # m x m
-        # B = np.eye(self.X_ur.shape[0]) + AAT     # m x m
-        # LB = np.linalg.cholesky(B)         # m x m
-        # c_r = scipy.linalg.solve_triangular(LB, A.dot(self.y_r), lower=True) / self.wind_sensor_error  # m x 1
-        # c_i = scipy.linalg.solve_triangular(LB, A.dot(self.y_i), lower=True) / self.wind_sensor_error  # m x 1
-        #
-        # # --------------------------------------------- MEAN -------------------------------------------------------
-        # self.mean_r = K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c_r))
-        # self.mean_i = K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c_i))
-        # # --------------------------------------------- MEAN -------------------------------------------------------
-        #
-        # # --------------------------------------------- COV --------------------------------------------------------
-        # # ---- Build K_mm_inv pieces ----
-        # inv_L = np.linalg.inv(L_u)  # m x m
-        # K_mm_inv = inv_L.T @ inv_L  # m x m
-        # left_helper = np.linalg.inv(L_u).T @ np.linalg.inv(LB)  # m x m
-        # K_mm_inv_m_r = left_helper @ c_r  # m x 1
-        # K_mm_inv_m_i = left_helper @ c_i
-        #
-        # # ---- Build m and Lamda ----
-        # self.Lambda = K_mm_inv + K_mm_inv @ K_uf @ K_fu @ K_mm_inv / self.wind_sensor_error  # m x m
-        # m_left = np.linalg.inv(self.Lambda) @ K_mm_inv @ K_uf  # m x n
-        # self.m_r = m_left @ self.y_r / self.wind_sensor_error  # m x 1
-        # self.m_i = m_left @ self.y_i / self.wind_sensor_error
-        #
-        # self.mean_r = K_su @ K_mm_inv @ self.m_r
-        # self.mean_i = K_su @ K_mm_inv @ self.m_i
-        #
-        # left = K_ss
-        # mid = K_su @ K_mm_inv @ K_us
-        # right = K_su @ K_mm_inv @ self.Lambda @ K_mm_inv @ K_us
-        # self.cov = left - mid + right
-        #
-        # # first attempt
-        # # inner_B = (np.eye(B.shape[0]) - np.linalg.inv(B))
-        # # inv_L = np.linalg.inv(L_u)
-        # # temp_cov = K_su @ inv_L @ inner_B @ inv_L @ K_us
-        # # final_cov = K_ss - temp_cov
-        # # self.cov = final_cov
-        # --------------------------------------------- COV --------------------------------------------------------
-
-        # OLD
-
-        self.mean_r = self.mean_r.flatten()
-        self.mean_i = self.mean_i.flatten()
-        return self.mean_r, self.mean_i, self.cov
+        return self.estimates, self.cov
 
 
     def dec_prediction(self, Z_dict, m_dict, Lambda_dict, X_test=None):

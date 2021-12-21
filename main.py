@@ -25,12 +25,14 @@ from gpr.kernels import vec_laplace_kernel
 from file_methods import update_dicts_from_files
 from torch.utils.tensorboard import SummaryWriter
 from multiplex.multiplex_class import multiplexing
+from sparse.dec_sgpr_main import decent_sparse_gpr_main
 from multiplex.server_of_socketserver import start_stuff
 from utils import get_params, adjust_params, add_agent_dirs
 from path_planning.Controller import get_theta_from_controller
 from decentralized.main_decentralized import decentralized_main
 from clustering.cluster_positions import cluster_past_positions
-from calc_error import semi_parametric_error, non_parametric_error
+from semi_sparse.semi_sparse_main import semi_sparse_main_method
+from calc_error import semi_parametric_error, non_parametric_error, non_param_err_3D
 from centralized.main_centralized import centralized_main, update_centralized_models
 
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
@@ -148,59 +150,13 @@ def main(p, lock=None):
 
 
         ''' ------------------------------ SPARSE ----------------------------------------------- '''
-        if p['run_dec_sgpr']:
-            # s_time = time.time()
-            for i, agent in enumerate(agents):
-
-                # TIME
-                agent.running_time = 0
-                a_start = time.time()
-                # TIME
-
-                agent.all_r.append(agent.r)
-                agent.all_z.append(agent.z)
-                sparse_mod = sparse_models[i]
-                sparse_mod.update_data(agent.all_r, agent.all_z)
-
-                sparse_mod.prediction(p['want'])
-                r_est, i_est = sparse_mod.mean_r, sparse_mod.mean_i
-                agent.sparse_err = non_parametric_error(r_est, i_est, p)
-
-                # TIME
-                whole_time = time.time() - a_start
-                agent.running_time += whole_time
-                # TIME
-
-                # print("------------AGENT %s LOCAL SPARSE ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
-            # print("\nTotal time all sparse calculations: %s\n" % str(time.time() - s_time))
-        ''' ------------------------------ SPARSE ----------------------------------------------- '''
-
+        agents = decent_sparse_gpr_main(agents, sparse_models, p)
 
         ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
-        if p['run_dec_param'] and p['run_dec_semi_sgpr']:
-            for i, agent in enumerate(agents):
-                semi_sparse = semi_SGPRs[i]
-                semi_sparse.update_data(agent.all_r, agent.all_z)
-                # semi_sparse.add_temp_inducing([agent.r.real], [agent.r.imag])
-                if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-                # if agent.re_cluster_next:
-                    cluster_time = time.time()
-                    num_cluster, centers = cluster_past_positions(agent.all_r, p)
-                    cl_time = time.time() - cluster_time
-                    print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-                    semi_sparse.optimize_params_and_inducing(seeds=centers)
-                    # semi_sparse.optimize_params_and_inducing()
-
-                semi_sparse.semi_prediction( agent.global_x_hat2_r, agent.global_x_hat2_i, agent.global_Y_i, agent.global_Y_r, X_test=p['want'] )
-                r_est, i_est = semi_sparse.mean_r, semi_sparse.mean_i
-                agent.semi_SGPR_err = semi_parametric_error(r_est, i_est, agent.global_x_hat2_r, agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
-                agent.all_semi_SGPR_err.append(agent.semi_SGPR_err)
-                print("------------AGENT %s Semi SGPR ERROR: %s --------------" % (str(agent.id), str(agent.semi_SGPR_err)))
-        ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
-
+        agents = semi_sparse_main_method(agents, semi_SGPRs, p)
 
         # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
-        if p['run_dec_sgpr']:
+        if p['run_dec_sgpr'] and False:
             s_time = time.time()
             # Message Passing
             if p['use_multiplexing']:
