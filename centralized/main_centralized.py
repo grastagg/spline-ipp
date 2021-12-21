@@ -44,7 +44,10 @@ def update_centralized_models(r, z, p, cent_results_p, theta, central_models):
     if p['run_cent_gpr']:
         exact_model = central_models['exact']
         exact_model.update_variables(r, z)  # update current heading and position
-        exact_model.run()
+        exact_model.run()  # calculate the gp mean and cov
+        central_models['exact'] = exact_model
+    else:
+        raise Exception("Other models are not implemented right now, Dec. 2021.")
 
     return central_models
 

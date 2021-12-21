@@ -45,7 +45,8 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
-    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements
+    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
+    write_to_tensorboard
 
 
 # # -------------- MULTI-THREADING --------------
@@ -124,13 +125,18 @@ def main(p, lock=None):
         all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
 
         ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
+
         # print("Starting centralized...")
         s_time = time.time()
         central_models = update_centralized_models(r, z, p, cent_results_p, theta[-1].real, central_models)
+        # print("Centralized ended...\t %s seconds" % str(time.time() - s_time))
+
+        ''' OLD CENTRALIZED CALCULATION STUFFS '''
         # non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_models, theta[-1].real)
-        # print("Centralized ended...\t %s seconds" % str(time.time()-s_time))
-        cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
+        # cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
+
         ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
+
 
         # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
         # print("Staring decentralized...")
@@ -247,7 +253,7 @@ def main(p, lock=None):
                 agent.dec_sgpr_r, agent.dec_sgpr_i = r_est, i_est
                 agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
                 agent.all_sparse_err.append(agent.sparse_err)
-                if agent.id > 0 and p['counter_'] > 85:
+                if agent.id > 0 and p['counter_'] > 85 and False:
                     p['show_plots'] = True
                     p['save_plots'] = False
                     wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov", inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
@@ -306,149 +312,21 @@ def main(p, lock=None):
 
         # ---- SGPR RE-CLUSTERING CHECK ----
 
-        # if p['counter_'] > 2:
-        #     for agent in agents:
-        #         agent.show()
-        #         break
-
-        # VIDEO PLOT
-        p['save_plots'] = False
-        if p['save_plots'] and p['counter_'] > 1:
-            if p['run_dec_sgpr']:
-                video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i, sparse_models[0].dec_cov, p)
-                # inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, clusters, p)  # IMPORTANT only works for one agent
-                # for agent in agents:
-                #     agent.all_positions.append(agent.r)
-        p['save_plots'] = True
-        for agent in agents:
-            agent.all_positions.append(agent.r)
-        # VIDEO PLOT
-
-
-        # ------------------------------ OSVGPR -----------------------------------------------
-        # non_param_err_total, semi_param_err_total, param_err_total, non_cov = main_osvgpr( r, z, p )
-        # ------------------------------ OSVGPR -----------------------------------------------
+        agents = video_plot(agents, r, theta, sparse_models, p)
 
         # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
-        if p['after_first_time_step']:
-            p['after_second_time_step'] = True
         p['after_first_time_step'] = True
         p['counter_'] += 1
 
-        # TENSORBOARD WRITING
-        if p['save_to_t_board']:
-            times_tag_name = p['run_name'] + ' Running Centralized Model Times'
-            mse_tag_name = p['run_name'] + ' Running Centralized MSE'
+        ''' Write to tensorboard '''
+        write_to_tensorboard(writer, agents, cent_results_p, p)
 
-            p_time = cent_results_p['cent_p_time'][-1] if p['run_cent_param'] else 0
-            gp_time = cent_results_p['cent_gp_time'][-1] if p['run_cent_gpr'] else 0
-            sgp_time = cent_results_p['cent_sgp_time'][-1] if p['run_cent_sgpr'] else 0
-            semi_sgp_time = cent_results_p['cent_semi_sgp_time'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
-
-            writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time), 'GPR': np.asarray(gp_time),
-                                                'Semi SGPR': np.asarray(semi_sgp_time), 'SGPR': np.asarray(sgp_time)},
-                                                (p['counter_']-1))#(len(cent_results_p['cent_p_time']) - 1))
-
-            cpe = cent_results_p['cent_param_err'][-1] if p['run_cent_param'] else 0
-            csemipe = cent_results_p['cent_semi_param_err'][-1] if p['run_cent_semi_exact'] and p['run_cent_param'] else 0
-            cnpe = cent_results_p['cent_non_param_err'][-1] if p['run_cent_gpr'] else 0
-            csgpre = cent_results_p['cent_sparse_gpr_err'][-1] if p['run_cent_sgpr'] else 0
-            csemisgpre = cent_results_p['cent_semi_sgpr_err'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
-
-            a1_sgpr = agents[0].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-            if p['num_part'] == 2:
-                a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-                a3_sgpr = 0
-            elif p['num_part'] == 3:
-                a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-                a3_sgpr = agents[2].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-            else:
-                a2_sgpr, a3_sgpr = 0, 0
-
-            writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe), 'C Semi Exact': np.asarray(csemipe),
-                                              'C GPR Exact': np.asarray(cnpe), 'C SGPR': np.asarray(csgpre),
-                                              'C Semi SGPR': np.asarray(csemisgpre), 'A1 SGPR': np.asarray(a1_sgpr),
-                                              'A2 SGPR': np.asarray(a2_sgpr), 'A3 SGPR': np.asarray(a3_sgpr)},
-                                              (p['counter_']-1))#(len(cpe) - 1))
-
-        if p['counter_'] % 50 == 0:
-            writer.flush()
-        # TENSORBOARD WRITING
-
-        # error_comparison_conditional(cent_non_param_err, cent_param_err, agents)
-        # time.sleep(.3)
-    # ~~ Time step For Loop End ~~
-
-            # TIME
-            print("\n--- ALL TIMES ---")
-            print(f"Cent Exact GPR Times: {cent_results_p['cent_gp_time']}")
-            print(f"Cent SGPR Times: {cent_results_p['cent_sgp_time']}")
-            if p['num_part'] == 2:
-                # avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
-                avg_list = agents[0].all_sgpr_times
-                # print(f"Average Agent Dec SGPR Times: {avg_list}")
-            else:
-                for i, agent in enumerate(agents):
-                    print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
-
-            egpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_exact_gpr_times.txt"
-            sgpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_sgpr_times.txt"
-            dsgpr_file_title = p['runs_dir'] + p['run_name'] + "/dec_sgpr_times.txt"
-            if p['num_part'] == 2:
-                with open(egpr_file_title, 'w') as f:
-                    for item in cent_results_p['cent_gp_time']:
-                        f.write("%s\n" % item)
-                with open(sgpr_file_title, 'w') as f:
-                    for item in cent_results_p['cent_sgp_time']:
-                        f.write("%s\n" % item)
-                with open(dsgpr_file_title, 'w') as f:
-                    for item in avg_list:
-                        f.write("%s\n" % item)
-
-            # TIME
-
+    ''' END OF FOR LOOP FOR TIME STEPS '''
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
 
-
     a_pos = get_all_agent_positions(all_r, p)  # Gets all agent positions in list of lists
-
-
-    # # # this section checks to see if the points we measured matches our estimation of those points, draw from dist
-    # for i, app in enumerate(a_pos):  # loop over each agent's measurements
-    #     agent = agents[i]
-    #
-    #     post_want = np.asarray( [ [aa.real, aa.imag] for aa in app ] )  # new want points
-    #     p['want'] = post_want
-    #
-    #     reals = p['want'][:, 0]
-    #     imags = p['want'][:, 1]
-    #     r_diff = reals[np.newaxis, :] - reals[:, np.newaxis]
-    #     i_diff = imags[np.newaxis, :] - imags[:, np.newaxis]
-    #     p['k_ss'] = vec_laplace_kernel(r_diff, i_diff, p)
-    #
-    #     estX_res, estY_res, wind_var_res, agent = murphy_semi_method(agent, p)
-    #
-    #     beta = get_beta(np.asarray(app), p['boundary'], p)
-    #
-    #     wind_est = estX_res + 1j * estY_res
-    #     wind_est_2 = wind_est.reshape(beta.shape)
-    #     diff = (beta - wind_est_2)
-    #     print("\nDIFF: \n%s" % str(diff))
-    #     summed = np.sum(np.sqrt(diff.real ** 2 + diff.imag ** 2))
-    #     semi_param_err = summed / (beta.shape[0] * beta.shape[1])
-    #     #
-    #     # temp_semi_err = semi_parametric_error(estX_res, estY_res, agent.global_x_hat2_r,
-    #     #                       agent.global_x_hat2_i, p, murphy_check=p['murphy_semi'])
-    #
-    #     # truth_values_at_my_position = get_beta(np.asarray(app), p['boundary'], p)
-    #     # truth_diff = truth_values_at_my_position - np.asarray(azz)
-    #     # print("Wind-field truth value differences at my actually measured positions for agent %s: \n%s" % (str(i), str(truth_diff)))
-    #     print("^^ mse of this: %s" % str(semi_param_err))
-
-
-    # error_decrease_values(param_err_total, semi_err_total, non_err_total, agents) # IMPORTANT: COMMENTED OUT FOR RUNNING DIFFERENT MODELS
 
     print("Total Possible Messages: %s" % str(total_messages + drop_counter))
     print("Total Messages Sent: %s" % str(total_messages))
@@ -464,9 +342,6 @@ def main(p, lock=None):
     print("\nTotal_Distance Traveled by all agents combined: %s\tbefore total "
           "Uncertainty Threshold was reached at time step: %s" % (str(total_dist), str(p['cov_threshold_counter_'])))
 
-    # ------------------------------------------------ ANEES -----------------------------------------------------------
-    norm_avg, semi_avg, dhif_avg = ANEES_calculation(agents, p)
-    # ------------------------------------------------ ANEES -----------------------------------------------------------
 
     # writes all of agent 0's position to a file
     # with open("./pos_meas_05.py", 'wb') as f:
@@ -474,15 +349,6 @@ def main(p, lock=None):
     #     meas = agents[0].all_z
     #     all_them = np.stack( (np.asarray(pos), np.asarray(meas)), axis=1)
     #     pickle.dump(all_them, f)
-
-    if p['nees_samples'] == p['num_samples']:  # save off the nees results so can be averaged across many MC runs
-        pickle_nees(cent_results_p, norm_avg, semi_avg, dhif_avg, p)
-
-    # ----------------------------------- Non-credible Indices Calculations --------------------------------------------
-    # NCI_results(agents, cent_results_p, p)
-    if p['nci_samples'] == p['num_samples']:
-        pickle_nci(cent_results_p, agents, p)
-    # ----------------------------------- Non-credible Indices Calculations --------------------------------------------
 
     # --------------------------------------------- ANIMATION ----------------------------------------------------------
     if p['save_animations']:
@@ -508,7 +374,6 @@ def main(p, lock=None):
         semi_param_error_plot_comparisons(cent_results_p['cent_semi_param_err'], agents, p)
         non_param_error_plot_comparisons(cent_results_p['cent_non_param_err'], agents, p)
         uncertainty_comparisons(cent_results_p['cent_total_cov_sums'], agents, p)
-        plot_NEES(cent_results_p, norm_avg, semi_avg)
         mean_summed_comparisons(agents, p)
         plot_matlab_errors()
         if p['run_dec_param'] and p['run_dec_semi_exact']:
@@ -516,7 +381,7 @@ def main(p, lock=None):
     p['show_plots'] = True
     # overall_run_plot(agents[0].dec_sgpr_r, agents[0].dec_sgpr_i, a_pos, p)
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
-                                 cent_results_p['cent_non_param_err'], cent_results_p['cent_sparse_gpr_err'],
+                                 central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
     # all_times_comparison(cent_results_p, p)
     # avg_times_comparison(cent_results_p, p)

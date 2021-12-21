@@ -113,7 +113,7 @@ def adjust_params(p):
     # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
     # Save of Kernel Function
     if p['kernel'] == 'Laplace':
-        p['kernel'] = laplace_kernel
+        p['kernel'] = unbound_vec_laplace_kernel#laplace_kernel
     elif p['kernel'] == 'SE':
         p['kernel'] = SE_kernel
     elif p['kernel'] == 'E':
@@ -124,7 +124,7 @@ def adjust_params(p):
     # CREATE KSS
     alls = [p['want'][:, i] for i in range(p['want'].shape[1])]
     diffs = [dim[np.newaxis, :] - dim[:, np.newaxis] for dim in alls]
-    p['k_ss'] = unbound_vec_laplace_kernel(diffs, p)
+    p['k_ss'] = p['kernel'](diffs, p) #unbound_vec_laplace_kernel(diffs, p)
 
     print(type(p['d_to_0']))
     for ele in copy.deepcopy(p['theta_d']):
@@ -238,7 +238,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=500)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -330,14 +330,14 @@ def get_params():
     parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
-    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                                         default='/home/tannort5/repos/wind_estimation/runs/')
-    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/tannort5/repos/wind_estimation/t_board/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+                                            default='/home/tannort5/repos/wind_estimation/runs/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/t_board/')
+                        default='/home/tannort5/repos/wind_estimation/t_board/')
+    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
+    #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
+    #                     default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/t_board/')
 
 
     #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
@@ -470,6 +470,10 @@ def get_spaced_X_Y(p):
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     return X, Y
+
+# def get_generic_XY(p):
+#     bound = p['boundary']
+#     nsd = p['num_spatial_dims']
 
 
 def pretty_print_params(params):

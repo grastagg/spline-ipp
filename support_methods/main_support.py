@@ -16,6 +16,91 @@ from plot_code.visualize import animated_error_plots, current_state_fs_agents
 np.set_printoptions(threshold=100000)
 # # # # # Methods that support the main.py file # # # # #
 
+def write_to_tensorboard(writer, agents, cent_results_p, p):
+    # TENSORBOARD WRITING
+    if p['save_to_t_board']:
+        times_tag_name = p['run_name'] + ' Running Centralized Model Times'
+        mse_tag_name = p['run_name'] + ' Running Centralized MSE'
+
+        p_time = cent_results_p['cent_p_time'][-1] if p['run_cent_param'] else 0
+        gp_time = cent_results_p['cent_gp_time'][-1] if p['run_cent_gpr'] else 0
+        sgp_time = cent_results_p['cent_sgp_time'][-1] if p['run_cent_sgpr'] else 0
+        semi_sgp_time = cent_results_p['cent_semi_sgp_time'][-1] if p['run_cent_semi_sgpr'] and p[
+            'run_cent_param'] else 0
+
+        writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time), 'GPR': np.asarray(gp_time),
+                                            'Semi SGPR': np.asarray(semi_sgp_time), 'SGPR': np.asarray(sgp_time)},
+                           (p['counter_'] - 1))  # (len(cent_results_p['cent_p_time']) - 1))
+
+        cpe = cent_results_p['cent_param_err'][-1] if p['run_cent_param'] else 0
+        csemipe = cent_results_p['cent_semi_param_err'][-1] if p['run_cent_semi_exact'] and p['run_cent_param'] else 0
+        cnpe = cent_results_p['cent_non_param_err'][-1] if p['run_cent_gpr'] else 0
+        csgpre = cent_results_p['cent_sparse_gpr_err'][-1] if p['run_cent_sgpr'] else 0
+        csemisgpre = cent_results_p['cent_semi_sgpr_err'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
+
+        a1_sgpr = agents[0].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+        if p['num_part'] == 2:
+            a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+            a3_sgpr = 0
+        elif p['num_part'] == 3:
+            a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+            a3_sgpr = agents[2].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
+        else:
+            a2_sgpr, a3_sgpr = 0, 0
+
+        writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe), 'C Semi Exact': np.asarray(csemipe),
+                                          'C GPR Exact': np.asarray(cnpe), 'C SGPR': np.asarray(csgpre),
+                                          'C Semi SGPR': np.asarray(csemisgpre), 'A1 SGPR': np.asarray(a1_sgpr),
+                                          'A2 SGPR': np.asarray(a2_sgpr), 'A3 SGPR': np.asarray(a3_sgpr)},
+                           (p['counter_'] - 1))  # (len(cpe) - 1))
+
+    if p['counter_'] % 50 == 0:
+        writer.flush()
+        # TENSORBOARD WRITING
+        # TIME
+        print("\n--- ALL TIMES ---")
+        print(f"Cent Exact GPR Times: {cent_results_p['cent_gp_time']}")
+        print(f"Cent SGPR Times: {cent_results_p['cent_sgp_time']}")
+        if p['num_part'] == 2:
+            # avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
+            avg_list = agents[0].all_sgpr_times
+            # print(f"Average Agent Dec SGPR Times: {avg_list}")
+        else:
+            for i, agent in enumerate(agents):
+                print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
+
+        egpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_exact_gpr_times.txt"
+        sgpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_sgpr_times.txt"
+        dsgpr_file_title = p['runs_dir'] + p['run_name'] + "/dec_sgpr_times.txt"
+        if p['num_part'] == 2:
+            with open(egpr_file_title, 'w') as f:
+                for item in cent_results_p['cent_gp_time']:
+                    f.write("%s\n" % item)
+            with open(sgpr_file_title, 'w') as f:
+                for item in cent_results_p['cent_sgp_time']:
+                    f.write("%s\n" % item)
+            with open(dsgpr_file_title, 'w') as f:
+                for item in avg_list:
+                    f.write("%s\n" % item)
+
+        # TIME
+
+def video_plot(agents, r, theta, sparse_models, p):
+    # VIDEO PLOT
+    p['save_plots'] = False
+    if p['save_plots'] and p['counter_'] > 1:
+        if p['run_dec_sgpr']:
+            video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i,
+                       sparse_models[0].dec_cov, p)
+            # inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, clusters, p)  # IMPORTANT only works for one agent
+            # for agent in agents:
+            #     agent.all_positions.append(agent.r)
+    p['save_plots'] = True
+    for agent in agents:
+        agent.all_positions.append(agent.r)
+    return agents
+    # VIDEO PLOT
+
 def save_measurements(r, z, all_r, all_z):
     ''' Save off measurements from calculate positions method '''
     all_r.append(r)
