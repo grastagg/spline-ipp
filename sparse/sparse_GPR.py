@@ -107,22 +107,23 @@ class sparse_gpr:
         self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
 
     def optimize_params_and_inducing(self, seeds=None):
-        Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
-        ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
-
         if seeds is None:
-            self.random_point_samples()  # this choose a random spread of points throughout all the data points we have
-            Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
-            theta, X_ur, X_ui = opt_main(Xs, ys, Us, list(self.theta), self.p, title=self.title)
-            theta, X_ur, X_ui = np.asarray(theta), np.asarray(X_ur), np.asarray(X_ui)
-
-            self.X_ur = np.asarray(X_ur)
-            self.X_ui = np.asarray(X_ui)
+            raise Exception("We don't have code set up for when seeds are None for the 3D version")
+            # Xs = [np.asarray(self.X_r), np.asarray(self.X_i)]
+            # ys = [np.asarray(self.y_r), np.asarray(self.y_i)]
+            # self.random_point_samples()  # this choose a random spread of points throughout all the data points we have
+            # Us = [np.asarray(self.X_ur), np.asarray(self.X_ui)]
+            # theta, X_ur, X_ui = opt_main(Xs, ys, Us, list(self.theta), self.p, title=self.title)
+            # theta, X_ur, X_ui = np.asarray(theta), np.asarray(X_ur), np.asarray(X_ui)
+            #
+            # self.X_ur = np.asarray(X_ur)
+            # self.X_ui = np.asarray(X_ui)
 
         else:
-            Us = [seeds[:, 0].reshape(-1, 1), seeds[:, 1].reshape(-1, 1)]
-            self.X_ur = np.asarray(Us[0])
-            self.X_ui = np.asarray(Us[1])
+            # Us = [seeds[:, 0].reshape(-1, 1), seeds[:, 1].reshape(-1, 1)]
+            # self.X_ur = np.asarray(Us[0])
+            # self.X_ui = np.asarray(Us[1])
+            self.inducing_points = np.stack(seeds)
 
         # if seeds is None:
         #     self.random_point_samples()  # this choose a random spread of points throughout all the data points we have
@@ -162,7 +163,7 @@ class sparse_gpr:
             Calculates Lambda, m, K_uu, inv_K_uu, K_uf, K_fu, K_su, K_us, A, B, L_B, c, and the mean
         '''
         ''' ---- Build K_ss ---- '''
-        kss_time = time.time()
+        # kss_time = time.time()
         if X_test is None and self.K_ss is None:
             X_test = self.p['want']
             c_s = X_test.shape[1]
@@ -177,7 +178,7 @@ class sparse_gpr:
             ''' When they want K_ss according to the input '''
             diffs = [X_test[:, i][np.newaxis, :] - X_test[:, i][:, np.newaxis] for i in range(c_s)]
             K_ss = self.p['kernel'](diffs, self.p)
-        print(f"Kss time: {time.time() - kss_time} seconds")
+        # print(f"Kss time: {time.time() - kss_time} seconds")
 
         # ---- Combine x and y ----
         X_u_comb = self.inducing_points  #np.concatenate((self.X_ur, self.X_ui), axis=1)

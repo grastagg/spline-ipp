@@ -147,8 +147,6 @@ def main(p, lock=None):
         # print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
         # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
 
-
-
         ''' ------------------------------ SPARSE ----------------------------------------------- '''
         agents = decent_sparse_gpr_main(agents, sparse_models, p)
 

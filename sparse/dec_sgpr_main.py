@@ -16,6 +16,7 @@ def decent_sparse_gpr_main(agents, sparse_models, p):
 
             sparse_mod.prediction()
             agent.sparse_err = sparse_mod.non_param_MSE_error()  # computes MSE for each estimate with ground truth
+            agent.all_sparse_err.append(agent.sparse_err)
 
             # TIME
             agent.running_time += (time.time() - a_start)

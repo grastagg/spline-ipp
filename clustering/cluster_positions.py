@@ -9,9 +9,11 @@ from sklearn.cluster import MeanShift
 
 def centroidnp(arr):
     length = arr.shape[0]
-    sum_x = np.sum(arr[:, 0])
-    sum_y = np.sum(arr[:, 1])
-    return sum_x/length, sum_y/length
+    centroid = [np.sum(arr[:, i])/length for i in range(arr.shape[1])]  # sum each column and divide by length
+    return centroid
+    # sum_x = np.sum(arr[:, 0])
+    # sum_y = np.sum(arr[:, 1])
+    # return sum_x/length, sum_y/length
 
 def plot_clusters(clusters, centroids):
     fig, ax = plt.subplots()
@@ -30,17 +32,19 @@ def radial_clustering(coords, s_rad, show_plot=False):
     rad_sqed = s_rad ** 2
     rad_centers, clusters = [], []
 
-    for (dx, dy) in coords:
+    # for (dx, dy) in coords:
+    for c_row in coords:
         not_in = True
-        for ir, (rx, ry) in enumerate(rad_centers):
-            dist_from = (dx - rx) ** 2 + (dy - ry) ** 2
+        # for ir, (rx, ry) in enumerate(rad_centers):
+        for ir, r_row in enumerate(rad_centers):
+            dist_from = np.sum(np.array([ (c - r)**2 for (c, r) in zip(c_row, r_row) ]))  # (dx - rx) ** 2 + (dy - ry) ** 2
             if dist_from <= rad_sqed:
-                clusters[ir].append((dx, dy))
+                clusters[ir].append(tuple(c_row))   #  .append((dx, dy))
                 not_in = False
                 break
         if not_in:
-            rad_centers.append((dx, dy))
-            clusters.append([(dx, dy)])
+            rad_centers.append(tuple(c_row))   #.append((dx, dy))
+            clusters.append([tuple(c_row)])   #.append([(dx, dy)])
 
     centroids = [centroidnp(np.stack(cluster)) for cluster in clusters]
 
@@ -187,9 +191,9 @@ def cluster_past_positions(all_data, p, show_plots=False):
 
     # IMPORTANT: Radial Kernel Clustering
     print(f"Significance Radius: {p['sig_radius']}")
-    K = create_K_GPR_matrix(data, p)
+    # K = create_K_GPR_matrix(data, p)
     # K = p['Cent_K_nn']
-    print(f"K shape from central: {K.shape}")
+    # print(f"K shape from central: {K.shape}")
     # centroids, clusters = radial_kernel_clustering(K, data, p['sig_radius'], show_plot=show_plots)
     centroids, clusters = radial_clustering(data, p['sig_radius'], show_plot=show_plots)
     stacked_cent = np.stack(centroids)
