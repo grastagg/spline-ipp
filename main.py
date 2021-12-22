@@ -17,23 +17,16 @@ from simple_pid import PID
 from termcolor import colored
 warnings.filterwarnings("ignore")
 from threading import Thread, Lock
-from message import JSON_Message_SGPR
-from gpr.gp import murphy_semi_method
 from efficient_agent import create_agents
-from osvgpr.osvgpr_main import main_osvgpr
-from gpr.kernels import vec_laplace_kernel
-from file_methods import update_dicts_from_files
 from torch.utils.tensorboard import SummaryWriter
 from multiplex.multiplex_class import multiplexing
-from sparse.dec_sgpr_main import decent_sparse_gpr_main
+from multiplex.multi_main import multiplexing_option
 from multiplex.server_of_socketserver import start_stuff
 from utils import get_params, adjust_params, add_agent_dirs
-from path_planning.Controller import get_theta_from_controller
-from decentralized.main_decentralized import decentralized_main
-from clustering.cluster_positions import cluster_past_positions
 from semi_sparse.semi_sparse_main import semi_sparse_main_method
-from calc_error import semi_parametric_error, non_parametric_error, non_param_err_3D
 from centralized.main_centralized import centralized_main, update_centralized_models
+from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
+    decentralized_predictions, SGPR_re_clustering_check
 
 from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
     uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
@@ -153,118 +146,17 @@ def main(p, lock=None):
         ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
         agents = semi_sparse_main_method(agents, semi_SGPRs, p)
 
-        # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
-        if p['run_dec_sgpr'] and False:
-            s_time = time.time()
+        ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
+        if p['run_dec_sgpr']:
             # Message Passing
             if p['use_multiplexing']:
-                global received_dict
-                if len(agents) > 1:
-                    raise Exception("Should NOT be doing multiplexing with more than 1 agent -!-!-!-!-!-!")
-                for i, agent in enumerate(agents):
-                    sparse_mod = sparse_models[i]
-                    message_obj = JSON_Message_SGPR(agent, sparse_mod, p)  # create JSON object of message info for sgpr
-                    my_file_size.append( message_obj.MB )
-                    # print(f"Created Message Object: \n{message_obj}")
-                    message_obj.send_message()
-                    agent.message_counter += 1
-                    agent = update_dicts_from_files(agent, p)
-
+                agents, sparse_models, my_file_size = multiplexing_option(agents, sparse_models, my_file_size, p)
             else:
-                for i, agent in enumerate(agents):
+                agents, sparse_models = send_information_between_agents(agents, sparse_models, p)
 
-                    # TIME
-                    a_start = time.time()
-                    # TIME
+            agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
 
-                    sparse_mod = sparse_models[i]
-                    for ii, oa in enumerate(agents):
-                        if i == ii:  # skip current agent
-                            continue
-                        else:
-                            oa.other_Z[agent.id] = (sparse_mod.X_ur + 1j * sparse_mod.X_ui).flatten().tolist()  # send complex Z inducing points
-                            oa.other_m[agent.id] = (sparse_mod.m_r + 1j * sparse_mod.m_i).flatten().tolist()    # sends the m values computed locally
-                            oa.other_Lambda[agent.id] = sparse_mod.Lambda                                       # Sends computed local Lambda
-
-                    # TIME
-                    whole_time = time.time() - a_start
-                    agent.running_time += whole_time
-                    # TIME
-
-            # Decentralized predictions
-            for i, agent in enumerate(agents):
-
-                # TIME
-                a_start = time.time()
-                # TIME
-
-                sparse_mod = sparse_models[i]
-
-                # calculate the decentralized posterior here using received messages
-                sparse_mod.dec_prediction(agent.other_Z, agent.other_m, agent.other_Lambda, X_test=p['want'])
-
-                r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
-                agent.dec_sgpr_r, agent.dec_sgpr_i = r_est, i_est
-                agent.sparse_err = non_parametric_error(r_est, i_est, p)        # calculate the decentralized sgpr error
-                agent.all_sparse_err.append(agent.sparse_err)
-                if agent.id > 0 and p['counter_'] > 85 and False:
-                    p['show_plots'] = True
-                    p['save_plots'] = False
-                    wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov", inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])#, sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
-                    p['save_plots'], p['show_plots'] = False, False
-
-                # TIME
-                whole_time = time.time() - a_start
-                agent.running_time += whole_time
-                # TIME
-
-                # print("------------AGENT %s GLOBAL SGPR ERROR: %s --------------" % (str(agent.id), str(agent.sparse_err)))
-            # print("\nTotal time for Decentralized SGPR message passing and calculations: %s\n" % str(time.time() - s_time))
-
-        # ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ----
-
-
-        # ---- SGPR RE-CLUSTERING CHECK ----
-        if p['run_dec_sgpr']:
-            for agent in agents:
-                # TIME
-                a_start = time.time()
-                # TIME
-
-                if agent.re_cluster_next:
-                    agent.re_cluster_next = False
-                else:
-                    agent.re_cluster_next = True
-
-                # TIME
-                whole_time = time.time() - a_start
-                agent.running_time += whole_time
-                # TIME
-
-            for i, agent in enumerate(agents):
-                # TIME
-                a_start = time.time()
-                # TIME
-
-
-                sparse_mod = sparse_models[i]
-                # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-                if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
-
-                    cluster_time = time.time()
-                    num_cluster, centers, clusters = cluster_past_positions(agent.all_r, p, show_plots=False)
-                    cl_time = time.time() - cluster_time
-                    # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-                    # sparse_mod.optimize_params_and_inducing()
-                    sparse_mod.optimize_params_and_inducing(seeds=centers)
-
-                # TIME
-                whole_time = time.time() - a_start
-                agent.running_time += whole_time
-                agent.all_sgpr_times.append(agent.running_time)
-                # TIME
-
-        # ---- SGPR RE-CLUSTERING CHECK ----
+        agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
 
         agents = video_plot(agents, r, theta, sparse_models, p)
 

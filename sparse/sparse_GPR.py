@@ -31,7 +31,7 @@ class sparse_gpr:
 
         self.K_ss = None
         self.X, self.y, self.cov, self.inducing_points = None, None, None, None
-        self.estimates = []
+        self.estimates, self.all_m, self.dec_means = [], [], []
 
         # self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         # self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
@@ -140,7 +140,7 @@ class sparse_gpr:
         # self.theta = theta
         self.theta = np.asarray( [self.p['sigma_f'], self.p['length_scale']] )
 
-    def non_param_MSE_error(self):
+    def non_param_MSE_error(self, input_list):
         ''' Compute the MSE error for the non-parametric estimation, i.e. looking at self.estimates '''
         bound = self.p['boundary']
         test_points = self.p['want']
@@ -149,7 +149,8 @@ class sparse_gpr:
         beta = get_beta(test_points, bound, self.p)
 
         ''' Stack all estimates in a similar format to beta '''
-        wind_est = np.stack(self.estimates).T
+        # wind_est = np.stack(self.estimates).T
+        wind_est = np.stack(input_list).T
 
         ''' Find the mse of our estimate and the ground truth using Sklearn metrics MSE '''
         mse_non_param_err = mean_squared_error(beta, wind_est)
@@ -166,9 +167,7 @@ class sparse_gpr:
         # kss_time = time.time()
         if X_test is None and self.K_ss is None:
             X_test = self.p['want']
-            c_s = X_test.shape[1]
-            diffs = [X_test[:, i][np.newaxis, :] - X_test[:, i][:, np.newaxis] for i in range(c_s)]
-            K_ss = self.p['kernel'](diffs, self.p)
+            K_ss = self.create_diff_list_and_K(X_test, X_test)
             self.K_ss = K_ss
         elif X_test is None:
             ''' when X_test is None but Kss isn't '''
@@ -176,8 +175,7 @@ class sparse_gpr:
             K_ss = self.K_ss
         else:
             ''' When they want K_ss according to the input '''
-            diffs = [X_test[:, i][np.newaxis, :] - X_test[:, i][:, np.newaxis] for i in range(c_s)]
-            K_ss = self.p['kernel'](diffs, self.p)
+            K_ss = self.create_diff_list_and_K(X_test, X_test)
         # print(f"Kss time: {time.time() - kss_time} seconds")
 
         # ---- Combine x and y ----
@@ -188,22 +186,10 @@ class sparse_gpr:
         X_comb = self.X  # np.concatenate((self.X_r, self.X_i), axis=1)
 
         ''' ---- Build K_uu ---- '''
-        # K_uu = self.rbf_kernel(X_u_comb).evaluate().detach().numpy()
-        ''' Create a list of the differences between each column and themselves (pairwise) '''
-        diff_lst = [X_u_comb[:, i][np.newaxis, :] - X_u_comb[:, i][:, np.newaxis] for i in range(X_u_comb.shape[1])]
-        ''' perform the kernel on the difference list '''
-        K_uu = self.p['kernel'](diff_lst, self.p) + self.jitter(self.inducing_points.shape[0])
-        # K_uu = self.vectorized(X_u_comb, self.p) + self.jitter(self.X_ur.shape[0])
+        K_uu = self.create_diff_list_and_K(X_u_comb, X_u_comb)
 
         ''' ---- Build K_mn ---- '''
-        # K_uf = self.create_Ks_matrix(X_u_comb, X_comb, self.p)  # m x n
-        ''' Columns are put into a list of columns '''
-        pos_columns = [X_comb[:, i] for i in range(X_comb.shape[1])]
-        ''' Create a list of the differences between each position column and want (star) column (pairwise) '''
-        c_s = len(pos_columns)
-        diffs = [X_u_comb[:, i][np.newaxis, :] - pos_columns[i][:, np.newaxis] for i in range(c_s)]
-        ''' perform the kernel on the difference list '''
-        K_fu = self.p['kernel'](diffs, self.p)
+        K_fu = self.create_diff_list_and_K(X_u_comb, X_comb, jitter=False)
         K_uf = K_fu.T
 
         if self.id == 21:
@@ -241,22 +227,22 @@ class sparse_gpr:
         inv_K_uu = np.linalg.inv( K_uu )
 
         ''' ---- Build K_su ---- '''
-        ''' Create a list of the differences between each position column and want (star) column (pairwise) '''
-        c_s = X_test.shape[1]
-        diffs = [X_test[:, i][np.newaxis, :] - X_u_comb[:, i][:, np.newaxis] for i in range(c_s)]
-        ''' perform the kernel on the difference list '''
-        K_us = self.p['kernel'](diffs, self.p)
+        K_us = self.create_diff_list_and_K(X_test, X_u_comb, jitter=False)
         K_su = K_us.T  # m x s
 
         Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / self.wind_sensor_error) )
         self.Lambda = K_uu @ Sigma @ K_uu
 
         ''' Loop through each column of y to get the estimate for each column '''
-        self.estimates = []
+        self.estimates, self.all_m = [], []
         for col_idx in range(self.y.shape[1]):
             m_i = (K_uu @ Sigma @ K_uf @ self.y[:, col_idx]) / self.wind_sensor_error
             mean_i = K_su @ inv_K_uu @ m_i
+            self.all_m.append(m_i.flatten())
             self.estimates.append(mean_i.flatten())
+
+        self.all_m = [m_col.reshape(-1, 1) for m_col in self.all_m]
+        self.all_m = np.concatenate(self.all_m, axis=1)
 
         self.cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
 
@@ -268,41 +254,81 @@ class sparse_gpr:
             Custom Decentralized calculation of global wind-field using received messages from
             neighbor agents. Equations derived by Grant Stagg (BYU PhD Candidate), July 2021.
         '''
-        if X_test is None:
+        ''' ---- Build K_ss ---- '''
+        # kss_time = time.time()
+        if X_test is None and self.K_ss is None:
             X_test = self.p['want']
+            K_ss = self.create_diff_list_and_K(X_test, X_test)
+            self.K_ss = K_ss
+        elif X_test is None:
+            ''' when X_test is None but Kss isn't '''
+            X_test = self.p['want']
+            K_ss = self.K_ss
+        else:
+            ''' When they want K_ss according to the input '''
+            K_ss = self.create_diff_list_and_K(X_test, X_test)
+        # print(f"Kss time: {time.time() - kss_time} seconds")
 
-        # Since the keys refer to which agent sent the information, we will save away one list of keys to maintain order
+        # Keys refer to which agent sent the information, we will save away one list of keys to maintain order
         keys = list(Z_dict.keys())
-        # print(f"Decentralized prediction keys list: {keys}")
 
-        # Combine inducing point locations Z and received values m in complex form
-        all_z = self.stack_dicts(Z_dict, (self.X_ur + 1j * self.X_ui), keys)
-        all_m = self.stack_dicts(m_dict, (self.m_r + 1j * self.m_i), keys)
-        # print(f"all_z shape: {all_z.shape}")
-        # print(f"all_m shape: {all_m.shape}")
+        # Combine inducing points and m values between self and all other agents, SELF on top
+        Z_comb = self.combine_dicts_with_self(Z_dict, self.inducing_points, keys)
+        all_m = self.combine_dicts_with_self(m_dict, self.all_m, keys)
 
-        # ---- Combine x and y and K_uu Kernel ----
-        Z_comb = np.concatenate((all_z.real, all_z.imag), axis=1)             # combine and take out of complex form
-        K_uu = self.vectorized(Z_comb, self.p) + self.jitter(all_z.shape[0])  # pass Z_comb through selected kernel
+        K_uu = self.create_diff_list_and_K(Z_comb, Z_comb)
         inv_K_uu = np.linalg.inv(K_uu)                                        # invert K_uu
 
         # ---- Build K_su and K_ss ----
-        K_su = self.create_Ks_matrix(X_test, Z_comb, self.p)                  # s x u
-        K_us = K_su.T                                                         # u x s
-        K_ss = self.vectorized(X_test, self.p)                                # s x s
+        K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False) #self.create_Ks_matrix(X_test, Z_comb, self.p)
+        K_su = K_us.T
 
-        # --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR -----------------
+        ''' --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR ----------------- '''
+        self.dec_means = []
+        for col_idx in range(all_m.shape[1]): # loop over all the columns
+            mean_i = K_su @ inv_K_uu @ all_m[:, col_idx]
+            self.dec_means.append(mean_i)
+            # self.dec_mean_r = K_su @ inv_K_uu @ all_m.real
+            # self.dec_mean_i = K_su @ inv_K_uu @ all_m.imag
 
-        self.dec_mean_r = K_su @ inv_K_uu @ all_m.real
-        self.dec_mean_i = K_su @ inv_K_uu @ all_m.imag
+        K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu)
 
-        # --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR -----------------
+        # Compute "normal" GP covariance term
+        K_su_uu_us = K_su @ inv_K_uu @ K_us
 
+        # Add all final decentralized covariance terms together
+        # pre = K_ss - K_su_uu_us
+        self.dec_cov = K_ss - K_su_uu_us + K_summed
+        # if self.id == 10:
+        #     self.visualize_all_3(pre.diagonal().reshape(20,20), K_summed.diagonal().reshape(20,20), self.dec_cov.diagonal().reshape(20,20), ["Nu", "K_summed", "Full Cov"])
+        #     print(f"------------TRACE PRE:  {np.trace(pre)}")
+        #     print(f"------------TRACE FULL: {np.trace(self.dec_cov)}")
+        #     # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
+        #     x, y = [], []
+        #     for bx, by in zip(self.X_r, self.X_i):
+        #         x.append(self.scale(bx, 0, 50, 20))
+        #         y.append(self.scale(by, 0, 50, 20))
+        #
+        #     plt.scatter(x, y, label="X_r and X_i")
+        #     x, y = [], []
+        #     for bx, by in zip(self.X_ur, self.X_ui):
+        #         x.append(self.scale(bx, 0, 50, 20))
+        #         y.append(self.scale(by, 0, 50, 20))
+        #     plt.scatter(x, y, label="X_ur and X_ui", color='m')
+        #     plt.xlim(0, 20)
+        #     plt.ylim(0, 20)
+        #     plt.legend()
+        #     plt.show()
+        #     # print("fin")
+
+        return self.dec_means, self.dec_cov
+
+    def compute_K_summed(self, keys, Lambda_dict, K_ss, K_su, inv_K_uu):
         # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
         # Compute nested sums i.e. this is where the extra terms come in from the received Lambda's
-        all_lambdas = [ self.Lambda ]  # Combine all Lambdas together in correct order
+        all_lambdas = [self.Lambda]  # Combine all Lambdas together in correct order
         for key in keys:
-            all_lambdas.append( Lambda_dict[key] )
+            all_lambdas.append(Lambda_dict[key])
 
         K_summed = np.zeros(K_ss.shape)
         ui_running = 0
@@ -314,7 +340,8 @@ class sparse_gpr:
             uj_running = 0
             for jj, lamb in enumerate(all_lambdas):
                 K_s_uj = K_su[:, uj_idx_counter:uj_idx_counter + lamb.shape[0]]
-                B_uj_ui = inv_K_uu[uj_idx_counter:uj_idx_counter + lamb.shape[0], ui_idx_counter:ui_idx_counter + lambda_.shape[0]]
+                B_uj_ui = inv_K_uu[uj_idx_counter:uj_idx_counter + lamb.shape[0],
+                          ui_idx_counter:ui_idx_counter + lambda_.shape[0]]
 
                 combined = np.add(combined, (K_s_uj @ B_uj_ui))
 
@@ -326,39 +353,24 @@ class sparse_gpr:
 
             inner_sum = combined @ lambda_ @ combined.T
             K_summed = np.add(K_summed, inner_sum)
+        return K_summed
 
-        # Compute "normal" GP covariance term
-        K_su_uu_us = K_su @ inv_K_uu @ K_us
-
-
-        # Add all final decentralized covariance terms together
-        pre = K_ss - K_su_uu_us
-        self.dec_cov = K_ss - K_su_uu_us + K_summed
-        if self.id == 10:
-            self.visualize_all_3(pre.diagonal().reshape(20,20), K_summed.diagonal().reshape(20,20), self.dec_cov.diagonal().reshape(20,20), ["Nu", "K_summed", "Full Cov"])
-            print(f"------------TRACE PRE:  {np.trace(pre)}")
-            print(f"------------TRACE FULL: {np.trace(self.dec_cov)}")
-            # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
-            x, y = [], []
-            for bx, by in zip(self.X_r, self.X_i):
-                x.append(self.scale(bx, 0, 50, 20))
-                y.append(self.scale(by, 0, 50, 20))
-
-            plt.scatter(x, y, label="X_r and X_i")
-            x, y = [], []
-            for bx, by in zip(self.X_ur, self.X_ui):
-                x.append(self.scale(bx, 0, 50, 20))
-                y.append(self.scale(by, 0, 50, 20))
-            plt.scatter(x, y, label="X_ur and X_ui", color='m')
-            plt.xlim(0, 20)
-            plt.ylim(0, 20)
-            plt.legend()
-            plt.show()
-            # print("fin")
-
-        self.dec_mean_r = self.dec_mean_r.flatten()
-        self.dec_mean_i = self.dec_mean_i.flatten()
-        return self.dec_mean_r, self.dec_mean_i, self.dec_cov
+    def create_diff_list_and_K(self, left, right, jitter=True):
+        '''
+            Takes in a left and right numpy matrix that are both of the format
+            entries x dims. They must have the same number of columns for this
+            method to work. Once the difference list is created the difference
+            list is passed to the kernel method determined by the user. This
+            method can handle any number of spatial dimensions i.e. 2D or 3D
+        '''
+        ''' Create a list of the differences between each column and themselves (pairwise) '''
+        diff_lst = [left[:, i][np.newaxis, :] - right[:, i][:, np.newaxis] for i in range(left.shape[1])]
+        ''' perform the kernel on the difference list '''
+        if jitter:
+            K = self.p['kernel'](diff_lst, self.p) + self.jitter(left.shape[0])
+        else:
+            K = self.p['kernel'](diff_lst, self.p)
+        return K
 
     def scale(self, val, minn, maxx, scale_val):
         return (((val - minn) / (maxx - minn)) * scale_val)
@@ -398,6 +410,22 @@ class sparse_gpr:
         ax.set(title=descr)
         ax.invert_yaxis()
         plt.show()
+
+    def combine_dicts_with_self(self, dict, self_in, keys):
+        '''
+            Dict comes in with a key value that is an integer representing the agent's ID that
+            sent information. The dict value is a num_inducing_points x spatial_dims np array
+            that represents all the inducing points for that agent. The keys are a list of the
+            agents in order so we can ensure order is maintained because we aren't guaranteed
+            ordder to be maintained when accessing a dictionary, we return the stacked np array
+            of dictionary values and the current agent's inducing points on the very top of that
+            stacked np array
+        '''
+        all_dict_values = [self_in]
+        for key in keys:
+            all_dict_values.append(dict[key])
+        stack_dict_values = np.concatenate(all_dict_values, axis=0)
+        return stack_dict_values
 
     def stack_dicts(self, dict, complex_in, keys):
         form = []
