@@ -126,9 +126,9 @@ def adjust_params(p):
     diffs = [dim[np.newaxis, :] - dim[:, np.newaxis] for dim in alls]
     p['k_ss'] = p['kernel'](diffs, p) #unbound_vec_laplace_kernel(diffs, p)
 
-    print(type(p['d_to_0']))
-    for ele in copy.deepcopy(p['theta_d']):
-        print(type(ele))
+    # print(type(p['d_to_0']))
+    # for ele in copy.deepcopy(p['theta_d']):
+    #     print(type(ele))
 
 
     # p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]
@@ -210,7 +210,7 @@ def adjust_params(p):
     p['wind_generator'] = Wind_Generator()
     p['wind_generator'].spatial_random_field(p['wind_function'], p['num_spatial_dims'], p['wind_variance'], p['wind_len_scale'], seed_in=p['random_seed'])
     p['wind_generator'].sample_field(vector_lst, test_points_bool=True)
-    p['wind_generator'].plot_test_point_field(show=True, save=False)
+    p['wind_generator'].plot_test_point_field(show=False, save=False)
     # ---------- Create object for generating wind-field ----------
 
     p['file_mods'], p['file_times'] = {}, {}
@@ -245,7 +245,11 @@ def get_params():
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3535) #None #1992)
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
+    # ^^ IMPORTANT with seed=3535, and 3 agents, agents 0 and 2 are closest together,
+    #  0 and 1 are distance 37.4
+    #  0 and 2 are distance 22.9
+    #  1 and 2 are distance 55.4
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=3) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -295,7 +299,7 @@ def get_params():
     parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)
     parser.add_argument('--collision_radius', type=float, help='If agent positions are closer than this radius it is considered a collision', default=2)
     parser.add_argument('--obs_radius', type=float, help='Default radius for all obstacles', default=1)
-    parser.add_argument('--neighbor_radius', type=float, help='Default radius neighborhoods', default=75)
+    parser.add_argument('--neighbor_radius', type=float, help='Default radius neighborhoods', default=30)
     parser.add_argument('--greedy_radius', type=float, help='Radius for which greedy agents max distance', default=10)
     parser.add_argument('--cov_trace_threshold', type=float, help='Default radius neighborhoods', default=5.5)
     parser.add_argument('--visited_threshold', type=float, help='Threshold meaning a point is visted', default=0.04)
@@ -356,7 +360,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Sept_20_3D_01')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='3D_neighbors_02')
 
 
     # BOOLS
@@ -532,6 +536,7 @@ def add_agent_dirs(p, agents):
     dirs.append('Central/Sparse/Heat')
     dirs.append('Central/Semi_Sparse/Heat')
     dirs.append('Video')
+    dirs.append('Messages')
     for ij in range(len(agents)):
         name_ = "Agent_" + str(ij)
         agents[ij].my_dir = name_

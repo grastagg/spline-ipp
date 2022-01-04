@@ -224,7 +224,7 @@ def main(p, lock=None):
         plot_matlab_errors()
         if p['run_dec_param'] and p['run_dec_semi_exact']:
             overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
-    p['show_plots'] = True
+    p['show_plots'] = False
     # overall_run_plot(agents[0].dec_sgpr_r, agents[0].dec_sgpr_i, a_pos, p)
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
                                  central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
@@ -238,7 +238,7 @@ def main(p, lock=None):
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------
     print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
     print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
-    if p['num_spatial_dims'] == 3:
+    if p['num_spatial_dims'] == 3 and False:
         current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[0].path_coordsx, pathsy=agents[0].path_coordsy,
                                           pathsz=agents[0].path_coordsz)
         current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[1].path_coordsx, pathsy=agents[1].path_coordsy,

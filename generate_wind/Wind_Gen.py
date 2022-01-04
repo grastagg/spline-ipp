@@ -90,6 +90,8 @@ class Wind_Generator(object):
             plt.show()
 
     def plot_test_point_field(self, show=True, save=False):
+        if show == False and save == False:
+            return
         if self.test_points.shape[1] == 2:  # 2D case
             self.plot_2D_test_points(show, save)
         elif self.test_points.shape[1] == 3:  # 3D case

@@ -11,7 +11,11 @@ from matplotlib.lines import Line2D
 from scipy.signal import savgol_filter
 import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
+from itertools import product, combinations
 from ode import get_beta, get_estimated_beta, get_beta_wrapper
+from matplotlib.patches import Circle, PathPatch
+from mpl_toolkits.mplot3d import Axes3D
+import mpl_toolkits.mplot3d.art3d as art3d
 
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
@@ -932,6 +936,7 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     plt.legend()
 
     plt.show()
+    plt.close()
 
 def get_animated_max(cent_param_err, agents_err):
     all_err, maxes = [], []
@@ -1298,6 +1303,96 @@ def current_state_fs_agents_non_tuple(r, headings, title_, p,pathsx = None,paths
     plt.close()
 
     return
+
+def drawSphere(xCenter, yCenter, zCenter, r):
+    #draw sphere
+    u, v = np.mgrid[0:2*np.pi:20j, 0:np.pi:10j]
+    x=np.cos(u)*np.sin(v)
+    y=np.sin(u)*np.sin(v)
+    z=np.cos(v)
+    # shift and scale sphere
+    x = r*x + xCenter
+    y = r*y + yCenter
+    z = r*z + zCenter
+    return (x,y,z)
+
+
+def plot_3d_agents_message_passing(agents, p):
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+
+    # draw cube
+    r = [0, p['boundary']]
+    for s, e in combinations(np.array(list(product(r, r, r))), 2):
+        if np.sum(np.abs(s - e)) == r[1] - r[0]:
+            ax.plot3D(*zip(s, e), color='gray')
+
+    # Plot Agent Orientations
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    tip_num = 5
+    for i, agent in enumerate(agents):
+        x, y, z = agent.current_position[0], agent.current_position[1], agent.current_position[2]
+        alpha = agent.current_heading[0]
+        beta = agent.current_heading[1]
+        x_end = agent.current_position[0] + tip_num * np.cos(alpha) + np.sin(beta)
+        y_end = agent.current_position[1] + tip_num * np.sin(alpha) + np.sin(beta)
+        z_end = agent.current_position[2] + tip_num * np.cos(beta)
+        xa, ya, za = np.array([ [x, x_end], [y, y_end], [z, z_end] ])
+
+        print(f"Agent id: {agent.id} has color {colors[i]}")
+        (xs, ys, zs) = drawSphere(x, y, z, p['neighbor_radius'])
+        ax.plot_wireframe(xs, ys, zs, color=colors[i], linewidth=0.2, alpha=0.6)
+
+        for ii, oa in enumerate(agents):
+            if ii == i:
+                continue  # self agent
+            close_bool = check_if_agents_in_neighborhood(agent.current_position, oa.current_position, p)
+            if close_bool:  # meaning they are in the same neighborhood
+                # draw line between the two showing they are communicating
+                lx = [agent.current_position[0], oa.current_position[0]]
+                ly = [agent.current_position[1], oa.current_position[1]]
+                lz = [agent.current_position[2], oa.current_position[2]]
+                ax.plot(lx, ly, lz, color='m', linewidth=0.5, alpha=0.8)
+        ax.plot(xa, ya, za, color=colors[i], linewidth=1)  # plot line of pose
+        ax.scatter(x, y, z, s=25, c=colors[i], alpha=None)  # plot agent's point in space
+
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
+    ax.set_xlim(0, p['boundary'])
+    ax.set_ylim(0, p['boundary'])
+    ax.set_zlim(0, p['boundary'])
+    title_ = "Current Message Passing Status " + str(p['counter_'])
+    plt.title(title_)
+    if p['save_plots']:
+        name_ = p['runs_dir'] + p['run_name'] + "/Messages/" + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    if p['show_plots']:
+        plt.show()
+    plt.close()
+
+def check_if_agents_in_neighborhood(ag_pos_1, ag_pos_2, p):
+    '''
+        This method simply checks to see if the the two agents are within the predetermined
+        communication range with each other. Check the distance between the two agent's current
+        position. This is an Oracle type procedure, this cannot be used in the modeling step,
+        only to allow the simulation to simulate a true decentralized process with neighborhoods
+    '''
+    nr = p['neighbor_radius']
+    dist = get_3d_distance_special(ag_pos_1, ag_pos_2)
+    if dist > nr:  # meaning the distance between the two agents is greater than the neighborhood radius
+        return False
+    else:
+        return True
+
+def get_3d_distance_special(point_1, point_2):
+    '''
+        point_1: comes in as some dimensional tuple (x,y,z) etc could be (x,y)
+        point_2: comes in as some dimensional tuple (x,y,z) etc could be (x,y)
+        return dist: returns the Euclidean distance between the two points
+    '''
+    dist = np.sqrt(sum([ (p1 - p2)**2 for (p1, p2) in zip(point_1, point_2) ]))
+    return dist
 
 def get_matlab_param():
     param_err = [

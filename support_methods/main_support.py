@@ -58,16 +58,17 @@ def write_to_tensorboard(writer, agents, cent_results_p, p):
         writer.flush()
         # TENSORBOARD WRITING
         # TIME
-        print("\n--- ALL TIMES ---")
-        print(f"Cent Exact GPR Times: {cent_results_p['cent_gp_time']}")
-        print(f"Cent SGPR Times: {cent_results_p['cent_sgp_time']}")
+        # print("\n--- ALL TIMES ---")
+        # print(f"Cent Exact GPR Times: {cent_results_p['cent_gp_time']}")
+        # print(f"Cent SGPR Times: {cent_results_p['cent_sgp_time']}")
         if p['num_part'] == 2:
             # avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
             avg_list = agents[0].all_sgpr_times
             # print(f"Average Agent Dec SGPR Times: {avg_list}")
         else:
             for i, agent in enumerate(agents):
-                print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
+                #print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
+                pass
 
         egpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_exact_gpr_times.txt"
         sgpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_sgpr_times.txt"

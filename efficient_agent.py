@@ -97,7 +97,21 @@ class Efficient_Agent:
         self.sparse_err, self.semi_SGPR_err = None, None
         self.all_sparse_err, self.all_semi_SGPR_err = [], []
         self.re_cluster_next = False
-        self.other_Z, self.other_u, self.other_m, self.other_Lambda = {}, {}, {}, {}
+        ''' 
+            The reason there is a send_map and a rec_map is because we don't want agents
+            sending and receiving with new information in the same timestep, i.e. if agent
+            0 sends something new to agent 1, we don't want agent 1 sending out that info
+            until the next time step, so, send map will be an untouched variable at each
+            sending section, until it is modified after all sending has occurred. It is 
+            then modified so that it can send new information next timestep. It is modified
+            based off information saved in the rec_map variable.
+        '''
+        self.other_Z, self.other_u, self.other_m, self.other_Lambda, self.send_map, self.rec_map = {}, {}, {}, {}, {}, {}
+        self.temp_other_Z, self.temp_other_m, self.temp_other_Lambda = {}, {}, {}
+        self.received_messages = []
+        # ^^ time_map is a map where the agent.id is the key and the value is a list of a timestamp and a bool
+        # ^^ if bool is true then broadcast that agent's info next time, timestamp is the timestamp associated
+        # ^^ with the message's model information
         self.sgpr_mess_counter = 0
         self.uuid = uuid.uuid1().int
         print(f"AGENT UUID: {self.uuid}")
