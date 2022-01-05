@@ -1,4 +1,5 @@
 import time
+import copy
 import numpy as np
 from Messages.Message import Message_Package
 from calc_error import non_parametric_error
@@ -40,8 +41,11 @@ def send_information_between_agents(agents, sparse_models, p):
         see if the new broadcasted message is newer than their old one for that entry (if
         no entry then it becomes the newest entry)
     '''
+    old_maps = {}  # this keeps a record of each agents old send map for visualizing purposes
     for i, agent in enumerate(agents):
         a_start = time.time()
+
+        old_maps[i] = copy.deepcopy(agent.send_map)
 
         sparse_mod = sparse_models[i]
         my_timestep = time.time()
@@ -54,6 +58,7 @@ def send_information_between_agents(agents, sparse_models, p):
                     for key in agent.send_map:
                         timestamp, send_bool = agent.send_map[key]
                         if send_bool:  # meaning agent needs to send the information
+                            print(f"Agent {i} is sending model id {key} to agent {ii} because in neighborhood and send bool true -----")
                             ''' Message_Package signature: sender_id, timestamp, model_id, Z, m, Lambda '''
                             message = Message_Package(agent.id, timestamp, key, agent.other_Z[key],
                                                       agent.other_m[key], agent.other_Lambda[key])
@@ -73,9 +78,9 @@ def send_information_between_agents(agents, sparse_models, p):
 
     agents = update_send_maps(agents)
     if p['num_spatial_dims'] == 3:
-        p['save_plots'] = True
-        p['show_plots'] = False
-        plot_3d_agents_message_passing(agents, p)
+        p['save_plots'] = False
+        p['show_plots'] = True
+        plot_3d_agents_message_passing(agents, old_maps, p)
         p['save_plots'] = False
         p['show_plots'] = False
     return agents, sparse_models
@@ -93,11 +98,13 @@ def update_send_maps(agents):
     '''
     should_send = True
     not_send = False
-    for agent in agents:
+    for i, agent in enumerate(agents):
         # update agent and send_map according to received_messages
         for message in agent.received_messages:  # loop through each message for each agent
             message_key = message.model_id
             message_time = message.timestamp
+            if message_key == i:
+                continue  # meaning if the message we received was our own model we ignore it
             if message_key in agent.send_map.keys():  # means we already have this model
                 prev_timestamp = agent.send_map[message_key][0]  # grab last received message timestamp
                 if message_time > prev_timestamp:
@@ -106,7 +113,7 @@ def update_send_maps(agents):
                     agent.other_m[message_key] = message.m_values
                     agent.other_Lambda[message_key] = message.Lambda
                 else:
-                    agent.send_map[message_key] = (prev_timestamp, not_send)  # shouldn't send next time
+                    agent.send_map[message_key] = (prev_timestamp, should_send)  # shouldn't send next time  # IMPORTANT: THIS WILL CAUSE ALL MODELS TO BE SENT
             else:  # we have never seen this agent's model before
                 agent.send_map[message_key] = (message_time, should_send)  # should send next timestep
                 agent.other_Z[message_key] = message.Z_values

@@ -1317,7 +1317,7 @@ def drawSphere(xCenter, yCenter, zCenter, r):
     return (x,y,z)
 
 
-def plot_3d_agents_message_passing(agents, p):
+def plot_3d_agents_message_passing(agents, old_maps, p):
     fig = plt.figure()
     ax = fig.add_subplot(projection='3d')
 
@@ -1328,6 +1328,10 @@ def plot_3d_agents_message_passing(agents, p):
             ax.plot3D(*zip(s, e), color='gray')
 
     # Plot Agent Orientations
+    # plot agent names and which models they have
+    names = ['Agent 0 has models ', 'Agent 1 has models ', 'Agent 2 has models ', 'Agent 3 has models ']
+    for i, agent in enumerate(agents):
+        names[i] = names[i] + str(old_maps[i].keys())
     colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
     tip_num = 5
     for i, agent in enumerate(agents):
@@ -1354,7 +1358,7 @@ def plot_3d_agents_message_passing(agents, p):
                 lz = [agent.current_position[2], oa.current_position[2]]
                 ax.plot(lx, ly, lz, color='m', linewidth=0.5, alpha=0.8)
         ax.plot(xa, ya, za, color=colors[i], linewidth=1)  # plot line of pose
-        ax.scatter(x, y, z, s=25, c=colors[i], alpha=None)  # plot agent's point in space
+        ax.scatter(x, y, z, s=25, c=colors[i], alpha=None, label=names[i])  # plot agent's point in space
 
     ax.set_xlabel('X')
     ax.set_ylabel('Y')
@@ -1364,6 +1368,7 @@ def plot_3d_agents_message_passing(agents, p):
     ax.set_zlim(0, p['boundary'])
     title_ = "Current Message Passing Status " + str(p['counter_'])
     plt.title(title_)
+    plt.legend()
     if p['save_plots']:
         name_ = p['runs_dir'] + p['run_name'] + "/Messages/" + str(p['counter_']) + '.png'
         plt.savefig(name_)
