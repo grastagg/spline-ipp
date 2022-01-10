@@ -1319,6 +1319,13 @@ def curved_line(p1, p2, neg):
     yy = yy**2
     return (xx, yy)
 
+def find_shortened_point(p1_x ,p1_y, p2_x, p2_y, rad):
+    angle = np.arctan2(p2_y - p1_y, p2_x - p1_x)
+    print(f"Calced angle radians {angle}, degrees {np.degrees(angle)}")
+    out_x = p1_x + rad * np.cos(angle)
+    out_y = p1_y + rad * np.sin(angle)
+    return out_x, out_y
+
 def sent_messages_visual(agents, p):
     '''
         new idea: make each agent a large node in a plot, then we create a line between
@@ -1326,85 +1333,77 @@ def sent_messages_visual(agents, p):
         into that main line by the color of which models are being sent
         o > --- < o
     '''
+    xtra = list(np.random.choice(range(256), size=30))
+    colors = ['red', 'green', 'blue', 'orange', 'black'] + xtra
+    c_x, c_y, r, cr = 0, 0, 1.25, 0.25
+    na = len(agents)
+    spaced = np.linspace(0, 2 * np.pi, na, endpoint=False)
+    xx = r * np.cos(spaced)
+    yy = r * np.sin(spaced)
+    for i in range(p['counter_']):
+        fig, ax = plt.subplots()
+        # circ = Circle((c_x, c_y), r, color='gray', fill=False, linewidth=0.3, alpha=0.3)
+        # ax.add_patch(circ)
+        for jk, (x, y) in enumerate(zip(xx, yy)):
+            agent = agents[jk]
+            sent_dict = agent.sent_record[i]
+
+            for key in sent_dict.keys():  # indent under if no work
+                ''' Find big line between both agent nodes '''
+                nx, ny = find_shortened_point(x, y, xx[key], yy[key], cr)
+                ox, oy = find_shortened_point(xx[key], yy[key], x, y, cr)
+                # fx, fy = [nx, ox], [ny, oy]
+                # plt.plot(fx, fy, color=colors[jk])
+
+                ''' Create short line segment between points '''
+                dist = get_3d_distance_special((nx, ny), (ox, oy)) / 4
+                print(f"DIST for agent {jk} is {dist}")
+                mx, my = find_shortened_point(nx, ny, ox, oy, dist)
+                jx, jy = find_shortened_point(ox, oy, nx, ny, dist)
+                fx, fy = [mx, jx], [my, jy]
+                plt.plot(fx, fy, color='black', linewidth=0.6)
+
+                ''' Circle stuff '''
+                circumf = 2 * np.pi * cr
+                quart_cumf = circumf / 4  # 1/4 of circumference
+                num_models = len(sent_dict[key])  # get num models
+                s = quart_cumf / num_models  # arc length between models
+                d_between = 2 * cr * np.sin(s / (2 * cr))  # find the Euc dist. between each point
+                # remember nx, ny is point on our circle
+                ''' find angle of our nx, ny point '''
+                rads = np.pi
+                rad_split = rads / 4
+                rad_between = rad_split / num_models
+                n_angle = np.arctan2(ny - y, nx - x)
 
 
-    for timestep in range(p['counter_']):
-        all_messages = []
-        all_squares = []
-        for i, agent in enumerate(agents):
-            a_messages = [0 for _ in range(len(agents))]
-            for key in agent.sent_record[timestep].keys():
-                a_messages[key] = 1
-            for ai, am in enumerate(a_messages):
-                if am == 0:
-                    all_squares.append("")
-                else:
-                    all_squares.append(str(agent.sent_record[timestep][ai]))
-            all_messages.append(a_messages)
-            print(f"A messages for agent {i}: \n{a_messages}")
-        mat = np.array(all_messages)
-        print(f"Mat: \n{mat}")
-
-        sns.set_style(
-            style='darkgrid',
-            rc={'axes.facecolor': '.9', 'grid.color': '.8'})
-        sns.set_palette(palette='deep')
-        fig, ax = plt.subplots(figsize=(10, 8))
-        sns.heatmap(data=mat, cmap='Blues', ax=ax, vmin=0, annot=True)#, annot_kws={"size":14})
-        for cc, t in enumerate(ax.texts):
-            t.set_text(all_squares[cc])
-            # t.set_text(str(cc) + " Models sent: " + t.get_text())
-            # if t.get_text():
-            #     t.set_text(all_squares[cc])
-            # else:
-            #     t.set_text("Models: " + all_squares[cc])
-        ax.set_xlabel("Receiving agents")
-        ax.set_ylabel("Sending agents")
+                ''' Add model lines, mx, my and nx, ny are the points we use '''
+                models = sent_dict[key]
+                for mi, model in enumerate(models):
+                    if mi % 2 == 0:  # evens
+                        new_angle = n_angle + rad_between * mi
+                    else:  # odds
+                        new_angle = n_angle - rad_between * mi
+                    lx = x + cr * np.cos(new_angle)
+                    ly = y + cr * np.sin(new_angle)
+                    fx, fy = [lx, mx], [ly, my]
+                    plt.plot(fx, fy, color=colors[model], linewidth=0.5)
 
 
-        # plt.matshow(mat)
-        tittle = "Message Passing: " + str(p['counter_'])
+            lab = "Agent " + str(jk)
+            ax.add_patch(Circle((x, y), cr, color=colors[jk], fill=False, label=lab))
+            label = ax.annotate(str(jk), xy=(x, y), fontsize=9, ha="center")
+
+        plt.xlim(-1.5, 1.5)
+        plt.ylim(-1.5, 1.5)
+        plt.grid(False)
+        plt.axis('off')
+        ax.set_aspect('equal')
+        tittle = "Message Passing: " + str(i)
         plt.title(tittle)
-        # plt.colorbar()
+        # plt.legend()
         plt.show()
         plt.close()
-
-
-
-
-
-
-    # xtra = list(np.random.choice(range(256), size=3))
-    # colors = ['red', 'green', 'blue', 'black', 'orange'] + xtra
-    # c_x, c_y, r = 0, 0, 1
-    # na = len(agents)
-    # spaced = np.linspace(0, 2 * np.pi, na, endpoint=False)
-    # xx = r * np.cos(spaced)
-    # yy = r * np.sin(spaced)
-    # for i in range(p['counter_']):
-    #     fig, ax = plt.subplots()
-    #     circ = Circle((c_x, c_y), r, color='m', fill=False, linewidth=0.5, alpha=1)
-    #     ax.add_patch(circ)
-    #     send_matrix = []
-    #     for jk, (x, y) in enumerate(zip(xx, yy)):
-    #         cur_sent = [0 for _ in range(na)]
-    #         agent = agents[jk]
-    #         sent_dict = agent.sent_record[i]
-    #         for key in sent_dict.keys():
-    #             cur_sent[key] = 1
-    #
-    #         send_matrix.append(cur_sent)
-    #     s_mat = np.array(send_matrix)
-    #     plt.matshow(s_mat)
-    #
-    #     plt.xlim(-1.5, 1.5)
-    #     plt.ylim(-1.5, 1.5)
-    #     ax.set_aspect('equal')
-    #     tittle = "Message Passing: " + str(p['counter_'])
-    #     plt.title(tittle)
-    #     plt.legend()
-    #     plt.show()
-    #     plt.close()
 
 
 def drawSphere(xCenter, yCenter, zCenter, r):
