@@ -4,6 +4,19 @@ import matplotlib.pyplot as plt
 import scipy.stats as stats
 import math
 
+def multivariate_bhattacharyya_gaussian_distance(mean1, mean2, cov1, cov2):
+    '''
+        Using https://en.wikipedia.org/wiki/Bhattacharyya_distance we find D_B
+        If dist 1 and dist 2 are the same then D_B will be 0
+        0 <= D_B <= inf
+    '''
+    mean_diff = mean1 - mean2
+    Sigma = (cov1 + cov2) / 2
+    det_denom = np.sqrt( np.linalg.det(cov1) * np.linalg.det(cov2) )
+    # IMPORTANT: I added the np.mean below to account for our 3d setup, ask if this is smart
+    D_B = (1/8) * np.mean(mean_diff.T @ np.linalg.inv(Sigma) @ mean_diff) + (1/2) * np.log( np.linalg.det(Sigma) / det_denom )
+    return D_B
+
 def bhattacharyya_gaussian_distance(mean1, mean2, cov1, cov2) -> int:   # IMPORTANT: LOOK into SLOGDET with neg sign *************************************************************
     """
     Taken from https://www.kaggle.com/debanga/statistical-distances July 2021

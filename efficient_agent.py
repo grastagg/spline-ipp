@@ -107,8 +107,11 @@ class Efficient_Agent:
             based off information saved in the rec_map variable.
         '''
         self.other_Z, self.other_u, self.other_m, self.other_Lambda, self.send_map, self.rec_map = {}, {}, {}, {}, {}, {}
+        self.models_to_query = {}  # dictionary of which models to query from who
+        self.sent_record, self.queried_record = [], []
         self.temp_other_Z, self.temp_other_m, self.temp_other_Lambda = {}, {}, {}
-        self.received_messages = []
+        self.received_messages, self.message_list_sent = [], []
+        self.last_sent_Z, self.last_sent_m, self.last_sent_Lambda, self.last_sent_timestamp = None, None, None, None
         # ^^ time_map is a map where the agent.id is the key and the value is a list of a timestamp and a bool
         # ^^ if bool is true then broadcast that agent's info next time, timestamp is the timestamp associated
         # ^^ with the message's model information

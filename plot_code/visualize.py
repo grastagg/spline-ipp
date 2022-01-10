@@ -1304,6 +1304,109 @@ def current_state_fs_agents_non_tuple(r, headings, title_, p,pathsx = None,paths
 
     return
 
+def hanging_line(point1, point2):
+    a = (point2[1] - point1[1])/(np.cosh(point2[0]) - np.cosh(point1[0]))
+    b = point1[1] - a*np.cosh(point1[0])
+    x = np.linspace(point1[0], point2[0], 100)
+    y = a*np.cosh(x) + b
+
+    return (x,y)
+
+def curved_line(p1, p2, neg):
+    xx = np.linspace(p1[0], p2[0])
+    yy = np.linspace(p1[1], p2[1])
+    xx = xx**2
+    yy = yy**2
+    return (xx, yy)
+
+def sent_messages_visual(agents, p):
+    '''
+        new idea: make each agent a large node in a plot, then we create a line between
+        two nodes if they are communicating, but the key is that we draw lines feeding
+        into that main line by the color of which models are being sent
+        o > --- < o
+    '''
+
+
+    for timestep in range(p['counter_']):
+        all_messages = []
+        all_squares = []
+        for i, agent in enumerate(agents):
+            a_messages = [0 for _ in range(len(agents))]
+            for key in agent.sent_record[timestep].keys():
+                a_messages[key] = 1
+            for ai, am in enumerate(a_messages):
+                if am == 0:
+                    all_squares.append("")
+                else:
+                    all_squares.append(str(agent.sent_record[timestep][ai]))
+            all_messages.append(a_messages)
+            print(f"A messages for agent {i}: \n{a_messages}")
+        mat = np.array(all_messages)
+        print(f"Mat: \n{mat}")
+
+        sns.set_style(
+            style='darkgrid',
+            rc={'axes.facecolor': '.9', 'grid.color': '.8'})
+        sns.set_palette(palette='deep')
+        fig, ax = plt.subplots(figsize=(10, 8))
+        sns.heatmap(data=mat, cmap='Blues', ax=ax, vmin=0, annot=True)#, annot_kws={"size":14})
+        for cc, t in enumerate(ax.texts):
+            t.set_text(all_squares[cc])
+            # t.set_text(str(cc) + " Models sent: " + t.get_text())
+            # if t.get_text():
+            #     t.set_text(all_squares[cc])
+            # else:
+            #     t.set_text("Models: " + all_squares[cc])
+        ax.set_xlabel("Receiving agents")
+        ax.set_ylabel("Sending agents")
+
+
+        # plt.matshow(mat)
+        tittle = "Message Passing: " + str(p['counter_'])
+        plt.title(tittle)
+        # plt.colorbar()
+        plt.show()
+        plt.close()
+
+
+
+
+
+
+    # xtra = list(np.random.choice(range(256), size=3))
+    # colors = ['red', 'green', 'blue', 'black', 'orange'] + xtra
+    # c_x, c_y, r = 0, 0, 1
+    # na = len(agents)
+    # spaced = np.linspace(0, 2 * np.pi, na, endpoint=False)
+    # xx = r * np.cos(spaced)
+    # yy = r * np.sin(spaced)
+    # for i in range(p['counter_']):
+    #     fig, ax = plt.subplots()
+    #     circ = Circle((c_x, c_y), r, color='m', fill=False, linewidth=0.5, alpha=1)
+    #     ax.add_patch(circ)
+    #     send_matrix = []
+    #     for jk, (x, y) in enumerate(zip(xx, yy)):
+    #         cur_sent = [0 for _ in range(na)]
+    #         agent = agents[jk]
+    #         sent_dict = agent.sent_record[i]
+    #         for key in sent_dict.keys():
+    #             cur_sent[key] = 1
+    #
+    #         send_matrix.append(cur_sent)
+    #     s_mat = np.array(send_matrix)
+    #     plt.matshow(s_mat)
+    #
+    #     plt.xlim(-1.5, 1.5)
+    #     plt.ylim(-1.5, 1.5)
+    #     ax.set_aspect('equal')
+    #     tittle = "Message Passing: " + str(p['counter_'])
+    #     plt.title(tittle)
+    #     plt.legend()
+    #     plt.show()
+    #     plt.close()
+
+
 def drawSphere(xCenter, yCenter, zCenter, r):
     #draw sphere
     u, v = np.mgrid[0:2*np.pi:20j, 0:np.pi:10j]

@@ -6,7 +6,7 @@ from calc_error import non_parametric_error
 from plot_code.visualize import wind_var_plot
 from plot_code.visualize import plot_3d_agents_message_passing
 from clustering.cluster_positions import cluster_past_positions
-
+from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
 def decent_sparse_gpr_main(agents, sparse_models, p):
     if p['run_dec_sgpr']:
@@ -25,6 +25,32 @@ def decent_sparse_gpr_main(agents, sparse_models, p):
 
             agent.running_time += (time.time() - a_start)
     return agents
+
+def compare_models(curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, agent_id, p, method="bhatta"):
+    '''
+        Compare models takes in the agent's current model values (first three vars)
+        and the variables for the agent's model the last time a message was broadcasted
+        The return value is a boolean that if True will signal that its time to send
+        another broadcast of the model because the two models have diverged enough that
+        it is useful for the other models to receive the updated information. False will
+        mean that the models are similar enough that it doesn't matter if the other agents
+        in out sharing neighborhood don't receive any updated information, this allows us to
+        not waste bandwidth and message passing resources by sending unnecessary messages
+    '''
+    if p['counter_'] == 0: # ensures that we have a model and that its not the first timestep
+        return True
+    ''' Check if the distributions have the sames sizes, if not then return True (means clustering occurred) '''
+    if curr_Z.shape != last_Z.shape:
+        return True
+    if method == "bhatta":  # means we are using the Bhattacharyya to measure the distance between distributions
+        bhatta = multivariate_bhattacharyya_gaussian_distance(curr_m, last_m, curr_Lambda, last_Lambda)
+        print(f"Agent {agent_id} has bhatta distance of {bhatta} with a Z shape of {curr_Z.shape}")
+    else:
+        raise Exception("--- Error, no other comparison method has been implemented ---")
+    if bhatta > p['agent_send_trigger']:
+        return True
+    else:
+        return False
 
 def send_information_between_agents(agents, sparse_models, p):
     ''' Local model information is passed between agents '''
@@ -49,29 +75,70 @@ def send_information_between_agents(agents, sparse_models, p):
 
         sparse_mod = sparse_models[i]
         my_timestep = time.time()
+
+        ''' Compare the current model to the last model for self to check for event triggering'''
+        changed_enough = compare_models(sparse_mod.inducing_points, sparse_mod.all_m, sparse_mod.Lambda,
+                                        agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, agent.id, p)
+        print(f"Agent {i} has the changed_enough variable as {changed_enough} ()()()()()()()")
+
+        if changed_enough:  # we only update this when changed_enough is True
+            ''' Save off last sent information to self so we can compare for event triggering '''
+            agent.last_sent_Z = sparse_mod.inducing_points
+            agent.last_sent_m = sparse_mod.all_m
+            agent.last_sent_Lambda = sparse_mod.Lambda
+            agent.last_sent_timestamp = my_timestep
+
+        ''' 
+            The query feature is where in each sent message, a dictionary of the known models
+            for the sending agent is shared, this allows each receiving agent to analyze this
+            dictionary and query for specific models in the next timestep, this allows us to 
+            not send unnecessary messages while still allowing a full decentralized max consensus 
+            to occur. This known models dictionary contains the known model ids as keys and the
+            timestamps as the values    
+        '''
+        ''' Create known models dictionary for query feature '''
+        known_models = {agent.id: agent.last_sent_timestamp}
+        for key in agent.send_map.keys():
+            known_models[key] = agent.send_map[key][0]  # pulls out timestamp
+
+        # This is creating a list for the current timestep that records messages sent, list of dicts
+        agent.sent_record.append({})
+
         for ii, oa in enumerate(agents):
             if i == ii:  # skip current agent
                 continue
             else:
                 neighbor_bool = check_if_agents_in_neighborhood(agent.current_position, oa.current_position, p)
                 if neighbor_bool:  # meaning they can pass messages to each other
+
+                    agent.sent_record[-1][ii] = []  # add list as key to dict [ii]
+
+                    ''' Query list '''
+                    query_list = []
+                    for query_key in agent.models_to_query.keys():
+                        if agent.models_to_query[query_key] == ii: # meaning the current other agent is in our query list
+                            query_list.append(query_key)
+                    ''' Query list '''
+
                     for key in agent.send_map:
                         timestamp, send_bool = agent.send_map[key]
                         if send_bool:  # meaning agent needs to send the information
                             print(f"Agent {i} is sending model id {key} to agent {ii} because in neighborhood and send bool true -----")
                             ''' Message_Package signature: sender_id, timestamp, model_id, Z, m, Lambda '''
                             message = Message_Package(agent.id, timestamp, key, agent.other_Z[key],
-                                                      agent.other_m[key], agent.other_Lambda[key])
+                                                      agent.other_m[key], agent.other_Lambda[key], known_models, query_list)
                             oa.received_messages.append(message)
+                            agent.sent_record[-1][ii].append(key)  # records the model sent to ii
 
-                    ''' Send self information to all in neighborhood each time no matter what '''
-                    message = Message_Package(agent.id, my_timestep, agent.id, sparse_mod.inducing_points,
-                                              sparse_mod.all_m, sparse_mod.Lambda)
-                    oa.received_messages.append(message)
+                    if changed_enough:  # meaning the current agent's model has changed enough to warrant sending
+                        print(f"Agent {i} is sending self to agent {ii} because changed_enough is TRUE @@@@@@@@@@@@@@@")
+                        ''' Send self information to all in neighborhood each time no matter what '''
+                        message = Message_Package(agent.id, my_timestep, agent.id, sparse_mod.inducing_points,
+                                                  sparse_mod.all_m, sparse_mod.Lambda, known_models, query_list )
+                        oa.received_messages.append(message)
+                        agent.sent_record[-1][ii].append(agent.id)  # records the model sent to ii
+                        ''' Save off last sent information to self so we can compare for event triggering '''
 
-                    # oa.other_Z[agent.id] = sparse_mod.inducing_points # inducing points in point x dim np array format
-                    # oa.other_m[agent.id] = sparse_mod.all_m  # all_m is list of each dim (column)'s m values
-                    # oa.other_Lambda[agent.id] = sparse_mod.Lambda  # Sends computed local Lambda
                 else:
                     print(f"--- Agent {i} and Agent {ii} are not close enough to pass messages ---")
         agent.running_time += (time.time() - a_start)
@@ -99,6 +166,7 @@ def update_send_maps(agents):
     should_send = True
     not_send = False
     for i, agent in enumerate(agents):
+        agent.models_to_query = {}  # reset the models to query for each agent each timestep
         # update agent and send_map according to received_messages
         for message in agent.received_messages:  # loop through each message for each agent
             message_key = message.model_id
@@ -113,15 +181,33 @@ def update_send_maps(agents):
                     agent.other_m[message_key] = message.m_values
                     agent.other_Lambda[message_key] = message.Lambda
                 else:
-                    agent.send_map[message_key] = (prev_timestamp, should_send)  # shouldn't send next time  # IMPORTANT: THIS WILL CAUSE ALL MODELS TO BE SENT
+                    agent.send_map[message_key] = (prev_timestamp, not_send)  # shouldn't send next time
             else:  # we have never seen this agent's model before
                 agent.send_map[message_key] = (message_time, should_send)  # should send next timestep
                 agent.other_Z[message_key] = message.Z_values
                 agent.other_m[message_key] = message.m_values
                 agent.other_Lambda[message_key] = message.Lambda
 
+            for model in message.querying:  # loop through any queries in the message
+                if model in agent.send_map.keys():  # the model must be known to this agent to send
+                    agent.send_map[model] = (agent.send_map[model][0], should_send)  # right now this will cause a re-broadcast of this message to all neighbors
+
+            ''' check for models we haven't seen (or models that need to be updated) '''
+            agent = build_query_dict(message, agent)
+
         agent.received_messages = []
     return agents
+
+def build_query_dict(message, agent):
+    ''' check for models we haven't seen (or models that need to be updated) '''
+    for key in message.known_models:
+        if key in agent.send_map.keys():  # meaning we DO have this key
+            ''' Check if their timestamp is greater than ours if NOT continue (implicit else) '''
+            if message.known_models[key] > agent.send_map[key][0]:
+                agent.models_to_query[key] = message.sender_id  # the model id as key and who to query value
+        else:  # meaning we DO NOT have this key
+            agent.models_to_query[key] = message.sender_id  # the model id as key and who to query value
+    return agent
 
 def check_if_agents_in_neighborhood(ag_pos_1, ag_pos_2, p):
     '''
