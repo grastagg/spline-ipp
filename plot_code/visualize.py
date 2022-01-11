@@ -1321,7 +1321,7 @@ def curved_line(p1, p2, neg):
 
 def find_shortened_point(p1_x ,p1_y, p2_x, p2_y, rad):
     angle = np.arctan2(p2_y - p1_y, p2_x - p1_x)
-    print(f"Calced angle radians {angle}, degrees {np.degrees(angle)}")
+    # print(f"Calced angle radians {angle}, degrees {np.degrees(angle)}")
     out_x = p1_x + rad * np.cos(angle)
     out_y = p1_y + rad * np.sin(angle)
     return out_x, out_y
@@ -1334,7 +1334,8 @@ def sent_messages_visual(agents, p):
         o > --- < o
     '''
     xtra = list(np.random.choice(range(256), size=30))
-    colors = ['red', 'green', 'blue', 'orange', 'black'] + xtra
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray'] + xtra
+    # colors = ['red', 'green', 'blue', 'orange', 'black'] + xtra
     c_x, c_y, r, cr = 0, 0, 1.25, 0.25
     na = len(agents)
     spaced = np.linspace(0, 2 * np.pi, na, endpoint=False)
@@ -1352,30 +1353,23 @@ def sent_messages_visual(agents, p):
                 ''' Find big line between both agent nodes '''
                 nx, ny = find_shortened_point(x, y, xx[key], yy[key], cr)
                 ox, oy = find_shortened_point(xx[key], yy[key], x, y, cr)
-                # fx, fy = [nx, ox], [ny, oy]
-                # plt.plot(fx, fy, color=colors[jk])
 
                 ''' Create short line segment between points '''
                 dist = get_3d_distance_special((nx, ny), (ox, oy)) / 4
-                print(f"DIST for agent {jk} is {dist}")
                 mx, my = find_shortened_point(nx, ny, ox, oy, dist)
                 jx, jy = find_shortened_point(ox, oy, nx, ny, dist)
                 fx, fy = [mx, jx], [my, jy]
                 plt.plot(fx, fy, color='black', linewidth=0.6)
 
-                ''' Circle stuff '''
-                circumf = 2 * np.pi * cr
-                quart_cumf = circumf / 4  # 1/4 of circumference
-                num_models = len(sent_dict[key])  # get num models
-                s = quart_cumf / num_models  # arc length between models
-                d_between = 2 * cr * np.sin(s / (2 * cr))  # find the Euc dist. between each point
-                # remember nx, ny is point on our circle
                 ''' find angle of our nx, ny point '''
+                num_models = len(sent_dict[key])  # get num models
                 rads = np.pi
                 rad_split = rads / 4
-                rad_between = rad_split / num_models
+                if num_models == 0:
+                    rad_between = 0
+                else:
+                    rad_between = rad_split / num_models
                 n_angle = np.arctan2(ny - y, nx - x)
-
 
                 ''' Add model lines, mx, my and nx, ny are the points we use '''
                 models = sent_dict[key]
@@ -1392,7 +1386,6 @@ def sent_messages_visual(agents, p):
 
             lab = "Agent " + str(jk)
             ax.add_patch(Circle((x, y), cr, color=colors[jk], fill=False, label=lab))
-            label = ax.annotate(str(jk), xy=(x, y), fontsize=9, ha="center")
 
         plt.xlim(-1.5, 1.5)
         plt.ylim(-1.5, 1.5)
@@ -1402,7 +1395,11 @@ def sent_messages_visual(agents, p):
         tittle = "Message Passing: " + str(i)
         plt.title(tittle)
         # plt.legend()
-        plt.show()
+        if p['save_plots']:
+            name_ = p['runs_dir'] + p['run_name'] + "/Messages/Diagram/" + str(i) + '.png'
+            plt.savefig(name_)
+        if p['show_plots']:
+            plt.show()
         plt.close()
 
 
@@ -1472,7 +1469,7 @@ def plot_3d_agents_message_passing(agents, old_maps, p):
     plt.title(title_)
     plt.legend()
     if p['save_plots']:
-        name_ = p['runs_dir'] + p['run_name'] + "/Messages/" + str(p['counter_']) + '.png'
+        name_ = p['runs_dir'] + p['run_name'] + "/Messages/Motion/" + str(p['counter_']) + '.png'
         plt.savefig(name_)
     if p['show_plots']:
         plt.show()

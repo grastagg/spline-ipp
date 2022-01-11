@@ -79,6 +79,11 @@ def send_information_between_agents(agents, sparse_models, p):
         ''' Compare the current model to the last model for self to check for event triggering'''
         changed_enough = compare_models(sparse_mod.inducing_points, sparse_mod.all_m, sparse_mod.Lambda,
                                         agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, agent.id, p)
+
+        ''' If there is a query for our model, then we make changed_enough = True '''
+        if agent.query_for_me:
+            changed_enough = True
+            agent.query_for_me = False
         print(f"Agent {i} has the changed_enough variable as {changed_enough} ()()()()()()()")
 
         if changed_enough:  # we only update this when changed_enough is True
@@ -130,6 +135,15 @@ def send_information_between_agents(agents, sparse_models, p):
                             oa.received_messages.append(message)
                             agent.sent_record[-1][ii].append(key)  # records the model sent to ii
 
+                    # zero_map = False
+                    ''' meaning that if we didn't send any messages in send map then we'll send our own model (i.e.
+                        broadcast our own model) so that when we finally come into contact with someone they receive
+                        something so we can speed up the message passing (with queries and stuff) because this is 
+                        for the case when we are range with someone but didn't send anything...actually idk if this 
+                        is what we want because then we send one message no matter what and I don't think we want that '''
+                    # if len(agent.send_map.keys()) == 0:
+                    #     zero_map = True
+
                     if changed_enough:  # meaning the current agent's model has changed enough to warrant sending
                         print(f"Agent {i} is sending self to agent {ii} because changed_enough is TRUE @@@@@@@@@@@@@@@")
                         ''' Send self information to all in neighborhood each time no matter what '''
@@ -146,7 +160,7 @@ def send_information_between_agents(agents, sparse_models, p):
     agents = update_send_maps(agents)
     if p['num_spatial_dims'] == 3:
         p['save_plots'] = False
-        p['show_plots'] = True
+        p['show_plots'] = False
         plot_3d_agents_message_passing(agents, old_maps, p)
         p['save_plots'] = False
         p['show_plots'] = False
@@ -165,6 +179,9 @@ def update_send_maps(agents):
     '''
     should_send = True
     not_send = False
+    for agent in agents:
+        for key in agent.send_map.keys():
+            agent.send_map[key] = (agent.send_map[key][0], not_send)
     for i, agent in enumerate(agents):
         agent.models_to_query = {}  # reset the models to query for each agent each timestep
         # update agent and send_map according to received_messages
@@ -191,6 +208,8 @@ def update_send_maps(agents):
             for model in message.querying:  # loop through any queries in the message
                 if model in agent.send_map.keys():  # the model must be known to this agent to send
                     agent.send_map[model] = (agent.send_map[model][0], should_send)  # right now this will cause a re-broadcast of this message to all neighbors
+                elif model == agent.id:  # meaning the model they are querying is ourselves
+                    agent.query_for_me = True
 
             ''' check for models we haven't seen (or models that need to be updated) '''
             agent = build_query_dict(message, agent)
@@ -201,6 +220,8 @@ def update_send_maps(agents):
 def build_query_dict(message, agent):
     ''' check for models we haven't seen (or models that need to be updated) '''
     for key in message.known_models:
+        if key == agent.id:  # meaning they know about our model, we want to skip in this case
+            continue
         if key in agent.send_map.keys():  # meaning we DO have this key
             ''' Check if their timestamp is greater than ours if NOT continue (implicit else) '''
             if message.known_models[key] > agent.send_map[key][0]:

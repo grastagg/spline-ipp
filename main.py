@@ -229,6 +229,8 @@ def main(p, lock=None):
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
                                  central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
+    p['show_plots'] = False
+    p['save_plots'] = True
     sent_messages_visual(agents, p)
     print(f"file times: {p['file_times']}")
 

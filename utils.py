@@ -238,7 +238,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=3)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -255,7 +255,7 @@ def get_params():
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
-    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
+    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=3)
     parser.add_argument('--wind_variance', type=int, help='Variance for wind-field creation', default=2)
     parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
     # Tune Ints
@@ -291,7 +291,7 @@ def get_params():
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
     parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
-    parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.1)
+    parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=1)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.3) #0.7 original
@@ -361,7 +361,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='3D_neighbors_08')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Message_Passing_Diagram_05')
 
 
     # BOOLS
@@ -538,6 +538,8 @@ def add_agent_dirs(p, agents):
     dirs.append('Central/Semi_Sparse/Heat')
     dirs.append('Video')
     dirs.append('Messages')
+    dirs.append('Messages/Motion')
+    dirs.append('Messages/Diagram')
     for ij in range(len(agents)):
         name_ = "Agent_" + str(ij)
         agents[ij].my_dir = name_
