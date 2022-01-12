@@ -46,8 +46,13 @@ def update_centralized_models(r, z, p, cent_results_p, theta, central_models):
         exact_model.update_variables(r, z)  # update current heading and position
         exact_model.run()  # calculate the gp mean and cov
         central_models['exact'] = exact_model
-    else:
-        raise Exception("Other models are not implemented right now, Dec. 2021.")
+    if p['run_cent_opt_sgpr']:
+        s_model = central_models['opt_sgpr']
+        s_model.update_variables(r, z)  # update current heading and position
+        s_model.run()  # calculate the gp mean and cov
+        central_models['opt_sgpr'] = s_model
+    # else:
+    #     raise Exception("Other models are not implemented right now, Dec. 2021.")
 
     return central_models
 

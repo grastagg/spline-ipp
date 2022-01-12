@@ -231,7 +231,7 @@ def main(p, lock=None):
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
     p['show_plots'] = False
     p['save_plots'] = True
-    if True:
+    if False:
         sent_messages_visual(agents, p)
     agent_message_sending_memory(agents, p)
     for agent in agents:

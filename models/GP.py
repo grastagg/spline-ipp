@@ -151,3 +151,30 @@ class GP:
                 i_max = i * self.p['num_spatial_dims'] + self.p['num_spatial_dims']
                 p_dim_per_col.append( p[i_min:i_max] )
         return np.vstack(p_dim_per_col), stacked_meas
+
+
+    def create_K_generic(self, positions):
+        ''' Create the generic K matrix for the GPR calculation, can handle any number of spatial dims '''
+        ''' Columns are put into a list of columns '''
+        pos_columns = [ positions[:, i] for i in range(positions.shape[1])]
+
+        ''' Create a list of the differences between each column and themselves (pairwise) '''
+        diff_lst = [ col[np.newaxis, :] - col[:, np.newaxis] for col in pos_columns ]
+
+        ''' perform the kernel on the difference list '''
+        vec_K_GPR = self.p['kernel'](diff_lst, self.p)
+        return vec_K_GPR
+
+    def create_K_s_generic(self, positions):
+        ''' Create the K_star matrix for GPR calculation, can handle any number of spatial dims '''
+        ''' Columns are put into a list of columns '''
+        pos_columns = [positions[:, i] for i in range(positions.shape[1])]
+
+        ''' Create a list of the differences between each position column and want (star) column (pairwise) '''
+        c_s = len(pos_columns)
+        diffs = [self.p['want'][:, i][np.newaxis, :] - pos_columns[i][:, np.newaxis] for i in range(c_s)]
+
+        ''' perform the kernel on the difference list '''
+        vec_Ks = self.p['kernel'](diffs, self.p)
+
+        return vec_Ks

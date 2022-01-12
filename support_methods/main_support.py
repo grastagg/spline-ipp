@@ -1,9 +1,10 @@
 import sys
 import pickle
 import numpy as np
-from models.Exact_GP import Exact_GP
 from termcolor import colored
+from models.Var_SGPR import VSGPR
 from ode import calc_ode45, get_beta
+from models.Exact_GP import Exact_GP
 from sparse.sparse_GPR import sparse_gpr
 import matplotlib.animation as animation
 from semi_sparse.semi_sparseGPR import semi_SGPR
@@ -169,6 +170,8 @@ def create_GP_models(agents, p):
 
     ''' Create centralized models '''
     central_models = {}
+    if p['run_cent_opt_sgpr']:
+        central_models['opt_sgpr'] = VSGPR("Variational_SGPR", p['kernel'], p)
     if p['run_cent_sgpr']:
         central_models['sgpr'] = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
     if p['run_cent_semi_sgpr']:
