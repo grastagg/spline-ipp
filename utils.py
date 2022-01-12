@@ -5,6 +5,7 @@ import random
 import argparse
 import numpy as np
 from generate_wind.Wind_Gen import Wind_Generator
+from clustering.cluster_positions import compute_inducing_point_bound
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel
 
 def get_rand_range_complex(lower, upper):
@@ -218,6 +219,9 @@ def adjust_params(p):
 
     p['t_span'] = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
     p['fixed_step_size'] = p['t_span'][:2]
+
+    ''' Compute the max number of possible inducing points given the current boundary spaces and 2D or 3D space '''
+    p['max_inducing_point_bound'] = compute_inducing_point_bound(p)
 
     return p
 
@@ -445,7 +449,7 @@ def get_params():
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_opt_sgpr", help="Whether or not to run the centralized optimization sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",

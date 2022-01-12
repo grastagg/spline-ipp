@@ -3,9 +3,10 @@ import random
 import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('seaborn-whitegrid')
-from gpr.gp import create_K_GPR_matrix
-from sklearn.cluster import DBSCAN
-from sklearn.cluster import MeanShift
+from itertools import product, combinations
+# from gpr.gp import create_K_GPR_matrix
+# from sklearn.cluster import DBSCAN
+# from sklearn.cluster import MeanShift
 
 def centroidnp(arr):
     length = arr.shape[0]
@@ -230,3 +231,39 @@ def cluster_past_positions(all_data, p, show_plots=False):
     # plt.show()
 
     return num_cluster, stacked_cent, clusters #clustered.cluster_centers_
+import sys
+def compute_inducing_point_bound(p):
+    print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
+    sig_rad = determine_sig_rad(p)
+    if p['num_spatial_dims'] == 3:  # 3D
+        visual_test_3D(sig_rad, p)
+
+
+    sys.exit(0)
+    return 0
+
+
+def visual_test_3D(rad, p):
+    w, l, h = p['boundary'], p['boundary'], p['boundary']
+
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+
+    # draw cube
+    r = [0, p['boundary']]
+    for s, e in combinations(np.array(list(product(r, r, r))), 2):
+        if np.sum(np.abs(s - e)) == r[1] - r[0]:
+            ax.plot3D(*zip(s, e), color='gray')
+
+    plt.show()
+
+
+
+def determine_sig_rad(p):
+    ''' Determine the significance radius given the sig factor and length scale and sigma_f '''
+    significance_factor = p['sig_factor']
+    length_scale = p['length_scale']
+    sigma_f = p['sigma_f']
+    sig_rad = (np.log(significance_factor) / (sigma_f * -length_scale))
+    print(f"Significance Radius: {sig_rad}")
+    return significance_factor, length_scale, sigma_f, sig_rad
