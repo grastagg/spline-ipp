@@ -33,7 +33,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
-    visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual
+    visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -231,7 +231,13 @@ def main(p, lock=None):
                                  cent_results_p['cent_semi_sgpr_err'], agents, p)
     p['show_plots'] = False
     p['save_plots'] = True
-    sent_messages_visual(agents, p)
+    if True:
+        sent_messages_visual(agents, p)
+    agent_message_sending_memory(agents, p)
+    for agent in agents:
+        print(f"Agent: {agent.id} sent an average of {sum(agent.memory_list)/len(agent.memory_list)} KB "
+              f"per timestep for {p['counter_']} timesteps and the highest memory timestep was "
+              f"{max(agent.memory_list)} KB")
     print(f"file times: {p['file_times']}")
 
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------

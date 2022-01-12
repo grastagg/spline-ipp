@@ -44,7 +44,7 @@ def compare_models(curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, age
         return True
     if method == "bhatta":  # means we are using the Bhattacharyya to measure the distance between distributions
         bhatta = multivariate_bhattacharyya_gaussian_distance(curr_m, last_m, curr_Lambda, last_Lambda)
-        print(f"Agent {agent_id} has bhatta distance of {bhatta} with a Z shape of {curr_Z.shape}")
+        # print(f"Agent {agent_id} has bhatta distance of {bhatta} with a Z shape of {curr_Z.shape}")
     else:
         raise Exception("--- Error, no other comparison method has been implemented ---")
     if bhatta > p['agent_send_trigger']:
@@ -72,6 +72,10 @@ def send_information_between_agents(agents, sparse_models, p):
         a_start = time.time()
 
         old_maps[i] = copy.deepcopy(agent.send_map)
+        ''' Memory recording variables '''
+        memory_count = 0  # used to total up all bytes for the messages being broadcasted
+        record_memory = True  # helps us not double count messages since we are counting broadcasts
+        agent.memory_list.append(memory_count)  # save this off just in case we don't send any messages
 
         sparse_mod = sparse_models[i]
         my_timestep = time.time()
@@ -84,7 +88,7 @@ def send_information_between_agents(agents, sparse_models, p):
         if agent.query_for_me:
             changed_enough = True
             agent.query_for_me = False
-        print(f"Agent {i} has the changed_enough variable as {changed_enough} ()()()()()()()")
+        # print(f"Agent {i} has the changed_enough variable as {changed_enough} ()()()()()()()")
 
         if changed_enough:  # we only update this when changed_enough is True
             ''' Save off last sent information to self so we can compare for event triggering '''
@@ -121,37 +125,37 @@ def send_information_between_agents(agents, sparse_models, p):
                     ''' Query list '''
                     query_list = []
                     for query_key in agent.models_to_query.keys():
-                        if agent.models_to_query[query_key] == ii: # meaning the current other agent is in our query list
-                            query_list.append(query_key)
+                        query_list.append(query_key)  # this version forces us to include queries as a broadcast, not a directed message
+                        # if agent.models_to_query[query_key] == ii: # meaning the current other agent is in our query list
+                        #     query_list.append(query_key)
                     ''' Query list '''
 
                     for key in agent.send_map:
                         timestamp, send_bool = agent.send_map[key]
                         if send_bool:  # meaning agent needs to send the information
-                            print(f"Agent {i} is sending model id {key} to agent {ii} because in neighborhood and send bool true -----")
+                            # print(f"Agent {i} is sending model id {key} to agent {ii} because in neighborhood and send bool true -----")
                             ''' Message_Package signature: sender_id, timestamp, model_id, Z, m, Lambda '''
                             message = Message_Package(agent.id, timestamp, key, agent.other_Z[key],
                                                       agent.other_m[key], agent.other_Lambda[key], known_models, query_list)
                             oa.received_messages.append(message)
                             agent.sent_record[-1][ii].append(key)  # records the model sent to ii
-
-                    # zero_map = False
-                    ''' meaning that if we didn't send any messages in send map then we'll send our own model (i.e.
-                        broadcast our own model) so that when we finally come into contact with someone they receive
-                        something so we can speed up the message passing (with queries and stuff) because this is 
-                        for the case when we are range with someone but didn't send anything...actually idk if this 
-                        is what we want because then we send one message no matter what and I don't think we want that '''
-                    # if len(agent.send_map.keys()) == 0:
-                    #     zero_map = True
+                            if record_memory:  # if this is the first time sending the message record the bytes
+                                memory_count += message.k_bytes
 
                     if changed_enough:  # meaning the current agent's model has changed enough to warrant sending
-                        print(f"Agent {i} is sending self to agent {ii} because changed_enough is TRUE @@@@@@@@@@@@@@@")
+                        # print(f"Agent {i} is sending self to agent {ii} because changed_enough is TRUE @@@@@@@@@@@@@@@")
                         ''' Send self information to all in neighborhood each time no matter what '''
                         message = Message_Package(agent.id, my_timestep, agent.id, sparse_mod.inducing_points,
                                                   sparse_mod.all_m, sparse_mod.Lambda, known_models, query_list )
                         oa.received_messages.append(message)
                         agent.sent_record[-1][ii].append(agent.id)  # records the model sent to ii
+                        if record_memory: # if this is the first time sending the message record the bytes
+                            memory_count += message.k_bytes
                         ''' Save off last sent information to self so we can compare for event triggering '''
+                    if record_memory:
+                        agent.memory_list[-1] = memory_count  # save off the agent's total memory broadcasted
+                    record_memory = False  # don't record memory anymore
+
 
                 else:
                     print(f"--- Agent {i} and Agent {ii} are not close enough to pass messages ---")
@@ -159,7 +163,7 @@ def send_information_between_agents(agents, sparse_models, p):
 
     agents = update_send_maps(agents)
     if p['num_spatial_dims'] == 3:
-        p['save_plots'] = False
+        p['save_plots'] = True
         p['show_plots'] = False
         plot_3d_agents_message_passing(agents, old_maps, p)
         p['save_plots'] = False

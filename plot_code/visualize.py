@@ -1386,6 +1386,7 @@ def sent_messages_visual(agents, p):
 
             lab = "Agent " + str(jk)
             ax.add_patch(Circle((x, y), cr, color=colors[jk], fill=False, label=lab))
+            label = ax.annotate(str(jk), xy=(x, y), fontsize=9, ha="center")
 
         plt.xlim(-1.5, 1.5)
         plt.ylim(-1.5, 1.5)
@@ -1402,6 +1403,24 @@ def sent_messages_visual(agents, p):
             plt.show()
         plt.close()
 
+def agent_message_sending_memory(agents, p):
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    fig, ax = plt.subplots()
+    fig.suptitle("Message Sharing Memory", fontsize=14)
+    for i, agent in enumerate(agents):
+        lab = "Agent: " + str(agent.id)
+        x_vals = [num for num in range(len(agent.memory_list))]
+        plt.subplot(len(agents), 1, i+1)
+        plt.bar(x_vals, agent.memory_list, label=lab, color=colors[i])
+        plt.legend()
+        if i < len(agents)-1:
+            plt.xticks(color='w')
+        # else:
+        #     ax.axes.xaxis.set_ticklabels([])
+    fig.text(0.51, 0.04, "Timesteps", ha='center')
+    fig.text(0.04, 0.5, "KB", va='center', rotation='vertical')
+
+    plt.show()
 
 def drawSphere(xCenter, yCenter, zCenter, r):
     #draw sphere
@@ -1442,7 +1461,7 @@ def plot_3d_agents_message_passing(agents, old_maps, p):
         z_end = agent.current_position[2] + tip_num * np.cos(beta)
         xa, ya, za = np.array([ [x, x_end], [y, y_end], [z, z_end] ])
 
-        print(f"Agent id: {agent.id} has color {colors[i]}")
+        # print(f"Agent id: {agent.id} has color {colors[i]}")
         (xs, ys, zs) = drawSphere(x, y, z, p['neighbor_radius'])
         ax.plot_wireframe(xs, ys, zs, color=colors[i], linewidth=0.2, alpha=0.6)
 
