@@ -4,9 +4,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('seaborn-whitegrid')
 from itertools import product, combinations
-# from gpr.gp import create_K_GPR_matrix
-# from sklearn.cluster import DBSCAN
-# from sklearn.cluster import MeanShift
 
 def centroidnp(arr):
     length = arr.shape[0]
@@ -231,6 +228,8 @@ def cluster_past_positions(all_data, p, show_plots=False):
     # plt.show()
 
     return num_cluster, stacked_cent, clusters #clustered.cluster_centers_
+
+
 import sys
 def compute_inducing_point_bound(p):
     print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
@@ -246,6 +245,8 @@ def compute_inducing_point_bound(p):
 def visual_test_3D(rad, p):
     w, l, h = p['boundary'], p['boundary'], p['boundary']
 
+    colors = ['red', 'green', 'blue', 'orange', 'black', 'pink', 'yellow', 'brown', 'teal', 'gold']
+
     fig = plt.figure()
     ax = fig.add_subplot(projection='3d')
 
@@ -255,8 +256,46 @@ def visual_test_3D(rad, p):
         if np.sum(np.abs(s - e)) == r[1] - r[0]:
             ax.plot3D(*zip(s, e), color='gray')
 
+    data_points = 25  # lower shows granular sphere more
+    stride = 2  # lower shows granular sphere more
+
+    u = np.linspace(0, 2 * np.pi, data_points)
+    v = np.linspace(0, np.pi, data_points)
+
+    rad = 10.8
+    ci = get_circle_intersection(rad)
+
+    last_x, last_y, last_z = 0, 0, 0
+    row, col, depth = 0, 0, 0  # -1 so it gets pushed to 0 on first pass
+    sphere_counter = 0
+    not_filled = True
+    while not_filled:
+        x = row + rad * np.outer(np.cos(u), np.sin(v))
+        y = col + rad * np.outer(np.sin(u), np.sin(v))
+        z = depth + rad * np.outer(np.ones(np.size(u)), np.cos(v))
+        ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=colors[sphere_counter % len(colors)], linewidth=0, alpha=0.4)
+        print(f"Row: {row}\tCol: {col}\tDepth: {depth}")
+        sphere_counter += 1
+        ''' Update row, col, depth'''
+        if row + ci > w:  # meaning our last plotted sphere will pass the boundary
+            row = 0
+            col += rad
+        else:
+            row += rad
+        if ((col - rad) + ci) >= l:  # col + ci > l:
+            col = 0
+            depth += rad
+        if ((depth - rad) + ci) >= h:
+            not_filled = False
+    tittle = str(sphere_counter) + " Spheres With Radius " + str(rad)
+    plt.title(tittle)
     plt.show()
 
+def get_circle_intersection(rad):
+    # c = np.sqrt(rad ** 2 - (rad ** 2 / (2 * rad)) ** 2)  # this is the point where the circles intersect
+    c = (np.sqrt(3) / 2) * rad
+    print(f"circle intersection: {c}")
+    return c
 
 
 def determine_sig_rad(p):
