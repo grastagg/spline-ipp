@@ -1,3 +1,5 @@
+import copy
+import math
 import time
 import random
 import numpy as np
@@ -230,22 +232,224 @@ def cluster_past_positions(all_data, p, show_plots=False):
     return num_cluster, stacked_cent, clusters #clustered.cluster_centers_
 
 
+
+
+
 import sys
 def compute_inducing_point_bound(p):
     print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
     sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
-        visual_test_3D(sig_rad, p)
-
+        p['boundary'] = 2
+        sig_rad = .5 #.5 #.77
+        # visual_test_3D(sig_rad, p)
+        second_try_visual_test_3D(sig_rad, p)
+        spheres = sphere_equation_3D(sig_rad, p)
 
     sys.exit(0)
     return 0
 
+def second_try_visual_test_3D(rad, p, plot_all_at_once=True):
+    spheres = calculate_all_spheres(rad, p)
+    if plot_all_at_once:
+        plot_sphere_individually(spheres, rad, p)
+    else:
+        for i, sphere in enumerate(spheres):
+            spheres_to_plot = spheres[:(i+1)]
+            plot_sphere_individually(spheres_to_plot, rad, p)
+    print(f"Total number of spheres: {len(spheres)}")
+
+
+def calculate_all_spheres(rad, p):
+    planes = []
+    simple_num = math.ceil(p['boundary'] / rad)
+    start_x, start_y, start_z = 0, 0, 0
+    for i in range(simple_num):
+        plane = create_xy_plane(rad, start_z, p)
+        planes = planes + plane
+        start_z += rad
+    return planes
+
+def create_xy_plane(rad, start_z, p):
+    ''' Create simply filled plane '''
+    simple_plane = make_simple_plane(rad, start_z, p)
+    plane_with_intersections = add_plane_intersections(simple_plane, rad, start_z, p)
+    plane_with_corner = add_plane_corner(simple_plane, rad, start_z, p)
+    return (plane_with_intersections + [plane_with_corner[-1]])
+
+def make_simple_plane(rad, start_z, p):
+    y = 0
+    plane = []
+    simple_num = math.ceil(p['boundary'] / rad)
+    for i in range(simple_num):
+        x = 0
+        for j in range(simple_num):
+            plane.append((x, y, start_z))
+            x = x + rad
+        y = y + rad
+    return plane
+
+def add_plane_corner(plane, rad, start_z, p):
+    copied_plane = copy.deepcopy(plane)
+    last_sphere = copied_plane[-1]  # grab coords of last sphere on this plane
+    corner_dist = get_3d_distance_special( last_sphere, (p['boundary'], p['boundary'], start_z) )
+    if corner_dist > rad:  # meaning we have an empty space in the corner
+        x_val = rad * np.cos(np.pi / 4)
+        y_val = rad * np.sin(np.pi / 4)
+        corn_x = last_sphere[0] + x_val
+        corn_y = last_sphere[1] + y_val
+        copied_plane.append((corn_x, corn_y, start_z))
+    return copied_plane
+
+def add_plane_intersections(plane, rad, start_z, p):
+    b = p['boundary']
+    x_edges, y_edges = find_xy_edge_spheres(plane, rad, p)
+    ci = get_circle_intersection(rad)
+    intersections = []
+    for previous, current in zip(x_edges, x_edges[1:]):
+        y_dist = get_3d_distance_special(previous, current) / 2  # divide by 2 to get the correct y val
+        new_sphere = ( (previous[0] + ci), (previous[1] + y_dist), start_z )
+        if new_sphere[0] <= b and new_sphere[1] <= b and new_sphere[2] <= b:
+            intersections.append(new_sphere)
+
+    for previous, current in zip(y_edges, y_edges[1:]):
+        x_dist = get_3d_distance_special(previous, current) / 2  # divide by 2 to get the correct x val
+        new_sphere = ((previous[0] + x_dist), (previous[1] + ci), start_z)
+        if new_sphere[0] <= b and new_sphere[1] <= b and new_sphere[2] <= b:
+            intersections.append(new_sphere)
+
+    plot_sphere_individually(intersections, rad, p, plot_centers_only=True)
+    plot_sphere_individually([], rad, p, plot_centers_only=True)
+    return (plane + intersections)
+
+
+def find_xy_edge_spheres(plane, rad, p):
+    x_edges, y_edges = [], []
+    max_x = max([sphere[0] for sphere in plane])
+    max_y = max([sphere[1] for sphere in plane])
+    for i, sphere in enumerate(plane):
+        x, y, z = sphere
+        if x == max_x:
+            x_edges.append(sphere)
+        if y == max_y:
+            y_edges.append(sphere)
+    # plot_sphere_individually(x_edges, rad, p, plot_centers_only=True)
+    # plot_sphere_individually(y_edges, rad, p, plot_centers_only=True)
+    # plot_sphere_individually([], rad, p, plot_centers_only=True)
+    return x_edges, y_edges
+
+
+def plot_sphere_individually(spheres, rad, p, plot_centers_only=True):
+    colors = ['red', 'green', 'blue', 'orange', 'black', 'pink', 'yellow', 'brown', 'teal', 'gold']
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+    data_points = 25  # lower shows granular sphere more
+    stride = 2  # lower shows granular sphere more
+
+    # draw cube
+    ax = draw_the_cube(ax, p)
+    # sphere stuff
+    u = np.linspace(0, 2 * np.pi, data_points)
+    v = np.linspace(0, np.pi, data_points)
+    for i, sphere in enumerate(spheres):
+        if plot_centers_only:
+            ax.scatter(sphere[0], sphere[1], sphere[2], color=colors[i % len(colors)], s=40)
+        else:
+            ax = plot_sphere(sphere, rad, u, v, ax, stride, colors, i)
+    tittle = str(len(spheres)) + " Spheres With Radius " + str(rad)
+    plt.title(tittle)
+    plt.show()
+
+
+def draw_the_cube(ax, p):
+    r = [0, p['boundary']]
+    for s, e in combinations(np.array(list(product(r, r, r))), 2):
+        if np.sum(np.abs(s - e)) == r[1] - r[0]:
+            ax.plot3D(*zip(s, e), color='gray')
+    return ax
+
+def sphere_equation_3D(r, p):
+    ci = get_circle_intersection(r)
+    b = p['boundary']
+    s = math.ceil(b / r)
+    d_n = r * (s - 1) + ci
+    v = 2 * (1 - math.floor(d_n / b))
+
+    d_c = np.sqrt( 2 * (r * (s - 1) - b)**2 )
+    a_c = math.ceil((1 / (1 + np.exp(-np.abs(math.floor(d_c / r))))) - 0.5) * math.ceil((1 / (1 + np.exp(-np.abs(d_c - r)))) - 0.5)
+
+    spheres = s**3 + s * (s - 1) * v + s * a_c
+    print(f"Computer number of spheres is {spheres} --- ")
+    return spheres
+
+
+
+
+
+
+
+
+
+
+def simple_fill(circle_centers, rad, u, v, ax, stride, colors, sphere_counter, w, h, l, depth_on=True):
+    xc, yc, zc = 0, 0, 0  # sphere centers
+    row_bool = True
+    col_bool = True
+    depth_bool = True
+    planes = []
+    circ_cent = (None, None, None)
+
+    ''' DEPTH WHILE '''
+    while depth_bool:
+        plane = []
+        yc = 0
+        col_bool = True
+
+        ''' COL WHILE '''
+        while col_bool:
+            xc = 0
+            row_bool = True
+
+            ''' ROW WHILE '''
+            while row_bool:
+                circ_cent = (xc, yc, zc)
+                circle_centers.append(circ_cent)
+                ax = plot_sphere(circ_cent, rad, u, v, ax, stride, colors, sphere_counter)
+                sphere_counter += 1
+                row_bool = generic_check(circ_cent[0], w, rad)
+                xc += rad
+            ''' ROW WHILE '''
+
+            col_bool = generic_check(circ_cent[1], l, rad)
+            yc += rad
+        ''' COL WHILE '''
+        if depth_on == False:
+            break
+        depth_bool = generic_check(circ_cent[2], h, rad)
+        zc += rad
+    ''' DEPTH WHILE '''
+
+
+    return sphere_counter, circle_centers, ax
+
+def check_row(circ_cent, rad, bound, ci):
+    x, y, z = circ_cent
+    if (x + rad) >= bound:
+        return False
+    else:
+        return True
+
+def generic_check(dim, bound, rad):
+    if (dim + rad) >= bound:
+        return False
+    else:
+        return True
 
 def visual_test_3D(rad, p):
     w, l, h = p['boundary'], p['boundary'], p['boundary']
 
     colors = ['red', 'green', 'blue', 'orange', 'black', 'pink', 'yellow', 'brown', 'teal', 'gold']
+    circle_centers = []
 
     fig = plt.figure()
     ax = fig.add_subplot(projection='3d')
@@ -262,34 +466,180 @@ def visual_test_3D(rad, p):
     u = np.linspace(0, 2 * np.pi, data_points)
     v = np.linspace(0, np.pi, data_points)
 
-    rad = 10.8
     ci = get_circle_intersection(rad)
-
-    last_x, last_y, last_z = 0, 0, 0
-    row, col, depth = 0, 0, 0  # -1 so it gets pushed to 0 on first pass
     sphere_counter = 0
-    not_filled = True
-    while not_filled:
+
+    sphere_counter, circle_centers, ax = simple_fill(circle_centers, rad, u, v, ax, stride, colors, sphere_counter, w, h, l, depth_on=True)
+
+    max_num_spheres = math.ceil( p['boundary'] / rad)  # this will be true for all dimensions if cube or square, only max num per dimension
+    max_pos = max_num_spheres * rad  # this is true for each dimension, largest x,y, or z value for all the dims
+
+    ''' INTERSECTIONS '''
+    intersections = []
+
+    ''' FOR X '''
+    xp, yp, zp = 0, 0, 0
+    for i in range(max_num_spheres+1):
+        xp, yp, = 0, 0
+        for j in range(max_num_spheres - 1):  # loop through the total num of spheres that fit each dim and find intersections
+            xp = max_pos - rad
+            xi = xp + ci
+            yi = yp + (rad/2)
+            ax.scatter(xi, yi, zp, s=40, color="black")
+            if xi <= w and yi <= l and zp <= h:
+                intersections.append((xi, yi, zp))
+            yp += rad
+        zp += rad
+
+    ''' FOR Y '''
+    xp, yp, zp = 0, 0, 0
+    for i in range(max_num_spheres+1):
+        xp, yp = 0, 0
+        for j in range(max_num_spheres - 1):  # loop through the total num of spheres that fit each dim and find intersections
+            yp = max_pos - rad
+            xi = xp + (rad / 2)
+            yi = yp + ci
+            ax.scatter(xi, yi, zp, s=40, color="black")
+            if xi <= w and yi <= l and zp <= h:
+                intersections.append((xi, yi, zp))
+            xp += rad
+        zp += rad
+
+    ''' FOR Z '''
+    xp, yp, zp = 0, 0, 0
+    for i in range(max_num_spheres):
+        xp, zp = 0, 0
+        for j in range(max_num_spheres - 1):  # loop through the total num of spheres that fit each dim and find intersections
+            zp = max_pos - rad
+            zi = zp + ci
+            xi = xp + (rad / 2)
+            ax.scatter(xi, yp, zi, s=40, color="black")
+            if xi <= w and yp <= l and zp <= h:
+                intersections.append((xi, yp, zi))
+            xp += rad
+        yp += rad
+
+    for inter in intersections:
+        row, col, depth = inter
         x = row + rad * np.outer(np.cos(u), np.sin(v))
         y = col + rad * np.outer(np.sin(u), np.sin(v))
         z = depth + rad * np.outer(np.ones(np.size(u)), np.cos(v))
         ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=colors[sphere_counter % len(colors)], linewidth=0, alpha=0.4)
-        print(f"Row: {row}\tCol: {col}\tDepth: {depth}")
         sphere_counter += 1
-        ''' Update row, col, depth'''
-        if row + ci > w:  # meaning our last plotted sphere will pass the boundary
-            row = 0
-            col += rad
-        else:
-            row += rad
-        if ((col - rad) + ci) >= l:  # col + ci > l:
-            col = 0
-            depth += rad
-        if ((depth - rad) + ci) >= h:
-            not_filled = False
+    ''' INTERSECTIONS '''
+
+    ''' CORNERS '''
+    corners = []
+    xc, yc, zc = 0, 0, 0
+    for i in range(max_num_spheres):
+        edge_point = (w, l, zc)
+        last_sphere_pos = (max_pos - rad, max_pos - rad, zc)
+        ax.scatter(edge_point[0], edge_point[1], edge_point[2], s=40, color='darkred')
+        ax.scatter(last_sphere_pos[0], last_sphere_pos[1], last_sphere_pos[2], s=40, color='purple')
+        dist = get_3d_distance_special(edge_point, last_sphere_pos)
+        if dist > rad:  # meaning that the distance to the edge point is out of radius
+            # ax.plot([edge_point[0], last_sphere_pos[0]], [edge_point[1], last_sphere_pos[1]], [edge_point[2], last_sphere_pos[2]], color='gray', linewidth=5)
+            x_val = rad * np.cos(np.pi / 4)
+            y_val = rad * np.sin(np.pi / 4)
+            corn_x = last_sphere_pos[0] + x_val
+            corn_y = last_sphere_pos[0] + y_val
+            ax.scatter(corn_x, corn_y, zc, s=60, color='darkred')
+            corners.append((corn_x, corn_y, zc))
+
+            # corners.append((p['boundary'], p['boundary'], zc))
+        zc += rad
+
+    ''' Last corner check '''
+    last_point = (w, l, h)
+    uncovered = True
+    for cc in circle_centers:
+        dist = get_3d_distance_special(last_point, cc)
+        if dist <= rad:
+            uncovered = False
+            break  # because the point is covered by a sphere
+    if uncovered:
+        ax.scatter(w, l, h, s=60, color='brown')
+        corners.append((w, l, h))
+
+
+
+    for corn in corners:
+        row, col, depth = corn
+        x = row + rad * np.outer(np.cos(u), np.sin(v))
+        y = col + rad * np.outer(np.sin(u), np.sin(v))
+        z = depth + rad * np.outer(np.ones(np.size(u)), np.cos(v))
+        ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=colors[sphere_counter % len(colors)], linewidth=0, alpha=0.4)
+        sphere_counter += 1
+    ''' CORNERS '''
+    circle_centers = circle_centers + intersections
+    circle_centers = circle_centers + corners
     tittle = str(sphere_counter) + " Spheres With Radius " + str(rad)
     plt.title(tittle)
+    # ax.scatter(1.99, 1.99, 1.99, color='black', s=20, label='CORNER')
+    # ax.scatter(1.99, 1.99, 1, color='red', s=20, label='MIDDLE')
+    # ax.scatter(1.99, 0, 1.99, color='black', s=20, label='FRONT')
+    # ax.scatter(0, 1.99, 1.99, color='black', s=20, label='BACKCORNER')
     plt.show()
+
+    check_coverage(circle_centers, rad, 0, p['boundary'])
+    # check_duplicates(circle_centers, rad, p['boundary'])
+    print(f"Counted {sphere_counter} spheres")
+
+
+# def visual_test_3D(rad, p):
+#     w, l, h = p['boundary'], p['boundary'], p['boundary']
+#
+#     colors = ['red', 'green', 'blue', 'orange', 'black', 'pink', 'yellow', 'brown', 'teal', 'gold']
+#
+#     fig = plt.figure()
+#     ax = fig.add_subplot(projection='3d')
+#
+#     # draw cube
+#     r = [0, p['boundary']]
+#     for s, e in combinations(np.array(list(product(r, r, r))), 2):
+#         if np.sum(np.abs(s - e)) == r[1] - r[0]:
+#             ax.plot3D(*zip(s, e), color='gray')
+#
+#     data_points = 25  # lower shows granular sphere more
+#     stride = 2  # lower shows granular sphere more
+#
+#     u = np.linspace(0, 2 * np.pi, data_points)
+#     v = np.linspace(0, np.pi, data_points)
+#
+#
+#     ci = get_circle_intersection(rad)
+#
+#     last_x, last_y, last_z = 0, 0, 0
+#     row, col, depth = 0, 0, 0  # -1 so it gets pushed to 0 on first pass
+#     sphere_counter = 0
+#     not_filled = True
+#     while not_filled:
+#         x = row + rad * np.outer(np.cos(u), np.sin(v))
+#         y = col + rad * np.outer(np.sin(u), np.sin(v))
+#         z = depth + rad * np.outer(np.ones(np.size(u)), np.cos(v))
+#         ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=colors[sphere_counter % len(colors)], linewidth=0, alpha=0.4)
+#         print(f"Row: {row}\tCol: {col}\tDepth: {depth}")
+#         sphere_counter += 1
+#         ''' Update row, col, depth'''
+#         if row + ci > w:  # meaning our last plotted sphere will pass the boundary
+#             row = 0
+#             col += rad
+#         else:
+#             row += rad
+#         if ((col - rad) + ci) >= l:  # col + ci > l:
+#             col = 0
+#             depth += rad
+#         if ((depth - rad) + ci) >= h:
+#             not_filled = False
+#     tittle = str(sphere_counter) + " Spheres With Radius " + str(rad)
+#     plt.title(tittle)
+#     plt.show()
+def plot_sphere(center, rad, u, v, ax, stride, colors, sphere_counter):
+    x = center[0] + rad * np.outer(np.cos(u), np.sin(v))
+    y = center[1] + rad * np.outer(np.sin(u), np.sin(v))
+    z = center[2] + rad * np.outer(np.ones(np.size(u)), np.cos(v))
+    ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=colors[sphere_counter % len(colors)], linewidth=0, alpha=0.2)
+    return ax
 
 def get_circle_intersection(rad):
     # c = np.sqrt(rad ** 2 - (rad ** 2 / (2 * rad)) ** 2)  # this is the point where the circles intersect
@@ -306,3 +656,57 @@ def determine_sig_rad(p):
     sig_rad = (np.log(significance_factor) / (sigma_f * -length_scale))
     print(f"Significance Radius: {sig_rad}")
     return significance_factor, length_scale, sigma_f, sig_rad
+
+def uniformly_sample_point(low, high, three_d=True):
+    if three_d:
+        x = np.random.uniform(low, high)
+        y = np.random.uniform(low, high)
+        z = np.random.uniform(low, high)
+        return (x, y, z)
+
+def check_coverage(circle_centers, rad, low, high, print_out=True):
+    count_me = 0
+    iters = 100000
+    any_bool = True
+    for i in range(iters):
+        random_point = uniformly_sample_point(low, high)
+        uncovered = True
+        for cc in circle_centers:
+            dist = get_3d_distance_special(random_point, cc)
+            if dist <= rad:
+                uncovered = False
+                break  # because the point is covered by a sphere
+        if uncovered:  # meaning the point was covered by a sphere
+            any_bool = False
+            count_me += 1
+            if print_out:
+                print(f"Point: {random_point} was NOT covered by a sphere")
+    if any_bool:
+        if print_out:
+            print("All points covered! ---- ")
+    if print_out:
+        print(f"Count me: {count_me}")
+    return any_bool
+
+def check_duplicates(sphere_centers, rad, bound):
+    no_duplicates = True
+    for i, cc in enumerate(sphere_centers):
+        deep_centers = copy.deepcopy(sphere_centers)
+        del deep_centers[i]  # remove the current circle we are iterating over
+        full_coverage = check_coverage(deep_centers, rad, 0, bound, print_out=False)
+        if full_coverage:
+            print(f"Duplicate found! Coverage remained when removing sphere with center: {sphere_centers[i]}")
+            no_duplicates = False  # meaning since a sphere was removed and everything was still covered we had a duplicate sphere
+    if no_duplicates:
+        print("NO Duplicates were found in the list of spheres!")
+    return no_duplicates  # if True then every time a sphere was removed, there was not a full coverage which is what we want meaning no duplicates
+
+
+def get_3d_distance_special(point_1, point_2):
+    '''
+        point_1: comes in as some dimensional tuple (x,y,z) etc could be (x,y)
+        point_2: comes in as some dimensional tuple (x,y,z) etc could be (x,y)
+        return dist: returns the Euclidean distance between the two points
+    '''
+    dist = np.sqrt(sum([ (p1 - p2)**2 for (p1, p2) in zip(point_1, point_2) ]))
+    return dist
