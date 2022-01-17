@@ -241,7 +241,7 @@ def compute_inducing_point_bound(p):
     sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
         p['boundary'] = 2
-        sig_rad = .5 #.5 #.77
+        sig_rad = 1 #.5 #.77
         # visual_test_3D(sig_rad, p)
         second_try_visual_test_3D(sig_rad, p)
         spheres = sphere_equation_3D(sig_rad, p)
@@ -268,6 +268,7 @@ def calculate_all_spheres(rad, p):
         plane = create_xy_plane(rad, start_z, p)
         planes = planes + plane
         start_z += rad
+    top_plane = create_top_plane(rad, plane, p)
     return planes
 
 def create_xy_plane(rad, start_z, p):
@@ -337,6 +338,15 @@ def find_xy_edge_spheres(plane, rad, p):
     # plot_sphere_individually(y_edges, rad, p, plot_centers_only=True)
     # plot_sphere_individually([], rad, p, plot_centers_only=True)
     return x_edges, y_edges
+
+
+def create_top_plane(rad, curr_highest_plane, p):
+    plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=False)
+    plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=True)
+    for sphere in curr_highest_plane:
+        print(f"Sphere center: {sphere}")
+    return None
+
 
 
 def plot_sphere_individually(spheres, rad, p, plot_centers_only=True):
