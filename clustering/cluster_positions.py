@@ -241,7 +241,7 @@ def compute_inducing_point_bound(p):
     sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
         p['boundary'] = 2
-        sig_rad = 1 #.5 #.77
+        sig_rad = 1.001 #.5 #.77
         # visual_test_3D(sig_rad, p)
         second_try_visual_test_3D(sig_rad, p)
         spheres = sphere_equation_3D(sig_rad, p)
@@ -274,9 +274,10 @@ def calculate_all_spheres(rad, p):
 def create_xy_plane(rad, start_z, p):
     ''' Create simply filled plane '''
     simple_plane = make_simple_plane(rad, start_z, p)
-    plane_with_intersections = add_plane_intersections(simple_plane, rad, start_z, p)
-    plane_with_corner = add_plane_corner(simple_plane, rad, start_z, p)
-    return (plane_with_intersections + [plane_with_corner[-1]])
+    plane_with_intersections, boundary_bool = add_plane_intersections(simple_plane, rad, start_z, p)
+    # return plane_with_intersections
+    plane_with_corner = add_plane_corner(simple_plane, rad, start_z, boundary_bool, p)
+    return (plane_with_intersections + plane_with_corner)
 
 def make_simple_plane(rad, start_z, p):
     y = 0
@@ -290,7 +291,9 @@ def make_simple_plane(rad, start_z, p):
         y = y + rad
     return plane
 
-def add_plane_corner(plane, rad, start_z, p):
+def add_plane_corner(plane, rad, start_z, boundary_bool, p):
+    if boundary_bool:
+        return [(p['boundary'], p['boundary'], start_z)]
     copied_plane = copy.deepcopy(plane)
     last_sphere = copied_plane[-1]  # grab coords of last sphere on this plane
     corner_dist = get_3d_distance_special( last_sphere, (p['boundary'], p['boundary'], start_z) )
@@ -300,28 +303,53 @@ def add_plane_corner(plane, rad, start_z, p):
         corn_x = last_sphere[0] + x_val
         corn_y = last_sphere[1] + y_val
         copied_plane.append((corn_x, corn_y, start_z))
-    return copied_plane
+    return [copied_plane[-1]]
 
 def add_plane_intersections(plane, rad, start_z, p):
+    boundary_bool = False
     b = p['boundary']
     x_edges, y_edges = find_xy_edge_spheres(plane, rad, p)
     ci = get_circle_intersection(rad)
     intersections = []
     for previous, current in zip(x_edges, x_edges[1:]):
-        y_dist = get_3d_distance_special(previous, current) / 2  # divide by 2 to get the correct y val
-        new_sphere = ( (previous[0] + ci), (previous[1] + y_dist), start_z )
-        if new_sphere[0] <= b and new_sphere[1] <= b and new_sphere[2] <= b:
-            intersections.append(new_sphere)
+        if (previous[0] + rad) == p['boundary']:  # case where sphere sits on boundary space in x-dim
+            ''' 
+                This case keeps us consistent in treating exact sphere placement as infinitely
+                small such that we must act as if a sphere can have a radius extending to a point
+                and another sphere can have that same point as a center
+            '''
+            new_prev = ((previous[0] + rad), previous[1], previous[2])
+            new_curr = ((current[0] + rad), current[1], current[2])
+            intersections.append(new_prev)
+            intersections.append(new_curr)
+            boundary_bool = True
+        else:
+            y_dist = get_3d_distance_special(previous, current) / 2  # divide by 2 to get the correct y val
+            new_sphere = ( (previous[0] + ci), (previous[1] + y_dist), start_z )
+            if new_sphere[0] <= b and new_sphere[1] <= b and new_sphere[2] <= b:
+                intersections.append(new_sphere)
 
     for previous, current in zip(y_edges, y_edges[1:]):
-        x_dist = get_3d_distance_special(previous, current) / 2  # divide by 2 to get the correct x val
-        new_sphere = ((previous[0] + x_dist), (previous[1] + ci), start_z)
-        if new_sphere[0] <= b and new_sphere[1] <= b and new_sphere[2] <= b:
-            intersections.append(new_sphere)
+        if (previous[1] + rad) == p['boundary']:  # case where sphere sits on boundary space in y-dim
+            ''' 
+                This case keeps us consistent in treating exact sphere placement as infinitely
+                small such that we must act as if a sphere can have a radius extending to a point
+                and another sphere can have that same point as a center
+            '''
+            new_prev = (previous[0], (previous[1] + rad), previous[2])
+            new_curr = (current[0], (current[1] + rad), current[2])
+            intersections.append(new_prev)
+            intersections.append(new_curr)
+            boundary_bool = True
+        else:
+            x_dist = get_3d_distance_special(previous, current) / 2  # divide by 2 to get the correct x val
+            new_sphere = ((previous[0] + x_dist), (previous[1] + ci), start_z)
+            if new_sphere[0] <= b and new_sphere[1] <= b and new_sphere[2] <= b:
+                intersections.append(new_sphere)
 
     plot_sphere_individually(intersections, rad, p, plot_centers_only=True)
     plot_sphere_individually([], rad, p, plot_centers_only=True)
-    return (plane + intersections)
+    return (plane + intersections), boundary_bool
 
 
 def find_xy_edge_spheres(plane, rad, p):
