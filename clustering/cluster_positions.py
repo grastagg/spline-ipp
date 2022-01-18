@@ -263,6 +263,8 @@ def second_try_visual_test_3D(rad, p, plot_all_at_once=True):
 def calculate_all_spheres(rad, p):
     planes = []
     simple_num = math.ceil(p['boundary'] / rad)
+    if (p['boundary'] % rad) == 0:  # meaning its going to fit perfectly and land on the boundaries
+        simple_num += 1
     start_x, start_y, start_z = 0, 0, 0
     for i in range(simple_num):
         plane = create_xy_plane(rad, start_z, p)
@@ -302,8 +304,10 @@ def add_plane_corner(plane, rad, start_z, boundary_bool, p):
         y_val = rad * np.sin(np.pi / 4)
         corn_x = last_sphere[0] + x_val
         corn_y = last_sphere[1] + y_val
-        copied_plane.append((corn_x, corn_y, start_z))
-    return [copied_plane[-1]]
+        #copied_plane.append((corn_x, corn_y, start_z))
+        return [(corn_x, corn_y, start_z)]
+    else:
+        return []
 
 def add_plane_intersections(plane, rad, start_z, p):
     boundary_bool = False
@@ -371,10 +375,128 @@ def find_xy_edge_spheres(plane, rad, p):
 def create_top_plane(rad, curr_highest_plane, p):
     plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=False)
     plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=True)
+    points = point_cloud_top_plane(rad, curr_highest_plane, p)
+    # all_intersection_points(rad, curr_highest_plane, p)
     for sphere in curr_highest_plane:
         print(f"Sphere center: {sphere}")
     return None
 
+def point_cloud_top_plane(rad, curr_highest_plane, p):
+    point_coords = []
+    grid_list = get_meshgrid_list(0, p['boundary'], 50)
+    plot_list = [(coord[0], coord[1], curr_highest_plane[0][2]) for coord in grid_list]
+    # plot_point_cloud(plot_list, p)
+    for point in plot_list:
+        highest_z_point = find_highest_z(point, curr_highest_plane, rad, p)
+        point_coords.append(highest_z_point)
+    plot_point_cloud(point_coords, p)
+
+    # lowest_points = []
+    # copy_list = copy.deepcopy(point_coords)
+    # for i in range(10):
+    #     c_list = copy.deepcopy(copy_list)
+    #     lowest = min(c_list, key=lambda item: item[-1])
+    #     lowest_points.append(lowest)
+    #     copy_list = []
+    #     for c in c_list:
+    #         if c == lowest:
+    #             continue
+    #         else:
+    #             copy_list.append(c)
+    # print(f"LOWEST POINTS: {lowest_points}")
+    return point_coords
+
+def find_highest_z(point, spheres, rad, p):
+    spheres_dists = [(sphere[0], sphere[1], sphere[2], get_3d_distance_special(point, sphere)) for sphere in spheres]
+    close_sphere = min(spheres_dists, key=lambda item: item[-1])
+    dist = close_sphere[-1]
+    c_sphere = (close_sphere[0], close_sphere[1], close_sphere[2])
+    if point_in_sphere(point, c_sphere, rad) == False:
+        raise Exception("POINT NOT COVERED BY A SPHERE")
+    # c**2 - a**2 = b**2
+    # np.sqrt(c**2 - a**2) = b
+    b = np.sqrt(rad**2 - dist**2)
+    point_high_z = ( point[0], point[1], (b + c_sphere[2]) )
+    return point_high_z
+
+def point_in_sphere(point, sphere, rad):
+    dist = get_3d_distance_special(point, sphere)
+    if dist <= rad:
+        return True
+    else:
+        return False
+
+
+def get_meshgrid_list(start, stop, number):
+    x_vec = np.linspace(start, stop, num=number)
+    y_vec = np.linspace(start, stop, num=number)
+    all_points = []
+    for x in x_vec:
+        for y in y_vec:
+            all_points.append((x, y))
+    return all_points
+
+def all_intersection_points(rad, spheres, p):
+    ci = get_circle_intersection(rad)
+    all_intersections = []
+    for i in range(len(spheres)):
+        for j in range(len(spheres)):
+            if i == j:  # skip because this is ourself and we don't intersect ourselves
+                continue
+            else:
+                inter_point = find_intersection_two_spheres(spheres[i], spheres[j], rad, rad, ci)
+                if inter_point is None:
+                    continue  # meaning the spheres don't intersect
+                else:
+                    all_intersections.append(inter_point)
+        plot_sphere_individually(all_intersections, rad, p, plot_centers_only=True)
+        print(f"Sphere: {i} is done")
+    plot_sphere_individually(all_intersections, rad, p, plot_centers_only=True)
+    return all_intersections
+
+def find_intersection_two_spheres(sphere_1, sphere_2, rad_1, rad_2, ci):
+    if sphere_1[2] == sphere_2[2]:  # meaning they have the exact same depth, i.e. on same plane
+        dist_between = get_3d_distance_special(sphere_1, sphere_2)
+        if dist_between > (rad_1 + rad_2):
+            return None  # no intersection
+        elif dist_between == (rad_1 + rad_2) and rad_1 == rad_2:
+            ''' meaning there is only a single point of intersection and it is exactly midpoint '''
+            mid_x = (sphere_1[0] + sphere_2[0]) / 2
+            mid_y = (sphere_1[1] + sphere_2[1]) / 2
+            return (mid_x, mid_y, sphere_1[2])
+        else:  # meaning there is a circle of interesection points, we want highest z point of circle
+            h = 1 / 2 + (rad_1**2 - rad_2**2) / (2 * dist_between**2)
+            center_point = np.array(sphere_1) + h * (np.array(sphere_2) - np.array(sphere_1))
+            r_i = np.sqrt(rad_1 * rad_1 - h * h * dist_between * dist_between)
+            # n_i = (sphere_2 - sphere_1) / dist_between
+            # t_i = np.norm(np.cross(axis, n_i))
+            # b_i = np.cross(t_i, n_i)
+            # p_i(theta) = center_point + r_i * (t_i * np.cos(theta) + b_i * np.sin(theta))
+            return tuple(center_point)
+    else:
+        raise Exception("Haven't implemented intersection calculation for off-plane spheres.")
+
+# Find the intersection of three spheres
+# P1,P2,P3 are the centers, r1,r2,r3 are the radii
+def trilaterate(P1, P2, P3, r1, r2, r3):
+    temp1 = P2-P1
+    e_x = temp1 / np.linalg.norm(temp1)
+    temp2 = P3-P1
+    i = np.dot(e_x, temp2)
+    temp3 = temp2 - i*e_x
+    e_y = temp3 / np.linalg.norm(temp3)
+    e_z = np.cross(e_x,e_y)
+    d = np.linalg.norm(P2-P1)
+    j = np.dot(e_y, temp2)
+    x = (r1*r1 - r2*r2 + d*d) / (2*d)
+    y = (r1*r1 - r3*r3 -2*i*x + i*i + j*j) / (2*j)
+    temp4 = r1*r1 - x*x - y*y
+    if temp4<0:
+        raise Exception("The three spheres do not intersect!")
+    z = np.sqrt(temp4)
+    p_12_a = P1 + x*e_x + y*e_y + z*e_z
+    p_12_b = P1 + x*e_x + y*e_y - z*e_z
+    return p_12_a, p_12_b
 
 
 def plot_sphere_individually(spheres, rad, p, plot_centers_only=True):
@@ -398,6 +520,15 @@ def plot_sphere_individually(spheres, rad, p, plot_centers_only=True):
     plt.title(tittle)
     plt.show()
 
+def plot_point_cloud(plot_list, p):
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+    # draw cube
+    ax = draw_the_cube(ax, p)
+    for point in plot_list:
+        ax.scatter(point[0], point[1], point[2], s=10)
+    plt.title("Point Cloud")
+    plt.show()
 
 def draw_the_cube(ax, p):
     r = [0, p['boundary']]
