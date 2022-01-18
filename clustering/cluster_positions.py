@@ -270,7 +270,9 @@ def calculate_all_spheres(rad, p):
         plane = create_xy_plane(rad, start_z, p)
         planes = planes + plane
         start_z += rad
+    # top_plane = calculate_top_plane(rad, plane, p)
     top_plane = create_top_plane(rad, plane, p)
+    planes = planes + top_plane
     return planes
 
 def create_xy_plane(rad, start_z, p):
@@ -352,7 +354,7 @@ def add_plane_intersections(plane, rad, start_z, p):
                 intersections.append(new_sphere)
 
     plot_sphere_individually(intersections, rad, p, plot_centers_only=True)
-    plot_sphere_individually([], rad, p, plot_centers_only=True)
+    # plot_sphere_individually([], rad, p, plot_centers_only=True)
     return (plane + intersections), boundary_bool
 
 
@@ -372,14 +374,124 @@ def find_xy_edge_spheres(plane, rad, p):
     return x_edges, y_edges
 
 
+# def calculate_top_plane(rad, plane, p):
+#     ci = get_circle_intersection(rad)
+#     for previous, current in zip(plane, plane[1:]):
+#         print(f"Prev: {previous}\tCurrent: {current}")
+#         inter = find_intersection_two_spheres(previous, current, rad, rad, ci)
+#         print(f"Intersection point between: {inter}")
+#
+#     return []
+
+
+def plot_sphere_individually(spheres, rad, p, plot_centers_only=True):
+    colors = ['red', 'green', 'blue', 'orange', 'black', 'pink', 'yellow', 'brown', 'teal', 'gold']
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+    data_points = 25  # lower shows granular sphere more
+    stride = 2  # lower shows granular sphere more
+
+    # draw cube
+    ax = draw_the_cube(ax, p)
+    # sphere stuff
+    u = np.linspace(0, 2 * np.pi, data_points)
+    v = np.linspace(0, np.pi, data_points)
+    for i, sphere in enumerate(spheres):
+        if plot_centers_only:
+            ax.scatter(sphere[0], sphere[1], sphere[2], color=colors[i % len(colors)], s=40)
+        else:
+            ax = plot_sphere(sphere, rad, u, v, ax, stride, colors, i)
+    tittle = str(len(spheres)) + " Spheres With Radius " + str(rad)
+    plt.title(tittle)
+    plt.show()
+
+def plot_point_cloud(plot_list, p):
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+    # draw cube
+    ax = draw_the_cube(ax, p)
+    for point in plot_list:
+        ax.scatter(point[0], point[1], point[2], s=10)
+    plt.title("Point Cloud")
+    plt.show()
+
+def draw_the_cube(ax, p):
+    r = [0, p['boundary']]
+    for s, e in combinations(np.array(list(product(r, r, r))), 2):
+        if np.sum(np.abs(s - e)) == r[1] - r[0]:
+            ax.plot3D(*zip(s, e), color='gray')
+    return ax
+
+def sphere_equation_3D(r, p):
+    ci = get_circle_intersection(r)
+    b = p['boundary']
+    s = math.ceil(b / r)
+    d_n = r * (s - 1) + ci
+    v = 2 * (1 - math.floor(d_n / b))
+
+    d_c = np.sqrt( 2 * (r * (s - 1) - b)**2 )
+    a_c = math.ceil((1 / (1 + np.exp(-np.abs(math.floor(d_c / r))))) - 0.5) * math.ceil((1 / (1 + np.exp(-np.abs(d_c - r)))) - 0.5)
+
+    spheres = s**3 + s * (s - 1) * v + s * a_c
+    print(f"Computer number of spheres is {spheres} --- ")
+    return spheres
+
+
+
+
+
+
+
+
+
+
 def create_top_plane(rad, curr_highest_plane, p):
     plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=False)
     plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=True)
     points = point_cloud_top_plane(rad, curr_highest_plane, p)
-    # all_intersection_points(rad, curr_highest_plane, p)
-    for sphere in curr_highest_plane:
-        print(f"Sphere center: {sphere}")
-    return None
+    added_spheres = determine_new_top_spheres(points, rad, p)
+    return added_spheres
+
+def determine_new_top_spheres(points, rad, p):
+    points = remove_high_points(points, p)
+    plot_point_cloud(points, p)
+    new_spheres = []
+    still_points = True
+    while still_points:
+        lowest_y_points = get_lowest_y_points(points)
+        first_lowest = min(lowest_y_points, key=lambda item: item[0]) #item[-1])
+        new_spheres.append(first_lowest)
+        points = remove_points_in_new_sphere(first_lowest, rad, points)
+        plot_point_cloud(points, p)
+        if len(points) == 0:
+            still_points = False
+
+    plot_sphere_individually(new_spheres, rad, p, plot_centers_only=False)
+    return new_spheres
+
+def remove_high_points(points, p):
+    new_points = []
+    for point in points:
+        if point[2] <= p['boundary']:
+            new_points.append(point)
+    return new_points
+
+def get_lowest_y_points(points):
+    new_points = []
+    y_min = min(points, key=lambda item: item[1])[1]
+    for point in points:
+        if point[1] == y_min:
+            new_points.append(point)
+    return new_points
+
+def remove_points_in_new_sphere(low_sphere, rad, points):
+    new_points = []
+    for point in points:
+        if point_in_sphere(point, low_sphere, rad):
+            continue
+        else:
+            new_points.append(point)
+    return new_points
 
 def point_cloud_top_plane(rad, curr_highest_plane, p):
     point_coords = []
@@ -391,19 +503,6 @@ def point_cloud_top_plane(rad, curr_highest_plane, p):
         point_coords.append(highest_z_point)
     plot_point_cloud(point_coords, p)
 
-    # lowest_points = []
-    # copy_list = copy.deepcopy(point_coords)
-    # for i in range(10):
-    #     c_list = copy.deepcopy(copy_list)
-    #     lowest = min(c_list, key=lambda item: item[-1])
-    #     lowest_points.append(lowest)
-    #     copy_list = []
-    #     for c in c_list:
-    #         if c == lowest:
-    #             continue
-    #         else:
-    #             copy_list.append(c)
-    # print(f"LOWEST POINTS: {lowest_points}")
     return point_coords
 
 def find_highest_z(point, spheres, rad, p):
@@ -465,8 +564,10 @@ def find_intersection_two_spheres(sphere_1, sphere_2, rad_1, rad_2, ci):
             mid_y = (sphere_1[1] + sphere_2[1]) / 2
             return (mid_x, mid_y, sphere_1[2])
         else:  # meaning there is a circle of interesection points, we want highest z point of circle
+            # IMPORTANT: I DON'T THINK THIS IS WORKING DON'T USE
             h = 1 / 2 + (rad_1**2 - rad_2**2) / (2 * dist_between**2)
             center_point = np.array(sphere_1) + h * (np.array(sphere_2) - np.array(sphere_1))
+            # center_point[2] = center_point[2] + ci  # this takes us up to the correct z height
             r_i = np.sqrt(rad_1 * rad_1 - h * h * dist_between * dist_between)
             # n_i = (sphere_2 - sphere_1) / dist_between
             # t_i = np.norm(np.cross(axis, n_i))
@@ -497,60 +598,6 @@ def trilaterate(P1, P2, P3, r1, r2, r3):
     p_12_a = P1 + x*e_x + y*e_y + z*e_z
     p_12_b = P1 + x*e_x + y*e_y - z*e_z
     return p_12_a, p_12_b
-
-
-def plot_sphere_individually(spheres, rad, p, plot_centers_only=True):
-    colors = ['red', 'green', 'blue', 'orange', 'black', 'pink', 'yellow', 'brown', 'teal', 'gold']
-    fig = plt.figure()
-    ax = fig.add_subplot(projection='3d')
-    data_points = 25  # lower shows granular sphere more
-    stride = 2  # lower shows granular sphere more
-
-    # draw cube
-    ax = draw_the_cube(ax, p)
-    # sphere stuff
-    u = np.linspace(0, 2 * np.pi, data_points)
-    v = np.linspace(0, np.pi, data_points)
-    for i, sphere in enumerate(spheres):
-        if plot_centers_only:
-            ax.scatter(sphere[0], sphere[1], sphere[2], color=colors[i % len(colors)], s=40)
-        else:
-            ax = plot_sphere(sphere, rad, u, v, ax, stride, colors, i)
-    tittle = str(len(spheres)) + " Spheres With Radius " + str(rad)
-    plt.title(tittle)
-    plt.show()
-
-def plot_point_cloud(plot_list, p):
-    fig = plt.figure()
-    ax = fig.add_subplot(projection='3d')
-    # draw cube
-    ax = draw_the_cube(ax, p)
-    for point in plot_list:
-        ax.scatter(point[0], point[1], point[2], s=10)
-    plt.title("Point Cloud")
-    plt.show()
-
-def draw_the_cube(ax, p):
-    r = [0, p['boundary']]
-    for s, e in combinations(np.array(list(product(r, r, r))), 2):
-        if np.sum(np.abs(s - e)) == r[1] - r[0]:
-            ax.plot3D(*zip(s, e), color='gray')
-    return ax
-
-def sphere_equation_3D(r, p):
-    ci = get_circle_intersection(r)
-    b = p['boundary']
-    s = math.ceil(b / r)
-    d_n = r * (s - 1) + ci
-    v = 2 * (1 - math.floor(d_n / b))
-
-    d_c = np.sqrt( 2 * (r * (s - 1) - b)**2 )
-    a_c = math.ceil((1 / (1 + np.exp(-np.abs(math.floor(d_c / r))))) - 0.5) * math.ceil((1 / (1 + np.exp(-np.abs(d_c - r)))) - 0.5)
-
-    spheres = s**3 + s * (s - 1) * v + s * a_c
-    print(f"Computer number of spheres is {spheres} --- ")
-    return spheres
-
 
 
 
