@@ -243,7 +243,8 @@ def cluster_past_positions(all_data, p, show_plots=False):
     trying the cube full of points and using that method to finding the visual solution.
     No idea how to translate it into the 3D equation.
 '''
-
+''' I think the visual number 2 should work just fine, but instead 
+of increasing the z each plane round by rad, it should be by ci....'''
 
 
 import sys
@@ -253,7 +254,8 @@ def compute_inducing_point_bound(p):
     if p['num_spatial_dims'] == 3:  # 3D
         p['boundary'] = 2
         sig_rad = 1.2 #.5 #.77
-        second_try_visual_test_3D(sig_rad, p, plot=True)
+        third_try_visual_test_3D(sig_rad, p, plot=True)
+        second_try_visual_test_3D(sig_rad, p, plot=False)
         # spheres = sphere_equation_3D(sig_rad, p)
         num_spheres = new_sphere_eq(sig_rad, p)
     sys.exit(0)
@@ -291,12 +293,73 @@ def sphere_equation_3D(r, p):
     print(f"Computer number of spheres is {spheres} --- ")
     return spheres
 
+def third_try_visual_test_3D(r, p, plot=True):
+    b = p['boundary']
+    spheres = cube_of_points_method(r, b, p, plot)
+    check_coverage(spheres, r, 0, p['boundary'])
+    if plot:
+        plot_sphere_individually(spheres, r, p, plot_centers_only=True)
+    print(f"Thirdy try visual test number of spheres: {len(spheres)}")
+
+def cube_of_points_method(r, b, p, plot=True):
+    point_cube = get_cube_points(b, p, plot=False)
+    ''' Try version where we get other spheres '''
+    spheres = calculate_all_spheres(r, p)
+    if plot:
+        print("PLOTTING POINTS RECEIVED FROM VISUAL TRY 2")
+        plot_sphere_individually(spheres, r, p, plot_centers_only=True)
+        print("PLOTTING POINTS RECEIVED FROM VISUAL TRY 2")
+    for sphere in spheres:
+        point_cube = remove_points_in_new_sphere(sphere, r, point_cube)
+    spheres_to_add = place_spheres(point_cube, r, b, p, plot)
+    if len(spheres_to_add) > 0:
+        print(f"Had to add {len(spheres_to_add)} sphere(s) using the point cube method -------------- ")
+    spheres = spheres + spheres_to_add
+    return spheres
+
+def place_spheres(point_cube, r, b, p, plot=True):
+    if plot:
+        plot_point_cloud(point_cube, p)
+    spheres = []
+    while len(point_cube) > 0:
+        lowest_z_points = get_lowest_dim_points(point_cube, 2)
+        lowest_y_points = get_lowest_dim_points(lowest_z_points, 1)
+        first_lowest = min(lowest_y_points, key=lambda item: item[0])
+        spheres.append(first_lowest)
+        point_cube = remove_points_in_new_sphere(first_lowest, r, point_cube)
+        if plot and len(point_cube) > 0:
+            plot_point_cloud(point_cube, p)
+    return spheres
+
+def get_lowest_dim_points(points, dim):
+    new_points = []
+    point_min = min(points, key=lambda item: item[dim])[dim]
+    for point in points:
+        if point[dim] == point_min:
+            new_points.append(point)
+    return new_points
+
+def get_cube_points(b, p, plot=True):
+    start, end, num = 0, b, 50
+    x = np.linspace(start, end, num=num)
+    y = np.linspace(start, end, num=num)
+    z = np.linspace(start, end, num=num)
+    points = []
+    for i in z:
+        for j in y:
+            for k in x:
+                points.append((k, j, i))
+    if plot:
+        plot_point_cloud(points, p)
+    return points
+
+
 def second_try_visual_test_3D(rad, p, plot_all_at_once=True, plot=True):
     spheres = calculate_all_spheres(rad, p)
-    check_coverage(spheres, rad, 0, p['boundary'])
+    # check_coverage(spheres, rad, 0, p['boundary'])
     if plot:
         if plot_all_at_once:
-            plot_sphere_individually(spheres, rad, p)
+            plot_sphere_individually(spheres, rad, p, plot_centers_only=False)
         else:
             for i, sphere in enumerate(spheres):
                 spheres_to_plot = spheres[:(i+1)]
@@ -353,7 +416,34 @@ def add_plane_corner(plane, rad, start_z, boundary_bool, p):
         #copied_plane.append((corn_x, corn_y, start_z))
         return [(corn_x, corn_y, start_z)]
     else:
+        corner_spheres = []
+        corner_spheres = check_crummy_z_corner_case(plane, rad, start_z, p)
+        return corner_spheres
+
+def check_crummy_z_corner_case(plane, rad, curr_z, p):
+    copied_plane = copy.deepcopy(plane)
+    last_sphere = copied_plane[-1]  # grab coords of last sphere on this plane
+    if (last_sphere[2] + rad) > p['boundary']:
+        # this is the case where we are about to surpass the top boundary, this case gets handled by top plane code
         return []
+    ''' We assume that the row above us will have centers placed at our same positions exactly one radius above '''
+    circle_center_of_sphere_intersection = (last_sphere[0], last_sphere[1], (last_sphere[2] + (rad/2)))
+    corner_point = (p['boundary'], p['boundary'], (last_sphere[2] + (rad/2)))
+    intersecting_circle_rad = np.sqrt(rad**2 - (rad/2)**2)
+    corner_dist = get_3d_distance_special(circle_center_of_sphere_intersection, corner_point)
+    if corner_dist > intersecting_circle_rad:
+        ccosi = circle_center_of_sphere_intersection
+        icr = intersecting_circle_rad
+        new_x, new_y = find_shortened_point(ccosi[0], ccosi[1], corner_point[0], corner_point[1], icr)
+        return [(new_x, new_y, ccosi[2])]
+
+def find_shortened_point(p1_x ,p1_y, p2_x, p2_y, rad):
+    angle = np.arctan2(p2_y - p1_y, p2_x - p1_x)
+    # print(f"Calced angle radians {angle}, degrees {np.degrees(angle)}")
+    out_x = p1_x + rad * np.cos(angle)
+    out_y = p1_y + rad * np.sin(angle)
+    return out_x, out_y
+
 
 def add_plane_intersections(plane, rad, start_z, p):
     boundary_bool = False
@@ -438,6 +528,7 @@ def plot_sphere_individually(spheres, rad, p, plot_centers_only=True):
     plt.show()
 
 def plot_point_cloud(plot_list, p):
+    print("Drawing point cloud...")
     fig = plt.figure()
     ax = fig.add_subplot(projection='3d')
     # draw cube
