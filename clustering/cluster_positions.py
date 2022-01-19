@@ -253,7 +253,7 @@ def compute_inducing_point_bound(p):
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
         p['boundary'] = 2
-        sig_rad = 1.2 #.5 #.77
+        sig_rad = 1.1 #.5 #.77
         third_try_visual_test_3D(sig_rad, p, plot=True)
         second_try_visual_test_3D(sig_rad, p, plot=False)
         # spheres = sphere_equation_3D(sig_rad, p)
@@ -388,7 +388,34 @@ def create_xy_plane(rad, start_z, p):
     plane_with_intersections, boundary_bool = add_plane_intersections(simple_plane, rad, start_z, p)
     # return plane_with_intersections
     plane_with_corner = add_plane_corner(simple_plane, rad, start_z, boundary_bool, p)
+
+    if len(plane_with_intersections) == len(simple_plane): # meaning no intersections added
+        ''' Checking for depth intersection edge case '''
+        depth_spheres = []
+        depth_spheres = find_depth_intersection_case(simple_plane, rad, p)
+        plane_with_intersections = plane_with_intersections + depth_spheres
+
     return (plane_with_intersections + plane_with_corner)
+
+def find_depth_intersection_case(plane, rad, p):
+    b = p['boundary']
+    ''' we can safely find edges because the simple plane will only ever be input here '''
+    x_edges, y_edges = find_xy_edge_spheres(plane, rad, p)
+    depth_int = []
+    for previous, current in zip(x_edges, x_edges[1:]):
+        top_x = (previous[0], previous[1], (previous[2] + rad))
+        p1, p2 = trilaterate(np.array(previous), np.array(current), np.array(top_x), rad, rad, rad)
+        inters = [tuple(p1), tuple(p2)]
+        chosen_point = max(inters, key=lambda item: item[0])
+        depth_int.append(chosen_point)
+    for previous, current in zip(y_edges, y_edges[1:]):
+        top_x = (previous[0], previous[1], (previous[2] + rad))
+        p1, p2 = trilaterate(np.array(previous), np.array(current), np.array(top_x), rad, rad, rad)
+        inters = [tuple(p1), tuple(p2)]
+        chosen_point = max(inters, key=lambda item: item[1])
+        depth_int.append(chosen_point)
+
+    return depth_int
 
 def make_simple_plane(rad, start_z, p):
     y = 0
@@ -436,6 +463,8 @@ def check_crummy_z_corner_case(plane, rad, curr_z, p):
         icr = intersecting_circle_rad
         new_x, new_y = find_shortened_point(ccosi[0], ccosi[1], corner_point[0], corner_point[1], icr)
         return [(new_x, new_y, ccosi[2])]
+    else:
+        return []
 
 def find_shortened_point(p1_x ,p1_y, p2_x, p2_y, rad):
     angle = np.arctan2(p2_y - p1_y, p2_x - p1_x)
