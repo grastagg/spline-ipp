@@ -26,6 +26,16 @@ def draw_cube_from_lines(lines, ax, colors=None, color='gray'):
             ax.plot(x,y,z, color=color)
     return ax
 
+def plot_scatter_points(points, ax, colors=None, s_s=30):
+    if colors is None:
+        colors = []
+    for i, point in enumerate(points):
+        if len(colors) > 0:
+            ax.scatter(point[0], point[1], point[2], color=colors[i % len(colors)], s=s_s)
+        else:
+            ax.scatter(point[0], point[1], point[2], s=s_s)
+    return ax
+
 # def plot_planes(planes, b, ax, colors=None, color='gray'):
 #     if colors is None:
 #         colors = []
