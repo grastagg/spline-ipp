@@ -6,6 +6,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('seaborn-whitegrid')
 from itertools import product, combinations
+from upper_bound.main_upper_bound import main_upper
 
 def centroidnp(arr):
     length = arr.shape[0]
@@ -243,8 +244,6 @@ def cluster_past_positions(all_data, p, show_plots=False):
     trying the cube full of points and using that method to finding the visual solution.
     No idea how to translate it into the 3D equation.
 '''
-''' I think the visual number 2 should work just fine, but instead 
-of increasing the z each plane round by rad, it should be by ci....'''
 
 
 import sys
@@ -252,12 +251,13 @@ def compute_inducing_point_bound(p):
     print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
-        p['boundary'] = 2
-        sig_rad = 1.1 #.5 #.77
-        third_try_visual_test_3D(sig_rad, p, plot=True)
-        second_try_visual_test_3D(sig_rad, p, plot=False)
-        # spheres = sphere_equation_3D(sig_rad, p)
-        num_spheres = new_sphere_eq(sig_rad, p)
+        main_upper(p)
+        # p['boundary'] = 2
+        # sig_rad = 1.1 #.5 #.77
+        # # third_try_visual_test_3D(sig_rad, p, plot=True)
+        # second_try_visual_test_3D(sig_rad, p, plot=False)
+        # # spheres = sphere_equation_3D(sig_rad, p)
+        # num_spheres = new_sphere_eq(sig_rad, p)
     sys.exit(0)
     return 0
 
@@ -368,14 +368,15 @@ def second_try_visual_test_3D(rad, p, plot_all_at_once=True, plot=True):
 
 
 def calculate_all_spheres(rad, p):
-    planes = []
+    planes, depths = [], []
     simple_num = math.ceil(p['boundary'] / rad)
     if (p['boundary'] % rad) == 0:  # meaning its going to fit perfectly and land on the boundaries
         simple_num += 1
     start_x, start_y, start_z = 0, 0, 0
     for i in range(simple_num):
-        plane = create_xy_plane(rad, start_z, p)
+        plane, depth = create_xy_plane(rad, start_z, p)
         planes = planes + plane
+        depths = depths + depth
         start_z += rad
     # top_plane = calculate_top_plane(rad, plane, p)
     top_plane = create_top_plane(rad, plane, p)
@@ -389,13 +390,14 @@ def create_xy_plane(rad, start_z, p):
     # return plane_with_intersections
     plane_with_corner = add_plane_corner(simple_plane, rad, start_z, boundary_bool, p)
 
+    depth_spheres = []
     if len(plane_with_intersections) == len(simple_plane): # meaning no intersections added
         ''' Checking for depth intersection edge case '''
-        depth_spheres = []
-        depth_spheres = find_depth_intersection_case(simple_plane, rad, p)
-        plane_with_intersections = plane_with_intersections + depth_spheres
 
-    return (plane_with_intersections + plane_with_corner)
+        depth_spheres = find_depth_intersection_case(simple_plane, rad, p)
+        # plane_with_intersections = plane_with_intersections + depth_spheres
+
+    return (plane_with_intersections + plane_with_corner), depth_spheres
 
 def find_depth_intersection_case(plane, rad, p):
     b = p['boundary']
@@ -578,9 +580,19 @@ def draw_the_cube(ax, p):
 def create_top_plane(rad, curr_highest_plane, p):
     # plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=False)
     # plot_sphere_individually(curr_highest_plane, rad, p, plot_centers_only=True)
-    points = point_cloud_top_plane(rad, curr_highest_plane, p)
-    added_spheres = determine_new_top_spheres(points, rad, p)
+
+    added_spheres = principled_top(rad, curr_highest_plane, p)
+
+    # points = point_cloud_top_plane(rad, curr_highest_plane, p)
+    # added_spheres = determine_new_top_spheres(points, rad, p)
+
     return added_spheres
+
+def principled_top(rad, plane, p):
+    plot_sphere_individually(plane, rad, p, plot_centers_only=False)
+
+
+    return []
 
 def determine_new_top_spheres(points, rad, p):
     points = remove_high_points(points, p)
