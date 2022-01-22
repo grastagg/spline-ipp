@@ -248,16 +248,22 @@ def cluster_past_positions(all_data, p, show_plots=False):
 
 import sys
 def compute_inducing_point_bound(p):
+    return 0
     print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
         main_upper(p)
-        # p['boundary'] = 2
-        # sig_rad = 1.1 #.5 #.77
-        # # third_try_visual_test_3D(sig_rad, p, plot=True)
+        # p['boundary'] = 50
+        # sig_rad = 2.5 #.5 #.77
+        # # third_try_visual_test_3D(sig_rad, p, plot=False)
         # second_try_visual_test_3D(sig_rad, p, plot=False)
         # # spheres = sphere_equation_3D(sig_rad, p)
         # num_spheres = new_sphere_eq(sig_rad, p)
+        ''' 
+            For b=50 and sig_rad = 2.5
+            Total number of visual spheres: 10017
+            New Equation calculated number of spheres is 9261 --- 
+         '''
     sys.exit(0)
     return 0
 

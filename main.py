@@ -178,6 +178,10 @@ def main(p, lock=None):
     print("Total Messages Sent: %s" % str(total_messages))
     print("Total Messages Dropped: %s" % str(drop_counter))
 
+    print(f"Boundary space: {p['boundary']} with radius: {p['sig_radius']} with length scale: {p['length_scale']}")
+    for agent in agents:
+        print(f"Agent: {agent.id} ended with a total number of inducing points: {agent.last_sent_Z.shape}")
+
     if p['use_multiplexing']:
         file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].uuid) + "_file_sizes.txt"
         with open(file_title, 'w') as f:

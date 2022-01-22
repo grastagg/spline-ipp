@@ -158,7 +158,8 @@ def send_information_between_agents(agents, sparse_models, p):
 
 
                 else:
-                    print(f"--- Agent {i} and Agent {ii} are not close enough to pass messages ---")
+                    pass
+                    # print(f"--- Agent {i} and Agent {ii} are not close enough to pass messages ---")
         agent.running_time += (time.time() - a_start)
 
     agents = update_send_maps(agents)
