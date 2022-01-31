@@ -296,6 +296,11 @@ def optimal_sphere_stuffing(b, r):
     num_spheres = total_sphere_area / s_vol
     return num_spheres
 
+def get_2d_spheres(b, r):
+    spheres = (1 * (b / (2 * r))**2 * 4) + (4 * (b / (2 * r))**1 * 1) + (4 * (b / (2 * r))**0 * (1/4))
+    return spheres
+
+
 import sys
 def compute_inducing_point_bound(p):
     # return 0
@@ -303,11 +308,13 @@ def compute_inducing_point_bound(p):
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
         # main_upper(p)
-        p['boundary'] = 50
-        sig_rad = 2.5 #.5 #.77
+        p['boundary'] = 2
+        sig_rad = 1 #.5 #.77
 
         ''' 2D CASE '''
-        # two_D_main(p['boundary'], sig_rad)
+        two_D_main(p['boundary'], sig_rad)
+        two_d_spheres = get_2d_spheres(p['boundary'], sig_rad)
+        print(f"Stuffing of 2D spheres: {two_d_spheres}")
         ''' 2D CASE '''
 
         sphere_packing_max = calc_sphere_packing_max(p['boundary'], sig_rad)
@@ -317,7 +324,7 @@ def compute_inducing_point_bound(p):
         other_sphere_stuffing = other_stuffing(p['boundary'], sig_rad)
         print(f"UPPER number of spheres that can be OTHER STUFFED in the cube: {other_sphere_stuffing}")
 
-        third_try_visual_test_3D(sig_rad, p, plot=False)
+        # third_try_visual_test_3D(sig_rad, p, plot=False)
         second_try_visual_test_3D(sig_rad, p, plot=False)
         # spheres = sphere_equation_3D(sig_rad, p)
         num_spheres = new_sphere_eq(sig_rad, p)
