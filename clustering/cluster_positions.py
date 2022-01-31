@@ -6,7 +6,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('seaborn-whitegrid')
 from itertools import product, combinations
-from upper_bound.main_upper_bound import main_upper
+from upper_bound.main_upper_bound import main_upper, two_D_main
 
 def centroidnp(arr):
     length = arr.shape[0]
@@ -245,20 +245,82 @@ def cluster_past_positions(all_data, p, show_plots=False):
     No idea how to translate it into the 3D equation.
 '''
 
+def calc_sphere_packing_max(b, r):
+    '''
+        This is based on the Kelper conjecture that the max packing density of spheres in a container is
+        pi/(18)^(1/2), 4 spheres fit in the cube that can be made for optimal packing
+    '''
+    ''' 
+        Each cube is made up of 4 spheres, one side length of this cube can be described by 2 * sqrt(2) * r = l
+        The volume of this cube of spheres can be described by l^3
+        The volume of an individual sphere is V = 4/3 * pi * r^3
+        The volume of N number of spheres is VT = N * 4/3 * pi * r^3
+        Packing density ratio can be found by calculating the total volume of the container 
+        (for cube L^3 when L is side length) and the total volume of all spheres (not the cube of spheres) 
+        which is VT (when N is the number of spheres in the container) so Pack_density_ratio = VT / L^3
+    '''
+    opt_pack_density = np.pi / np.sqrt(18)  # keplers optimal packing density
+    total_cube_vol = b**3
+    optimal_sphere_vol = total_cube_vol * opt_pack_density  # total volume of all spheres
+    number_optimally_packed_spheres = optimal_sphere_vol / ( (4/3) * np.pi * r**3 )  # total sphere volume / individual sphere volume
+    return number_optimally_packed_spheres
+
+def other_stuffing(b, r):
+    base = b / (2 * r)
+    cubic = 1 * base**3 * 8     # 8 is for the number of squares in a cubic volume of our unit cube
+    squared = 6 * base**2 * 2   # 6 is for the number of faces, and 2 is how much volume is taken up on each face of unit cube
+    single = 12 * base**1 * 0.5 # 12 is the number of edges/lines, 0.5 is the amount of volume taken up on an edge
+    zero_th = 8 * base**0 * (1/8) # 8 is the number of corners, and they each have an extra 1/8 spherical volume
+    num_spheres = cubic + squared + single + zero_th
+    return num_spheres
+
+def optimal_sphere_stuffing(b, r):
+    '''
+        This is my development of how to compute the packing density of the spheres we can put in a container
+        given our unique clustering technique. We are allow to 'stuff' more spheres than can usually fit in a
+        physical circumstance. We use the same logic as the max packing density and use that to compute the
+        coefficient that is the highest number of spheres that can fit in a container.
+    '''
+    s_vol = ((4 / 3) * np.pi * r ** 3)  # volume of a sphere
+
+    cubic_ratio = (8 * s_vol) / (2 * r)**3
+    face_ratio = (2 * s_vol) / (2 * r)**2
+    edge_ratio = (0.5 * s_vol) / (2 * r)**1
+    corner_ratio = s_vol
+
+    total_cube_vol = b**3
+    total_face_area = 6 * b**2              # 6 faces on a cube, and a face's surface area is length^2
+    total_edge_area = 12 * b                # 12 edges/lines on a cube, edge length is just length
+
+    total_sphere_area = cubic_ratio * total_cube_vol + face_ratio * total_face_area + edge_ratio * total_edge_area + corner_ratio
+    num_spheres = total_sphere_area / s_vol
+    return num_spheres
 
 import sys
 def compute_inducing_point_bound(p):
-    return 0
+    # return 0
     print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
-        main_upper(p)
-        # p['boundary'] = 50
-        # sig_rad = 2.5 #.5 #.77
-        # # third_try_visual_test_3D(sig_rad, p, plot=False)
-        # second_try_visual_test_3D(sig_rad, p, plot=False)
-        # # spheres = sphere_equation_3D(sig_rad, p)
-        # num_spheres = new_sphere_eq(sig_rad, p)
+        # main_upper(p)
+        p['boundary'] = 50
+        sig_rad = 2.5 #.5 #.77
+
+        ''' 2D CASE '''
+        # two_D_main(p['boundary'], sig_rad)
+        ''' 2D CASE '''
+
+        sphere_packing_max = calc_sphere_packing_max(p['boundary'], sig_rad)
+        print(f"Optimal number of spheres that can be PACKED in the cube: {sphere_packing_max}")
+        sphere_stuffing_max = optimal_sphere_stuffing(p['boundary'], sig_rad)
+        print(f"UPPER number of spheres that can be STUFFED in the cube: {sphere_stuffing_max}")
+        other_sphere_stuffing = other_stuffing(p['boundary'], sig_rad)
+        print(f"UPPER number of spheres that can be OTHER STUFFED in the cube: {other_sphere_stuffing}")
+
+        third_try_visual_test_3D(sig_rad, p, plot=False)
+        second_try_visual_test_3D(sig_rad, p, plot=False)
+        # spheres = sphere_equation_3D(sig_rad, p)
+        num_spheres = new_sphere_eq(sig_rad, p)
         ''' 
             For b=50 and sig_rad = 2.5
             Total number of visual spheres: 10017
@@ -429,6 +491,8 @@ def make_simple_plane(rad, start_z, p):
     y = 0
     plane = []
     simple_num = math.ceil(p['boundary'] / rad)
+    if (p['boundary'] % rad) == 0:  # meaning its going to fit perfectly and land on the boundaries
+        simple_num += 1
     for i in range(simple_num):
         x = 0
         for j in range(simple_num):
@@ -595,7 +659,7 @@ def create_top_plane(rad, curr_highest_plane, p):
     return added_spheres
 
 def principled_top(rad, plane, p):
-    plot_sphere_individually(plane, rad, p, plot_centers_only=False)
+    # plot_sphere_individually(plane, rad, p, plot_centers_only=False)
 
 
     return []
