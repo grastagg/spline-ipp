@@ -651,6 +651,9 @@ def draw_the_cube(ax, p):
     for s, e in combinations(np.array(list(product(r, r, r))), 2):
         if np.sum(np.abs(s - e)) == r[1] - r[0]:
             ax.plot3D(*zip(s, e), color='gray')
+    ax.set_xlabel('X')
+    ax.set_ylabel('Y')
+    ax.set_zlabel('Z')
     return ax
 
 
@@ -1221,6 +1224,18 @@ def plot_sphere_packing_cube(p):
     art3d.pathpatch_2d_to_3d(b_c, z=0, zdir="z")                    # b_c
     art3d.pathpatch_2d_to_3d(f_c, z=0, zdir="y")                    # f_c
     art3d.pathpatch_2d_to_3d(k_c, z=side_length, zdir="y")          # k_c
+
+    r = rad
+    d = r
+    theta = np.linspace(np.pi + np.pi/2, 2*np.pi, 201)
+    y = d * np.cos(theta)
+    z = d * np.sin(theta)
+
+    for i in range(1):
+        phi = i * np.pi
+        ax.plot(y * np.sin(phi) + d * np.sin(phi),
+                y * np.cos(phi) + d * np.cos(phi), z, color='m')
+
 
     plt.title("Unit cube of packed spheres")
     plt.show()
