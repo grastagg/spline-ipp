@@ -222,8 +222,15 @@ def adjust_params(p):
 
     ''' Compute the max number of possible inducing points given the current boundary spaces and 2D or 3D space '''
     p['max_inducing_point_bound'] = compute_inducing_point_bound(p)
-
-
+    m = p['max_inducing_point_bound']
+    total_nums = 3*m + 3*m + ((m**2 + m) / 2)
+    total_bits_one_message = 16 * total_nums
+    total_bits_all_agents = p['num_part'] * total_bits_one_message
+    p['KB_memory_upper_bound'] = (total_bits_all_agents / 8) / 1024  # turns to bytes then to KB
+    p['MB_memory_upper_bound'] = p['KB_memory_upper_bound'] / 1024
+    print(f"KB memory upper bound: {p['KB_memory_upper_bound']} KB\tMB memory upper bound: {p['MB_memory_upper_bound']} MB")
+    import sys
+    sys.exit(0)
     return p
 
 def get_params():
@@ -243,7 +250,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=300)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -366,7 +373,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Central_opt_05')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Central_opt_06')
 
 
     # BOOLS

@@ -248,6 +248,11 @@ def main(p, lock=None):
         print(f"Agent: {agent.id} sent an average of {sum(agent.memory_list)/len(agent.memory_list)} KB "
               f"per timestep for {p['counter_']} timesteps and the highest memory timestep was "
               f"{max(agent.memory_list)} KB")
+        non_zero = 0
+        for step in agent.memory_list:
+            if step > 0:
+                non_zero += 1
+        print(f"Agent: {agent.id} sent {non_zero} messages")
     print(f"file times: {p['file_times']}")
 
     # --------------------------------------------- VISUALIZE ----------------------------------------------------------

@@ -20,7 +20,7 @@ class Message_Package:
 
     def total_size(self):
         byte_counter = 0
-        byte_counter += sys.getsizeof(self.sender_id)
+        byte_counter += sys.getsizeof(self.sender_id)  # returns size of object in bytes
         byte_counter += sys.getsizeof(self.timestamp)
         byte_counter += sys.getsizeof(self.model_id)
         byte_counter += sum([sys.getsizeof(km) for km in self.known_models])

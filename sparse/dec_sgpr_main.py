@@ -26,7 +26,7 @@ def decent_sparse_gpr_main(agents, sparse_models, p):
             agent.running_time += (time.time() - a_start)
     return agents
 
-def compare_models(curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, agent_id, p, method="bhatta"):
+def compare_models(curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, p, method="bhatta"):
     '''
         Compare models takes in the agent's current model values (first three vars)
         and the variables for the agent's model the last time a message was broadcasted
@@ -82,7 +82,7 @@ def send_information_between_agents(agents, sparse_models, p):
 
         ''' Compare the current model to the last model for self to check for event triggering'''
         changed_enough = compare_models(sparse_mod.inducing_points, sparse_mod.all_m, sparse_mod.Lambda,
-                                        agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, agent.id, p)
+                                        agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, p, method='bhatta')
 
         ''' If there is a query for our model, then we make changed_enough = True '''
         if agent.query_for_me:
@@ -164,7 +164,7 @@ def send_information_between_agents(agents, sparse_models, p):
 
     agents = update_send_maps(agents)
     if p['num_spatial_dims'] == 3:
-        p['save_plots'] = True
+        p['save_plots'] = False
         p['show_plots'] = False
         plot_3d_agents_message_passing(agents, old_maps, p)
         p['save_plots'] = False

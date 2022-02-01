@@ -303,7 +303,7 @@ def get_2d_spheres(b, r):
 
 import sys
 def compute_inducing_point_bound(p):
-    # return 0
+    plot_sphere_packing_cube(p)
     print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
@@ -1022,13 +1022,6 @@ def visual_test_3D(rad, p):
     # check_duplicates(circle_centers, rad, p['boundary'])
     print(f"Counted {sphere_counter} spheres")
 
-def plot_sphere(center, rad, u, v, ax, stride, colors, sphere_counter):
-    x = center[0] + rad * np.outer(np.cos(u), np.sin(v))
-    y = center[1] + rad * np.outer(np.sin(u), np.sin(v))
-    z = center[2] + rad * np.outer(np.ones(np.size(u)), np.cos(v))
-    ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=colors[sphere_counter % len(colors)], linewidth=0, alpha=0.2)
-    return ax
-
 def get_circle_intersection(rad):
     # c = np.sqrt(rad ** 2 - (rad ** 2 / (2 * rad)) ** 2)  # this is the point where the circles intersect
     c = (np.sqrt(3) / 2) * rad
@@ -1098,3 +1091,138 @@ def get_3d_distance_special(point_1, point_2):
     '''
     dist = np.sqrt(sum([ (p1 - p2)**2 for (p1, p2) in zip(point_1, point_2) ]))
     return dist
+
+def plot_sphere(center, rad, u, v, ax, stride, colors, sphere_counter, alpha_=0.2):
+    x = center[0] + rad * np.outer(np.cos(u), np.sin(v))
+    y = center[1] + rad * np.outer(np.sin(u), np.sin(v))
+    z = center[2] + rad * np.outer(np.ones(np.size(u)), np.cos(v))
+    ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=colors[sphere_counter % len(colors)], linewidth=0, alpha=alpha_)
+    return ax
+
+def plot_sphere_packing_cube(p):
+    from matplotlib.patches import Circle
+    import mpl_toolkits.mplot3d.art3d as art3d
+
+    old = p['boundary']
+    colors = ['red', 'green', 'blue', 'yellow', 'black', 'purple', 'm']
+    data_points = 25
+    stride = 2
+
+    side_length = 2 * np.sqrt(2)
+    p['boundary'] = side_length
+    rad = 1
+
+    hemi_center = p['boundary'] / 2
+
+    fig = plt.figure()
+    ax = fig.add_subplot(projection='3d')
+    ax = draw_the_cube(ax, p)
+
+    ''' Create hemi-sphere '''
+    # left hemi
+    l_hu = np.linspace(np.pi / 2, np.pi + np.pi / 2, data_points)
+    l_hv = np.linspace(np.pi, 2*np.pi, data_points)
+    # right hemi
+    r_hu = np.linspace(np.pi / 2, np.pi + np.pi / 2, data_points)
+    r_hv = np.linspace(0, np.pi, data_points)
+    # top hemi
+    t_hu = np.linspace(0, 2 * np.pi, data_points)
+    t_hv = np.linspace(np.pi / 2, np.pi, data_points)
+    # bottom hemi
+    b_hu = np.linspace(0, 2 * np.pi, data_points)
+    b_hv = np.linspace(np.pi + np.pi/2, 2*np.pi, data_points)
+    # front hemi
+    f_hu = np.linspace(0, np.pi, data_points)
+    f_hv = np.linspace(0, np.pi, data_points)
+    # back hemi
+    k_hu = np.linspace(np.pi, 2 * np.pi, data_points)
+    k_hv = np.linspace(0, np.pi, data_points)
+
+
+    l_h_center = (0, hemi_center, hemi_center)
+    r_h_center = (side_length, hemi_center, hemi_center)
+    t_h_center = (hemi_center, hemi_center, side_length)
+    b_h_center = (hemi_center, hemi_center, 0)
+    f_h_center = (hemi_center, 0, hemi_center)
+    k_h_center = (hemi_center, side_length, hemi_center)
+
+    my_a = 1
+
+    plot_sphere(l_h_center, rad, l_hu, l_hv, ax, stride, colors, 0, alpha_=my_a)
+    plot_sphere(r_h_center, rad, r_hu, r_hv, ax, stride, colors, 0, alpha_=my_a)
+    plot_sphere(t_h_center, rad, t_hu, t_hv, ax, stride, colors, 0, alpha_=my_a)
+    plot_sphere(b_h_center, rad, b_hu, b_hv, ax, stride, colors, 0, alpha_=my_a)
+    plot_sphere(f_h_center, rad, f_hu, f_hv, ax, stride, colors, 0, alpha_=my_a)
+    plot_sphere(k_h_center, rad, k_hu, k_hv, ax, stride, colors, 0, alpha_=my_a)
+
+    ''' Create corners '''
+    # corner 1
+    c1_u = np.linspace(np.pi, np.pi + np.pi / 2, data_points)
+    c1_v = np.linspace(np.pi, np.pi + np.pi / 2, data_points)
+    # corner 2
+    c2_u = np.linspace(np.pi / 2, np.pi, data_points)
+    c2_v = np.linspace(np.pi, np.pi + np.pi / 2, data_points)
+    # corner 3
+    c3_u = np.linspace(0, np.pi / 2, data_points)
+    c3_v = np.linspace(np.pi, np.pi + np.pi / 2, data_points)
+    # corner 4
+    c4_u = np.linspace(np.pi / 2, np.pi, data_points)
+    c4_v = np.linspace(np.pi / 2, np.pi, data_points)
+    # corner 5
+    c5_u = np.linspace(np.pi, np.pi + np.pi / 2, data_points)
+    c5_v = np.linspace(np.pi + np.pi / 2, 2 * np.pi, data_points)
+    # corner 6
+    c6_u = np.linspace(np.pi / 2, np.pi, data_points)
+    c6_v = np.linspace(np.pi + np.pi / 2, 2 * np.pi, data_points)
+    # corner 7
+    c7_u = np.linspace(0, np.pi / 2, data_points)
+    c7_v = np.linspace(np.pi + np.pi / 2, 2 * np.pi, data_points)
+    # corner 8
+    c8_u = np.linspace(np.pi / 2, np.pi, data_points)
+    c8_v = np.linspace(0, np.pi / 2, data_points)
+
+
+    c1_center = (0, 0, side_length)
+    c2_center = (0, side_length, side_length)
+    c3_center = (side_length, side_length, side_length)
+    c4_center = (side_length, 0, side_length)
+    c5_center = (0, 0, 0)
+    c6_center = (0, side_length, 0)
+    c7_center = (side_length, side_length, 0)
+    c8_center = (side_length, 0, 0)
+
+    plot_sphere(c1_center, rad, c1_u, c1_v, ax, stride, colors, 1, alpha_=my_a)
+    plot_sphere(c2_center, rad, c2_u, c2_v, ax, stride, colors, 1, alpha_=my_a)
+    plot_sphere(c3_center, rad, c3_u, c3_v, ax, stride, colors, 1, alpha_=my_a)
+    plot_sphere(c4_center, rad, c4_u, c4_v, ax, stride, colors, 1, alpha_=my_a)
+    plot_sphere(c5_center, rad, c5_u, c5_v, ax, stride, colors, 1, alpha_=my_a)
+    plot_sphere(c6_center, rad, c6_u, c6_v, ax, stride, colors, 1, alpha_=my_a)
+    plot_sphere(c7_center, rad, c7_u, c7_v, ax, stride, colors, 1, alpha_=my_a)
+    plot_sphere(c8_center, rad, c8_u, c8_v, ax, stride, colors, 1, alpha_=my_a)
+
+    my_a = 1
+    ''' Draw Circles '''
+    l_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    r_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    t_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    b_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    f_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    k_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+
+    ax.add_patch(l_c)
+    ax.add_patch(r_c)
+    ax.add_patch(t_c)
+    ax.add_patch(b_c)
+    ax.add_patch(f_c)
+    ax.add_patch(k_c)
+    art3d.pathpatch_2d_to_3d(l_c, z=0, zdir="x")                    # l_c
+    art3d.pathpatch_2d_to_3d(r_c, z=side_length, zdir="x")          # r_c
+    art3d.pathpatch_2d_to_3d(t_c, z=side_length, zdir="z")          # t_c
+    art3d.pathpatch_2d_to_3d(b_c, z=0, zdir="z")                    # b_c
+    art3d.pathpatch_2d_to_3d(f_c, z=0, zdir="y")                    # f_c
+    art3d.pathpatch_2d_to_3d(k_c, z=side_length, zdir="y")          # k_c
+
+    plt.title("Unit cube of packed spheres")
+    plt.show()
+    p['boundary'] = old
+    sys.exit(0)
