@@ -223,6 +223,7 @@ def adjust_params(p):
     ''' Compute the max number of possible inducing points given the current boundary spaces and 2D or 3D space '''
     p['max_inducing_point_bound'] = compute_inducing_point_bound(p)
 
+
     return p
 
 def get_params():
@@ -242,7 +243,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=300)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -295,7 +296,7 @@ def get_params():
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
     parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
     parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
-    parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.1)  # bhatta 0.01
+    parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=1)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
     parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.3) #0.7 original
@@ -365,7 +366,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Central_opt_02')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Central_opt_05')
 
 
     # BOOLS

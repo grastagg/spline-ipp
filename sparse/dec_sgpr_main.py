@@ -164,11 +164,21 @@ def send_information_between_agents(agents, sparse_models, p):
 
     agents = update_send_maps(agents)
     if p['num_spatial_dims'] == 3:
-        p['save_plots'] = False
+        p['save_plots'] = True
         p['show_plots'] = False
         plot_3d_agents_message_passing(agents, old_maps, p)
         p['save_plots'] = False
         p['show_plots'] = False
+    print("\n")
+    for agent in agents:
+        ''' Show Kbps '''
+        print(f"Agent: {agent.id}")
+        last_broadcast = agent.memory_list[-1]
+        print(f"Last broadcast size: {last_broadcast} KB")
+        if p['counter_'] > 0:
+            total_KB_per_time = sum(agent.memory_list) / p['counter_']
+            print(f"Total KB per timestep: {total_KB_per_time} KB per timestep")
+            agent.mem_per_time.append(total_KB_per_time)
     return agents, sparse_models
 
 def update_send_maps(agents):

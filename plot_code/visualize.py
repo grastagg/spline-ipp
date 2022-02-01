@@ -1403,6 +1403,19 @@ def sent_messages_visual(agents, p):
             plt.show()
         plt.close()
 
+def agent_message_size_per_time_step(agents, p):
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    fig, ax = plt.subplots()
+    for i, agent in enumerate(agents):
+        lab = "Agent: " + str(agent.id)
+        x_vals = [num for num in range(len(agent.mem_per_time))]
+        plt.plot(x_vals, agent.mem_per_time, label=lab, color=colors[i])
+    plt.legend()
+    plt.xlabel("Timesteps")
+    plt.ylabel("Total KB")
+    plt.title("Message Sharing Memory Size Per Timestep (Throughput)")
+    plt.show()
+
 def agent_message_sending_memory(agents, p):
     colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
     fig, ax = plt.subplots()
@@ -1421,6 +1434,44 @@ def agent_message_sending_memory(agents, p):
     fig.text(0.04, 0.5, "KB", va='center', rotation='vertical')
 
     plt.show()
+
+def plot_inducing_points(agents, sparse_models, sig_rad, p):
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    data_points = 25  # lower shows granular sphere more
+    stride = 2  # lower shows granular sphere more
+
+    for agent in agents:
+        fig = plt.figure()
+        ax = fig.add_subplot(projection='3d')
+
+        # draw cube
+        r = [0, p['boundary']]
+        for s, e in combinations(np.array(list(product(r, r, r))), 2):
+            if np.sum(np.abs(s - e)) == r[1] - r[0]:
+                ax.plot3D(*zip(s, e), color='gray')
+
+        i_points = sparse_models[agent.id].inducing_points
+        # sphere stuff
+        u = np.linspace(0, 2 * np.pi, data_points)
+        v = np.linspace(0, np.pi, data_points)
+        for tup in i_points:
+            ax = plot_sphere(tup, sig_rad, u, v, ax, stride, colors[agent.id])
+        title_ = "Agent: " + str(agent.id) + " has " + str(len(i_points)) + " inducing points"
+        plt.title(title_)
+        plt.show()
+        dists = []
+        for prev, cur in zip(i_points, i_points[1:]):
+            dist = get_3d_distance_special(prev, cur)
+            dists.append(dist)
+        avg_dist = sum(dists) / len(dists)
+        print(f"Agent: {agent.id}'s inducing points have an average distance of {avg_dist} between them")
+
+def plot_sphere(center, rad, u, v, ax, stride, color_):
+    x = center[0] + rad * np.outer(np.cos(u), np.sin(v))
+    y = center[1] + rad * np.outer(np.sin(u), np.sin(v))
+    z = center[2] + rad * np.outer(np.ones(np.size(u)), np.cos(v))
+    ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color=color_, linewidth=0, alpha=0.2)
+    return ax
 
 def drawSphere(xCenter, yCenter, zCenter, r):
     #draw sphere

@@ -308,11 +308,11 @@ def compute_inducing_point_bound(p):
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
         # main_upper(p)
-        p['boundary'] = 2
-        sig_rad = 1 #.5 #.77
+        # p['boundary'] = 50
+        # sig_rad = 5.1 #.5 #.77
 
         ''' 2D CASE '''
-        two_D_main(p['boundary'], sig_rad)
+        # two_D_main(p['boundary'], sig_rad)
         two_d_spheres = get_2d_spheres(p['boundary'], sig_rad)
         print(f"Stuffing of 2D spheres: {two_d_spheres}")
         ''' 2D CASE '''
@@ -333,8 +333,8 @@ def compute_inducing_point_bound(p):
             Total number of visual spheres: 10017
             New Equation calculated number of spheres is 9261 --- 
          '''
-    sys.exit(0)
-    return 0
+    # sys.exit(0)
+    return sphere_stuffing_max
 
 def new_sphere_eq(r, p):
     ci = get_circle_intersection(r)
