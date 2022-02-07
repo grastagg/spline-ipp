@@ -26,7 +26,7 @@ def decent_sparse_gpr_main(agents, sparse_models, p):
             agent.running_time += (time.time() - a_start)
     return agents
 
-def compare_models(curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, p, method="bhatta"):
+def compare_models(agent, curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, p, method="memory"):
     '''
         Compare models takes in the agent's current model values (first three vars)
         and the variables for the agent's model the last time a message was broadcasted
@@ -37,14 +37,22 @@ def compare_models(curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, p, 
         in out sharing neighborhood don't receive any updated information, this allows us to
         not waste bandwidth and message passing resources by sending unnecessary messages
     '''
+    ''' 
+        The memory approach follows this message sending protocol for self sending 
+        Send self model under two conditions:
+            1) Re-clustering has occurred, // this is covered by shape if statement in this method
+            2) The agent Mbps sending rate is less than its allotted bit rate in the network
+    '''
     if p['counter_'] == 0: # ensures that we have a model and that its not the first timestep
         return True
     ''' Check if the distributions have the sames sizes, if not then return True (means clustering occurred) '''
     if curr_Z.shape != last_Z.shape:
         return True
+    bhatta = -1
     if method == "bhatta":  # means we are using the Bhattacharyya to measure the distance between distributions
         bhatta = multivariate_bhattacharyya_gaussian_distance(curr_m, last_m, curr_Lambda, last_Lambda)
-        # print(f"Agent {agent_id} has bhatta distance of {bhatta} with a Z shape of {curr_Z.shape}")
+    elif method == 'memory':
+        return memory_model_check(agent, curr_Z, curr_m, curr_Lambda, p)
     else:
         raise Exception("--- Error, no other comparison method has been implemented ---")
     if bhatta > p['agent_send_trigger']:
@@ -81,8 +89,10 @@ def send_information_between_agents(agents, sparse_models, p):
         my_timestep = time.time()
 
         ''' Compare the current model to the last model for self to check for event triggering'''
-        changed_enough = compare_models(sparse_mod.inducing_points, sparse_mod.all_m, sparse_mod.Lambda,
-                                        agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, p, method='bhatta')
+        changed_enough = compare_models(agent, sparse_mod.inducing_points, sparse_mod.all_m, sparse_mod.Lambda,
+                                        agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, p, method='memory')
+        # changed_enough = compare_models(agent, sparse_mod.inducing_points, sparse_mod.all_m, sparse_mod.Lambda,
+        #                                 agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, p, method='bhatta')
 
         ''' If there is a query for our model, then we make changed_enough = True '''
         if agent.query_for_me:
@@ -336,3 +346,25 @@ def SGPR_re_clustering_check(agents, sparse_models, p):
 
     # ---- SGPR RE-CLUSTERING CHECK ----
     return agents, sparse_models
+
+
+def memory_model_check(agent, curr_Z, curr_m, curr_Lambda, p):
+    ''' Follows the protocol of returning True when the agents bit rate drops below its allotted bit rate '''
+    print(f"\n--- Memory Model CHECK ---")
+    sent_KBps = sum(agent.memory_list) / len(agent.memory_list)
+    print(f"Each agent's allotted KB bit rate: {p['agent_KB_upper_bound']}")
+    print(f"Agent {agent.id} current sent bit rate in KB: {sent_KBps} KB")
+    print(f"Agent memory list length: {len(agent.memory_list)}")
+    print(f"P counter_: {p['counter_']}")
+
+    pre_message = Message_Package(agent.id, p['counter_'], agent.id, curr_Z, curr_m, curr_Lambda, {}, [])
+    mess_KB = pre_message.k_bytes
+    print(f"New message potential size: {mess_KB}")
+    potential_KBps = (sum(agent.memory_list) + mess_KB) / (len(agent.memory_list) + 1)
+    print(f"Potential new KBps: {potential_KBps}")
+    if potential_KBps <= p['agent_KB_upper_bound']:  # meaning since we won't pass our throughput restriction, we should send the message
+        print(f"************ WE ARE SENDING SELF MESSAGE ACCORDING TO MEMORY PROTOCOL *********************")
+        return True
+    else:
+        print(f"************ NOT SENDING SELF MESSAGE ACCORDING TO MEMORY PROTOCOL *********************")
+        return False

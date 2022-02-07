@@ -105,7 +105,7 @@ def two_D_main(b, r):
     print(f"y int: {y_int}")
 
     print("\nNEW ADVANCED PLOTTING APPROACH")
-    advanced_plotting(x_b, y_b, rad, x_int, y_int, plot_all=True)
+    circles = advanced_plotting(x_b, y_b, rad, x_int, y_int, plot_all=True)
 
     print("\nADVANCED ALGORITHMIC UPPER BOUND")
     advanced_algorithm(x_b, rad)
@@ -121,6 +121,7 @@ def two_D_main(b, r):
     # print("\nALGORITHMIC UPPER BOUND")
     # algorithmic_bound = algorithm_theoretic_bound(x_b, rad)
     # print(f"algorithm_theoretic_bound upper bound: {algorithmic_bound}")
+    return circles
 
 def special_ceil(input_var):
     return math.ceil( (1 / (1 + np.exp(-np.abs(input_var)))) - 0.5 )
@@ -275,6 +276,7 @@ def advanced_plotting(x_b, y_b, rad, x_int, y_int, plot_all=True):
 
     # PLOT STUFF
     c_colors = [('#%06X' % random.randint(0, 0xFFFFFF)) for _ in range(5000)]  # creates random colors
+    # c_colors = ['red','blue','green','yellow']
     fig, ax = plt.subplots(figsize=(8, 8))
     ax.set_aspect('equal')
     rect = patches.Rectangle((0, 0), x_b, y_b, linewidth=1, edgecolor='black', facecolor='none')
@@ -349,7 +351,7 @@ def advanced_plotting(x_b, y_b, rad, x_int, y_int, plot_all=True):
         # plt.scatter(corn_x, corn_y, color='orange')
         corn_point = (corn_x, corn_y)
         circ_centers.append(corn_point)
-        circles.append(plt.Circle(corn_point, rad, color=c_colors[circ_counter], fill=False))
+        circles.append(plt.Circle(corn_point, rad, color='blue', fill=False))
         circ_counter += 1
 
     # CORNER CIRCLE
@@ -361,15 +363,18 @@ def advanced_plotting(x_b, y_b, rad, x_int, y_int, plot_all=True):
     for iii, c in enumerate(circles):
         ax.add_patch(c)
     low, high = (-rad - 5), (x_b + rad + 5)
-    plt.xlim(low, high)
-    plt.ylim(low, high)
-    build = "Overlapping Circles - COUNTED Upper Bound - " + str(circ_counter) + " Inducing Points Max"
+    # plt.xlim(low, high)
+    # plt.ylim(low, high)
+    # build = "Overlapping Circles - COUNTED Upper Bound - " + str(circ_counter) + " Inducing Points Max"
+    build = "Two Dimensional Exact Maximum Circle Stuffing"
+    # build = "Two Dimensional Optimal Circle Stuffing"
 
     for pt in circ_centers:
         plt.scatter(pt[0], pt[1], color='orangered')
 
     plt.title(build)
     plt.show()
+    return circ_counter
 
 def find_intersection(center_1, center_2, rad_1, rad_2):
     import math

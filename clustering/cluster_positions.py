@@ -303,13 +303,13 @@ def get_2d_spheres(b, r):
 
 import sys
 def compute_inducing_point_bound(p):
-    plot_sphere_packing_cube(p)
+    # plot_sphere_packing_cube(p)
     print(f"Boundary space is a cube with w,l, and h of {p['boundary']} meters")
     significance_factor, length_scale, sigma_f, sig_rad = determine_sig_rad(p)
     if p['num_spatial_dims'] == 3:  # 3D
         # main_upper(p)
-        # p['boundary'] = 50
-        # sig_rad = 5.1 #.5 #.77
+        # p['boundary'] = 6
+        # sig_rad = 2.02 #.5 #.77
 
         ''' 2D CASE '''
         # two_D_main(p['boundary'], sig_rad)
@@ -333,6 +333,8 @@ def compute_inducing_point_bound(p):
             Total number of visual spheres: 10017
             New Equation calculated number of spheres is 9261 --- 
          '''
+    else:
+        sphere_stuffing_max = two_D_main(p['boundary'], sig_rad)
     # sys.exit(0)
     return sphere_stuffing_max
 
@@ -1149,14 +1151,15 @@ def plot_sphere_packing_cube(p):
     f_h_center = (hemi_center, 0, hemi_center)
     k_h_center = (hemi_center, side_length, hemi_center)
 
-    my_a = 1
+    my_a = .8
 
-    plot_sphere(l_h_center, rad, l_hu, l_hv, ax, stride, colors, 0, alpha_=my_a)
-    plot_sphere(r_h_center, rad, r_hu, r_hv, ax, stride, colors, 0, alpha_=my_a)
-    plot_sphere(t_h_center, rad, t_hu, t_hv, ax, stride, colors, 0, alpha_=my_a)
-    plot_sphere(b_h_center, rad, b_hu, b_hv, ax, stride, colors, 0, alpha_=my_a)
-    plot_sphere(f_h_center, rad, f_hu, f_hv, ax, stride, colors, 0, alpha_=my_a)
-    plot_sphere(k_h_center, rad, k_hu, k_hv, ax, stride, colors, 0, alpha_=my_a)
+    # plot_sphere(l_h_center, rad, l_hu, l_hv, ax, stride, colors, 0, alpha_=my_a)
+    # plot_sphere(r_h_center, rad, r_hu, r_hv, ax, stride, colors, 0, alpha_=my_a)
+    # plot_sphere(t_h_center, rad, t_hu, t_hv, ax, stride, colors, 0, alpha_=my_a)
+    # plot_sphere(b_h_center, rad, b_hu, b_hv, ax, stride, colors, 0, alpha_=my_a)
+    # plot_sphere(f_h_center, rad, f_hu, f_hv, ax, stride, colors, 0, alpha_=my_a)
+    # plot_sphere(k_h_center, rad, k_hu, k_hv, ax, stride, colors, 0, alpha_=my_a)
+
 
     ''' Create corners '''
     # corner 1
@@ -1194,50 +1197,154 @@ def plot_sphere_packing_cube(p):
     c7_center = (side_length, side_length, 0)
     c8_center = (side_length, 0, 0)
 
-    plot_sphere(c1_center, rad, c1_u, c1_v, ax, stride, colors, 1, alpha_=my_a)
-    plot_sphere(c2_center, rad, c2_u, c2_v, ax, stride, colors, 1, alpha_=my_a)
-    plot_sphere(c3_center, rad, c3_u, c3_v, ax, stride, colors, 1, alpha_=my_a)
-    plot_sphere(c4_center, rad, c4_u, c4_v, ax, stride, colors, 1, alpha_=my_a)
-    plot_sphere(c5_center, rad, c5_u, c5_v, ax, stride, colors, 1, alpha_=my_a)
-    plot_sphere(c6_center, rad, c6_u, c6_v, ax, stride, colors, 1, alpha_=my_a)
-    plot_sphere(c7_center, rad, c7_u, c7_v, ax, stride, colors, 1, alpha_=my_a)
-    plot_sphere(c8_center, rad, c8_u, c8_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c1_center, rad, c1_u, c1_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c2_center, rad, c2_u, c2_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c3_center, rad, c3_u, c3_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c4_center, rad, c4_u, c4_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c5_center, rad, c5_u, c5_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c6_center, rad, c6_u, c6_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c7_center, rad, c7_u, c7_v, ax, stride, colors, 1, alpha_=my_a)
+    # plot_sphere(c8_center, rad, c8_u, c8_v, ax, stride, colors, 1, alpha_=my_a)
 
-    my_a = 1
-    ''' Draw Circles '''
-    l_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
-    r_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
-    t_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
-    b_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
-    f_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
-    k_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    # my_a = 1
+    # ''' Draw Circles '''
+    # l_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    # r_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    # t_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    # b_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    # f_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    # k_c = Circle((hemi_center, hemi_center), rad, color=colors[2], alpha=my_a)
+    #
+    # ax.add_patch(l_c)
+    # ax.add_patch(r_c)
+    # ax.add_patch(t_c)
+    # ax.add_patch(b_c)
+    # ax.add_patch(f_c)
+    # ax.add_patch(k_c)
+    # art3d.pathpatch_2d_to_3d(l_c, z=0, zdir="x")                    # l_c
+    # art3d.pathpatch_2d_to_3d(r_c, z=side_length, zdir="x")          # r_c
+    # art3d.pathpatch_2d_to_3d(t_c, z=side_length, zdir="z")          # t_c
+    # art3d.pathpatch_2d_to_3d(b_c, z=0, zdir="z")                    # b_c
+    # art3d.pathpatch_2d_to_3d(f_c, z=0, zdir="y")                    # f_c
+    # art3d.pathpatch_2d_to_3d(k_c, z=side_length, zdir="y")          # k_c
 
-    ax.add_patch(l_c)
-    ax.add_patch(r_c)
-    ax.add_patch(t_c)
-    ax.add_patch(b_c)
-    ax.add_patch(f_c)
-    ax.add_patch(k_c)
-    art3d.pathpatch_2d_to_3d(l_c, z=0, zdir="x")                    # l_c
-    art3d.pathpatch_2d_to_3d(r_c, z=side_length, zdir="x")          # r_c
-    art3d.pathpatch_2d_to_3d(t_c, z=side_length, zdir="z")          # t_c
-    art3d.pathpatch_2d_to_3d(b_c, z=0, zdir="z")                    # b_c
-    art3d.pathpatch_2d_to_3d(f_c, z=0, zdir="y")                    # f_c
-    art3d.pathpatch_2d_to_3d(k_c, z=side_length, zdir="y")          # k_c
+    # r = rad
+    # d = r
+    # theta = np.linspace(np.pi + np.pi/2, 2*np.pi, 201)
+    # y = d * np.cos(theta)
+    # z = d * np.sin(theta)
+    #
+    # for i in range(1):
+    #     phi = i * np.pi
+    #     ax.plot(y * np.sin(phi) + d * np.sin(phi),
+    #             y * np.cos(phi) + d * np.cos(phi), z, color='m')
 
-    r = rad
-    d = r
-    theta = np.linspace(np.pi + np.pi/2, 2*np.pi, 201)
-    y = d * np.cos(theta)
-    z = d * np.sin(theta)
+    # circ_3d(5, 200, 'x', [0, 45, 90])
 
-    for i in range(1):
-        phi = i * np.pi
-        ax.plot(y * np.sin(phi) + d * np.sin(phi),
-                y * np.cos(phi) + d * np.cos(phi), z, color='m')
+    # l_h_center, rad, l_hu, l_hv
+    l_hu = np.linspace(np.pi / 2, np.pi + np.pi / 2, data_points)
+    l_hv = np.linspace(np.pi, 2 * np.pi, data_points)
+    l_h_center = (0, hemi_center, hemi_center)
+    x = l_h_center[0] + rad * np.outer(np.cos(l_hu), np.sin(l_hv))
+    y = l_h_center[1] + rad * np.outer(np.sin(l_hu), np.sin(l_hv))
+    z = l_h_center[2] + rad * np.outer(np.ones(np.size(l_hu)), np.cos(l_hv))
+    # ax.plot_surface(x, y, z, rstride=stride, cstride=stride, color='blue', linewidth=0, alpha=0.8)
+
+    ax, all_x, all_y, all_z = circ_3d(rad, 0, 2 * np.pi, 0, hemi_center, hemi_center, 'x', ax)
+
+    # ax = circ_3d(rad, 0, 2 * np.pi, side_length, hemi_center, hemi_center, 'x', ax)
+    # ax = circ_3d(rad, 0, 2 * np.pi, hemi_center, 0, hemi_center, 'y', ax)
+    # ax = circ_3d(rad, 0, 2 * np.pi, hemi_center, side_length, hemi_center, 'y', ax)
+    # ax = circ_3d(rad, 0, 2 * np.pi, hemi_center, hemi_center, 0, 'z', ax)
+    # ax = circ_3d(rad, 0, 2 * np.pi, hemi_center, hemi_center, side_length, 'z', ax)
 
 
     plt.title("Unit cube of packed spheres")
-    plt.show()
+    # plt.show()
     p['boundary'] = old
+
+    rad = 5
+    R = np.linspace(0, rad, 25)
+    h = rad
+    u = np.linspace(0, 2 * np.pi, 25)
+
+    x = b_h_center[0] + np.outer(R, np.cos(u))
+    y = b_h_center[1] + np.outer(R, np.sin(u))
+    z = b_h_center[2] + np.outer(np.ones(np.size(u)), h * np.ones(np.size(u)))
+
+    # l_hu = np.linspace(np.pi / 2, np.pi + np.pi / 2, data_points)
+    # l_hv = np.linspace(np.pi, 2 * np.pi, data_points)
+    # l_h_center = (0, hemi_center, hemi_center)
+
+    b_hu = np.linspace(0, 2 * np.pi, data_points)
+    b_hv = np.linspace(np.pi + np.pi / 2, 2 * np.pi, data_points)
+    b_h_center = (hemi_center, hemi_center, 0)
+
+    l_x = b_h_center[0] + rad * np.outer(np.cos(b_hu), np.sin(b_hv))
+    l_y = b_h_center[1] + rad * np.outer(np.sin(b_hu), np.sin(b_hv))
+    l_z = h + b_h_center[2] + rad * np.outer(np.ones(np.size(b_hu)), np.cos(b_hv))
+
+    nx = np.concatenate((x, l_x))
+    ny = np.concatenate((y, l_y))
+    nz = np.concatenate((z, l_z))
+
+    fig = plt.figure()
+    ax = fig.add_subplot(111, projection='3d')
+    ax.plot_surface(nx, ny, nz, color='blue')
+    plt.show()
+
+
     sys.exit(0)
+
+def circ_3d(rad, t_start, t_stop, x_off, y_off, z_off, start_rotation_axis, ax, cycle_list=[0], color_='gray'):
+    all_x, all_y, all_z = [], [], []
+    num_proj = 100
+    fill = np.linspace(0, rad, num_proj)
+    theta = np.linspace(t_start, t_stop, num_proj)
+    degree_step = 360 / len(cycle_list)
+    if start_rotation_axis == 'x':
+        y = np.cos(theta)
+        z = np.sin(theta)
+        for i in range(len(cycle_list)):
+            degree = cycle_list[i]
+            phi = np.deg2rad(degree + 90)
+            for f in fill:
+                my_x = x_off + f * y * np.cos(phi)
+                my_y = y_off + f * y * np.sin(phi)
+                my_z = z_off + f * z
+                # ax.plot(my_x, my_y, my_z, color=color_)
+                all_x.append(my_x)
+                all_y.append(my_y)
+                all_z.append(my_z)
+    elif start_rotation_axis == 'y':
+        x = np.cos(theta)
+        z = np.sin(theta)
+        for i in range(len(cycle_list)):
+            degree = cycle_list[i]
+            phi = np.deg2rad(degree + 90)
+            for f in fill:
+                my_x = x_off + f * x * np.sin(phi)
+                my_y = y_off + f * x * np.cos(phi)
+                my_z = z_off + f * z
+                # ax.plot(my_x, my_y, my_z, color=color_)
+                all_x.append(my_x)
+                all_y.append(my_y)
+                all_z.append(my_z)
+    elif start_rotation_axis == 'z':
+        x = np.cos(theta)
+        y = np.sin(theta)
+        for i in range(len(cycle_list)):
+            degree = cycle_list[i]
+            phi = np.deg2rad(degree + 90)
+            for f in fill:
+                my_x = x_off + f * x
+                my_y = y_off + f * y * np.sin(phi)
+                my_z = z_off + f * y * np.cos(phi)
+                # ax.plot(my_x, my_y, my_z, color=color_)
+                all_x.append(my_x)
+                all_y.append(my_y)
+                all_z.append(my_z)
+    else:
+        raise Exception("Enter a valid axis")
+
+    return ax, all_x, all_y, all_z
