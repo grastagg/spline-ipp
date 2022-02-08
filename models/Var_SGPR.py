@@ -137,7 +137,6 @@ class VSGPR(GP.GP):
 
         ''' perform the kernel on the difference list '''
         vec_Ks = self.p['kernel'](diffs, self.p)
-
         return vec_Ks
 
     def optimize_ELBO(self):
@@ -158,7 +157,7 @@ class VSGPR(GP.GP):
         # m = self.Model(X_meas, Y_meas, U, theta, sigma_y)
         m = self.Model(self.np_positions, self.np_measurements, self.inducing_pos, sigma_y, self.p)
 
-        optimizer = torch.optim.Adam(m.parameters(), lr=0.3)
+        optimizer = torch.optim.Adam(m.parameters(), lr=0.01)#lr=0.3)
         iters = 1600
         losses, all_U = [], []
         ''' Early stopping vars '''
@@ -169,10 +168,14 @@ class VSGPR(GP.GP):
         best_idx = None
         ''' Early stopping vars '''
         for i in range(iters):
+            print(f"Optimization iteration: {i}")
+
             loss = m()
             loss.backward()
+
             optimizer.step()
             optimizer.zero_grad()
+
             losses.append(loss)
             all_U.append(m.weights_.detach().clone().numpy())
             if loss.item() < best_loss:
@@ -221,8 +224,8 @@ class VSGPR(GP.GP):
             self.weights_ = torch.nn.Parameter(self.U, requires_grad=True)
             # self.weights_ = torch.nn.Parameter(X_u, requires_grad=True)
             # self.theta_weights = torch.nn.Parameter(theta_weights, requires_grad=True)
-            # self.rbf_kernel = gpytorch.kernels.RBFKernel()  # IMPORTANT: YOU CAN'T HAVE A DIFFERENT KERNEL HERE
-            # self.all_length_scales = []  # FIXME: SHOULDN'T NEED THIS ANYMORE SINCE WE AREN'T OPTIMIZING LENGTH SCALE
+            # self.rbf_kernel = gpytorch.kernels.RBFKernel()
+            # self.all_length_scales = []
 
         def nlb(self, U):
             """
@@ -233,13 +236,10 @@ class VSGPR(GP.GP):
             n = self.pos.shape[1]  # gets the number of entries i.e. number of total positions
             pi = torch.acos(torch.zeros(1)).item() * 2
 
-            # self.all_length_scales.append(self.rbf_kernel.lengthscale.item())  # FIXME: WE SHOULDN'T NEED THIS ONE EITHER
-
-            # IMPORTANT: CHANGE ALL OF THESE TO THE CORRECT KERNEL
             # K_uu = self.rbf_kernel(X_u)
             # K_uf = self.rbf_kernel(X_u, self.X).evaluate()
-            K_uu = self.torch_K_uu_kernel(U)  # IMPORTANT: --- HERE and successful in making this kernel --- yay hopefully the inversion works ok :0
-            K_uf = self.rbf_kernel(U, self.pos)
+            K_uu = self.torch_K_uu_kernel(U)
+            K_uf = self.torch_K_uf_kernel(U, self.pos)
 
             L = K_uu.cholesky(upper=False)#.evaluate()
 
@@ -248,20 +248,29 @@ class VSGPR(GP.GP):
             # B = torch.eye(X_u.shape[0], requires_grad=True) + AAT  # m x m
             B = torch.eye(U.shape[0], requires_grad=True) + AAT  # m x m
             LB = torch.linalg.cholesky(B)  # m x m
-            c = torch.div(torch.triangular_solve(A @ self.y, LB, upper=False)[0], self.sigma_y)  # m x 1  # IMPORTANT: SPLIT THIS INTO LIST OF C'S
+            # c = torch.div(torch.triangular_solve(A @ self.y, LB, upper=False)[0], self.sigma_y)  # m x 1
+            cs = [ torch.div(torch.triangular_solve(A @ self.meas[:, i].unsqueeze(dim=1), LB, upper=False)[0], self.sigma_y) for i in range(self.meas.shape[1]) ]
 
             if n == 1:
                 K_ff_trace = torch.sum(torch.ones(1, requires_grad=True))
             else:
                 K_ff_trace = torch.trace(torch.eye(n, requires_grad=True))
 
-            # Equation (13)  # IMPORTANT THIS WILL NEED TO BE ADJUSTED FOR ALL THE Y'S AND C'S
-            lb = (-(n / 2 * np.log(2 * np.pi)) - (torch.sum(torch.log(torch.diag(LB)))) \
-                  - (n / (2 * np.log(self.sigma_y ** 2)))).reshape(1, 1) \
-                 - ((1 / (2 * self.sigma_y ** 2)) * (self.y.T @ self.y)) + (0.5 * c.T @ c) \
-                 - (0.5 / self.sigma_y ** 2 * K_ff_trace) + (0.5 * torch.trace(AAT))
-            #         print("LB: %s" % str(lb.flatten()))
-            return -lb.flatten()
+            # Equation (13)
+            # lb = (-(n / 2 * np.log(2 * np.pi)) - (torch.sum(torch.log(torch.diag(LB)))) \
+            #       - (n / (2 * np.log(self.sigma_y ** 2)))).reshape(1, 1) \
+            #      - ((1 / (2 * self.sigma_y ** 2)) * (self.y.T @ self.y)) + (0.5 * c.T @ c) \
+            #      - (0.5 / self.sigma_y ** 2 * K_ff_trace) + (0.5 * torch.trace(AAT))
+            lbs = []
+            for i in range(len(cs)):
+                lb = (-(n / 2 * np.log(2 * np.pi)) - (torch.sum(torch.log(torch.diag(LB))))
+                    - (n / (2 * np.log(self.sigma_y ** 2)))).reshape(1, 1) \
+                     - ((1 / (2 * self.sigma_y ** 2)) * (self.meas[:, i].T @ self.meas[:, i])) + (0.5 * cs[i].T @ cs[i]) \
+                     - (0.5 / self.sigma_y ** 2 * K_ff_trace) + (0.5 * torch.trace(AAT))
+                lbs.append(lb)
+            t_lb = torch.stack(lbs)
+            return -torch.sum(t_lb.squeeze())
+            # return -lb.flatten()
 
         def forward(self):
             # theta = self.theta_weights
@@ -277,28 +286,27 @@ class VSGPR(GP.GP):
             ''' Columns are put into a list of columns '''
             pos_columns = [positions[:, i] for i in range(positions.shape[1])]
             ''' Create a list of the differences between each column and themselves (pairwise) '''
-            # diff_lst = [col[np.newaxis, :] - col[:, np.newaxis] for col in pos_columns]
-            diff_lst = [col[None, :] - col[:, None] for col in pos_columns]  # TODO: CHECK THAT THESE TWO LINES ARE EQUIVALENT
+            diff_lst = [col[None, :] - col[:, None] for col in pos_columns]
 
             ''' perform the kernel on the difference list '''
             vec_K_GPR = self.unbound_vec_laplace_kernel(diff_lst, self.p)
             return vec_K_GPR
 
+        def torch_K_uf_kernel(self, u_positions, f_positions):
+            ''' Create the K_uf matrix for SGPR calculation, can handle any number of spatial dims '''
+            ''' Columns are put into a list of columns '''
+            pos_columns = [u_positions[:, i] for i in range(u_positions.shape[1])]
+
+            ''' Create a list of the differences between each inducing position column and measurement column (pairwise) '''
+            c_s = len(pos_columns)
+            diffs = [f_positions[:, i][None, :] - pos_columns[i][:, None] for i in range(c_s)]
+
+            ''' perform the kernel on the difference list '''
+            vec_Ks = self.unbound_vec_laplace_kernel(diffs, self.p)
+            return vec_Ks
+
 
         def unbound_vec_laplace_kernel(self, diffs, p):
-            # k = p['sigma_f'] * (np.exp(-p['length_scale'] * np.abs(np.sqrt(np.sum(np.asarray([diff ** 2 for diff in diffs]), axis=0)))))
-            k = p['sigma_f'] * (torch.exp(-p['length_scale'] * torch.abs(torch.sqrt(torch.sum(torch.stack([diff**2 for diff in diffs]), dim=0)))))
+            k = p['sigma_f'] * (torch.exp(-p['length_scale'] * torch.sqrt((0.00001 + torch.sum(torch.stack([diff**2 for diff in diffs]), dim=0)))))
             return k
-
-
-        # def create_K_generic(self, positions):
-        #     ''' Create the generic K matrix for the GPR calculation, can handle any number of spatial dims '''
-        #     ''' Columns are put into a list of columns '''
-        #     pos_columns = [positions[:, i] for i in range(positions.shape[1])]
-        #
-        #     ''' Create a list of the differences between each column and themselves (pairwise) '''
-        #     diff_lst = [col[np.newaxis, :] - col[:, np.newaxis] for col in pos_columns]
-        #
-        #     ''' perform the kernel on the difference list '''
-        #     vec_K_GPR = self.p['kernel'](diff_lst, self.p)
-        #     return vec_K_GPR
+            # IMPORTANT: HAD TO ADD EPSILON TO THE SUM BEFORE SQRT SO BACKPROP WOULD WORK, DIFFERENT THAN OTHER KERNEL
