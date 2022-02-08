@@ -109,7 +109,7 @@ class Efficient_Agent:
         self.query_for_me = False
         self.other_Z, self.other_u, self.other_m, self.other_Lambda, self.send_map, self.rec_map = {}, {}, {}, {}, {}, {}
         self.models_to_query = {}  # dictionary of which models to query from who
-        self.sent_record, self.memory_list, self.queried_record, self.mem_per_time = [], [], [], []
+        self.sent_record, self.memory_list, self.queried_record, self.mem_per_time, self.my_mem, self.my_mem_per_time = [], [], [], [], [], []
         self.temp_other_Z, self.temp_other_m, self.temp_other_Lambda = {}, {}, {}
         self.received_messages, self.message_list_sent = [], []
         self.last_sent_Z, self.last_sent_m, self.last_sent_Lambda, self.last_sent_timestamp = None, None, None, None

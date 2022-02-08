@@ -84,6 +84,7 @@ def send_information_between_agents(agents, sparse_models, p):
         memory_count = 0  # used to total up all bytes for the messages being broadcasted
         record_memory = True  # helps us not double count messages since we are counting broadcasts
         agent.memory_list.append(memory_count)  # save this off just in case we don't send any messages
+        agent.my_mem.append(memory_count)
 
         sparse_mod = sparse_models[i]
         my_timestep = time.time()
@@ -161,6 +162,7 @@ def send_information_between_agents(agents, sparse_models, p):
                         agent.sent_record[-1][ii].append(agent.id)  # records the model sent to ii
                         if record_memory: # if this is the first time sending the message record the bytes
                             memory_count += message.k_bytes
+                            agent.my_mem[-1] = message.k_bytes
                         ''' Save off last sent information to self so we can compare for event triggering '''
                     if record_memory:
                         agent.memory_list[-1] = memory_count  # save off the agent's total memory broadcasted
@@ -182,13 +184,15 @@ def send_information_between_agents(agents, sparse_models, p):
     print("\n")
     for agent in agents:
         ''' Show Kbps '''
-        print(f"Agent: {agent.id}")
+        # print(f"Agent: {agent.id}")
         last_broadcast = agent.memory_list[-1]
         print(f"Last broadcast size: {last_broadcast} KB")
         if p['counter_'] > 0:
-            total_KB_per_time = sum(agent.memory_list) / p['counter_']
-            print(f"Total KB per timestep: {total_KB_per_time} KB per timestep")
+            total_KB_per_time = sum(agent.memory_list) / len(agent.memory_list)  #p['counter_']
+            my_KB_per_time = sum(agent.my_mem) / len(agent.my_mem)
+            # print(f"Total KB per timestep: {total_KB_per_time} KB per timestep")
             agent.mem_per_time.append(total_KB_per_time)
+            agent.my_mem_per_time.append(my_KB_per_time)
     return agents, sparse_models
 
 def update_send_maps(agents):
@@ -249,6 +253,8 @@ def build_query_dict(message, agent):
             continue
         if key in agent.send_map.keys():  # meaning we DO have this key
             ''' Check if their timestamp is greater than ours if NOT continue (implicit else) '''
+            if key == message.sender_id:
+                continue  # this is the case where we are about to ask for an updated model from the sender and that's a no-no until they want to share with us
             if message.known_models[key] > agent.send_map[key][0]:
                 agent.models_to_query[key] = message.sender_id  # the model id as key and who to query value
         else:  # meaning we DO NOT have this key
@@ -351,16 +357,19 @@ def SGPR_re_clustering_check(agents, sparse_models, p):
 def memory_model_check(agent, curr_Z, curr_m, curr_Lambda, p):
     ''' Follows the protocol of returning True when the agents bit rate drops below its allotted bit rate '''
     print(f"\n--- Memory Model CHECK ---")
-    sent_KBps = sum(agent.memory_list) / len(agent.memory_list)
+    # sent_KBps = sum(agent.memory_list) / len(agent.memory_list)
+    sent_KBps = sum(agent.my_mem) / len(agent.my_mem)
     print(f"Each agent's allotted KB bit rate: {p['agent_KB_upper_bound']}")
-    print(f"Agent {agent.id} current sent bit rate in KB: {sent_KBps} KB")
-    print(f"Agent memory list length: {len(agent.memory_list)}")
-    print(f"P counter_: {p['counter_']}")
+    # print(f"Agent {agent.id} current sent bit rate in KB: {sent_KBps} KB")
+    print(f"Agent {agent.id} current sent bit rate in KB of SELF model: {sent_KBps} KB")
+    # print(f"Agent memory list length: {len(agent.memory_list)}")
+    print(f"Agent self sent memory list length: {len(agent.my_mem)}")
 
     pre_message = Message_Package(agent.id, p['counter_'], agent.id, curr_Z, curr_m, curr_Lambda, {}, [])
     mess_KB = pre_message.k_bytes
     print(f"New message potential size: {mess_KB}")
-    potential_KBps = (sum(agent.memory_list) + mess_KB) / (len(agent.memory_list) + 1)
+    # potential_KBps = (sum(agent.memory_list) + mess_KB) / (len(agent.memory_list) + 1)
+    potential_KBps = (sum(agent.my_mem) + mess_KB) / (len(agent.my_mem) + 1)
     print(f"Potential new KBps: {potential_KBps}")
     if potential_KBps <= p['agent_KB_upper_bound']:  # meaning since we won't pass our throughput restriction, we should send the message
         print(f"************ WE ARE SENDING SELF MESSAGE ACCORDING TO MEMORY PROTOCOL *********************")

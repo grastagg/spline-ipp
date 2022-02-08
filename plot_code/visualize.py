@@ -1416,6 +1416,18 @@ def agent_message_size_per_time_step(agents, p):
     plt.title("Message Sharing Memory Size Per Timestep (Throughput)")
     plt.show()
 
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    fig, ax = plt.subplots()
+    for i, agent in enumerate(agents):
+        lab = "Agent: " + str(agent.id)
+        x_vals = [num for num in range(len(agent.my_mem_per_time))]
+        plt.plot(x_vals, agent.my_mem_per_time, label=lab, color=colors[i])
+    plt.legend()
+    plt.xlabel("Timesteps")
+    plt.ylabel("Total KB")
+    plt.title("Message Sharing Memory Size Per Timestep (Throughput) for SELF Model")
+    plt.show()
+
 def agent_message_sending_memory(agents, p):
     colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
     fig, ax = plt.subplots()
@@ -1424,7 +1436,8 @@ def agent_message_sending_memory(agents, p):
         lab = "Agent: " + str(agent.id)
         x_vals = [num for num in range(len(agent.memory_list))]
         plt.subplot(len(agents), 1, i+1)
-        plt.bar(x_vals, agent.memory_list, label=lab, color=colors[i])
+        # plt.bar(x_vals, agent.memory_list, label=lab, color=colors[i])
+        plt.plot(x_vals, agent.memory_list, label=lab, color=colors[i])
         plt.legend()
         if i < len(agents)-1:
             plt.xticks(color='w')

@@ -226,7 +226,7 @@ def adjust_params(p):
     m = p['max_inducing_point_bound']
     total_nums = 3*m + 3*m + ((m**2 + m) / 2)
     total_bits_one_message = 16 * total_nums
-    total_bits_all_agents = (p['num_part'] * total_bits_one_message) * (bit_rate_reduction_factor)
+    total_bits_all_agents = (p['num_part'] * total_bits_one_message) * (bit_rate_reduction_factor / 2)
     p['KB_memory_upper_bound'] = (total_bits_all_agents / 8) / 1024  # turns to bytes then to KB
     p['MB_memory_upper_bound'] = p['KB_memory_upper_bound'] / 1024
 
@@ -255,7 +255,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=1000)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=500)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -266,7 +266,7 @@ def get_params():
     #  0 and 1 are distance 37.4
     #  0 and 2 are distance 22.9
     #  1 and 2 are distance 55.4
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=3) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -378,7 +378,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Central_opt_06')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='Central_opt_08')
 
 
     # BOOLS
