@@ -3,6 +3,7 @@ import torch
 import gpytorch
 import numpy as np
 from models import GP
+import matplotlib.pyplot as plt
 from ode import get_beta_wrapper
 
 '''
@@ -147,17 +148,26 @@ class VSGPR(GP.GP):
     def training_loop(self):
         # IMPORTANT: REMEMBER TO FIX THE LENGTH SCALE AND SIGMA_F SO WE ONLY OPTIMIZE OVER INDUCING POINTS
         # Training Loop
-        theta = np.asarray([1, 1])
+        # theta = np.asarray([1, 1])
         sigma_y = 0.4
 
-        X_meas = self.inducing_pos[:, 0]
-        Y_meas = self.inducing_vals[:, 0]
-        U = self.inducing_pos[:, 0]  # IMPORTANT: must be a sub-set of these for first round and use old ones on later rounds
-        m = self.Model(X_meas, Y_meas, U, theta, sigma_y)
+        # X_meas = self.inducing_pos[:, 0]
+        # Y_meas = self.inducing_vals[:, 0]
+        # U = self.inducing_pos[:, 0]  # IMPORTANT: must be a sub-set of these for first round and use old ones on later rounds
+
+        # m = self.Model(X_meas, Y_meas, U, theta, sigma_y)
+        m = self.Model(self.np_positions, self.np_measurements, self.inducing_pos, sigma_y)
 
         optimizer = torch.optim.Adam(m.parameters(), lr=0.3)
         iters = 1600
-        losses, all_U = [], []  # IMPORTANT: IMPLEMENT EARLY STOPPING WHEN LOSS DOESN'T CHANGE MUCH
+        losses, all_U = [], []
+        ''' Early stopping vars '''
+        no_change_epochs = 15
+        change_counter = 0
+        worse_epsilon = 5
+        best_loss = np.inf
+        best_idx = None
+        ''' Early stopping vars '''
         for i in range(iters):
             loss = m()
             loss.backward()
@@ -165,62 +175,66 @@ class VSGPR(GP.GP):
             optimizer.zero_grad()
             losses.append(loss)
             all_U.append(m.weights_.detach().clone().numpy())
+            if loss.item() < best_loss:
+                best_loss = loss.item()
+                best_idx = i
+                change_counter = 0
+            else:
+                change_counter += 1
+            if change_counter >= no_change_epochs:  # meaning the best hasn't gotten better in no_change_epochs
+                break  # we exit the loop and do some early stopping because it hasn't gotten better yet
+            if loss.item() >= (best_loss + worse_epsilon):
+                break  # meaning we are just getting too bad to continue so we should break
 
-        opt_U = m.weights_.detach().numpy()
-        opt_len = m.rbf_kernel.lengthscale.item()
-        # scatter_plot(X_true, Y_true, X_meas, Y_meas, induce=opt_U)
-
-        # plt.scatter(np.arange(len(m.all_length_scales)), m.all_length_scales, label="Length Scales")
-        # plt.title("Length Scale Data")
-        # plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-        # plt.show()
-
-        print(f"Resulting length scale: {opt_len}")
-        # plt.plot(m.all_length_scales, label="Length Scales")
-        # plt.title("Length Scale Data")
-        # plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-        # plt.show()
+        # opt_U = m.weights_.detach().numpy()
+        opt_U = all_U[best_idx]
+        print(f"Best loss was {best_loss} at iteration {best_idx}")
 
         losses = [l.item() for l in losses]
-        # plt.plot(losses, label='Loss')
-        # plt.title("Loss over training")
-        # plt.legend()
-        # plt.show()
+        plt.plot(losses, label='Loss')
+        plt.title("Loss over training")
+        plt.legend()
+        plt.show()
 
     # GPytorch Model
     class Model(torch.nn.Module):
         """Custom Pytorch model for gradient optimization."""
 
-        def __init__(self, Xs, ys, Us, theta, sigma_y):
+        def __init__(self, positions, measurements, inducing_pos, sigma_y):
             super().__init__()
-            theta_weights = torch.FloatTensor(theta).reshape(len(theta), 1)
-            X_u = torch.FloatTensor(Us)
+            ''' 
+                Positions, measurements, and inducing_pos all come in as stacked numpy arrays 
+                like [ [x1,y1,z1,...], [x2,y2,z2,...] ]
+            '''
+            # theta_weights = torch.FloatTensor(theta).reshape(len(theta), 1)
+            # X_u = torch.FloatTensor(Us)
+            # self.X = torch.FloatTensor(Xs)
+            # self.y = torch.FloatTensor(ys).unsqueeze(-1)
 
-            self.X = torch.FloatTensor(Xs)
-            self.y = torch.FloatTensor(ys).unsqueeze(-1)
+            self.U = torch.FloatTensor(inducing_pos)
+            self.pos = torch.FloatTensor(positions)
+            self.meas = torch.FloatTensor(measurements)
 
             self.sigma_y = sigma_y
 
-            self.weights_ = torch.nn.Parameter(X_u, requires_grad=True)
-            self.theta_weights = torch.nn.Parameter(theta_weights, requires_grad=True)
+            self.weights_ = torch.nn.Parameter(self.U, requires_grad=True)
+            # self.weights_ = torch.nn.Parameter(X_u, requires_grad=True)
+            # self.theta_weights = torch.nn.Parameter(theta_weights, requires_grad=True)
+            # self.rbf_kernel = gpytorch.kernels.RBFKernel()  # IMPORTANT: YOU CAN'T HAVE A DIFFERENT KERNEL HERE
+            # self.all_length_scales = []  # FIXME: SHOULDN'T NEED THIS ANYMORE SINCE WE AREN'T OPTIMIZING LENGTH SCALE
 
-            self.rbf_kernel = gpytorch.kernels.RBFKernel()
-
-            self.all_length_scales = []
-
-        def nlb(self, theta, X_u):
+        def nlb(self, U):
             """
-            Negative lower bound on log marginal likelihood.
-
-            Args:
-                params: kernel parameters `theta` and inducing inputs `X_u`
+                Compute negative lower bound on log marginal likelihood, equations taken from Titsias 2009
+                Input: U is a PyTorch FloatTensor that is stacked as [ [x1,y1,z1,...], [x2,y2,z2,...] ]
             """
 
-            n = self.X.shape[0]
+            n = self.pos.shape[1]  # gets the number of entries
             pi = torch.acos(torch.zeros(1)).item() * 2
 
-            self.all_length_scales.append(self.rbf_kernel.lengthscale.item())
+            self.all_length_scales.append(self.rbf_kernel.lengthscale.item())  # FIXME: WE SHOULDN'T NEED THIS ONE EITHER
 
+            # IMPORTANT: CHANGE ALL OF THESE TO THE CORRECT KERNEL
             K_uu = self.rbf_kernel(X_u)
             K_uf = self.rbf_kernel(X_u, self.X).evaluate()
 
@@ -246,7 +260,9 @@ class VSGPR(GP.GP):
             return -lb.flatten()
 
         def forward(self):
-            theta = self.theta_weights
-            X_u = self.weights_
-            output = self.nlb(theta, X_u)
+            # theta = self.theta_weights
+            # X_u = self.weights_
+            # output = self.nlb(theta, X_u)
+            U = self.weights_
+            output = self.nlb(U)
             return output
