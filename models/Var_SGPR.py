@@ -156,7 +156,7 @@ class VSGPR(GP.GP):
         # U = self.inducing_pos[:, 0]  # IMPORTANT: must be a sub-set of these for first round and use old ones on later rounds
 
         # m = self.Model(X_meas, Y_meas, U, theta, sigma_y)
-        m = self.Model(self.np_positions, self.np_measurements, self.inducing_pos, sigma_y)
+        m = self.Model(self.np_positions, self.np_measurements, self.inducing_pos, sigma_y, self.p)
 
         optimizer = torch.optim.Adam(m.parameters(), lr=0.3)
         iters = 1600
@@ -200,7 +200,7 @@ class VSGPR(GP.GP):
     class Model(torch.nn.Module):
         """Custom Pytorch model for gradient optimization."""
 
-        def __init__(self, positions, measurements, inducing_pos, sigma_y):
+        def __init__(self, positions, measurements, inducing_pos, sigma_y, p):
             super().__init__()
             ''' 
                 Positions, measurements, and inducing_pos all come in as stacked numpy arrays 
@@ -211,6 +211,7 @@ class VSGPR(GP.GP):
             # self.X = torch.FloatTensor(Xs)
             # self.y = torch.FloatTensor(ys).unsqueeze(-1)
 
+            self.p = p
             self.U = torch.FloatTensor(inducing_pos)
             self.pos = torch.FloatTensor(positions)
             self.meas = torch.FloatTensor(measurements)
@@ -228,30 +229,33 @@ class VSGPR(GP.GP):
                 Compute negative lower bound on log marginal likelihood, equations taken from Titsias 2009
                 Input: U is a PyTorch FloatTensor that is stacked as [ [x1,y1,z1,...], [x2,y2,z2,...] ]
             """
-
-            n = self.pos.shape[1]  # gets the number of entries
+            # n = self.X.shape[0]
+            n = self.pos.shape[1]  # gets the number of entries i.e. number of total positions
             pi = torch.acos(torch.zeros(1)).item() * 2
 
-            self.all_length_scales.append(self.rbf_kernel.lengthscale.item())  # FIXME: WE SHOULDN'T NEED THIS ONE EITHER
+            # self.all_length_scales.append(self.rbf_kernel.lengthscale.item())  # FIXME: WE SHOULDN'T NEED THIS ONE EITHER
 
             # IMPORTANT: CHANGE ALL OF THESE TO THE CORRECT KERNEL
-            K_uu = self.rbf_kernel(X_u)
-            K_uf = self.rbf_kernel(X_u, self.X).evaluate()
+            # K_uu = self.rbf_kernel(X_u)
+            # K_uf = self.rbf_kernel(X_u, self.X).evaluate()
+            K_uu = self.torch_K_uu_kernel(U)  # IMPORTANT: --- HERE and successful in making this kernel --- yay hopefully the inversion works ok :0
+            K_uf = self.rbf_kernel(U, self.pos)
 
-            L = K_uu.cholesky(upper=False).evaluate()
+            L = K_uu.cholesky(upper=False)#.evaluate()
 
             A = torch.div(torch.triangular_solve(K_uf, L, upper=False)[0], self.sigma_y)  # m x n
             AAT = A @ A.T  # m x m
-            B = torch.eye(X_u.shape[0], requires_grad=True) + AAT  # m x m
+            # B = torch.eye(X_u.shape[0], requires_grad=True) + AAT  # m x m
+            B = torch.eye(U.shape[0], requires_grad=True) + AAT  # m x m
             LB = torch.linalg.cholesky(B)  # m x m
-            c = torch.div(torch.triangular_solve(A @ self.y, LB, upper=False)[0], self.sigma_y)  # m x 1
+            c = torch.div(torch.triangular_solve(A @ self.y, LB, upper=False)[0], self.sigma_y)  # m x 1  # IMPORTANT: SPLIT THIS INTO LIST OF C'S
 
             if n == 1:
                 K_ff_trace = torch.sum(torch.ones(1, requires_grad=True))
             else:
                 K_ff_trace = torch.trace(torch.eye(n, requires_grad=True))
 
-            # Equation (13)
+            # Equation (13)  # IMPORTANT THIS WILL NEED TO BE ADJUSTED FOR ALL THE Y'S AND C'S
             lb = (-(n / 2 * np.log(2 * np.pi)) - (torch.sum(torch.log(torch.diag(LB)))) \
                   - (n / (2 * np.log(self.sigma_y ** 2)))).reshape(1, 1) \
                  - ((1 / (2 * self.sigma_y ** 2)) * (self.y.T @ self.y)) + (0.5 * c.T @ c) \
@@ -266,3 +270,35 @@ class VSGPR(GP.GP):
             U = self.weights_
             output = self.nlb(U)
             return output
+
+        # IMPORTANT IF KERNEL FROM UTILS.PY IS NOT 'LAPLACE' THEN THESE KERNEL METHODS DOES NOT MATCH THE NEW ONE
+        def torch_K_uu_kernel(self, positions):
+            ''' Create the generic K matrix for the GPR calculation, can handle any number of spatial dims '''
+            ''' Columns are put into a list of columns '''
+            pos_columns = [positions[:, i] for i in range(positions.shape[1])]
+            ''' Create a list of the differences between each column and themselves (pairwise) '''
+            # diff_lst = [col[np.newaxis, :] - col[:, np.newaxis] for col in pos_columns]
+            diff_lst = [col[None, :] - col[:, None] for col in pos_columns]  # TODO: CHECK THAT THESE TWO LINES ARE EQUIVALENT
+
+            ''' perform the kernel on the difference list '''
+            vec_K_GPR = self.unbound_vec_laplace_kernel(diff_lst, self.p)
+            return vec_K_GPR
+
+
+        def unbound_vec_laplace_kernel(self, diffs, p):
+            # k = p['sigma_f'] * (np.exp(-p['length_scale'] * np.abs(np.sqrt(np.sum(np.asarray([diff ** 2 for diff in diffs]), axis=0)))))
+            k = p['sigma_f'] * (torch.exp(-p['length_scale'] * torch.abs(torch.sqrt(torch.sum(torch.stack([diff**2 for diff in diffs]), dim=0)))))
+            return k
+
+
+        # def create_K_generic(self, positions):
+        #     ''' Create the generic K matrix for the GPR calculation, can handle any number of spatial dims '''
+        #     ''' Columns are put into a list of columns '''
+        #     pos_columns = [positions[:, i] for i in range(positions.shape[1])]
+        #
+        #     ''' Create a list of the differences between each column and themselves (pairwise) '''
+        #     diff_lst = [col[np.newaxis, :] - col[:, np.newaxis] for col in pos_columns]
+        #
+        #     ''' perform the kernel on the difference list '''
+        #     vec_K_GPR = self.p['kernel'](diff_lst, self.p)
+        #     return vec_K_GPR
