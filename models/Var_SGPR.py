@@ -5,6 +5,7 @@ import numpy as np
 from models import GP
 import matplotlib.pyplot as plt
 from ode import get_beta_wrapper
+from itertools import product, combinations
 
 '''
     Exact_GP is a centralized model that inherits from the parent class GP
@@ -198,6 +199,31 @@ class VSGPR(GP.GP):
         plt.title("Loss over training")
         plt.legend()
         plt.show()
+
+        print(f"Inducing point shape: {opt_U.shape}\tPositions shape: {self.np_positions.shape}")
+        self.plot_inducing_points(opt_U, self.np_positions)
+        print(f"Finished with optimization!")
+
+    def plot_inducing_points(self, U, pos):
+        fig = plt.figure()
+        ax = fig.add_subplot(projection='3d')
+        ax = self.draw_the_cube(ax, self.p)
+        for u_row in U:
+            ax.scatter(u_row[0], u_row[1], u_row[2], s=20, color='m')
+        for p_row in pos:
+            ax.scatter(p_row[0], p_row[1], p_row[2], s=10, color='tan')
+        plt.title("Inducing Points Found Compared to Data")
+        plt.show()
+
+    def draw_the_cube(self, ax, p):
+        r = [0, p['boundary']]
+        for s, e in combinations(np.array(list(product(r, r, r))), 2):
+            if np.sum(np.abs(s - e)) == r[1] - r[0]:
+                ax.plot3D(*zip(s, e), color='gray')
+        ax.set_xlabel('X')
+        ax.set_ylabel('Y')
+        ax.set_zlabel('Z')
+        return ax
 
     # GPytorch Model
     class Model(torch.nn.Module):
