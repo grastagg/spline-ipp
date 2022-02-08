@@ -1,5 +1,6 @@
 import time
 import torch
+import random
 import gpytorch
 import numpy as np
 from models import GP
@@ -142,8 +143,37 @@ class VSGPR(GP.GP):
 
     def optimize_ELBO(self):
         self.inducing_pos, self.inducing_vals = self.inducing_pos, self.inducing_vals
-        self.num_inducing_points = int(self.inducing_pos.shape[0] / 2)  # IMPORTANT: THIS WOULD ALLOW ADAPTIVE NUMBER OF INDUCING POINTS, BY HALVING OUR DATASET EACH TIME
+        if (self.np_positions.shape[0] / self.p['num_part']) > 12:
+            self.num_inducing_points = int(self.np_positions.shape[0] / 4)  # IMPORTANT: THIS WOULD ALLOW ADAPTIVE NUMBER OF INDUCING POINTS, BY HALVING OUR DATASET EACH TIME
+        else:
+            self.num_inducing_points = self.np_positions.shape[0]
+        self.inducing_pos = self.randomly_sample_inducing_points(self.np_positions, self.num_inducing_points)
         self.training_loop()
+
+    def randomly_sample_inducing_points(self, np_positions, num_inducing_points):
+        '''
+            Split np_positions into their respective agent's gatherings,
+            and randomly sample num_inducing_points from those agent points
+        '''
+        new_starting_inducing = []
+        ''' Place points into groups by which they were sampled by the same agent, order should be maintained always '''
+        batch_size = self.p['num_part']
+        a_samples = [[] for _ in range(self.p['num_part'])]
+        for i in range(0, np_positions.shape[0], batch_size):
+            # print(np_positions[i:i + batch_size])
+            for j, row in enumerate(np_positions[i:i + batch_size]):
+                a_samples[j].append(row.tolist())
+
+        ''' Choose random points as a subset of the data '''
+        i_counter, p_counter = 0, 0
+        while i_counter < num_inducing_points:
+            if p_counter == (self.p['num_part']):  # meaning we are passed the last agent
+                p_counter = 0
+            new_starting_inducing.append( random.choice(a_samples[p_counter]) )  # choose random position from dataset
+            p_counter += 1
+            i_counter += 1
+        return np.array( new_starting_inducing )
+
 
     def training_loop(self):
         # IMPORTANT: REMEMBER TO FIX THE LENGTH SCALE AND SIGMA_F SO WE ONLY OPTIMIZE OVER INDUCING POINTS
@@ -195,14 +225,15 @@ class VSGPR(GP.GP):
         print(f"Best loss was {best_loss} at iteration {best_idx}")
 
         losses = [l.item() for l in losses]
-        plt.plot(losses, label='Loss')
-        plt.title("Loss over training")
-        plt.legend()
-        plt.show()
+        # plt.plot(losses, label='Loss')
+        # plt.title("Loss over training")
+        # plt.legend()
+        # plt.show()
 
         print(f"Inducing point shape: {opt_U.shape}\tPositions shape: {self.np_positions.shape}")
         self.plot_inducing_points(opt_U, self.np_positions)
         print(f"Finished with optimization!")
+        self.inducing_pos = opt_U
 
     def plot_inducing_points(self, U, pos):
         fig = plt.figure()
@@ -267,7 +298,19 @@ class VSGPR(GP.GP):
             K_uu = self.torch_K_uu_kernel(U)
             K_uf = self.torch_K_uf_kernel(U, self.pos)
 
-            L = K_uu.cholesky(upper=False)#.evaluate()
+            while_bool = True
+            epsilon = 0
+            while_iter = 0
+            while while_bool:
+                try:
+                    # L = K_uu.cholesky(upper=False)#.evaluate()
+                    L = torch.linalg.cholesky(K_uu + (torch.eye(K_uu.shape[0]) * (epsilon*(10**while_iter))))
+                    while_bool = False
+                except:
+                    if while_iter == 0:
+                        epsilon = 0.0000001
+                    while_iter += 1
+                    continue
 
             A = torch.div(torch.triangular_solve(K_uf, L, upper=False)[0], self.sigma_y)  # m x n
             AAT = A @ A.T  # m x m
