@@ -181,12 +181,12 @@ def send_information_between_agents(agents, sparse_models, p):
         plot_3d_agents_message_passing(agents, old_maps, p)
         p['save_plots'] = False
         p['show_plots'] = False
-    print("\n")
+    # print("\n")
     for agent in agents:
         ''' Show Kbps '''
         # print(f"Agent: {agent.id}")
         last_broadcast = agent.memory_list[-1]
-        print(f"Last broadcast size: {last_broadcast} KB")
+        # print(f"Last broadcast size: {last_broadcast} KB")
         if p['counter_'] > 0:
             total_KB_per_time = sum(agent.memory_list) / len(agent.memory_list)  #p['counter_']
             my_KB_per_time = sum(agent.my_mem) / len(agent.my_mem)
@@ -359,15 +359,15 @@ def memory_model_check(agent, curr_Z, curr_m, curr_Lambda, p):
     print(f"\n--- Memory Model CHECK ---")
     # sent_KBps = sum(agent.memory_list) / len(agent.memory_list)
     sent_KBps = sum(agent.my_mem) / len(agent.my_mem)
-    print(f"Each agent's allotted KB bit rate: {p['agent_KB_upper_bound']}")
+    # print(f"Each agent's allotted KB bit rate: {p['agent_KB_upper_bound']}")
     # print(f"Agent {agent.id} current sent bit rate in KB: {sent_KBps} KB")
     print(f"Agent {agent.id} current sent bit rate in KB of SELF model: {sent_KBps} KB")
     # print(f"Agent memory list length: {len(agent.memory_list)}")
-    print(f"Agent self sent memory list length: {len(agent.my_mem)}")
+    # print(f"Agent self sent memory list length: {len(agent.my_mem)}")
 
     pre_message = Message_Package(agent.id, p['counter_'], agent.id, curr_Z, curr_m, curr_Lambda, {}, [])
     mess_KB = pre_message.k_bytes
-    print(f"New message potential size: {mess_KB}")
+    # print(f"New message potential size: {mess_KB}")
     # potential_KBps = (sum(agent.memory_list) + mess_KB) / (len(agent.memory_list) + 1)
     potential_KBps = (sum(agent.my_mem) + mess_KB) / (len(agent.my_mem) + 1)
     print(f"Potential new KBps: {potential_KBps}")

@@ -170,8 +170,8 @@ def create_GP_models(agents, p):
 
     ''' Create centralized models '''
     central_models = {}
-    if p['run_cent_opt_sgpr']:
-        central_models['opt_sgpr'] = VSGPR("Variational_SGPR", p['kernel'], p)
+    # if p['run_cent_opt_sgpr']:  # IMPORTANT: I think we need to create all the models so they don't throw errors later
+    central_models['opt_sgpr'] = VSGPR("Variational_SGPR", p['kernel'], p)
     if p['run_cent_sgpr']:
         central_models['sgpr'] = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
     if p['run_cent_semi_sgpr']:
