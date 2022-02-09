@@ -863,7 +863,7 @@ def video_plot(agents, headings, r, mean_r, mean_i, cov, p):
     plt.close(fig)
 
 
-def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, cent_s_sparse, agents, p):
+def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, cent_s_sparse, cent_opt, agents, p):
     # pop because this is because the first timestep is messy and not all models have an estimation yet
     if p['run_cent_param']:
         cent_param.pop(0)
@@ -871,6 +871,9 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     if p['run_cent_gpr']:
         cent_non.pop(0)
         plt.plot(cent_non, label='Centralized Exact GPR', color='#2A2B2DFF')#'#404040')
+    if p['run_cent_opt_sgpr']:
+        cent_opt.pop(0)
+        plt.plot(cent_opt, label='Centralized Optimized Sparse', color='red')
     if p['run_cent_semi_exact'] and p['run_cent_param']:
         cent_semi.pop(0)
         plt.plot(cent_semi, label='Centralized Semi-Parametric')
@@ -1478,6 +1481,26 @@ def plot_inducing_points(agents, sparse_models, sig_rad, p):
             dists.append(dist)
         avg_dist = sum(dists) / len(dists)
         print(f"Agent: {agent.id}'s inducing points have an average distance of {avg_dist} between them")
+
+def temporary_times_comps(c_exact_times, c_opt_times, agents, p):
+    if p['run_cent_gpr']:
+        plt.plot(c_exact_times, label='Centralized Exact GPR', color='#2A2B2DFF')#'#404040')
+    if p['run_cent_opt_sgpr']:
+        plt.plot(c_opt_times, label='Centralized Optimized Sparse', color='red')
+
+    avg_times = []
+    for i in range(len(agents[0].all_sgpr_times)):
+        all_times = [agent.all_sgpr_times[i] for agent in agents]
+        avg_time = sum(all_times) / len(all_times)
+        avg_times.append(avg_time)
+    lab = str(len(agents)) + " agent(s) average parallel times"
+    plt.plot(avg_times, label=lab, color='#2DA8D8FF')
+    plt.legend()
+    plt.title("Model Time Comparisons")
+    plt.xlabel("Timesteps")
+    plt.ylabel("Time in Seconds")
+    plt.show()
+
 
 def plot_sphere(center, rad, u, v, ax, stride, color_):
     x = center[0] + rad * np.outer(np.cos(u), np.sin(v))

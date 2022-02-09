@@ -87,11 +87,13 @@ class VSGPR(GP.GP):
             if any value under threshold re-optimize
         '''
         ''' Check for event triggering '''
-        for i in range(self.p['num_part']):
-            idx = -(i + 1)   # enables us to check last elements of K_uf for each agent
-            max_val = np.max(self.K_uf[:, idx])  # finds max value of most recent columns in K_uf
-            if max_val < self.p['re_cluster_threshold']:  # we use re_cluster_threshold for accurate/fair comparison
-                return True  # meaning we need to re_optimize
+        # for i in range(self.p['num_part']):
+        #     idx = -(i + 1)   # enables us to check last elements of K_uf for each agent
+        #     max_val = np.max(self.K_uf[:, idx])  # finds max value of most recent columns in K_uf
+        #     if max_val < self.p['re_cluster_threshold']:  # we use re_cluster_threshold for accurate/fair comparison
+        #         return True  # meaning we need to re_optimize
+        if self.p['counter_'] % 10 == 0:
+            return True
         return False
 
     def VSGPR_Calculation(self):
@@ -113,7 +115,24 @@ class VSGPR(GP.GP):
         K_uu = self.create_K_generic(self.inducing_pos)
         self.K_uf = self.create_K_uf_matrix(self.inducing_pos, self.np_measurements)
         K_us = self.create_K_s_generic(self.inducing_pos)
-        K_uu_inv = np.linalg.inv(K_uu)
+
+        while_bool = True
+        epsilon = 0
+        while_iter = 0
+        while while_bool:
+            try:
+                K_uu_inv = np.linalg.inv(K_uu + (np.eye(K_uu.shape[0]) * (epsilon * (10 ** while_iter))))
+                # L = torch.linalg.cholesky(K_uu + (torch.eye(K_uu.shape[0]) * (epsilon * (10 ** while_iter))))
+                while_bool = False
+            except:
+                if while_iter == 0:
+                    epsilon = 0.0000001
+                if while_iter > 10:
+                    raise Exception("While iter got way too high!")
+                while_iter += 1
+                continue
+
+        # K_uu_inv = np.linalg.inv(K_uu)
         K_fu = self.K_uf.T
         K_su = K_us.T
 
@@ -192,14 +211,14 @@ class VSGPR(GP.GP):
         iters = 1600
         losses, all_U = [], []
         ''' Early stopping vars '''
-        no_change_epochs = 15
+        no_change_epochs = 50
         change_counter = 0
-        worse_epsilon = 5
+        worse_epsilon = 50
         best_loss = np.inf
         best_idx = None
         ''' Early stopping vars '''
         for i in range(iters):
-            print(f"Optimization iteration: {i}")
+            # print(f"Optimization iteration: {i}")
 
             loss = m()
             loss.backward()
@@ -220,7 +239,7 @@ class VSGPR(GP.GP):
             if loss.item() >= (best_loss + worse_epsilon):
                 break  # meaning we are just getting too bad to continue so we should break
 
-        # opt_U = m.weights_.detach().numpy()
+        print(f"Total number of iterations for optimization: {i}")
         opt_U = all_U[best_idx]
         print(f"Best loss was {best_loss} at iteration {best_idx}")
 
@@ -230,12 +249,15 @@ class VSGPR(GP.GP):
         # plt.legend()
         # plt.show()
 
+        # for jk, au in enumerate(all_U):  # IMPORTANT: THIS TAKES FOREVER!
+        #     self.plot_inducing_points(au, self.np_positions, save=True, which_U=jk)
+
         print(f"Inducing point shape: {opt_U.shape}\tPositions shape: {self.np_positions.shape}")
-        self.plot_inducing_points(opt_U, self.np_positions)
+        self.plot_inducing_points(opt_U, self.np_positions, save=False)
         print(f"Finished with optimization!")
         self.inducing_pos = opt_U
 
-    def plot_inducing_points(self, U, pos):
+    def plot_inducing_points(self, U, pos, save=False, which_U=0):
         fig = plt.figure()
         ax = fig.add_subplot(projection='3d')
         ax = self.draw_the_cube(ax, self.p)
@@ -243,8 +265,15 @@ class VSGPR(GP.GP):
             ax.scatter(u_row[0], u_row[1], u_row[2], s=20, color='m')
         for p_row in pos:
             ax.scatter(p_row[0], p_row[1], p_row[2], s=10, color='tan')
-        plt.title("Inducing Points Found Compared to Data")
-        plt.show()
+        if save:
+            title_ = str(which_U) + " Inducing Points Found Compared to Data for timestep " + str(self.p['counter_'])
+            plt.title(title_)
+            name_ = self.p['runs_dir'] + self.p['run_name'] + "/Central/Sparse/timestep_" + str(self.p['counter_']) + "_" + str(which_U) + '.png'
+            plt.savefig(name_)
+        else:
+            plt.title("Inducing Points Found Compared to Data")
+            plt.show()
+        plt.close()
 
     def draw_the_cube(self, ax, p):
         r = [0, p['boundary']]
@@ -309,6 +338,8 @@ class VSGPR(GP.GP):
                 except:
                     if while_iter == 0:
                         epsilon = 0.0000001
+                    if while_iter > 10:
+                        raise Exception("While iter got way too high!")
                     while_iter += 1
                     continue
 

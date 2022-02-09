@@ -34,7 +34,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
     visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory, \
-    agent_message_size_per_time_step, plot_inducing_points
+    agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -233,7 +233,9 @@ def main(p, lock=None):
     # overall_run_plot(agents[0].dec_sgpr_r, agents[0].dec_sgpr_i, a_pos, p)
     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
                                  central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
-                                 cent_results_p['cent_semi_sgpr_err'], agents, p)
+                                 cent_results_p['cent_semi_sgpr_err'], central_models['opt_sgpr'].all_errors,
+                                 agents, p)
+    temporary_times_comps(central_models['exact'].all_times, central_models['opt_sgpr'].all_times, agents, p)
 
     p['show_plots'] = True
     plot_inducing_points(agents, sparse_models, p['sig_radius'], p)
