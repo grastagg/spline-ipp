@@ -17,6 +17,7 @@ from matplotlib.patches import Circle, PathPatch
 from mpl_toolkits.mplot3d import Axes3D
 import mpl_toolkits.mplot3d.art3d as art3d
 import matplotlib.cm as cm
+from matplotlib.patches import Patch
 
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
@@ -1471,8 +1472,9 @@ def plot_inducing_points(agents, sparse_models, sig_rad, p):
         # sphere stuff
         u = np.linspace(0, 2 * np.pi, data_points)
         v = np.linspace(0, np.pi, data_points)
-        # for tup in i_points:
-        #     ax = plot_sphere(tup, sig_rad, u, v, ax, stride, colors[agent.id])
+        for tup in i_points:
+            # ax = plot_sphere(tup, sig_rad, u, v, ax, stride, colors[agent.id])
+            ax.scatter(tup[0], tup[1], tup[2], color='black', s=20)
         '''
         plot_color_gradients('Diverging', ['seismic'])  # blue is first then red ends it
         '''
@@ -1481,9 +1483,17 @@ def plot_inducing_points(agents, sparse_models, sig_rad, p):
         cNorm = colors.Normalize(vmin=0, vmax=len(agent.all_r))
         scalarMap = cm.ScalarMappable(norm=cNorm, cmap=seismic)
         for jk, r in enumerate(agent.all_r):
-            colorVal = scalarMap.to_rgba(jk)
-            ax.scatter(r[0], r[1], r[2], color=colorVal, cmap=seismic)
+            if jk in agent.clustered_at:
+                s = 20
+                colorVal = 'green'
+            else:
+                s = 1
+                colorVal = scalarMap.to_rgba(jk)
+            ax.scatter(r[0], r[1], r[2], color=colorVal, cmap=seismic, s=s)
 
+        legend_elements = [Line2D([0], [0], marker='o', color='#f0ecec', label='Inducing Points', markerfacecolor='black', markersize=7),
+                           Line2D([0], [0], marker='o', color='#f0ecec', label='Clustering Occurred', markerfacecolor='green', markersize=7)]
+        ax.legend(handles=legend_elements)
 
         title_ = "Agent: " + str(agent.id) + " has " + str(len(i_points)) + " inducing points"
         plt.title(title_)

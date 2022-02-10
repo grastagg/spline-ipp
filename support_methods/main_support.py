@@ -211,6 +211,9 @@ def initialize_lawn_mowers(agents, p):
         for i, agent in enumerate(agents):
             if i % 2 != 0:  # meaning its even
                 lawn_mowers[i].waypoints = np.flip(lawn_mowers[i].waypoints)
+    if p['num_part'] == 1:
+        # lawn_mowers[0].waypoints = np.array([ [0,0,0], [25,25,50], [25,25,0], [0,0,25], [25,50,25], [50,0,0] ])
+        lawn_mowers[0].waypoints = np.array([[0, 0, 25], [25, 25, 25], [25, 15, 25], [25, 50, 25], [25, 50, 50], [50, 50, 50]])
     return lawn_mowers, theta_in
 
 def create_GP_models(agents, p):

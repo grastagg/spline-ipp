@@ -161,6 +161,9 @@ def main(p, lock=None):
 
         agents = video_plot(agents, r, theta, sparse_models, p)
 
+        if p['counter_'] > 120 and p['counter_'] in agents[0].clustered_at:
+            plot_inducing_points(agents, sparse_models, p['sig_radius'], p)
+
         # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
         p['after_first_time_step'] = True
         p['counter_'] += 1
