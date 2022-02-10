@@ -1,7 +1,9 @@
 import sys
 import pickle
 import numpy as np
+import seaborn as sns
 from termcolor import colored
+import matplotlib.pyplot as plt
 from models.Var_SGPR import VSGPR
 from ode import calc_ode45, get_beta
 from models.Exact_GP import Exact_GP
@@ -16,6 +18,60 @@ from plot_code.visualize import animated_error_plots, current_state_fs_agents
 
 np.set_printoptions(threshold=100000)
 # # # # # Methods that support the main.py file # # # # #
+
+''' all_below[-1]
+[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 4, 5, 1, 1, 1, 1, 1, 1, 15, 15, 20, 21, 17, 17, 15, 15, 15, 15, 39, 
+39, 44, 45, 41, 41, 39, 39, 39, 39, 71, 71, 76, 77, 73, 73, 71, 71, 71, 71, 111, 111, 116, 117, 113, 113, 111, 111, 111, 
+111, 159, 159, 164, 165, 161, 161, 159, 159, 159, 159, 215, 215, 220, 221, 217, 217, 215, 215, 215, 215, 279, 279, 284, 
+285, 281, 281, 279, 279, 279, 279, 346, 346, 346, 346, 351, 361]
+'''
+
+''' Start of covariance comparisons '''
+def analyze_Lambda_matrices(agents, p):
+    change_threshold = 1e-04
+    for agent in agents:
+        all_below, all_over = [], []
+        # pairwise = [count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, p) for Lambda in agent.all_my_Lambda]
+        for Lambda in agent.all_my_Lambda:
+            below, over = count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, change_threshold, p)
+            all_below.append(below)
+            all_over.append(over)
+        plot_all_below(all_below, agent.id, change_threshold)
+        # print(f"Agent {agent.id} clustered at timestep(s):\n{agent.clustered_at}")
+
+def count_changed_Lambda_vals(Lambda, all_Lambda, change_threshold, p):
+    total_below, total_over = [], []
+    for L in all_Lambda:
+        counter = 0
+        smaller, larger = determine_Lambda_size(Lambda, L)
+        sub_matrix = larger[0:smaller.shape[0], 0:smaller.shape[0]]
+        diff = np.abs(sub_matrix - smaller)
+        below = np.count_nonzero(diff <= change_threshold)
+        over = np.count_nonzero(diff > change_threshold)
+        total_below.append(below)
+        total_over.append(over)
+    return total_below, total_over
+
+def determine_Lambda_size(Lambda, L):
+    if Lambda.shape[0] > L.shape[0]:  # this means that L is from an EARLIER timestep than Lambda
+        return np.copy(L), np.copy(Lambda)
+    elif Lambda.shape[0] < L.shape[0]:  # this means that L is from an LATER timestep than Lambda
+        return np.copy(Lambda), np.copy(L)
+    else:  # this means that Lambda and L are same shape, but hot necessarily from same timestep
+        return np.copy(L), np.copy(Lambda)
+
+def plot_all_below(all_below, agent_id, change_threshold):
+    ''' all_below comes in as list of lists '''
+    below = np.array(all_below)
+    title_ = "Agent " + str(agent_id) + " Lambda comparisons with diff threshold: " + str(change_threshold)
+    sns.set_style(style='darkgrid', rc={'axes.facecolor': '.9', 'grid.color': '.8'})
+    sns.set_palette(palette='deep')
+    fig, ax = plt.subplots()
+    sns.heatmap(data=below, cmap='Blues')
+    plt.title(title_)
+    plt.show()
+
+''' End of covariance comparisons '''
 
 def write_to_tensorboard(writer, agents, cent_results_p, p):
     # TENSORBOARD WRITING
@@ -176,8 +232,8 @@ def create_GP_models(agents, p):
         central_models['sgpr'] = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
     if p['run_cent_semi_sgpr']:
         central_models['semi_sgpr'] = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
-    if p['run_cent_gpr']:
-        central_models['exact'] = Exact_GP("Exact_GP", p['kernel'], p)
+    # if p['run_cent_gpr']:
+    central_models['exact'] = Exact_GP("Exact_GP", p['kernel'], p)
     return sparse_models, semi_SGPRs, central_models
 
 def determine_sig_rad(p):

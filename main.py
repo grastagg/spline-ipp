@@ -42,7 +42,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
     initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
-    write_to_tensorboard
+    write_to_tensorboard, analyze_Lambda_matrices
 
 
 # # -------------- MULTI-THREADING --------------
@@ -216,6 +216,11 @@ def main(p, lock=None):
         # modded_sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
         # sigma_3_a1(agents, p)
         # modded_sigma_3_a1(agents, p)
+
+    ''' Here we analyze the lists of Lambda matrices for each matrix to determine how much they change over time '''
+    analyze_Lambda_matrices(agents, p)
+    for agent in agents:
+        print(f"Agent {agent.id} clustered at timestep(s):\n{agent.clustered_at}")
 
 
     p['show_plots'] = False

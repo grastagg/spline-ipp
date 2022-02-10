@@ -97,6 +97,7 @@ class Efficient_Agent:
         self.sparse_err, self.semi_SGPR_err = None, None
         self.all_sparse_err, self.all_semi_SGPR_err = [], []
         self.re_cluster_next = False
+        self.clustered_at = []
         ''' 
             The reason there is a send_map and a rec_map is because we don't want agents
             sending and receiving with new information in the same timestep, i.e. if agent
@@ -106,6 +107,7 @@ class Efficient_Agent:
             then modified so that it can send new information next timestep. It is modified
             based off information saved in the rec_map variable.
         '''
+        self.all_my_Lambda = []
         self.query_for_me = False
         self.other_Z, self.other_u, self.other_m, self.other_Lambda, self.send_map, self.rec_map = {}, {}, {}, {}, {}, {}
         self.models_to_query = {}  # dictionary of which models to query from who
