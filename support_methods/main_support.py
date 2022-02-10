@@ -28,7 +28,7 @@ np.set_printoptions(threshold=100000)
 
 ''' Start of covariance comparisons '''
 def analyze_Lambda_matrices(agents, p):
-    change_threshold = 1e-04
+    change_threshold = 1e-05
     for agent in agents:
         all_below, all_over = [], []
         # pairwise = [count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, p) for Lambda in agent.all_my_Lambda]

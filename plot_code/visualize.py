@@ -16,6 +16,7 @@ from ode import get_beta, get_estimated_beta, get_beta_wrapper
 from matplotlib.patches import Circle, PathPatch
 from mpl_toolkits.mplot3d import Axes3D
 import mpl_toolkits.mplot3d.art3d as art3d
+import matplotlib.cm as cm
 
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
@@ -1470,8 +1471,20 @@ def plot_inducing_points(agents, sparse_models, sig_rad, p):
         # sphere stuff
         u = np.linspace(0, 2 * np.pi, data_points)
         v = np.linspace(0, np.pi, data_points)
-        for tup in i_points:
-            ax = plot_sphere(tup, sig_rad, u, v, ax, stride, colors[agent.id])
+        # for tup in i_points:
+        #     ax = plot_sphere(tup, sig_rad, u, v, ax, stride, colors[agent.id])
+        '''
+        plot_color_gradients('Diverging', ['seismic'])  # blue is first then red ends it
+        '''
+        import matplotlib.colors as colors
+        seismic = cm.get_cmap('seismic')
+        cNorm = colors.Normalize(vmin=0, vmax=len(agent.all_r))
+        scalarMap = cm.ScalarMappable(norm=cNorm, cmap=seismic)
+        for jk, r in enumerate(agent.all_r):
+            colorVal = scalarMap.to_rgba(jk)
+            ax.scatter(r[0], r[1], r[2], color=colorVal, cmap=seismic)
+
+
         title_ = "Agent: " + str(agent.id) + " has " + str(len(i_points)) + " inducing points"
         plt.title(title_)
         plt.show()
