@@ -88,18 +88,20 @@ def main_k():
     test_X, test_Y = get_data(start, stop, test_num)
     # print(f"train_X: {train_X}")
 
-    iters = 1 #1000
-    for i in range(1000):
+    # Out of 100000 iteration(s), we found 51754 valid covariance matrices
+    psd_counter = 0
+    iters = 1000
+    for i in range(iters):
         if i % 100 == 0:
             print(f"Iteration: {i}")
-        first_rand = random.uniform(0.001, 10)
-        second_rand = random.uniform(0.001, 10)
+        first_rand = random.uniform(0.001, 5)
+        second_rand = random.uniform(0.001, 5)
         len_scale_K_ff = first_rand
         len_scale_K_sf = second_rand #first_rand
         len_scale_K_ss = second_rand
 
         # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 2.338620173077578, 2.338620173077578, 3.3949857315049945
-        len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 9.33360412193066, 4.253823809787025, 4.253823809787025
+        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 9.33360412193066, 4.253823809787025, 4.253823809787025
         # the larger the length scale here the smaller the significance radius
 
         K_ff = create_K_matrix(train_X, train_X, sig_f, len_scale_K_ff)
@@ -144,7 +146,11 @@ def main_k():
         # print(f"Cov is it symmetric? {cov_sym}")
 
         if cov_is_psd:
-            print(f"Cov was PSD at iteration: {i} with length scales (in order) {len_scale_K_ff, len_scale_K_sf, len_scale_K_ss}")
+            if len_scale_K_ss == len_scale_K_sf and len_scale_K_sf == len_scale_K_ff:  # meaning they are all the same
+                pass
+            else:
+                psd_counter += 1
+                print(f"Cov was PSD at iteration: {i} with length scales (in order) {len_scale_K_ff, len_scale_K_sf, len_scale_K_ss}")
 
         # if is_psd:
         #     print(f"The covariance IS PSD with the following length scales")
@@ -153,6 +159,7 @@ def main_k():
         # print(f"K_ff: {len_scale_K_ff}")
         # print(f"K_sf: {len_scale_K_sf}")
         # print(f"K_ss: {len_scale_K_ss}")
+    print(f"Out of {iters} iteration(s), we found {psd_counter} valid covariance matrices")
 
 
 if __name__=='__main__':
