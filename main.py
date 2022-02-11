@@ -161,8 +161,11 @@ def main(p, lock=None):
 
         agents = video_plot(agents, r, theta, sparse_models, p)
 
-        if p['counter_'] > 120 and p['counter_'] in agents[0].clustered_at:
-            plot_inducing_points(agents, sparse_models, p['sig_radius'], p)
+        if p['counter_'] > 120 and p['counter_'] in agents[0].clustered_at and False:
+            plot_inducing_points(agents, sparse_models, p['sig_radius'], p)  # this will plot inducing and data for recent clustering events
+            # IMPORTANT: don't forget to get rid of this if statement, but you still need to figure out the overlap
+            # IMPORTANT: stuff, also don't forget that you changed how the waypoints works for one agent.
+            # IMPORTANT: Next you'll need to implement the actual new message passing system that only does pieces of Lambda
 
         # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
         p['after_first_time_step'] = True
