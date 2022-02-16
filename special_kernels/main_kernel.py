@@ -1,7 +1,80 @@
+import torch
 import random
 import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
+from itertools import combinations
+from matplotlib.lines import Line2D
+
+def find_random_length_scales():
+    sig_f = 1
+    start, stop, train_num, test_num = 0, 25, 100, 100
+    train_X, train_Y = get_data(start, stop, train_num)
+
+    for i in range(train_X.shape[0]):
+        train_X[i][0] = train_X[i][0] + np.random.normal(scale=0.05)  # (scale=0.05)
+    train_Y = np.sin(train_X)
+
+    test_X, test_Y = get_data(start, stop, test_num)
+    # Out of 100000 iteration(s), we found 51754 valid covariance matrices for 2D space
+    psd_counter = 0
+    iters = 10000
+    for i in range(iters):
+        if i % 1000 == 0:
+            print(f"Iteration: {i}")
+        # low, high = 0.00001, 1# 0.0001, 20
+        low, high = 0.5, 1.5  # 0.0001, 20
+        first_rand = random.uniform(low, high)
+        second_rand = random.uniform(low, high)
+        third_rand = random.uniform(low, high)
+        len_scale_K_ff = first_rand
+        len_scale_K_sf = first_rand
+        len_scale_K_ss = second_rand
+
+        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 2.338620173077578, 2.338620173077578, 3.3949857315049945
+        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 9.33360412193066, 4.253823809787025, 4.253823809787025
+        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 9.3, 4.3, 4.3
+        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 0.023168023029236665, 0.023168023029236665, 0.004485726285813377 # SE
+        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 1.082441531227683, 1.082441531227683, 1.0830626998989277  # SE
+        # the larger the length scale here the smaller the significance radius
+
+        K_ff = create_K_matrix(train_X, train_X, sig_f, len_scale_K_ff)
+        K_sf = create_K_matrix(train_X, test_X, sig_f, len_scale_K_sf)
+        K_fs = K_sf.T
+        K_ss = create_K_matrix(test_X, test_X, sig_f, len_scale_K_ss)
+
+        mean = K_sf @ np.linalg.inv(K_ff) @ train_Y
+        Ksf_Kff_Kfs = K_sf @ np.linalg.inv(K_ff) @ K_fs
+        cov = K_ss - Ksf_Kff_Kfs
+
+        if False:
+            plotting_all_data(train_X, train_Y, test_X, test_Y, "Sampled Data", "Ground Truth Data", "Data")
+            plot_prediction_comparison(test_X, test_Y, mean)
+            visualize_cov(Ksf_Kff_Kfs, "Ksf_Kff_Kfs")
+            visualize_cov(K_ss, "K_ss")
+            visualize_cov(cov, "Prediction Covariance")
+
+        Ksf_is_psd = check_if_mat_psd(Ksf_Kff_Kfs, 13)
+        Kss_is_psd = check_if_mat_psd(K_ss, 13)
+        cov_is_psd = check_if_mat_psd(cov, 13)
+
+        Ksf_Kff_Kfs_sym = check_symmetric(Ksf_Kff_Kfs)
+        K_ss_sym = check_symmetric(K_ss)
+        cov_sym = check_symmetric(cov)
+        if Ksf_Kff_Kfs_sym and K_ss_sym and cov_sym:
+            pass
+        else:
+            raise Exception("Major problem, one of the three was not symmetric")
+
+        if cov_is_psd:
+            if len_scale_K_ss == len_scale_K_sf and len_scale_K_sf == len_scale_K_ff:  # meaning they are all the same
+                pass
+            else:
+                psd_counter += 1
+                print(
+                    f"Cov was PSD at iteration: {i} with length scales (in order) {len_scale_K_ff, len_scale_K_sf, len_scale_K_ss}")
+
+    print(f"Out of {iters} iteration(s), we found {psd_counter} valid covariance matrices")
 
 def visualize_cov(cov, title):
     sns.set_style(style='darkgrid', rc={'axes.facecolor': '.9', 'grid.color': '.8'})
@@ -39,15 +112,43 @@ def get_data(start, stop, num):
     Y = np.sin(X)
     return X.reshape(-1,1), Y.reshape(-1,1)
 
+def get_2d_data(start, stop, num, train=True):
+    X = np.linspace(start, stop, num).reshape(-1, 1)
+    Y = np.linspace(start, stop, num).reshape(-1, 1)
+    both = np.meshgrid(X, Y)
+    X = both[0].flatten().reshape(-1, 1)
+    Y = both[1].flatten().reshape(-1, 1)
+    if train:
+        for i in range(X.shape[0]):
+            rando = np.random.normal(scale=0.05)
+            X[i][0] = X[i][0] + rando
+            Y[i][0] = Y[i][0] + rando
+    Zs = []
+    for i in range(X.shape[0]):
+        Zs.append( np.sin(X[i][0]) + np.sin(Y[i][0])**2 )
+    Z = np.array(Zs).reshape(-1, 1)
+    return X, Y, Z
+
+def plot_2d_data(X, Y, Z, title):
+    fig, ax = plt.subplots()
+    plt.scatter(X, Y, c=Z)
+    plt.title(title)
+    plt.axis('equal')
+    plt.show()
+
 def laplace_kernel(diffs, sig_f, len_scale):
     k = sig_f * (np.exp(-len_scale * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))))
+    return k
+def SE_kernel(diffs, sig_f, len_scale):
+    k = sig_f * (np.exp( -(np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) )))/ (2 * len_scale**2)) )
     return k
 
 def create_K_matrix(pos_1, pos_2, sig_f, len_scale):
     pos_1_cols = [ pos_1[:, i] for i in range(pos_1.shape[1])]
     pos_2_cols = [pos_2[:, i] for i in range(pos_2.shape[1])]
     diff_lst = [ pos_1_cols[i][np.newaxis, :] - pos_2_cols[i][:, np.newaxis] for i in range(len(pos_1_cols)) ]
-    vec_K_GPR = laplace_kernel(diff_lst, sig_f, len_scale)
+    # vec_K_GPR = laplace_kernel(diff_lst, sig_f, len_scale)
+    vec_K_GPR = SE_kernel(diff_lst, sig_f, len_scale)
     return vec_K_GPR
 
 def check_symmetric(a, rtol=1e-05, atol=1e-08):
@@ -72,94 +173,119 @@ def compare_eigs(Ksf_Kff_Kfs, K_ss):
     for kss in kss_eigs:
         print(kss)
 
+class Model(torch.nn.Module):
+    def __init__(self, positions, measurements, theta, sigma_y, sigma_f):
+        super().__init__()
+        ''' 
+            Positions, measurements all come in as stacked numpy arrays 
+            like [ [x1,y1,z1,...], [x2,y2,z2,...] ]
+            Theta is np.array with 3 values, to make up the M matrix, [a, c, b] -> [ [a, b], [b, c] ]
+        '''
+        theta_weights = torch.FloatTensor(theta).reshape(len(theta), 1)
+
+        self.pos = torch.FloatTensor(positions).squeeze()
+        self.meas = torch.FloatTensor(measurements)
+        self.sigma_y = sigma_y
+        self.sigma_f = sigma_f
+        self.theta_weights = torch.nn.Parameter(theta_weights, requires_grad=True)
+
+    def nlb(self, theta):
+        """
+            Compute negative lower bound on log marginal likelihood, equations taken from Titsias 2009
+            Input: U is a PyTorch FloatTensor that is stacked as [ [x1,y1,z1,...], [x2,y2,z2,...] ]
+        """
+        M = torch.zeros((2,2))
+        M[0][0] = theta[0]
+        M[0][1] = theta[2]
+        M[1][0] = theta[2]
+        M[1][1] = theta[1]
+
+        K_ff = build_kernel(self.pos, self.pos, M, self.sigma_f)
+        pen_wrong_pred = -(0.5) * self.meas.T @ torch.linalg.inv(K_ff) @ self.meas
+        pen_mod_comp = -(0.5) * torch.log(torch.trace(K_ff))
+        normalization = -0.5 * self.pos.shape[0] * np.log(2 * np.pi)
+        nlml = pen_wrong_pred + pen_mod_comp + normalization
+        return -nlml.squeeze()
+
+    def forward(self):
+        theta = self.theta_weights
+        output = self.nlb(theta)
+        return output
+
+def build_kernel(vec_1, vec_2, M, sig_f):
+    ''' Vecs must come in as [[x1, y1], [x2, y2]...] '''
+    outputs = torch.zeros((vec_1.shape[0], vec_2.shape[0]))
+    for i in range(vec_1.shape[0]):
+        for j in range(vec_2.shape[0]):
+            outputs[i][j] = elliptical_kernel(vec_1[i], vec_2[j], M, sig_f)
+    return outputs
+
+def elliptical_kernel(x1, x2, M, sig_f):
+    return sig_f * torch.exp(-(1/2) * (x1 - x2) @ M @ (x1 - x2).T)
+
+def find_optimized_length_scales():
+    sig_f = 1
+    start, stop, num = 0, 25, 10
+    train_X, train_Y, train_Z = get_2d_data(start, stop, num, train=True)
+    test_X, test_Y, test_Z = get_2d_data(start, stop, num, train=False)
+
+    # plot_2d_data(train_X, train_Y, train_Z, "Train")
+    # plot_2d_data(test_X, test_Y, test_Z, "Test")
+
+    ''' Make positions '''
+    pos = []
+    for x, y in zip(train_X, train_Y):
+        pos.append([x, y])
+    pos = np.array(pos)
+    ''' Make theta '''
+    start_theta = np.array( [0.1, 0.1, 0.05] )
+    m = Model(pos, train_Z, start_theta, 0.1, sig_f)
+
+    optimizer = torch.optim.Adam(m.parameters(), lr=0.01)#lr=0.3)
+    iters = 500
+    losses, all_theta = [], []
+    ''' Early stopping vars '''
+    no_change_epochs = 20
+    change_counter = 0
+    worse_epsilon = 20
+    best_loss = np.inf
+    best_idx = None
+    ''' Early stopping vars '''
+    for i in range(iters):
+        print(f"Optimization iteration: {i}")
+
+        loss = m()
+        loss.backward()
+
+        optimizer.step()
+        optimizer.zero_grad()
+
+        losses.append(loss)
+        all_theta.append(m.theta_weights.detach().clone().numpy())
+        if loss.item() < best_loss:
+            best_loss = loss.item()
+            best_idx = i
+            change_counter = 0
+        else:
+            change_counter += 1
+        if change_counter >= no_change_epochs:  # meaning the best hasn't gotten better in no_change_epochs
+            break  # we exit the loop and do some early stopping because it hasn't gotten better yet
+        if loss.item() >= (best_loss + worse_epsilon):
+            break  # meaning we are just getting too bad to continue so we should break
+
+    print(f"Total number of iterations for optimization: {i}")
+    print(f"Best loss was {best_loss} at iteration {best_idx}")
+
+    losses = [l.item() for l in losses]
+    plt.plot(losses, label='Loss')
+    plt.title("Loss over training")
+    plt.legend()
+    plt.show()
+
 def main_k():
     print(f"--- Top of kernel main ---")
-
-    len_scale_K_ff = 0.7
-    len_scale_K_sf = 0.7
-    len_scale_K_ss = 0.9
-
-    sig_f = 1
-    start, stop, train_num, test_num = 0, 1, 2, 2
-    train_X, train_Y = get_data(start, stop, train_num)
-    train_X[0][0] = train_X[0][0] + np.random.normal(scale=0.05)
-    train_X[1][0] = train_X[1][0] + np.random.normal(scale=0.05)
-    train_Y = np.sin(train_X)
-    test_X, test_Y = get_data(start, stop, test_num)
-    # print(f"train_X: {train_X}")
-
-    # Out of 100000 iteration(s), we found 51754 valid covariance matrices
-    psd_counter = 0
-    iters = 1000
-    for i in range(iters):
-        if i % 100 == 0:
-            print(f"Iteration: {i}")
-        first_rand = random.uniform(0.001, 5)
-        second_rand = random.uniform(0.001, 5)
-        len_scale_K_ff = first_rand
-        len_scale_K_sf = second_rand #first_rand
-        len_scale_K_ss = second_rand
-
-        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 2.338620173077578, 2.338620173077578, 3.3949857315049945
-        # len_scale_K_ff, len_scale_K_sf, len_scale_K_ss = 9.33360412193066, 4.253823809787025, 4.253823809787025
-        # the larger the length scale here the smaller the significance radius
-
-        K_ff = create_K_matrix(train_X, train_X, sig_f, len_scale_K_ff)
-        K_sf = create_K_matrix(train_X, test_X, sig_f, len_scale_K_sf)
-        K_fs = K_sf.T
-        K_ss = create_K_matrix(test_X, test_X, sig_f, len_scale_K_ss)
-
-        mean = K_sf @ np.linalg.inv(K_ff) @ train_Y
-        Ksf_Kff_Kfs = K_sf @ np.linalg.inv(K_ff) @ K_fs
-        cov = K_ss - Ksf_Kff_Kfs
-
-        if False:
-            plotting_all_data(train_X, train_Y, test_X, test_Y, "Sampled Data", "Ground Truth Data", "Data")
-            plot_prediction_comparison(test_X, test_Y, mean)
-            visualize_cov(Ksf_Kff_Kfs, "Ksf_Kff_Kfs")
-            visualize_cov(K_ss, "K_ss")
-            visualize_cov(cov, "Prediction Covariance")
-
-        # print(f"\nChecking Ksf_Kff_Kfs PSD?")
-        Ksf_is_psd = check_if_mat_psd(Ksf_Kff_Kfs, 13)
-        # print(f"\nChecking K_ss PSD?")
-        Kss_is_psd = check_if_mat_psd(K_ss, 13)
-
-        # compare_eigs(Ksf_Kff_Kfs, K_ss)
-
-        # print(f"\nChecking Cov PSD?")
-        cov_is_psd = check_if_mat_psd(cov, 13)
-
-        # print(f"\nChecking Ksf_Kff_Kfs - Cov PSD?")
-        # is_psd = check_if_mat_psd((Ksf_Kff_Kfs - K_ss), 13)
-        # print()
-
-        Ksf_Kff_Kfs_sym = check_symmetric(Ksf_Kff_Kfs)
-        K_ss_sym = check_symmetric(K_ss)
-        cov_sym = check_symmetric(cov)
-        if Ksf_Kff_Kfs_sym and K_ss_sym and cov_sym:
-            pass
-        else:
-            raise Exception("Major problem, one of the three was not symmetric")
-        # print(f"Ksf_Kff_Kfs is it symmetric? {Ksf_Kff_Kfs_sym}")
-        # print(f"K_ss is it symmetric? {K_ss_sym}")
-        # print(f"Cov is it symmetric? {cov_sym}")
-
-        if cov_is_psd:
-            if len_scale_K_ss == len_scale_K_sf and len_scale_K_sf == len_scale_K_ff:  # meaning they are all the same
-                pass
-            else:
-                psd_counter += 1
-                print(f"Cov was PSD at iteration: {i} with length scales (in order) {len_scale_K_ff, len_scale_K_sf, len_scale_K_ss}")
-
-        # if is_psd:
-        #     print(f"The covariance IS PSD with the following length scales")
-        # else:
-        #     print(f"The covariance IS NOT PSD with the following length scales")
-        # print(f"K_ff: {len_scale_K_ff}")
-        # print(f"K_sf: {len_scale_K_sf}")
-        # print(f"K_ss: {len_scale_K_ss}")
-    print(f"Out of {iters} iteration(s), we found {psd_counter} valid covariance matrices")
+    # find_random_length_scales()
+    find_optimized_length_scales()
 
 
 if __name__=='__main__':
