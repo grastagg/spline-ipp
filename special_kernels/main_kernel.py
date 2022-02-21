@@ -174,7 +174,7 @@ def compare_eigs(Ksf_Kff_Kfs, K_ss):
         print(kss)
 
 class Model(torch.nn.Module):
-    def __init__(self, positions, measurements, theta, sigma_y, sigma_f):
+    def __init__(self, positions, measurements, test_points, theta, sigma_y, sigma_f):
         super().__init__()
         ''' 
             Positions, measurements all come in as stacked numpy arrays 
@@ -185,9 +185,11 @@ class Model(torch.nn.Module):
 
         self.pos = torch.FloatTensor(positions).squeeze()
         self.meas = torch.FloatTensor(measurements)
+        self.test_points = torch.FloatTensor(test_points).squeeze()
         self.sigma_y = sigma_y
         self.sigma_f = sigma_f
         self.theta_weights = torch.nn.Parameter(theta_weights, requires_grad=True)
+        self.relu = torch.nn.ReLU()
 
     def nlb(self, theta):
         """
@@ -196,15 +198,35 @@ class Model(torch.nn.Module):
         """
         M = torch.zeros((2,2))
         M[0][0] = theta[0]
-        M[0][1] = theta[2]
-        M[1][0] = theta[2]
+        # M[0][1] = theta[2]
+        # M[1][0] = theta[2]
         M[1][1] = theta[1]
 
         K_ff = build_kernel(self.pos, self.pos, M, self.sigma_f)
+        K_fs = build_kernel(self.pos, self.test_points, M, self.sigma_f)
+        K_sf = K_fs.T
+        K_ss = build_kernel(self.test_points, self.test_points, M, self.sigma_f)
+        Ksf_Kff_Kfs = K_sf @ torch.linalg.inv(K_ff) @ K_fs
+        Ksf_Kff_Kfs_trace = torch.trace(Ksf_Kff_Kfs)
+        Kss_trace = torch.trace(K_ss)
+        psd_trace_loss = self.relu(Ksf_Kff_Kfs_trace - Kss_trace)
+
+        # Ksf_Kff_Kfs_det = torch.linalg.det(Ksf_Kff_Kfs)
+        # Kss_det = torch.linalg.det(Ksf_Kff_Kfs)
+        # psd_det_loss = self.relu(Ksf_Kff_Kfs_det - Kss_det)
+
+        total_psd_loss = psd_trace_loss # + psd_det_loss
+
+        # print(f"PSD Det Loss: {psd_det_loss}\tKss det: {Kss_det}\tKsf_Kff_kfs_det: {Ksf_Kff_Kfs_det}")
+        # print(f"PSD Trace Loss: {psd_trace_loss}\tTrace Diff: {Ksf_Kff_Kfs_trace - Kss_trace}")
+        # print(f"Total PSD Loss: {total_psd_loss}")
+
         pen_wrong_pred = -(0.5) * self.meas.T @ torch.linalg.inv(K_ff) @ self.meas
         pen_mod_comp = -(0.5) * torch.log(torch.trace(K_ff))
         normalization = -0.5 * self.pos.shape[0] * np.log(2 * np.pi)
-        nlml = pen_wrong_pred + pen_mod_comp + normalization
+        nlml = pen_wrong_pred + pen_mod_comp + normalization - total_psd_loss
+        # nlml = -total_psd_loss
+
         return -nlml.squeeze()
 
     def forward(self):
@@ -214,14 +236,29 @@ class Model(torch.nn.Module):
 
 def build_kernel(vec_1, vec_2, M, sig_f):
     ''' Vecs must come in as [[x1, y1], [x2, y2]...] '''
-    outputs = torch.zeros((vec_1.shape[0], vec_2.shape[0]))
-    for i in range(vec_1.shape[0]):
-        for j in range(vec_2.shape[0]):
-            outputs[i][j] = elliptical_kernel(vec_1[i], vec_2[j], M, sig_f)
-    return outputs
+    diffs = (vec_1[None, ...] - vec_2[:, None, :]).reshape((vec_1.shape[0] * vec_2.shape[0]), vec_1.shape[-1])  # shape is n**2 x dim
+    prior_l = diffs @ M
+    multed = torch.sum(prior_l * diffs, dim=1)
+    final = multed.reshape(vec_1.shape[0], vec_2.shape[0])
+    return sig_f * torch.exp(-(1 / 2) * (final))
+    # maybe = faster_elliptical_kernel(all_diffs, M, sig_f)
+    # return maybe
 
 def elliptical_kernel(x1, x2, M, sig_f):
     return sig_f * torch.exp(-(1/2) * (x1 - x2) @ M @ (x1 - x2).T)
+
+def faster_elliptical_kernel(diffs, M, sig_f):
+    prior_l = diffs @ M
+    multed = torch.sum(prior_l * diffs, dim=1)
+    final = multed.reshape(int(np.sqrt(prior_l.shape[0])), int(np.sqrt(prior_l.shape[0])))
+    return sig_f * torch.exp(-(1 / 2) * ( final ))
+
+def elliptic_kernel(vec_1, vec_2, sig_f, M):
+    diffs = (vec_1[None, ...] - vec_2[:, None, :]).reshape((vec_1.shape[0] * vec_2.shape[0]), vec_1.shape[-1])  # shape is n**2 x dim
+    prior_l = diffs @ M
+    multed = np.sum(prior_l * diffs, axis=1)
+    final = multed.reshape(vec_1.shape[0], vec_2.shape[0])
+    return sig_f * np.exp(-(1 / 2) * (final))
 
 def find_optimized_length_scales():
     sig_f = 1
@@ -237,22 +274,28 @@ def find_optimized_length_scales():
     for x, y in zip(train_X, train_Y):
         pos.append([x, y])
     pos = np.array(pos)
+    test_points = []
+    for x, y in zip(test_X, test_Y):
+        test_points.append([x, y])
+    test_points = np.array(test_points)
     ''' Make theta '''
-    start_theta = np.array( [0.1, 0.1, 0.05] )
-    m = Model(pos, train_Z, start_theta, 0.1, sig_f)
+    # start_theta = np.array( [0.1, 0.1, 0.05] )
+    start_theta = np.array([0.1, 0.1])
+    m = Model(pos, train_Z, test_points, start_theta, 0.1, sig_f)
 
     optimizer = torch.optim.Adam(m.parameters(), lr=0.01)#lr=0.3)
-    iters = 500
+    iters = 10000
     losses, all_theta = [], []
     ''' Early stopping vars '''
-    no_change_epochs = 20
+    no_change_epochs = 50
     change_counter = 0
-    worse_epsilon = 20
+    worse_epsilon = 50
     best_loss = np.inf
     best_idx = None
     ''' Early stopping vars '''
     for i in range(iters):
-        print(f"Optimization iteration: {i}")
+        if i % 1000 == 0:
+            print(f"Optimization iteration: {i}")
 
         loss = m()
         loss.backward()
@@ -275,17 +318,63 @@ def find_optimized_length_scales():
 
     print(f"Total number of iterations for optimization: {i}")
     print(f"Best loss was {best_loss} at iteration {best_idx}")
+    print(f"Best theta: {all_theta[best_idx]}")
+
+    # opt_M = np.array([ [all_theta[best_idx][0][0], all_theta[best_idx][2][0]], [all_theta[best_idx][2][0], all_theta[best_idx][1][0]] ])
+    opt_M = np.array([[all_theta[best_idx][0][0], 0],
+                      [0, all_theta[best_idx][1][0]]])
+    is_psd = check_if_mat_psd(opt_M, 13)
+    print(f"matrix M output is psd: {is_psd}")
+    print(f"Matrix M:\n{opt_M}")
+    '''
+        Matrix M:
+        [[ 1.3366697  -0.12234474]
+         [-0.12234474  0.08760289]]
+         
+         [[11.337394   -0.13586769]
+          [-0.13586769  0.03981906]]
+    '''
 
     losses = [l.item() for l in losses]
-    plt.plot(losses, label='Loss')
-    plt.title("Loss over training")
-    plt.legend()
-    plt.show()
+    if True:
+        plt.plot(losses, label='Loss')
+        plt.title("Loss over training")
+        plt.legend()
+        plt.show()
+
+    train_xy = np.concatenate((train_X, train_Y), axis=1)
+    test_xy = np.concatenate((test_X, test_Y), axis=1)
+    K_ff = elliptic_kernel(train_xy, train_xy, sig_f, opt_M)
+    K_fs = elliptic_kernel(train_xy, test_xy, sig_f, opt_M)
+    K_sf = K_fs.T
+    K_ss = elliptic_kernel(test_xy, test_xy, sig_f, opt_M)
+
+    mean = K_sf @ np.linalg.inv(K_ff) @ train_Z
+    Ksf_Kff_Kfs = K_sf @ np.linalg.inv(K_ff) @ K_fs
+    cov = K_ss - Ksf_Kff_Kfs
+
+    if False:
+        visualize_cov(Ksf_Kff_Kfs, "Ksf_Kff_Kfs")
+        visualize_cov(K_ss, "K_ss")
+        visualize_cov(cov, "Prediction Covariance")
+
+    Ksf_is_psd = check_if_mat_psd(Ksf_Kff_Kfs, 13)
+    Kss_is_psd = check_if_mat_psd(K_ss, 13)
+    cov_is_psd = check_if_mat_psd(cov, 13)
+    print(f"Ksf is psd: {Ksf_is_psd}")
+    print(f"Kss is psd: {Kss_is_psd}")
+    print(f"Cov is psd: {cov_is_psd}")
+
+    mse = ((test_Z - mean)**2).mean(axis=0)
+    print(f"MSE of prediction: {mse}")
+
+
+    return opt_M
 
 def main_k():
     print(f"--- Top of kernel main ---")
     # find_random_length_scales()
-    find_optimized_length_scales()
+    best_M = find_optimized_length_scales()
 
 
 if __name__=='__main__':
