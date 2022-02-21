@@ -107,7 +107,7 @@ class Efficient_Agent:
             then modified so that it can send new information next timestep. It is modified
             based off information saved in the rec_map variable.
         '''
-        self.all_my_Lambda = []
+        self.all_my_Lambda, self.timestep_Lambdas, self.received_pings, self.query_dict, self.received_queries = [], {}, [], {}, []
         self.query_for_me = False
         self.other_Z, self.other_u, self.other_m, self.other_Lambda, self.send_map, self.rec_map = {}, {}, {}, {}, {}, {}
         self.models_to_query = {}  # dictionary of which models to query from who

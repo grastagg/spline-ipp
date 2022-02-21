@@ -24,6 +24,7 @@ from multiplex.multi_main import multiplexing_option
 from multiplex.server_of_socketserver import start_stuff
 from utils import get_params, adjust_params, add_agent_dirs
 from semi_sparse.semi_sparse_main import semi_sparse_main_method
+from Messages.message_logic import logic_send_information_between_agents
 from centralized.main_centralized import centralized_main, update_centralized_models
 from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
     decentralized_predictions, SGPR_re_clustering_check
@@ -153,7 +154,8 @@ def main(p, lock=None):
             if p['use_multiplexing']:
                 agents, sparse_models, my_file_size = multiplexing_option(agents, sparse_models, my_file_size, p)
             else:
-                agents, sparse_models = send_information_between_agents(agents, sparse_models, p)
+                # agents, sparse_models = send_information_between_agents(agents, sparse_models, p)
+                agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
 
             agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
 
