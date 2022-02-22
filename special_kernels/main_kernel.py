@@ -375,6 +375,66 @@ def main_k():
     print(f"--- Top of kernel main ---")
     # find_random_length_scales()
     best_M = find_optimized_length_scales()
+    return
+    import time
+    from sklearn.gaussian_process import GaussianProcessRegressor
+    from sklearn.gaussian_process.kernels import RBF, ConstantKernel, WhiteKernel
+
+    np.random.seed(315)
+    start, stop, num = 0, 25, 100
+    train_X, train_Y, train_Z = get_2d_data(start, stop, num, train=True)
+    train = np.concatenate((train_X, train_Y), axis=1)
+    test_X, test_Y, test_Z = get_2d_data(start, stop, num, train=False)
+    test = np.concatenate((test_X, test_Y), axis=1)
+
+    # design_matrix = np.array([ [0.1, 0.1], [0.1, 0.1] ])
+    design_matrix = np.array([0.1, 0.1])
+    kernel = RBF(design_matrix)
+
+    gp = GaussianProcessRegressor(kernel=kernel, n_restarts_optimizer=1)
+
+    print("initial params")
+    params = gp.get_params()
+    print(params)
+
+    print('\nTraining...')
+    t = time.time()
+    gp = gp.fit(train, train_Z)
+    elapsed = time.time() - t
+    print(f"elapsed time: {elapsed}\n")
+
+    score = gp.score(test, test_Z)
+    print(f"score: {score}")
+
+    print("\nlearned kernel params")
+    print(gp.kernel_.get_params())
+
+    K_ff = gp.kernel(train)
+    K_sf = gp.kernel(test, train)
+    K_ss = gp.kernel(test)
+    cov = K_ss - K_sf @ np.linalg.inv(K_ff) @ K_sf.T
+    is_psd = check_if_mat_psd(cov, 13)
+    print(f"Cov was psd: {is_psd}")
+
+    '''
+        nr = 1
+        Training...
+        elapsed time: 0.06752610206604004
+        
+        score: 0.9992592438013176
+        
+        learned kernel params
+        {'length_scale': array([0.61799445, 8.69814444]), 'length_scale_bounds': (1e-05, 100000.0)}
+        
+        nr = 10
+        Training...
+        elapsed time: 0.08167409896850586
+        
+        score: 0.9992884027889855
+        
+        learned kernel params
+        {'length_scale': array([0.52077039, 8.69649795]), 'length_scale_bounds': (1e-05, 100000.0)}
+    '''
 
 
 if __name__=='__main__':

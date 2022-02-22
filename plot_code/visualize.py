@@ -1420,18 +1420,19 @@ def agent_message_size_per_time_step(agents, p):
     plt.ylabel("Total KB")
     plt.title("Message Sharing Memory Size Per Timestep (Throughput)")
     plt.show()
-
-    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
-    fig, ax = plt.subplots()
-    for i, agent in enumerate(agents):
-        lab = "Agent: " + str(agent.id)
-        x_vals = [num for num in range(len(agent.my_mem_per_time))]
-        plt.plot(x_vals, agent.my_mem_per_time, label=lab, color=colors[i])
-    plt.legend()
-    plt.xlabel("Timesteps")
-    plt.ylabel("Total KB")
-    plt.title("Message Sharing Memory Size Per Timestep (Throughput) for SELF Model")
-    plt.show()
+    # return
+    #
+    # colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    # fig, ax = plt.subplots()
+    # for i, agent in enumerate(agents):
+    #     lab = "Agent: " + str(agent.id)
+    #     x_vals = [num for num in range(len(agent.my_mem_per_time))]
+    #     plt.plot(x_vals, agent.my_mem_per_time, label=lab, color=colors[i])
+    # plt.legend()
+    # plt.xlabel("Timesteps")
+    # plt.ylabel("Total KB")
+    # plt.title("Message Sharing Memory Size Per Timestep (Throughput) for SELF Model")
+    # plt.show()
 
 def agent_message_sending_memory(agents, p):
     colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
@@ -1452,6 +1453,24 @@ def agent_message_sending_memory(agents, p):
     fig.text(0.04, 0.5, "KB", va='center', rotation='vertical')
 
     plt.show()
+
+from scipy import spatial
+def c_dist(l1,l2):
+    return spatial.distance.cdist(l1,l2)
+def plot_pair_dists(pairs, agent):
+    title_ = "Agent " + str(agent.id) + " Pairwise Distances"
+    sns.set_style(style='darkgrid', rc={'axes.facecolor': '.9', 'grid.color': '.8'})
+    sns.set_palette(palette='deep')
+    fig, ax = plt.subplots()
+    sns.heatmap(data=pairs, cmap='Blues')
+    plt.title(title_)
+    plt.show()
+    print(f"done")
+
+def pairwise_distances(agents, p):
+    for agent in agents:
+        pairs = c_dist(np.array(agent.all_r), np.array(agent.all_r))
+        plot_pair_dists(pairs, agent)
 
 def plot_inducing_points(agents, sparse_models, sig_rad, p):
     colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']

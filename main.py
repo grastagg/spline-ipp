@@ -35,7 +35,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
     visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory, \
-    agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps
+    agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps, pairwise_distances
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -43,7 +43,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
     initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
-    write_to_tensorboard, analyze_Lambda_matrices
+    write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad
 
 
 # # -------------- MULTI-THREADING --------------
@@ -98,6 +98,8 @@ def main(p, lock=None):
 
     ''' Calculate length scale circle of significance radius '''
     significance_factor, length_scale, sigma_f, p['sig_radius'] = determine_sig_rad(p)
+    sig_rad = special_determine_sig_rad(0.1, p['length_scale'], p['sigma_f'])  #(sig_factor, length_scale, sig_f)
+    print(f"Sig rad: {sig_rad}")
 
     ''' Initialize Path Planning for the LawnMower option '''
     lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
@@ -226,6 +228,7 @@ def main(p, lock=None):
         # modded_sigma_3_a1(agents, p)
 
     ''' Here we analyze the lists of Lambda matrices for each matrix to determine how much they change over time '''
+    pairwise_distances(agents, p)
     analyze_Lambda_matrices(agents, p)
     for agent in agents:
         print(f"Agent {agent.id} clustered at timestep(s):\n{agent.clustered_at}")

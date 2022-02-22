@@ -26,22 +26,38 @@ np.set_printoptions(threshold=100000)
 285, 281, 281, 279, 279, 279, 279, 346, 346, 346, 346, 351, 361]
 '''
 
+def check_if_mat_psd(mat, places):
+    eigs = np.linalg.eigvals(mat).round(places)  # rounding for those eigs that are negatively small
+    is_psd = np.all(eigs >= 0)
+    return is_psd
+
+
 ''' Start of covariance comparisons '''
 def analyze_Lambda_matrices(agents, p):
     change_threshold = 1e-05
     for agent in agents:
         all_below, all_over = [], []
         # pairwise = [count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, p) for Lambda in agent.all_my_Lambda]
-        for Lambda in agent.all_my_Lambda:
-            below, over = count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, change_threshold, p)
+        for i, Lambda in enumerate(agent.all_my_Lambda):
+            is_psd = check_if_mat_psd(Lambda, 13)
+            if is_psd:
+                pass
+            else:
+                raise Exception("Lambda was NOT PSD!")
+            below, over = count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, change_threshold, i, p)
             all_below.append(below)
             all_over.append(over)
         plot_all_below(all_below, agent.id, change_threshold)
         # print(f"Agent {agent.id} clustered at timestep(s):\n{agent.clustered_at}")
 
-def count_changed_Lambda_vals(Lambda, all_Lambda, change_threshold, p):
+# from sklearn import covariance
+# # sklearn.covariance.graphical_lasso
+def count_changed_Lambda_vals(Lambda, all_Lambda, change_threshold, iter, p):
     total_below, total_over = [], []
-    for L in all_Lambda:
+    # cov, precision = covariance.graphical_lasso(Lambda, 0.1)
+    # print(f'dang')
+
+    for jk, L in enumerate(all_Lambda):
         counter = 0
         smaller, larger = determine_Lambda_size(Lambda, L)
         sub_matrix = larger[0:smaller.shape[0], 0:smaller.shape[0]]
@@ -50,6 +66,9 @@ def count_changed_Lambda_vals(Lambda, all_Lambda, change_threshold, p):
         over = np.count_nonzero(diff > change_threshold)
         total_below.append(below)
         total_over.append(over)
+    if iter == (len(all_Lambda) - 1):  # last one
+        diff = np.abs(all_Lambda[-1] - all_Lambda[-2])
+        plot_all_below(diff, 23, "Diff of last two matrices")
     return total_below, total_over
 
 def determine_Lambda_size(Lambda, L):
@@ -247,6 +266,11 @@ def determine_sig_rad(p):
     sig_rad = (np.log(significance_factor) / (sigma_f * -length_scale))
     print(f"Significance Radius: {sig_rad}")
     return significance_factor, length_scale, sigma_f, sig_rad
+
+def special_determine_sig_rad(sig_factor, length_scale, sig_f):
+    ''' Determine the significance radius given the sig factor and length scale and sigma_f '''
+    sig_rad = (np.log(sig_factor) / (sig_f * -length_scale))
+    return sig_rad
 
 def get_cfp(p):
     cfp = None

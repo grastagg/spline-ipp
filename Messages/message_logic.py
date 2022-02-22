@@ -33,7 +33,7 @@ def perform_ping(agents, p):
         agent.running_time += (time.time() - a_start)
     return agents
 
-def query_neighbors(agents, p):
+def query_neighbors(agents, p):  # TODO remember to add in the timesteps for this case...because we need to start sending small Lambdas!
     for i, agent in enumerate(agents):
         a_start = time.time()
 
@@ -66,6 +66,40 @@ def query_neighbors(agents, p):
         agent.running_time += (time.time() - a_start)
     return agents
 
+def send_queried_messages(agents, sparse_models, p):
+    for i, ag in enumerate(agents):
+        a_start = time.time()
+        memory_count = 0
+        s_m = sparse_models[i]
+        # This is creating a list for the current timestep that records messages sent, list of dicts
+        ag.sent_record.append({})
+
+
+        # Group messages by model to send, and then send to appropriate agents
+        sending_dict = {}  # dict where the key is the model number to send and the value is a list who to send to
+        for q in ag.received_queries:
+            for m in q.query:  # loop through all the models that were queried to us
+                if m in sending_dict.keys():  # meaning the model is already in the sending dict we just need to add sender id
+                    sending_dict[m].append(q.sender_id)
+                else:
+                    sending_dict[m] = [q.sender_id]
+        for m in sending_dict:  # loop through each model, value is list of agent ids to send to
+            ''' note that agent.other_* are dicts with keys for whose model they are and then the model as the value '''
+            if m == i:  # send my own model
+                ag.last_sent_Z, ag.last_sent_m, ag.last_sent_Lambda, ag.last_sent_timestamp = s_m.inducing_points, s_m.all_m, s_m.Lambda, a_start
+                ag.timestep_Lambdas[a_start] = s_m.Lambda
+                message = Message_Package(ag.id, a_start, ag.id, s_m.inducing_points, s_m.all_m, s_m.Lambda)
+            else:
+                message = Message_Package(ag.id, ag.all_timestamps[m], m, ag.other_Z[m], ag.other_m[m], ag.other_Lambda[m])
+            for oa in sending_dict[m]:  # loop through all agents to send to
+                agents[oa].received_messages.append(message)
+                # ag.sent_record[-1][oa].append(m)  # records the model sent to oa  # TODO figure this stupid sent record out
+                memory_count += message.k_bytes
+
+        ag.memory_list.append(memory_count)
+        ag.running_time += (time.time() - a_start)
+    return agents
+
 def logic_send_information_between_agents(agents, sparse_models, p):
     ''' Following message sending protocol, 4 step process outlined in Lucid chart diagram '''
 
@@ -79,87 +113,17 @@ def logic_send_information_between_agents(agents, sparse_models, p):
 
     # todo: continue, looks like steps 1 and 2 are working well though, we know what everyone has and what everyone is asking for
 
+    ''' Step 3: Loop through all queried messages and send what was queried to those who asked '''
+    agents = send_queried_messages(agents, sparse_models, p)
 
-    for i, agent in enumerate(agents):
-        a_start = time.time()
+    for agent in agents:  # resetting these for next timestep
+        agent.received_pings, agent.received_queries = [], []
 
-        ''' Memory recording variables '''
-        memory_count = 0  # used to total up all bytes for the messages being sent
-        agent.memory_list.append(memory_count)  # save this off just in case we don't send any messages
-        agent.my_mem.append(memory_count)
+    for agent in agents:
+        if p['counter_'] > 0:
+            total_KB_per_time = sum(agent.memory_list) / len(agent.memory_list)
+            # my_KB_per_time = sum(agent.my_mem) / len(agent.my_mem)
+            agent.mem_per_time.append(total_KB_per_time)
+            # agent.my_mem_per_time.append(my_KB_per_time)
 
-        sparse_mod = sparse_models[i]
-        my_timestep = time.time()  # this is the official timestep
-
-        ''' Compare the current model to the last model for self to check for event triggering'''
-        changed_enough = compare_models(agent, sparse_mod.inducing_points, sparse_mod.all_m, sparse_mod.Lambda,
-                                        agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, p, method='bhatta')
-
-        if changed_enough:  # we only update this when changed_enough is True
-            ''' Save off last sent information to self so we can compare for event triggering '''
-            agent.last_sent_Z = sparse_mod.inducing_points
-            agent.last_sent_m = sparse_mod.all_m
-            agent.last_sent_Lambda = sparse_mod.Lambda
-            agent.last_sent_timestamp = my_timestep
-
-        ''' Create known models dictionary for query feature '''
-        known_models = {agent.id: agent.last_sent_timestamp}  # we know about ourselves
-        for key in agent.send_map.keys():
-            known_models[key] = agent.send_map[key][0]  # [0] pulls out timestamp
-
-        # This is creating a list for the current timestep that records messages sent, list of dicts
-        agent.sent_record.append({})
-
-        for ii, oa in enumerate(agents):
-            if i == ii:  # skip self agent
-                continue
-            else:
-                neighbor_bool = check_if_agents_in_neighborhood(agent.current_position, oa.current_position, p)
-                if neighbor_bool:  # meaning they can pass messages to each other
-
-                    agent.sent_record[-1][ii] = []  # add list as key to dict [ii]
-
-                    ''' Query list '''
-                    query_list = []
-                    for query_key in agent.models_to_query.keys():
-                        query_list.append(
-                            query_key)  # this version forces us to include queries as a broadcast, not a directed message
-                        # if agent.models_to_query[query_key] == ii: # meaning the current other agent is in our query list
-                        #     query_list.append(query_key)
-                    ''' Query list '''
-
-                    for key in agent.send_map:
-                        timestamp, send_bool = agent.send_map[key]
-                        if send_bool:  # meaning agent needs to send the information
-                            # print(f"Agent {i} is sending model id {key} to agent {ii} because in neighborhood and send bool true -----")
-                            ''' Message_Package signature: sender_id, timestamp, model_id, Z, m, Lambda '''
-                            message = Message_Package(agent.id, timestamp, key, agent.other_Z[key],
-                                                      agent.other_m[key], agent.other_Lambda[key], known_models,
-                                                      query_list)
-                            oa.received_messages.append(message)
-                            agent.sent_record[-1][ii].append(key)  # records the model sent to ii
-                            if record_memory:  # if this is the first time sending the message record the bytes
-                                memory_count += message.k_bytes
-
-                    if changed_enough:  # meaning the current agent's model has changed enough to warrant sending
-                        # print(f"Agent {i} is sending self to agent {ii} because changed_enough is TRUE @@@@@@@@@@@@@@@")
-                        ''' Send self information to all in neighborhood each time no matter what '''
-                        message = Message_Package(agent.id, my_timestep, agent.id, sparse_mod.inducing_points,
-                                                  sparse_mod.all_m, sparse_mod.Lambda, known_models, query_list)
-                        oa.received_messages.append(message)
-                        agent.sent_record[-1][ii].append(agent.id)  # records the model sent to ii
-                        if record_memory:  # if this is the first time sending the message record the bytes
-                            memory_count += message.k_bytes
-                            agent.my_mem[-1] = message.k_bytes
-                        ''' Save off last sent information to self so we can compare for event triggering '''
-                    if record_memory:
-                        agent.memory_list[-1] = memory_count  # save off the agent's total memory broadcasted
-                    record_memory = False  # don't record memory anymore
-
-
-                else:
-                    pass
-                    # print(f"--- Agent {i} and Agent {ii} are not close enough to pass messages ---")
-        agent.running_time += (time.time() - a_start)
-
-    agents = update_send_maps(agents)
+    return agents, sparse_models
