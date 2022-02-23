@@ -284,7 +284,7 @@ def get_params():
     # NCI Ints
     parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=-1)
     # Sparse Ints
-    parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=5)
+    parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=10)
     # --------- MULTIPLEXING
     parser.add_argument('--host', type=str, help='Host for connections', default='127.0.0.1')
     parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')

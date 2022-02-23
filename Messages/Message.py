@@ -32,7 +32,10 @@ class Message_Package:
         # byte_counter += sum([sys.getsizeof(q) for q in self.querying])
         byte_counter += self.get_np_size(self.Z_values)
         byte_counter += self.get_np_size(self.m_values)
-        byte_counter += self.get_np_size(self.Lambda)
+        if self.reduced_Lambs:
+            byte_counter += 4 * sum(len(row) for row in self.Lambda)
+        else:
+            byte_counter += self.get_np_size(self.Lambda)
         return byte_counter
 
     def get_np_size(self, np_in):

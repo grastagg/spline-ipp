@@ -321,6 +321,9 @@ def SGPR_re_clustering_check(agents, sparse_models, p):
             a_start = time.time()
             # TIME
 
+            # update agent variable of if we clustered last time
+            agent.clustered_last_timestep = False
+
             if agent.re_cluster_next:
                 agent.re_cluster_next = False
             else:
@@ -345,6 +348,7 @@ def SGPR_re_clustering_check(agents, sparse_models, p):
                 # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                 # sparse_mod.optimize_params_and_inducing()
                 agent.clustered_at.append(p['counter_'])
+                agent.clustered_last_timestep = True
                 sparse_mod.optimize_params_and_inducing(seeds=centers)
 
             # TIME

@@ -11,17 +11,26 @@ from clustering.cluster_positions import cluster_past_positions
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 from sparse.dec_sgpr_main import compare_models, update_send_maps, check_if_agents_in_neighborhood
 
+# def get_known_models(agent):
+#     ''' Create known models dictionary for query feature '''
+#     known_models = {agent.id: agent.last_sent_timestamp}
+#     for key in agent.send_map.keys():
+#         known_models[key] = agent.send_map[key][0]  # pulls out timestamp
+#     return known_models
+
 def get_known_models(agent):
     ''' Create known models dictionary for query feature '''
     known_models = {agent.id: agent.last_sent_timestamp}
-    for key in agent.send_map.keys():
-        known_models[key] = agent.send_map[key][0]  # pulls out timestamp
+    for key in agent.all_timestamps.keys():  # model_id is the key, value is max timestamp known to us
+        known_models[key] = agent.all_timestamps[key]  # pulls out timestamp
     return known_models
 
 def perform_ping(agents, p):
     for i, agent in enumerate(agents):
         a_start = time.time()
 
+        if agent.clustered_last_timestep:  # meaning we just re-clustered last time step so this is following protocol #?
+            agent.last_sent_timestamp = a_start  # we do this so we can get them to query us, we tell them we have a newer model to send out
         ping = Ping(agent.id, get_known_models(agent))
         for ii, oa in enumerate(agents):  # loop through all other agents try to ping them
             if i == ii:  # ourselves
@@ -94,17 +103,20 @@ def send_queried_messages(agents, sparse_models, p):
                     else:
                         their_Lambda = ag.timestep_Lambdas[their_timestamp]
                 else:
-                    timestamp = ag.all_timestamps[m]
+                    timestamp = ag.all_timestamps[m]  # agent records which timestamp they have for model m
                     i_points, m_preds, Lamb = ag.other_Z[m], ag.other_m[m], ag.other_Lambda[m]
                     if their_timestamp == 0:
                         their_Lambda = None
                     else:
-                        their_Lambda = ag.other_timestep_Lambdas[m][their_timestamp]
+                        if their_timestamp in ag.other_timestep_Lambdas[m].keys():  # meaning we have a copy of the Lambda that they have right now
+                            their_Lambda = ag.other_timestep_Lambdas[m][their_timestamp]
+                        else:  # we don't know which Lambda they currently have because we won't have a perfect record of their Lambda history for model m
+                            their_Lambda = None
 
                 L_size = Lamb.shape
 
                 ''' Reduction of Lambda if True or efficient covariance matrix collapse if False '''
-                if p['reduce_Lambdas'] and type(their_Lambda) is not np.ndarray:
+                if p['reduce_Lambdas'] and type(their_Lambda) is np.ndarray:
                     if Lamb.shape[0] < their_Lambda.shape[0]:  # this case happens if for some reason we get a smaller number of inducing points later
                         Lamb = efficient_cov(Lamb)  # just screw it and send it efficiently
                         reduce_bool = False
@@ -156,27 +168,40 @@ def send_queried_messages(agents, sparse_models, p):
 def check_symmetric(a, tol=1e-8):
     return np.all(np.abs(a - a.T) < tol)
 
+# def expand_collapsed_symmetric(vector, size_):
+#     '''
+#     vector: comes in as a single row which is only one of the corners of the full symmetric matrices
+#     size_: tuple that shows what the full symmetric size will be after expansion
+#     '''
+#     mat = np.zeros(size_)
+#     counter = 0
+#     for i in range(size_[0]):
+#         for j in range(i, size_[1]): # this way we only loop through the indices we need...skip the other half
+#             mat[i][j] = vector[counter]
+#             counter += 1
+#     expanded = mat.transpose() + mat
+#     np.fill_diagonal(expanded, mat.diagonal())
+#     return expanded
 def expand_collapsed_symmetric(vector, size_):
     '''
-    vector: comes in as a single row which is only one of the corners of the full symmetric matrices
-    size_: tuple that shows what the full symmetric size will be after expansion
+        vector: comes in as a single np.array row vector which is upper triangular of the full symmetric matrix
+        size_: tuple that shows what the full symmetric size will be after expansion
     '''
-    mat = np.zeros(size_)
-    counter = 0
-    for i in range(size_[0]):
-        for j in range(i, size_[1]): # this way we only loop through the indices we need...skip the other half
-            mat[i][j] = vector[counter]
-            counter += 1
-    expanded = mat.transpose() + mat
-    np.fill_diagonal(expanded, mat.diagonal())
-    return expanded
+    X = np.zeros(size_)
+    X[np.triu_indices(X.shape[0], k=0)] = vector
+    X = X + X.T - np.diag(np.diag(X))
+    return X
 
 def efficient_cov(Lambda):
-    assert check_symmetric(Lambda)
-    rows = np.asarray([])
-    for i, row in enumerate(Lambda):
-        rows = np.concatenate((rows, row[i:]), axis=0)
-    return rows
+    ''' Creates upper triangular matrix but comes out as single row np.array '''
+    return Lambda[np.triu_indices(Lambda.shape[0], k=0)]
+
+# def efficient_cov(Lambda):
+#     assert check_symmetric(Lambda)
+#     rows = np.asarray([])
+#     for i, row in enumerate(Lambda):
+#         rows = np.concatenate((rows, row[i:]), axis=0)
+#     return rows
 
 def reduce_Lambdas(Lambda, their_Lambda, p):
     '''
@@ -202,14 +227,14 @@ def reduce_Lambdas(Lambda, their_Lambda, p):
         if below == row.shape[0]:  # meaning that all entries in the row are below the threshold change value
             send_lst.append( [] )  # don't send anything because the agent on the other end can keep what they have
         else:
-            send_lst.append( smallify_row(row, (i+1)) )
+            send_lst.append( smallify_row(Lambda[i], (i+1)) )
             ''' ^^ the agent on the other end should replace their row with this one after un-smallifying it '''
 
     ''' Send added rows from our bigger Lambda, they'll need all of them because they haven't ever seen them '''
     shape_diff = Lambda.shape[0] - their_Lambda.shape[0]
     for i in range(shape_diff):
         idx = (shape_diff - i)
-        send_lst.append( smallify_row( Lambda[-idx], (Lambda.shape[0] - idx) ) )  # TODO check the indexing here
+        send_lst.append( smallify_row( Lambda[-idx], (Lambda.shape[0] - idx + 1) ) )
     return send_lst
 
 def smallify_row(row, num):
@@ -234,14 +259,24 @@ def expand_Lambdas(Lambda_in, final_size, og_Lambda, p):
         returns np.array of 2D matrix of the final Lambda
     '''
     final_L = []
-    # IMPORTANT: this isn't right, I am hitting issues with making it a symmetric matrix again....
     for i, row in enumerate(Lambda_in):
         if len(row) == 0:  # meaning we just keep what was there from og Lambda
-            final_L.append( og_Lambda[i] )  # grabs correct row from original Lambda
+            final_L.append(smallify_row( og_Lambda[i], (i+1) ) ) # grabs correct row from original Lambda
         else:  # the receiving agent needs to replace its og_Lambda with what was sent to us
-            final_L.append( un_smallify_row(row, (2*i + 1)) )
-
-    return np.array(final_L)
+            final_L.append(row)
+    ''' Build a full matrix that will hold lower triangular values and 0 everywhere else (upper not including diag) '''
+    lower_tri = []
+    for iter, row in enumerate(final_L):
+        lower_tri.append([])
+        for i in range(final_size[0]):  # loop through the 1D of final mat size
+            if i < len(row):
+                lower_tri[iter].append(row[i])
+            else:
+                lower_tri[iter].append(0)
+    low_tri = np.array(lower_tri)
+    upper = low_tri.T
+    efficient_upper = efficient_cov(upper)
+    return expand_collapsed_symmetric(efficient_upper, final_size)
 
 def update_agents_from_messages(agents, p):
     for agent in agents:
@@ -251,6 +286,7 @@ def update_agents_from_messages(agents, p):
             was_Lambda_reduced = message.reduced_Lambs
             agent.other_Z[message.model_id] = message.Z_values
             agent.other_m[message.model_id] = message.m_values
+            agent.all_timestamps[message.model_id] = message.timestamp
             ''' Expand Lambda if it was reduced '''
             if was_Lambda_reduced:
                 agent.other_Lambda[message.model_id] = expand_Lambdas(message.Lambda, message.Lamb_size, agent.other_Lambda[message.model_id], p)
@@ -263,6 +299,8 @@ def update_agents_from_messages(agents, p):
                 agent.other_timestep_Lambdas[message.model_id] = {message.timestamp: agent.other_Lambda[message.model_id]}
 
     return agents
+
+
 
 def logic_send_information_between_agents(agents, sparse_models, p):
     ''' Following message sending protocol, 4 step process outlined in Lucid chart diagram '''

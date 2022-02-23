@@ -109,7 +109,7 @@ class Efficient_Agent:
         '''
         self.all_my_Lambda, self.timestep_Lambdas, self.received_pings, self.query_dict, self.received_queries = [], {}, [], {}, []
         self.other_timestep_Lambdas = {}
-        self.query_for_me = False
+        self.query_for_me, self.clustered_last_timestep = False, False
         self.all_timestamps = {}  # key is agent id, value is timestamp
         self.other_Z, self.other_u, self.other_m, self.other_Lambda, self.send_map, self.rec_map = {}, {}, {}, {}, {}, {}
         self.models_to_query = {}  # dictionary of which models to query from who

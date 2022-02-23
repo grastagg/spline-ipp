@@ -163,6 +163,10 @@ def main(p, lock=None):
 
         agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
 
+        print(f"sparse_models[0].Lambda.shape: {sparse_models[0].Lambda.shape}\tsparse_models[0].inducing_points.shape: {sparse_models[0].inducing_points.shape}")
+        print(f"sparse_models[1].Lambda.shape: {sparse_models[1].Lambda.shape}\tsparse_models[1].inducing_points.shape: {sparse_models[1].inducing_points.shape}")
+        print(f"sparse_models[2].Lambda.shape: {sparse_models[2].Lambda.shape}\tsparse_models[2].inducing_points.shape: {sparse_models[2].inducing_points.shape}")
+
         agents = video_plot(agents, r, theta, sparse_models, p)
 
         if p['counter_'] > 120 and p['counter_'] in agents[0].clustered_at and False:
@@ -190,8 +194,8 @@ def main(p, lock=None):
     print("Total Messages Dropped: %s" % str(drop_counter))
 
     print(f"Boundary space: {p['boundary']} with radius: {p['sig_radius']} with length scale: {p['length_scale']}")
-    for agent in agents:
-        print(f"Agent: {agent.id} ended with a total number of inducing points: {agent.last_sent_Z.shape}")
+    for sparse_model in sparse_models:
+        print(f"Agent: {sparse_model.id} ended with a total number of inducing points: {sparse_model.inducing_points.shape}")
 
     if p['use_multiplexing']:
         file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].uuid) + "_file_sizes.txt"
