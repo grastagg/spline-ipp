@@ -14,7 +14,9 @@ from utils import pretty_print_params, get_spaced_X_Y
 from path_planning.lawn_mower_control import LawnMowerControl
 from filters.consensus_filter import consensus_initialization
 from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
+from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 from plot_code.visualize import animated_error_plots, current_state_fs_agents
+
 
 np.set_printoptions(threshold=100000)
 # # # # # Methods that support the main.py file # # # # #
@@ -33,6 +35,49 @@ def create_K_matrix(pos_1, pos_2, sig_f, len_scale):
     vec_K_GPR = laplace_kernel(diff_lst, sig_f, len_scale)
     # vec_K_GPR = SE_kernel(diff_lst, sig_f, len_scale)
     return vec_K_GPR
+
+def estimate_Bhatta_distance_threshold(low_sf, low_sr, p):
+    ''' Create measured points and inducing points '''
+    first_f_point = np.array([[0, 0, 0]])
+    second_f_point = np.array([[2, 0, 0]])
+    first_y = np.array([[0.25, 0.25, 0.25]])
+    second_y = np.array([[0.3, 0.3, 0.3]])
+    first_i_point = np.array([[1, 0, 0]])
+    last_f_point = np.array([[(low_sr + 1), 0, 0]])
+    last_y = np.array([[0.9, 0.9, 0.9]])
+    first_two_f_points = np.concatenate((first_f_point, second_f_point), axis=0)
+    first_two_y = np.concatenate((first_y, second_y), axis=0)
+    all_f_points = np.concatenate((first_f_point, second_f_point, last_f_point), axis=0)
+    all_y = np.concatenate((first_y, second_y, last_y), axis=0)
+
+    ''' Kernel matrices '''
+    K_uu = create_K_matrix(first_i_point, first_i_point, p['sigma_f'], p['length_scale'])
+    first_two_K_fu = create_K_matrix(first_i_point, first_two_f_points, p['sigma_f'], p['length_scale'])
+    all_K_fu = create_K_matrix(first_i_point, all_f_points, p['sigma_f'], p['length_scale'])
+    all_K_uf = all_K_fu.T
+    first_two_K_uf = first_two_K_fu.T
+    all_Sigma = np.linalg.inv(K_uu + all_K_uf @ all_K_fu)
+    first_two_Sigma = np.linalg.inv(K_uu + first_two_K_uf @ first_two_K_fu)
+
+    ''' Find the m value '''
+    ft_m_0 = K_uu @ first_two_Sigma @ first_two_K_uf @ first_two_y[:, 0]
+    ft_m_1 = K_uu @ first_two_Sigma @ first_two_K_uf @ first_two_y[:, 1]
+    ft_m_2 = K_uu @ first_two_Sigma @ first_two_K_uf @ first_two_y[:, 2]
+    ft_m = np.concatenate((ft_m_0, ft_m_1, ft_m_2), axis=0).reshape(-1, 1).T
+
+    all_m_0 = K_uu @ all_Sigma @ all_K_uf @ all_y[:, 0]
+    all_m_1 = K_uu @ all_Sigma @ all_K_uf @ all_y[:, 1]
+    all_m_2 = K_uu @ all_Sigma @ all_K_uf @ all_y[:, 2]
+    all_m = np.concatenate((all_m_0, all_m_1, all_m_2), axis=0).reshape(-1, 1).T
+
+    ''' Find the Lambdas '''
+    first_two_Lambda = K_uu @ first_two_Sigma @ K_uu
+    all_Lambda = K_uu @ all_Sigma @ K_uu
+
+    dist = multivariate_bhattacharyya_gaussian_distance(ft_m, all_m, first_two_Lambda, all_Lambda)
+    print(f"Bhatta distance: {dist}\twhen low sig factor: {low_sf}")
+
+    return dist
 
 def estimate_Lambda_change_threshold(low_sf, low_sr, p):
     '''
