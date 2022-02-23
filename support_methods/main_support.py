@@ -79,6 +79,24 @@ def estimate_Bhatta_distance_threshold(low_sf, low_sr, p):
 
     return dist
 
+    # Lower sig rad: 25.58427881104495
+    # all_Lambda: [[0.3730591]]
+    # first_two_Lambda: [[0.37445604]]
+    # Lambda difference: [[0.00139694]] Using low_sf: 0.1
+    # Bhatt distance: 0.00036228469926469323
+    #
+    # Lower sig rad: 33.2859141505999
+    # all_Lambda: [[0.37410583]]
+    # first_two_Lambda: [[0.37445604]]
+    # Lambda difference: [[0.00035022]] Using low_sf: 0.05
+    # Bhatta distance: 9.273678114432708e-05
+    #
+    # Lower sig rad: 51.1685576220899
+    # all_Lambda: [[0.37444202]]
+    # first_two_Lambda: [[0.37445604]]
+    # Lambda difference: [[1.40212078e-05]] Using low_sf: 0.01
+    # Bhatta distance: 3.775401159893473e-06
+
 def estimate_Lambda_change_threshold(low_sf, low_sr, p):
     '''
         This method will determine the Lambda change threshold for determining

@@ -3,6 +3,7 @@ import numpy as np
 from Messages.Ping import Ping
 from Messages.Query import Query
 from Messages.Message import Message_Package
+from sparse.dec_sgpr_main import compare_models
 from sparse.dec_sgpr_main import check_if_agents_in_neighborhood
 
 # def get_known_models(agent):
@@ -19,12 +20,18 @@ def get_known_models(agent):
         known_models[key] = agent.all_timestamps[key]  # pulls out timestamp
     return known_models
 
-def perform_ping(agents, p):
+def perform_ping(agents, sparse_models, p):
     for i, agent in enumerate(agents):
         a_start = time.time()
+        s_m = sparse_models[agent.id]
+        ip, am, L = s_m.inducing_points, s_m.all_m, s_m.Lambda
 
         if agent.clustered_last_timestep:  # meaning we just re-clustered last time step so this is following protocol #?
             agent.last_sent_timestamp = a_start  # we do this so we can get them to query us, we tell them we have a newer model to send out
+        elif p['counter_'] > p['num_inducing_points']:
+                if compare_models(agent, ip, am, L, agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, p, method="bhatta"): # true meaning we are sending our model again
+                    agent.last_sent_timestamp = a_start
+
         ping = Ping(agent.id, get_known_models(agent))
         for ii, oa in enumerate(agents):  # loop through all other agents try to ping them
             if i == ii:  # ourselves
@@ -249,7 +256,7 @@ def logic_send_information_between_agents(agents, sparse_models, p):
     # IMPORTANT: more messages than the other agents in the system, need to see where broken
 
     ''' Step 1: Ping all neighbors (ping includes all the agents we know about with timestep '''
-    agents = perform_ping(agents, p)
+    agents = perform_ping(agents, sparse_models, p)
 
     ''' Step 2: Query all neighbors for updated models '''
     agents = query_neighbors(agents, p)
