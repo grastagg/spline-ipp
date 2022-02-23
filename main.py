@@ -43,7 +43,8 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
     initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
-    write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad
+    write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold
+
 
 
 # # -------------- MULTI-THREADING --------------
@@ -98,8 +99,9 @@ def main(p, lock=None):
 
     ''' Calculate length scale circle of significance radius '''
     significance_factor, length_scale, sigma_f, p['sig_radius'] = determine_sig_rad(p)
-    sig_rad = special_determine_sig_rad(0.1, p['length_scale'], p['sigma_f'])  #(sig_factor, length_scale, sig_f)
-    print(f"Sig rad: {sig_rad}")
+    p['low_sig_rad'] = special_determine_sig_rad(p['low_sig_factor'], p['length_scale'], p['sigma_f'])  #(sig_factor, length_scale, sig_f)
+    print(f"Lower sig rad: {p['low_sig_rad']}")
+    p['Lambda_change_threshold'] = estimate_Lambda_change_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
 
     ''' Initialize Path Planning for the LawnMower option '''
     lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)

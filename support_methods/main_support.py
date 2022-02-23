@@ -19,12 +19,99 @@ from plot_code.visualize import animated_error_plots, current_state_fs_agents
 np.set_printoptions(threshold=100000)
 # # # # # Methods that support the main.py file # # # # #
 
-''' all_below[-1]
-[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 4, 5, 1, 1, 1, 1, 1, 1, 15, 15, 20, 21, 17, 17, 15, 15, 15, 15, 39, 
-39, 44, 45, 41, 41, 39, 39, 39, 39, 71, 71, 76, 77, 73, 73, 71, 71, 71, 71, 111, 111, 116, 117, 113, 113, 111, 111, 111, 
-111, 159, 159, 164, 165, 161, 161, 159, 159, 159, 159, 215, 215, 220, 221, 217, 217, 215, 215, 215, 215, 279, 279, 284, 
-285, 281, 281, 279, 279, 279, 279, 346, 346, 346, 346, 351, 361]
-'''
+def laplace_kernel(diffs, sig_f, len_scale):
+    k = sig_f * (np.exp(-len_scale * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))))
+    return k
+def SE_kernel(diffs, sig_f, len_scale):
+    k = sig_f * (np.exp( -(np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) )))/ (2 * len_scale**2)) )
+    return k
+
+def create_K_matrix(pos_1, pos_2, sig_f, len_scale):
+    pos_1_cols = [ pos_1[:, i] for i in range(pos_1.shape[1])]
+    pos_2_cols = [pos_2[:, i] for i in range(pos_2.shape[1])]
+    diff_lst = [ pos_1_cols[i][np.newaxis, :] - pos_2_cols[i][:, np.newaxis] for i in range(len(pos_1_cols)) ]
+    vec_K_GPR = laplace_kernel(diff_lst, sig_f, len_scale)
+    # vec_K_GPR = SE_kernel(diff_lst, sig_f, len_scale)
+    return vec_K_GPR
+
+def estimate_Lambda_change_threshold(low_sf, low_sr, p):
+    '''
+        This method will determine the Lambda change threshold for determining
+        how much of a Lambda matrix needs to be sent when the other party knows
+        about a version matrix.
+        low_sf: (low significance factor) comes in as a float, it is a user
+                defined variable that shows how much significance is no longer
+                really significant in the exponential i.e. a small decimal value
+        low_sr: (low significance radius) This is the corresponding radius (distance)
+                where the low_sf occurs
+        return: small decimal value that will be the Lambda change threshold where
+                if a value in the Lambda matrix only changes by the return value
+                then it isn't considered significant enough to send
+        ** Note that this is only a heuristic, no guarantee about the covariance values
+    '''
+    first_f_point = np.array([[0,0,0]])
+    second_f_point = np.array([[2,0,0]])
+    first_i_point = np.array([[1,0,0]])  # position of first toy inducing point
+
+    # third_f_point = np.array([[4,0,0]])
+    # fourth_f_point = np.array([[6,0,0]])
+    # second_i_point = np.array([[5, 0, 0]])
+    # first_two_f_points = np.concatenate((first_f_point, second_f_point, third_f_point, fourth_f_point), axis=0)
+    # all_f_points = np.concatenate((first_f_point, second_f_point, third_f_point, fourth_f_point, last_f_point), axis=0)
+    # last_f_point = np.array([[(low_sr + 5), 0, 0]])
+    # all_inds = np.concatenate((first_i_point, second_i_point), axis=0)
+    # K_uu = create_K_matrix(all_inds, all_inds, p['sigma_f'], p['length_scale'])
+    # first_two_K_fu = create_K_matrix(all_inds, first_two_f_points, p['sigma_f'], p['length_scale'])
+    # all_K_fu = create_K_matrix(all_inds, all_f_points, p['sigma_f'], p['length_scale'])
+    ''' 
+        ^^ these commented out pieces were used to show that if we add more f points with another inducing
+        point that the resulting difference would show that the inducing point further away would have 
+        a lower Lambda change threshold than the one that is closer, it is more of a sanity check than
+        anything that our assumptions about significance factors and distances regarding how Lambdas are 
+        formulated are correct, this code does show the aforementioned assumption is true
+    '''
+
+    last_f_point = np.array([[(low_sr + 1),0,0]])  # position of the distant measured point that has distance low_sr
+    first_two_f_points = np.concatenate((first_f_point, second_f_point), axis=0)
+    all_f_points = np.concatenate((first_f_point, second_f_point, last_f_point), axis=0)
+
+    K_uu = create_K_matrix(first_i_point, first_i_point, p['sigma_f'], p['length_scale'])
+    # K_ff = create_K_matrix(all_f_points, all_f_points, p['sigma_f'], p['length_scale'])
+    first_two_K_fu = create_K_matrix(first_i_point, first_two_f_points, p['sigma_f'], p['length_scale'])
+    all_K_fu = create_K_matrix(first_i_point, all_f_points, p['sigma_f'], p['length_scale'])
+
+    all_K_uf = all_K_fu.T
+    first_two_K_uf = first_two_K_fu.T
+    all_Sigma = np.linalg.inv(K_uu + all_K_uf @ all_K_fu)
+    first_two_Sigma = np.linalg.inv(K_uu + first_two_K_uf @ first_two_K_fu)
+
+    all_Lambda = K_uu @ all_Sigma @ K_uu
+    print(f"all_Lambda:\n{all_Lambda}")
+
+    first_two_Lambda = K_uu @ first_two_Sigma @ K_uu
+    print(f"first_two_Lambda:\n{first_two_Lambda}")
+
+    Lambda_diff = np.abs( first_two_Lambda - all_Lambda )
+    print(f"Lambda difference: {Lambda_diff}\nUsing low_sf: {low_sf}")
+
+    return Lambda_diff[0][0]
+
+    # Lower sig rad: 25.58427881104495
+    # all_Lambda: [[0.3730591]]
+    # first_two_Lambda: [[0.37445604]]
+    # Lambda difference: [[0.00139694]] Using low_sf: 0.1
+    #
+    # Lower sig rad: 33.2859141505999
+    # all_Lambda: [[0.37410583]]
+    # first_two_Lambda: [[0.37445604]]
+    # Lambda difference: [[0.00035022]] Using low_sf: 0.05
+    #
+    # Lower sig rad: 51.1685576220899
+    # all_Lambda: [[0.37444202]]
+    # first_two_Lambda: [[0.37445604]]
+    # Lambda difference: [[1.40212078e-05]] Using low_sf: 0.01
+
+
 
 def check_if_mat_psd(mat, places):
     eigs = np.linalg.eigvals(mat).round(places)  # rounding for those eigs that are negatively small
