@@ -322,6 +322,8 @@ def get_params():
     parser.add_argument('--cov_trace_threshold', type=float, help='Default radius neighborhoods', default=5.5)
     parser.add_argument('--visited_threshold', type=float, help='Threshold meaning a point is visted', default=0.04)
     parser.add_argument('--re_cluster_threshold', type=float, help='Threshold for triggering sparse re-clustering', default=0.6)
+    parser.add_argument('--Lambda_change_threshold', type=float, help='Threshold when Lambda can remain unchanged', default=1e-05)
+
 
 
     # LISTS

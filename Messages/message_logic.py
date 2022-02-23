@@ -81,44 +81,167 @@ def send_queried_messages(agents, sparse_models, p):
         # This is creating a list for the current timestep that records messages sent, list of dicts
         ag.sent_record.append({})
 
-        # IMPORTANT RESET THIS WHOLE SECTION SO WE ARE SENDING BY AGENT AND NOT MODEL, TOO HARD WITH THE DIFFERENT LAMBDAS WE NEED TO SEND
-        # Group messages by model to send, and then send to appropriate agents
-        sending_dict = {}  # dict where the key is the model number to send and the value is a list who to send to
         for q in ag.received_queries:
-            for m in q.query:  # loop through all the models that were queried to us
-                if m in sending_dict.keys():  # meaning the model is already in the sending dict we just need to add sender id
-                    sending_dict[m].append((q.sender_id, q.query[m]))
+            for m in q.query:  # loop through all the models that were queried to us, m are the keys, m are models
+                their_timestamp = q.query[m]
+                if m == i:  # send my own model
+                    ag.last_sent_Z, ag.last_sent_m, ag.last_sent_Lambda, ag.last_sent_timestamp = s_m.inducing_points, s_m.all_m, s_m.Lambda, a_start
+                    ag.timestep_Lambdas[a_start] = s_m.Lambda  # record this lambda being sent
+                    timestamp = a_start
+                    i_points, m_preds, Lamb = s_m.inducing_points, s_m.all_m, s_m.Lambda
+                    if their_timestamp == 0:
+                        their_Lambda = None
+                    else:
+                        their_Lambda = ag.timestep_Lambdas[their_timestamp]
                 else:
-                    sending_dict[m] = [(q.sender_id, q.query[m])]
-        for m in sending_dict:  # loop through each model, value is list of agent ids to send to
-            ''' note that agent.other_* are dicts with keys for whose model they are and then the model as the value '''
-            their_timestamp = sending_dict[m][1]  # grabs the timestamp they sent us
-            if m == i:  # send my own model
-                ag.last_sent_Z, ag.last_sent_m, ag.last_sent_Lambda, ag.last_sent_timestamp = s_m.inducing_points, s_m.all_m, s_m.Lambda, a_start
-                ag.timestep_Lambdas[a_start] = s_m.Lambda
-                timestamp = a_start
-                i_points, m_preds, Lamb = s_m.inducing_points, s_m.all_m, s_m.Lambda
-            else:
-                timestamp = ag.all_timestamps[m]
-                i_points, m_preds, Lamb = ag.other_Z[m], ag.other_m[m], ag.other_Lambda[m]
+                    timestamp = ag.all_timestamps[m]
+                    i_points, m_preds, Lamb = ag.other_Z[m], ag.other_m[m], ag.other_Lambda[m]
+                    if their_timestamp == 0:
+                        their_Lambda = None
+                    else:
+                        their_Lambda = ag.other_timestep_Lambdas[m][their_timestamp]
 
-            if p['reduce_Lambdas']:
-                Lamb = reduce_Lambdas(Lamb, ag, p)
-            message = Message_Package(ag.id, timestamp, m, i_points, m_preds, Lamb, p['reduce_Lambdas'])
+                L_size = Lamb.shape
 
-            for oa in sending_dict[m]:  # loop through all agents to send to
-                agents[oa[0]].received_messages.append(message)
-                # ag.sent_record[-1][oa].append(m)  # records the model sent to oa  # TODO figure this stupid sent record out
+                ''' Reduction of Lambda if True or efficient covariance matrix collapse if False '''
+                if p['reduce_Lambdas'] and type(their_Lambda) is not np.ndarray:
+                    if Lamb.shape[0] < their_Lambda.shape[0]:  # this case happens if for some reason we get a smaller number of inducing points later
+                        Lamb = efficient_cov(Lamb)  # just screw it and send it efficiently
+                        reduce_bool = False
+                    else:
+                        Lamb = reduce_Lambdas(Lamb, their_Lambda, p)
+                        reduce_bool = True
+                else:  # if their_Lambda is None or reduce Lambda off then we are just doing (m^2 + m) / 2
+                    Lamb = efficient_cov(Lamb)  # either way we make it an efficient matrix
+                    reduce_bool = False
+
+                message = Message_Package(ag.id, timestamp, m, i_points, m_preds, Lamb, L_size, reduce_bool)
+
+                agents[q.sender_id].received_messages.append(message)
                 memory_count += message.k_bytes
+
+        # # Group messages by model to send, and then send to appropriate agents
+        # sending_dict = {}  # dict where the key is the model number to send and the value is a list who to send to
+        # for q in ag.received_queries:
+        #     for m in q.query:  # loop through all the models that were queried to us
+        #         if m in sending_dict.keys():  # meaning the model is already in the sending dict we just need to add sender id
+        #             sending_dict[m].append((q.sender_id, q.query[m]))
+        #         else:
+        #             sending_dict[m] = [(q.sender_id, q.query[m])]
+        # for m in sending_dict:  # loop through each model, value is list of agent ids to send to
+        #     ''' note that agent.other_* are dicts with keys for whose model they are and then the model as the value '''
+        #     their_timestamp = sending_dict[m][1]  # grabs the timestamp they sent us
+        #     if m == i:  # send my own model
+        #         ag.last_sent_Z, ag.last_sent_m, ag.last_sent_Lambda, ag.last_sent_timestamp = s_m.inducing_points, s_m.all_m, s_m.Lambda, a_start
+        #         ag.timestep_Lambdas[a_start] = s_m.Lambda
+        #         timestamp = a_start
+        #         i_points, m_preds, Lamb = s_m.inducing_points, s_m.all_m, s_m.Lambda
+        #     else:
+        #         timestamp = ag.all_timestamps[m]
+        #         i_points, m_preds, Lamb = ag.other_Z[m], ag.other_m[m], ag.other_Lambda[m]
+        #
+        #     if p['reduce_Lambdas']:
+        #         Lamb = reduce_Lambdas(Lamb, ag, p)
+        #     message = Message_Package(ag.id, timestamp, m, i_points, m_preds, Lamb, p['reduce_Lambdas'])
+        #
+        #     for oa in sending_dict[m]:  # loop through all agents to send to
+        #         agents[oa[0]].received_messages.append(message)
+        #         # ag.sent_record[-1][oa].append(m)  # records the model sent to oa  # TODO figure this stupid sent record out
+        #         memory_count += message.k_bytes
 
         ag.memory_list.append(memory_count)
         ag.running_time += (time.time() - a_start)
     return agents
 
-def reduce_Lambdas(Lambda, agent, p):
-    return Lambda
-def expand_Lambdas(Lambda_in, agent, p):
-    return Lambda_in
+def check_symmetric(a, tol=1e-8):
+    return np.all(np.abs(a - a.T) < tol)
+
+def expand_collapsed_symmetric(vector, size_):
+    '''
+    vector: comes in as a single row which is only one of the corners of the full symmetric matrices
+    size_: tuple that shows what the full symmetric size will be after expansion
+    '''
+    mat = np.zeros(size_)
+    counter = 0
+    for i in range(size_[0]):
+        for j in range(i, size_[1]): # this way we only loop through the indices we need...skip the other half
+            mat[i][j] = vector[counter]
+            counter += 1
+    expanded = mat.transpose() + mat
+    np.fill_diagonal(expanded, mat.diagonal())
+    return expanded
+
+def efficient_cov(Lambda):
+    assert check_symmetric(Lambda)
+    rows = np.asarray([])
+    for i, row in enumerate(Lambda):
+        rows = np.concatenate((rows, row[i:]), axis=0)
+    return rows
+
+def reduce_Lambdas(Lambda, their_Lambda, p):
+    '''
+        We will reduce the size of our message by only sending parts of Lambda that are
+        significantly different from the 'their_Lambda' variable that the other agent
+        already has. The trick is to somehow send the numbers that need to be changed
+        without having to send the same amount as if we just did efficient covariance
+        reduction. How can I send this encoded message such that the receiver knows which
+        ones to keep and which to replace with what I sent while keeping indexing correct
+        without just sending the same amount of memory, essentially we need a system to
+        encode the indexes that have changed (or not changed) such that the other agent
+        can do the replacement real fast....I was hoping writing all this stuff out
+        would help me figure out what to do.
+    '''
+    # Because of an if statement in the code that called this function, we know Lambda.shape[0] >= their_Lambda.shape[0]
+    sub_matrix = Lambda[0:their_Lambda.shape[0], 0:their_Lambda.shape[0]]
+    diff = np.abs(sub_matrix - their_Lambda)
+
+    ''' Determine which elements of their Lambda they can keep '''
+    send_lst = []
+    for i, row in enumerate(diff):
+        below = np.count_nonzero(row <= p['Lambda_change_threshold'])  # count how many entries in the row are smaller
+        if below == row.shape[0]:  # meaning that all entries in the row are below the threshold change value
+            send_lst.append( [] )  # don't send anything because the agent on the other end can keep what they have
+        else:
+            send_lst.append( smallify_row(row, (i+1)) )
+            ''' ^^ the agent on the other end should replace their row with this one after un-smallifying it '''
+
+    ''' Send added rows from our bigger Lambda, they'll need all of them because they haven't ever seen them '''
+    shape_diff = Lambda.shape[0] - their_Lambda.shape[0]
+    for i in range(shape_diff):
+        idx = (shape_diff - i)
+        send_lst.append( smallify_row( Lambda[-idx], (Lambda.shape[0] - idx) ) )  # TODO check the indexing here
+    return send_lst
+
+def smallify_row(row, num):
+    '''
+        cuts the row off at the last important value so we don't have to send the symmetric pieces
+        row comes in as np.array and we return list of reduced values
+        num comes in as the number of how many we want from that row
+    '''
+    return [row[iter] for iter in range(num)]
+
+def un_smallify_row(row, num):
+    '''
+        row comes in as a list and we have to add on the symmetric values and return the row as a np.array
+        num comes in as the number of how many elements we want the final row to have
+    '''
+    return np.array([ row[iter % len(row)] for iter in range(num) ])
+
+def expand_Lambdas(Lambda_in, final_size, og_Lambda, p):
+    '''
+        Lambda_in comes in as a list of lists where each row (if not empty list) is first half of symmetric final row
+        final_size comes in as a tuple describing what the size of the final Lambda matrix will be
+        returns np.array of 2D matrix of the final Lambda
+    '''
+    final_L = []
+    # IMPORTANT: this isn't right, I am hitting issues with making it a symmetric matrix again....
+    for i, row in enumerate(Lambda_in):
+        if len(row) == 0:  # meaning we just keep what was there from og Lambda
+            final_L.append( og_Lambda[i] )  # grabs correct row from original Lambda
+        else:  # the receiving agent needs to replace its og_Lambda with what was sent to us
+            final_L.append( un_smallify_row(row, (2*i + 1)) )
+
+    return np.array(final_L)
 
 def update_agents_from_messages(agents, p):
     for agent in agents:
@@ -130,9 +253,9 @@ def update_agents_from_messages(agents, p):
             agent.other_m[message.model_id] = message.m_values
             ''' Expand Lambda if it was reduced '''
             if was_Lambda_reduced:
-                agent.other_Lambda[message.model_id] = expand_Lambdas(message.Lambda, agent, p)
+                agent.other_Lambda[message.model_id] = expand_Lambdas(message.Lambda, message.Lamb_size, agent.other_Lambda[message.model_id], p)
             else:
-                agent.other_Lambda[message.model_id] = message.Lambda
+                agent.other_Lambda[message.model_id] = expand_collapsed_symmetric(message.Lambda, message.Lamb_size)
             ''' Add each lambda as a dict in the dict of other timestamp lambdas, it is dict of dicts '''
             if message.model_id in agent.other_timestep_Lambdas.keys():  # meaning we have this in our dict already
                 agent.other_timestep_Lambdas[message.model_id][message.timestamp] = agent.other_Lambda[message.model_id]
