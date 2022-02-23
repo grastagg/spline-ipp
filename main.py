@@ -163,9 +163,9 @@ def main(p, lock=None):
 
         agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
 
-        print(f"sparse_models[0].Lambda.shape: {sparse_models[0].Lambda.shape}\tsparse_models[0].inducing_points.shape: {sparse_models[0].inducing_points.shape}")
-        print(f"sparse_models[1].Lambda.shape: {sparse_models[1].Lambda.shape}\tsparse_models[1].inducing_points.shape: {sparse_models[1].inducing_points.shape}")
-        print(f"sparse_models[2].Lambda.shape: {sparse_models[2].Lambda.shape}\tsparse_models[2].inducing_points.shape: {sparse_models[2].inducing_points.shape}")
+        # print(f"sparse_models[0].Lambda.shape: {sparse_models[0].Lambda.shape}\tsparse_models[0].inducing_points.shape: {sparse_models[0].inducing_points.shape}")
+        # print(f"sparse_models[1].Lambda.shape: {sparse_models[1].Lambda.shape}\tsparse_models[1].inducing_points.shape: {sparse_models[1].inducing_points.shape}")
+        # print(f"sparse_models[2].Lambda.shape: {sparse_models[2].Lambda.shape}\tsparse_models[2].inducing_points.shape: {sparse_models[2].inducing_points.shape}")
 
         agents = video_plot(agents, r, theta, sparse_models, p)
 
@@ -232,8 +232,8 @@ def main(p, lock=None):
         # modded_sigma_3_a1(agents, p)
 
     ''' Here we analyze the lists of Lambda matrices for each matrix to determine how much they change over time '''
-    pairwise_distances(agents, p)
-    analyze_Lambda_matrices(agents, p)
+    # pairwise_distances(agents, p)
+    # analyze_Lambda_matrices(agents, p)
     for agent in agents:
         print(f"Agent {agent.id} clustered at timestep(s):\n{agent.clustered_at}")
 

@@ -1409,7 +1409,8 @@ def sent_messages_visual(agents, p):
         plt.close()
 
 def agent_message_size_per_time_step(agents, p):
-    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray',
+              'm', 'brown', 'yellow', 'teal', 'gray', 'gold', 'purple']
     fig, ax = plt.subplots()
     for i, agent in enumerate(agents):
         lab = "Agent: " + str(agent.id)
@@ -1435,7 +1436,8 @@ def agent_message_size_per_time_step(agents, p):
     # plt.show()
 
 def agent_message_sending_memory(agents, p):
-    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
+    colors = ['red', 'blue', 'green', 'orange', 'black', 'gray',
+              'm', 'brown', 'yellow', 'teal', 'gray', 'gold', 'purple']
     fig, ax = plt.subplots()
     fig.suptitle("Message Sharing Memory", fontsize=14)
     for i, agent in enumerate(agents):

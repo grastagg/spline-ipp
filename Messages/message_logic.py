@@ -1,15 +1,9 @@
 import time
-import copy
 import numpy as np
 from Messages.Ping import Ping
 from Messages.Query import Query
 from Messages.Message import Message_Package
-from calc_error import non_parametric_error
-from plot_code.visualize import wind_var_plot
-from plot_code.visualize import plot_3d_agents_message_passing
-from clustering.cluster_positions import cluster_past_positions
-from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
-from sparse.dec_sgpr_main import compare_models, update_send_maps, check_if_agents_in_neighborhood
+from sparse.dec_sgpr_main import check_if_agents_in_neighborhood
 
 # def get_known_models(agent):
 #     ''' Create known models dictionary for query feature '''
@@ -132,35 +126,6 @@ def send_queried_messages(agents, sparse_models, p):
                 agents[q.sender_id].received_messages.append(message)
                 memory_count += message.k_bytes
 
-        # # Group messages by model to send, and then send to appropriate agents
-        # sending_dict = {}  # dict where the key is the model number to send and the value is a list who to send to
-        # for q in ag.received_queries:
-        #     for m in q.query:  # loop through all the models that were queried to us
-        #         if m in sending_dict.keys():  # meaning the model is already in the sending dict we just need to add sender id
-        #             sending_dict[m].append((q.sender_id, q.query[m]))
-        #         else:
-        #             sending_dict[m] = [(q.sender_id, q.query[m])]
-        # for m in sending_dict:  # loop through each model, value is list of agent ids to send to
-        #     ''' note that agent.other_* are dicts with keys for whose model they are and then the model as the value '''
-        #     their_timestamp = sending_dict[m][1]  # grabs the timestamp they sent us
-        #     if m == i:  # send my own model
-        #         ag.last_sent_Z, ag.last_sent_m, ag.last_sent_Lambda, ag.last_sent_timestamp = s_m.inducing_points, s_m.all_m, s_m.Lambda, a_start
-        #         ag.timestep_Lambdas[a_start] = s_m.Lambda
-        #         timestamp = a_start
-        #         i_points, m_preds, Lamb = s_m.inducing_points, s_m.all_m, s_m.Lambda
-        #     else:
-        #         timestamp = ag.all_timestamps[m]
-        #         i_points, m_preds, Lamb = ag.other_Z[m], ag.other_m[m], ag.other_Lambda[m]
-        #
-        #     if p['reduce_Lambdas']:
-        #         Lamb = reduce_Lambdas(Lamb, ag, p)
-        #     message = Message_Package(ag.id, timestamp, m, i_points, m_preds, Lamb, p['reduce_Lambdas'])
-        #
-        #     for oa in sending_dict[m]:  # loop through all agents to send to
-        #         agents[oa[0]].received_messages.append(message)
-        #         # ag.sent_record[-1][oa].append(m)  # records the model sent to oa  # TODO figure this stupid sent record out
-        #         memory_count += message.k_bytes
-
         ag.memory_list.append(memory_count)
         ag.running_time += (time.time() - a_start)
     return agents
@@ -168,20 +133,6 @@ def send_queried_messages(agents, sparse_models, p):
 def check_symmetric(a, tol=1e-8):
     return np.all(np.abs(a - a.T) < tol)
 
-# def expand_collapsed_symmetric(vector, size_):
-#     '''
-#     vector: comes in as a single row which is only one of the corners of the full symmetric matrices
-#     size_: tuple that shows what the full symmetric size will be after expansion
-#     '''
-#     mat = np.zeros(size_)
-#     counter = 0
-#     for i in range(size_[0]):
-#         for j in range(i, size_[1]): # this way we only loop through the indices we need...skip the other half
-#             mat[i][j] = vector[counter]
-#             counter += 1
-#     expanded = mat.transpose() + mat
-#     np.fill_diagonal(expanded, mat.diagonal())
-#     return expanded
 def expand_collapsed_symmetric(vector, size_):
     '''
         vector: comes in as a single np.array row vector which is upper triangular of the full symmetric matrix
@@ -196,25 +147,14 @@ def efficient_cov(Lambda):
     ''' Creates upper triangular matrix but comes out as single row np.array '''
     return Lambda[np.triu_indices(Lambda.shape[0], k=0)]
 
-# def efficient_cov(Lambda):
-#     assert check_symmetric(Lambda)
-#     rows = np.asarray([])
-#     for i, row in enumerate(Lambda):
-#         rows = np.concatenate((rows, row[i:]), axis=0)
-#     return rows
-
 def reduce_Lambdas(Lambda, their_Lambda, p):
     '''
         We will reduce the size of our message by only sending parts of Lambda that are
         significantly different from the 'their_Lambda' variable that the other agent
         already has. The trick is to somehow send the numbers that need to be changed
         without having to send the same amount as if we just did efficient covariance
-        reduction. How can I send this encoded message such that the receiver knows which
-        ones to keep and which to replace with what I sent while keeping indexing correct
-        without just sending the same amount of memory, essentially we need a system to
-        encode the indexes that have changed (or not changed) such that the other agent
-        can do the replacement real fast....I was hoping writing all this stuff out
-        would help me figure out what to do.
+        reduction. We only don't send a row when the whole row is less than
+        Lambda_change_threshold
     '''
     # Because of an if statement in the code that called this function, we know Lambda.shape[0] >= their_Lambda.shape[0]
     sub_matrix = Lambda[0:their_Lambda.shape[0], 0:their_Lambda.shape[0]]
@@ -304,6 +244,9 @@ def update_agents_from_messages(agents, p):
 
 def logic_send_information_between_agents(agents, sparse_models, p):
     ''' Following message sending protocol, 4 step process outlined in Lucid chart diagram '''
+
+    # IMPORTANT: Right now this whole process is cause agent zero to send a lot
+    # IMPORTANT: more messages than the other agents in the system, need to see where broken
 
     ''' Step 1: Ping all neighbors (ping includes all the agents we know about with timestep '''
     agents = perform_ping(agents, p)
