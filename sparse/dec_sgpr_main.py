@@ -343,7 +343,7 @@ def SGPR_re_clustering_check(agents, sparse_models, p):
             # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
             if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
                 cluster_time = time.time()
-                num_cluster, centers, clusters = cluster_past_positions(agent.all_r, p, show_plots=False)
+                num_cluster, centers, clusters = cluster_past_positions(agent.all_r, p, show_plots=False, ag_id=agent.id)
                 cl_time = time.time() - cluster_time
                 # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
                 # sparse_mod.optimize_params_and_inducing()

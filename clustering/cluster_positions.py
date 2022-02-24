@@ -155,7 +155,7 @@ def radial_kernel_clustering(K, coords, s_rad, show_plot=False):
     #
     # return centroids, clusters
 
-def cluster_past_positions(all_data, p, show_plots=False):
+def cluster_past_positions(all_data, p, show_plots=False, ag_id='Centralized'):
     '''
     The purpose of this method is to cluster all currently seen data points
     without having to specify the number of clusters manually
@@ -184,14 +184,14 @@ def cluster_past_positions(all_data, p, show_plots=False):
     data_r = data[:, 0]  #data.real
     data_i = data[:, 1]  #data.imag
     # data = np.stack((data_r, data_i), axis=1)
-    print("Data shape: %s" % str(data.shape))
+    # print("Data shape: %s" % str(data.shape))
     # bandwidth = 2
 
     # model = ms.MeanShift(kernel_func=ms.flat_kernel, bandwidth=3, n_jobs=-1)  # ms.gaussian_kernel
     # labels = model.fit_predict(data)
 
     # IMPORTANT: Radial Kernel Clustering
-    print(f"Significance Radius: {p['sig_radius']}")
+    # print(f"Significance Radius: {p['sig_radius']}")
     # K = create_K_GPR_matrix(data, p)
     # K = p['Cent_K_nn']
     # print(f"K shape from central: {K.shape}")
@@ -200,7 +200,7 @@ def cluster_past_positions(all_data, p, show_plots=False):
     stacked_cent = np.stack(centroids)
 
     num_cluster = stacked_cent.shape[0]  #len(set(labels))
-    print("Number of clusters from Clustering: %s" % str(num_cluster))
+    print(f"Agent {ag_id} clustering results in {num_cluster} clusters)")
 
     # clusters = [[] for _ in set(labels)]
     # for lab, dat in zip(labels, data):  # loop through data and labels

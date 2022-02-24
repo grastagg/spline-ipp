@@ -1,4 +1,5 @@
 import time
+import random
 import numpy as np
 from Messages.Ping import Ping
 from Messages.Query import Query
@@ -53,6 +54,7 @@ def query_neighbors(agents, p):
         duplicate_catcher = []
         agent.query_dict = {}  # key is who to query from, and value is which model we want
         # Determine models to query from pings
+        random.shuffle(agent.received_pings)  # we are shuffling each time so agent 0 isn't the one that receives all the queries
         for ping in agent.received_pings:  # loop through received pings
             ''' Check for unknown and new models '''
             keys_they_know = ping.known_models.keys()
