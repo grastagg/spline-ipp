@@ -22,6 +22,8 @@ class LawnMowerControl:
             self.waypoints = np.asarray([[np.random.randint(0, 50), 0], [50, np.random.randint(0, 50)], [0, np.random.randint(0, 50)]])
         else:  # == 3
             if p['all_random_paths']:
+                ''' this current formatting makes it so each agent (given a random seed) 
+                    will have the same path even when another agent is added to the system'''
                 self.waypoints = np.stack([ [np.random.randint(0, p['boundary']),np.random.randint(0, p['boundary']),np.random.randint(0, p['boundary'])] for _ in range(100) ])
             else:
                 self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)

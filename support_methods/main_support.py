@@ -19,7 +19,35 @@ from plot_code.visualize import animated_error_plots, current_state_fs_agents
 
 
 np.set_printoptions(threshold=100000)
-# # # # # Methods that support the main.py file # # # # #
+
+def write_to_file(name_, list_):
+    with open(name_, "w") as file1:
+        for l in list_:
+            file1.write(l)
+            file1.write('\n')
+
+def save_off_agent_info_to_file(agents, sparse_models, p):
+    name_front = p['runs_dir'] + p['run_name']
+    for agent in agents:
+        ''' Path points '''
+        name_ = name_front + '/Path_Files/Agent_' + str(agent.id) + '_path_epochs_' + str(p['counter_']) + '.txt'
+        write_to_file(name_, [str(ar) for ar in agent.all_r])
+
+        ''' Dec Sparse MSE errors'''
+        if p['run_dec_sgpr']:
+            name_ = name_front + '/All_Dec_MSE/Agent_' + str(agent.id) + '_mse_epochs_' + str(p['counter_']) + '.txt'
+            write_to_file(name_, [str(ele) for ele in agent.all_sparse_err])
+            name_ = name_front + '/All_DSGPR_Times/Agent_' + str(agent.id) + '_time_epochs_' + str(p['counter_']) + '.txt'
+            write_to_file(name_, [str(ele) for ele in agent.all_sgpr_times])
+
+            ''' Save off most recent calculated inducing points, m values, and Lambda '''
+            s_m = sparse_models[agent.id]
+            name_ = name_front + '/Local_Models/Agent_' + str(agent.id) + '_Z_epochs_' + str(p['counter_']) + '.npy'
+            np.save(name_, s_m.inducing_points)
+            name_ = name_front + '/Local_Models/Agent_' + str(agent.id) + '_m_epochs_' + str(p['counter_']) + '.npy'
+            np.save(name_, s_m.all_m)
+            name_ = name_front + '/Local_Models/Agent_' + str(agent.id) + '_A_epochs_' + str(p['counter_']) + '.npy'
+            np.save(name_, s_m.Lambda)
 
 def laplace_kernel(diffs, sig_f, len_scale):
     k = sig_f * (np.exp(-len_scale * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))))

@@ -44,7 +44,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
     initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
     write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
-    estimate_Bhatta_distance_threshold
+    estimate_Bhatta_distance_threshold, save_off_agent_info_to_file
 
 
 
@@ -270,6 +270,8 @@ def main(p, lock=None):
         sent_messages_visual(agents, p)
     agent_message_sending_memory(agents, p)
     agent_message_size_per_time_step(agents, p)
+    if p['super_save']:
+        save_off_agent_info_to_file(agents, sparse_models, p)
     for agent in agents:
         print(f"Agent: {agent.id} sent an average of {sum(agent.memory_list)/len(agent.memory_list)} KB "
               f"per timestep for {p['counter_']} timesteps and the highest memory timestep was "

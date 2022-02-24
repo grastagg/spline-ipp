@@ -30,6 +30,7 @@ def perform_ping(agents, sparse_models, p):
         if agent.clustered_last_timestep:  # meaning we just re-clustered last time step so this is following protocol #?
             agent.last_sent_timestamp = a_start  # we do this so we can get them to query us, we tell them we have a newer model to send out
         elif p['counter_'] > p['num_inducing_points']:
+            if type(agent.last_sent_Z) is np.ndarray:
                 if compare_models(agent, ip, am, L, agent.last_sent_Z, agent.last_sent_m, agent.last_sent_Lambda, p, method="bhatta"): # true meaning we are sending our model again
                     agent.last_sent_timestamp = a_start
 
