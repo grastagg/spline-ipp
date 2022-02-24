@@ -940,7 +940,13 @@ def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, c
     plt.title(title)
     plt.legend()
 
-    plt.show()
+    if p['super_save']:
+        name_ = p['runs_dir'] + p['run_name'] + '/MSE_comp_' + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    else:
+        plt.show()
+
+    plt.clf()
     plt.close()
 
 def get_animated_max(cent_param_err, agents_err):
@@ -1420,7 +1426,16 @@ def agent_message_size_per_time_step(agents, p):
     plt.xlabel("Timesteps")
     plt.ylabel("Total KB")
     plt.title("Message Sharing Memory Size Per Timestep (Throughput)")
-    plt.show()
+
+    if p['super_save']:
+        name_ = p['runs_dir'] + p['run_name'] + '/Message_Passing_Bit_Rate_' + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    else:
+        plt.show()
+
+    plt.clf()
+    plt.close()
+
     # return
     #
     # colors = ['red', 'blue', 'green', 'orange', 'black', 'gray']
@@ -1454,7 +1469,14 @@ def agent_message_sending_memory(agents, p):
     fig.text(0.51, 0.04, "Timesteps", ha='center')
     fig.text(0.04, 0.5, "KB", va='center', rotation='vertical')
 
-    plt.show()
+    if p['super_save']:
+        name_ = p['runs_dir'] + p['run_name'] + '/Message_Sharing_Memory_Summary_' + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    else:
+        plt.show()
+
+    plt.clf()
+    plt.close()
 
 from scipy import spatial
 def c_dist(l1,l2):
@@ -1518,7 +1540,16 @@ def plot_inducing_points(agents, sparse_models, sig_rad, p):
 
         title_ = "Agent: " + str(agent.id) + " has " + str(len(i_points)) + " inducing points"
         plt.title(title_)
-        plt.show()
+
+        if p['super_save']:
+            name_ = p['runs_dir'] + p['run_name'] + '/Paths/Agent_' + str(agent.id) + "_epochs_" + str(p['counter_']) + '.png'
+            plt.savefig(name_)
+        else:
+            plt.show()
+
+        plt.clf()
+        plt.close()
+
         dists = []
         for prev, cur in zip(i_points, i_points[1:]):
             dist = get_3d_distance_special(prev, cur)
@@ -1543,7 +1574,15 @@ def temporary_times_comps(c_exact_times, c_opt_times, agents, p):
     plt.title("Model Time Comparisons")
     plt.xlabel("Timesteps")
     plt.ylabel("Time in Seconds")
-    plt.show()
+
+    if p['super_save']:
+        name_ = p['runs_dir'] + p['run_name'] + '/Computational_times_' + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    else:
+        plt.show()
+
+    plt.clf()
+    plt.close()
 
 
 def plot_sphere(center, rad, u, v, ax, stride, color_):

@@ -3,6 +3,7 @@ import copy
 import math
 import random
 import argparse
+import datetime
 import numpy as np
 from generate_wind.Wind_Gen import Wind_Generator
 from clustering.cluster_positions import compute_inducing_point_bound
@@ -42,17 +43,19 @@ def adjust_params(p):
     # -------------- MULTI-THREADING --------------
 
     set_random_seeds(p)
+
+    now = datetime.datetime.now()
+    hrs_mins = str(now.hour) + "_" + str(now.minute)
+    p['run_name'] = p['run_name'] + str(hrs_mins)
+
     create_runs_dir(p)
 
-    if p['random_start_goal']:
-        # Randomize each agents starting positions
 
+    if p['random_start_goal'] or p['all_random_paths']:
+        # Randomize each agents starting positions
         #p['r_0'] = [get_rand_positions(0, p['dim_sizes']) for _ in range(p['num_part'])]
 
-        # print(type(get_rand_positions(0, p['boundary'], p['num_spatial_dims'])))
         p['r_0'] = [get_rand_positions(0, p['boundary'], p['num_spatial_dims']) for _ in range(p['num_part'])]
-        # print("test", p['r_0'])
-
         # r_0 is list of tuples describing each agent's position in either 2D or 3D space (x,y) or (x,y,z)
 
         # Randomize each agents starting headings
@@ -69,9 +72,7 @@ def adjust_params(p):
 
     p['tmp_size'] = p['tmp_2'].shape[0]
     #p['tmp_sizes'] = [dim.shape[0] for dim in p['tmp_dims']]
-
     # p['flows'] = np.meshgrid(*(dim for i, dim in enumerate(p['tmp_dims'])))  # if i < 3))  # this creates a meshgrid for all our spatial input dimensions
-    #
     # tup = tuple([flow.reshape(p['n_2']**len(p['dim_sizes']), 1) for i, flow in enumerate(p['flows'])])
     # p['want'] = np.concatenate(tup, axis=1)
 
@@ -255,7 +256,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=200)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -266,7 +267,7 @@ def get_params():
     #  0 and 1 are distance 37.4
     #  0 and 2 are distance 22.9
     #  1 and 2 are distance 55.4
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=3) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -381,7 +382,7 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='Central_opt_09')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='super_computing_test_01_')
 
 
     # BOOLS
@@ -480,6 +481,10 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--reduce_Lambdas", help="Whether or not to reduce the lambdas in message passing",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--super_save", help="turn on for supercomputer saving of figures",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--all_random_paths", help="random_starts_random_waypoints",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -561,6 +566,7 @@ def add_agent_dirs(p, agents):
     dirs.append('Central/Sparse/Heat')
     dirs.append('Central/Semi_Sparse/Heat')
     dirs.append('Video')
+    dirs.append('Paths')
     dirs.append('Messages')
     dirs.append('Messages/Motion')
     dirs.append('Messages/Diagram')
