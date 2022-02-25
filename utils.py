@@ -271,10 +271,7 @@ def get_params():
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3535) #None #1992)
-    # ^^ IMPORTANT with seed=3535, and 3 agents, agents 0 and 2 are closest together,
-    #  0 and 1 are distance 37.4
-    #  0 and 2 are distance 22.9
-    #  1 and 2 are distance 55.4
+
     parser.add_argument('--num_part', type=int, help='Number of particles', default=3) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
