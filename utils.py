@@ -1,10 +1,12 @@
 import os
 import copy
 import math
+import pickle
 import random
 import argparse
 import datetime
 import numpy as np
+from ode import get_beta
 from generate_wind.Wind_Gen import Wind_Generator
 from clustering.cluster_positions import compute_inducing_point_bound
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel
@@ -50,6 +52,10 @@ def adjust_params(p):
 
     create_runs_dir(p)
 
+    p['saving_wind'] = {}  # this dict saves the wind for each epoch, key is p['counter_'], value is np.array of wind
+    # p['loaded_wind'] has same format as above, but loads all that data from file at beginning
+    if p['use_saved_wind']:
+        p['loaded_wind'] = load_saved_wind_from_file(p)
 
     if p['random_start_goal'] or p['all_random_paths']:
         # Randomize each agents starting positions
@@ -237,6 +243,8 @@ def adjust_params(p):
     print(f"KB memory upper bound: {p['KB_memory_upper_bound']} KB\tMB memory upper bound: {p['MB_memory_upper_bound']} MB")
     print(f"Agent KB upper bound: {p['agent_KB_upper_bound']} KB\tAgent MB upper bound: {p['agent_MB_upper_bound']} MB")
 
+    p['test_point_beta'] = get_beta(p['want'], p['boundary'], p)
+
     return p
 
 def get_params():
@@ -256,7 +264,7 @@ def get_params():
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
-    parser.add_argument('--num_samples', type=int, help='Number of samples', default=15)
+    parser.add_argument('--num_samples', type=int, help='Number of samples', default=100)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
     parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
@@ -267,7 +275,7 @@ def get_params():
     #  0 and 1 are distance 37.4
     #  0 and 2 are distance 22.9
     #  1 and 2 are distance 55.4
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=3) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -382,7 +390,8 @@ def get_params():
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='super_computing_test_01_')
+    parser.add_argument('--saved_wind_file', type=str, help='File where wind data is stored or is to be stored', default='./Wind_Data/test_02.npy')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='fast_wind_01_')
 
 
     # BOOLS
@@ -485,6 +494,10 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--all_random_paths", help="random_starts_random_waypoints",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--save_the_wind", help="save the data for the SRF wind-field (faster)",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--use_saved_wind", help="use the saved wind for SRF wind-field (faster)",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -497,6 +510,11 @@ def get_params():
         p[arg] = getattr(args, arg)
 
     return p
+
+def load_saved_wind_from_file(p):
+    with open(p['saved_wind_file'], 'rb') as handle:
+        loaded_dict = pickle.load(handle)
+    return loaded_dict
 
 def get_spaced_X_Y(p):
     bound = p['boundary']

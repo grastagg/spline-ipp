@@ -780,6 +780,11 @@ def position_calculations(p, theta_in):
         the positions of each agent after one time step
         according to the generated wind-field and heading
     '''
+    if p['use_saved_wind']:
+        r, z, theta = p['loaded_wind'][p['counter_']]
+        return p, r, z, theta
+
+    ''' Implied Else '''
     t, y = calc_ode45(p['fixed_step_size'], theta_in, p)
     # print("y_ode",y)
     # write_y(i, y)
@@ -795,13 +800,25 @@ def position_calculations(p, theta_in):
 
     nsd = p['num_spatial_dims']
     column_dims = np.stack([r[i * nsd: ((i * nsd) + nsd)] for i in range(int(r.shape[0] / nsd))])
-    f_field = get_beta(column_dims, p['boundary'], p)
+
+    # ''' We can quicken our computation time by using saved wind that's loaded from a file, or we can save new wind '''
+    # if p['use_saved_wind']:  # pull the wind from the loaded dictionary object (key is agent.id, value is list of winds)
+    #     f_field = p['loaded_wind'][p['counter_']]
+    # else:
+    #     f_field = get_beta(column_dims, p['boundary'], p)  # this is the normal version of our project
+    #     if p['save_the_wind']:
+    #         p['saving_wind'][p['counter_']] = f_field  # save off the wind with key as counter_ and value as np.array
+
+    f_field = get_beta(column_dims, p['boundary'], p)  # this is the normal version of our project
     z = f_field.flatten().reshape(1, -1)
     # z = get_beta(r, p['boundary'], p)
 
     if p['add_noise']:
         noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
         z = (z.transpose() + noise).flatten()
+
+    if p['save_the_wind']:
+        p['saving_wind'][p['counter_']] = [r, z, theta]
     return p, r, z, theta
 
 def error_comparison_conditional(cent_non_param_err, cent_param_err, agents):

@@ -6,6 +6,7 @@ from filters.consensus_filter import consensus_initialization, consensus_main
 
 
 def position_calculations(p, t_span, fixed_step_size, theta_in):
+    raise Exception("We shouldn't be here because we changed calc_ode45 in main_support!")
     t, y = calc_ode45(fixed_step_size, theta_in, p)
     # write_y(i, y)
     # get r out of y

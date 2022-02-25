@@ -291,8 +291,14 @@ def main(p, lock=None):
                                           pathsz=agents[0].path_coordsz)
         current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[1].path_coordsx, pathsy=agents[1].path_coordsy,
                                           pathsz=agents[1].path_coordsz)
+
+    ''' save off the wind into a new file '''
+    if p['save_the_wind']:
+        with open(p['saved_wind_file'], 'wb') as handle:
+            pickle.dump(p['saving_wind'], handle, protocol=pickle.HIGHEST_PROTOCOL)
     return
 
+# IMPORTANT: NOTE THAT WE ARE NOT ADDING NOISE TO OUR MEASUREMENTS RIGHT NOW, MAKE SURE YOU CHANGE THAT FOR THE TESTS
 
 if __name__ == '__main__':
     '''

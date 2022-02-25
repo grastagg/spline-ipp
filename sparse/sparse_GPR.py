@@ -142,11 +142,12 @@ class sparse_gpr:
 
     def non_param_MSE_error(self, input_list):
         ''' Compute the MSE error for the non-parametric estimation, i.e. looking at self.estimates '''
-        bound = self.p['boundary']
-        test_points = self.p['want']
+        # bound = self.p['boundary']
+        # test_points = self.p['want']
 
         ''' Beta is the value of the wind field at each test point '''
-        beta = get_beta(test_points, bound, self.p)
+        # beta = get_beta(test_points, bound, self.p)
+        beta = self.p['test_point_beta']
 
         ''' Stack all estimates in a similar format to beta '''
         # wind_est = np.stack(self.estimates).T

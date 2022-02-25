@@ -49,7 +49,7 @@ class Wind_Generator(object):
         vector_tups = tuple(vector_lst)  # the docs do a tuple of vectors, so we follow suit here, not sure if required
 
         # unstructured ensures it takes our vectors as is, structured would make a meshgrid and then find the field
-        self.srf( vector_tups, mesh_type='unstructured')
+        self.srf( vector_tups, mesh_type='unstructured' )
         field = self.srf.field.T
 
         if test_points_bool:

@@ -4,6 +4,7 @@ from path_planning.Determine_Goal_Positions import determine_goal_position
 
 def get_theta_from_controller(agents, pids, additive_time_step, p):
     # print("\n--- Top of Get Theta From Controller --")
+    raise Exception("I don't think we should be here, we removed p['y_0'] here")
     if p['PID']:
         if p['which_controller'] == 'PID':
 
