@@ -184,7 +184,7 @@ def main(p, lock=None):
         p['counter_'] += 1
 
         ''' Write to tensorboard '''
-        write_to_tensorboard(writer, agents, cent_results_p, p)
+        write_to_tensorboard(writer, agents, cent_results_p, central_models, p)
 
     ''' END OF FOR LOOP FOR TIME STEPS '''
 

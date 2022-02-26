@@ -253,7 +253,7 @@ class VSGPR(GP.GP):
         #     self.plot_inducing_points(au, self.np_positions, save=True, which_U=jk)
 
         print(f"Inducing point shape: {opt_U.shape}\tPositions shape: {self.np_positions.shape}")
-        self.plot_inducing_points(opt_U, self.np_positions, save=False)
+        # self.plot_inducing_points(opt_U, self.np_positions, save=False)
         print(f"Finished with optimization!")
         self.inducing_pos = opt_U
 

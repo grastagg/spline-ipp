@@ -270,7 +270,7 @@ def plot_all_below(all_below, agent_id, change_threshold):
 
 ''' End of covariance comparisons '''
 
-def write_to_tensorboard(writer, agents, cent_results_p, p):
+def write_to_tensorboard(writer, agents, cent_results_p, central_models, p):
     # TENSORBOARD WRITING
     if p['save_to_t_board']:
         times_tag_name = p['run_name'] + ' Running Centralized Model Times'
@@ -279,12 +279,12 @@ def write_to_tensorboard(writer, agents, cent_results_p, p):
         p_time = cent_results_p['cent_p_time'][-1] if p['run_cent_param'] else 0
         gp_time = cent_results_p['cent_gp_time'][-1] if p['run_cent_gpr'] else 0
         sgp_time = cent_results_p['cent_sgp_time'][-1] if p['run_cent_sgpr'] else 0
-        semi_sgp_time = cent_results_p['cent_semi_sgp_time'][-1] if p['run_cent_semi_sgpr'] and p[
-            'run_cent_param'] else 0
+        opt_sgp_time = central_models['opt_sgpr'].all_times[-1] if p['run_cent_opt_sgpr'] else 0
+        semi_sgp_time = cent_results_p['cent_semi_sgp_time'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
 
         writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time), 'GPR': np.asarray(gp_time),
-                                            'Semi SGPR': np.asarray(semi_sgp_time), 'SGPR': np.asarray(sgp_time)},
-                           (p['counter_'] - 1))  # (len(cent_results_p['cent_p_time']) - 1))
+                                            'Semi SGPR': np.asarray(semi_sgp_time), 'SGPR': np.asarray(sgp_time),
+                                            'Opt_SGPR': np.array(opt_sgp_time)},(p['counter_'] - 1))
 
         cpe = cent_results_p['cent_param_err'][-1] if p['run_cent_param'] else 0
         csemipe = cent_results_p['cent_semi_param_err'][-1] if p['run_cent_semi_exact'] and p['run_cent_param'] else 0
