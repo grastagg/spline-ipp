@@ -164,6 +164,9 @@ def main(p, lock=None):
                 agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
 
             agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
+            if p['counter_'] > 5:
+                all_inds = [s_m.inducing_points for s_m in sparse_models]
+                central_models['opt_sgpr'].inducing_pos = np.concatenate(([l for l in all_inds]), axis=0)
 
         agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
 
