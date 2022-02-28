@@ -43,13 +43,21 @@ def meaner(lst, p):
 def update_centralized_models(r, z, p, cent_results_p, theta, central_models):
     if p['run_cent_gpr']:
         exact_model = central_models['exact']
+        start = time.time()
+
         exact_model.update_variables(r, z)  # update current heading and position
         exact_model.run()  # calculate the gp mean and cov
+
+        exact_model.all_times.append((time.time() - start))
         central_models['exact'] = exact_model
     if p['run_cent_opt_sgpr']:
         s_model = central_models['opt_sgpr']
+        start = time.time()
+
         s_model.update_variables(r, z)  # update current heading and position
         s_model.run()  # calculate the gp mean and cov
+
+        s_model.all_times.append((time.time() - start))
         central_models['opt_sgpr'] = s_model
     # else:
     #     raise Exception("Other models are not implemented right now, Dec. 2021.")

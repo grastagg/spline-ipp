@@ -277,7 +277,7 @@ def write_to_tensorboard(writer, agents, cent_results_p, central_models, p):
         mse_tag_name = p['run_name'] + ' Running Centralized MSE'
 
         p_time = cent_results_p['cent_p_time'][-1] if p['run_cent_param'] else 0
-        gp_time = cent_results_p['cent_gp_time'][-1] if p['run_cent_gpr'] else 0
+        gp_time = central_models['exact'].all_times[-1] if p['run_cent_gpr'] else 0
         sgp_time = cent_results_p['cent_sgp_time'][-1] if p['run_cent_sgpr'] else 0
         opt_sgp_time = central_models['opt_sgpr'].all_times[-1] if p['run_cent_opt_sgpr'] else 0
         semi_sgp_time = cent_results_p['cent_semi_sgp_time'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
@@ -288,7 +288,8 @@ def write_to_tensorboard(writer, agents, cent_results_p, central_models, p):
 
         cpe = cent_results_p['cent_param_err'][-1] if p['run_cent_param'] else 0
         csemipe = cent_results_p['cent_semi_param_err'][-1] if p['run_cent_semi_exact'] and p['run_cent_param'] else 0
-        cnpe = cent_results_p['cent_non_param_err'][-1] if p['run_cent_gpr'] else 0
+        cnpe = central_models['exact'].all_errors[-1] if p['run_cent_gpr'] else 0
+        c_opt_var_e = central_models['opt_sgpr'].all_errors[-1] if p['run_cent_opt_sgpr'] else 0
         csgpre = cent_results_p['cent_sparse_gpr_err'][-1] if p['run_cent_sgpr'] else 0
         csemisgpre = cent_results_p['cent_semi_sgpr_err'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
 
@@ -304,6 +305,7 @@ def write_to_tensorboard(writer, agents, cent_results_p, central_models, p):
 
         writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe), 'C Semi Exact': np.asarray(csemipe),
                                           'C GPR Exact': np.asarray(cnpe), 'C SGPR': np.asarray(csgpre),
+                                          'Central_Opt_Var_SGPR': np.asarray(c_opt_var_e),
                                           'C Semi SGPR': np.asarray(csemisgpre), 'A1 SGPR': np.asarray(a1_sgpr),
                                           'A2 SGPR': np.asarray(a2_sgpr), 'A3 SGPR': np.asarray(a3_sgpr)},
                            (p['counter_'] - 1))  # (len(cpe) - 1))

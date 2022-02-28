@@ -22,14 +22,14 @@ class VSGPR(GP.GP):
 
     def run(self):
         ''' Perform the GP computation and store the estimates and cov in member vars '''
-        start = time.time()
+        # start = time.time()
         self.update_inducing_points()
         estimates, cov = self.VSGPR_Calculation()
 
         ''' Record/Store values pertinent to the model computations '''
         self.trace = np.trace(cov)
         self.all_traces.append(self.trace)
-        self.all_times.append((time.time() - start))
+        # self.all_times.append((time.time() - start))
         self.estimates = estimates
         self.cov = cov
         self.calculate_error(error_type="non_param")
