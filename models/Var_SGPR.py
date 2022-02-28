@@ -103,7 +103,7 @@ class VSGPR(GP.GP):
             uses a predetermined kernel function, and returns a list of all
             the estimates for each spatial dimension, and the covariance of those estimates
         '''
-        print("\n--- Top of VSGPR_Calculation Method ---")
+        # print("\n--- Top of VSGPR_Calculation Method ---")
         sensor_err = self.p['wind_sensor_error']  # user defined sensor error
 
         ''' Return zeros if there is only one measurement being considered '''
@@ -114,7 +114,7 @@ class VSGPR(GP.GP):
             return zero_est, zero_cov
 
         K_uu = self.create_K_generic(self.inducing_pos)
-        self.K_uf = self.create_K_uf_matrix(self.inducing_pos, self.np_measurements)
+        self.K_uf = self.create_K_uf_matrix(self.inducing_pos, self.np_positions) # self.np_measurements)
         K_us = self.create_K_s_generic(self.inducing_pos)
 
         while_bool = True
@@ -144,7 +144,8 @@ class VSGPR(GP.GP):
         se = sensor_err
         npm = self.np_measurements
         estimates = [K_su @ K_uu_inv @ (K_uu @ Sigma @ self.K_uf @ npm[:, i] / se**2) for i in range(npm.shape[1])]
-        cov = self.p['k_ss'] - K_su @ K_uu_inv @ K_us + K_su @ K_uu_inv @ Lambda @ K_uu_inv @ K_us
+        # cov = self.p['k_ss'] - K_su @ K_uu_inv @ K_us + K_su @ K_uu_inv @ Lambda @ K_uu_inv @ K_us
+        cov = self.p['k_ss'] - K_su @ K_uu_inv @ K_us + K_su @ Sigma @ K_us  # faster than ^^ and equivalent
 
         return estimates, cov
 
@@ -285,6 +286,7 @@ class VSGPR(GP.GP):
         ax.set_ylabel('Y')
         ax.set_zlabel('Z')
         return ax
+
 
     # GPytorch Model
     class Model(torch.nn.Module):
