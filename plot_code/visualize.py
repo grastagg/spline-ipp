@@ -864,6 +864,79 @@ def video_plot(agents, headings, r, mean_r, mean_i, cov, p):
     plt.clf()
     plt.close(fig)
 
+def all_methods_trace_comparison(cent_non, cent_opt, agents, p):
+    # pop because this is because the first timestep is messy and not all models have an estimation yet
+    if p['run_cent_gpr']:
+        cent_non.pop(0)
+        plt.plot(cent_non, label='Centralized Exact GPR', color='#2A2B2DFF')#'#404040')
+    if p['run_cent_opt_sgpr']:
+        cent_opt.pop(0)
+        plt.plot(cent_opt, label='Centralized Optimized Sparse', color='red')
+
+    params, semis, nons, sparse, semi_SGPR = [], [], [], [], []
+    for i, agent in enumerate(agents):
+        # params.append(agent.param_err_post)
+        # semis.append(agent.semi_err_post)
+        # nons.append(agent.non_param_err_post)
+        sparse.append(agent.all_global_traces)
+        # semi_SGPR.append( agent.all_semi_SGPR_err )
+
+    # if p['run_dec_param']:
+    #     param_avg = np.mean(np.asarray(params), axis=0)
+    # if p['run_dec_param'] and p['run_dec_semi_exact']:
+    #     semi_avg = np.mean(np.asarray(semis), axis=0)
+    # if p['run_dec_gpr']:
+    #     non_avg = np.mean(np.asarray(nons), axis=0)
+    if p['run_dec_sgpr']:
+        sparse_avg = np.mean(np.asarray(sparse), axis=0)
+    # if p['run_dec_param'] and p['run_dec_semi_sgpr']:
+    #     semi_SGPR_avg = np.mean(np.asarray(semi_SGPR), axis=0)
+
+    # if p['run_dec_param']:
+    #     param_avg = np.delete(param_avg, 0)
+    # if p['run_dec_param'] and p['run_dec_semi_exact']:
+    #     semi_avg = np.delete(semi_avg, 0)
+    # if p['run_dec_gpr']:
+    #     non_avg = np.delete(non_avg, 0)
+    if p['run_dec_sgpr']:
+        sparse_avg = np.delete(sparse_avg, 0)
+    # if p['run_dec_param'] and p['run_dec_semi_sgpr']:
+    #     semi_SGPR_avg = np.delete(semi_SGPR_avg, 0)
+    post = 'Average '
+    p_t = post + 'Parametric Agent'
+    n_t = post + 'Non-Parametric Agent'
+    s_t = post + 'Semi-Parametric Agent'
+    spt = post + 'Decentralized Global SGPR'
+    sst = post + 'Semi SGPR Agent'
+
+    # if p['run_dec_param']:
+    #     plt.plot(param_avg, label=p_t)
+    # if p['run_dec_gpr']:
+    #     plt.plot(non_avg, label=n_t)
+    # if p['run_dec_param'] and p['run_dec_semi_exact']:
+    #     plt.plot(semi_avg, label=s_t)
+    if p['run_dec_sgpr']:
+        plt.plot(sparse_avg, label=spt, color='#2DA8D8FF')#'#a0b6f7')
+    # if p['run_dec_param'] and p['run_dec_semi_sgpr']:
+    #     plt.plot(semi_SGPR_avg, label=sst)
+
+    plt.ylabel('Trace')
+    plt.xlabel('Samples')
+
+    title = "GPR Trace Comparison"  # + str(100 * p['message_drop_perc']) + "% Drop Rate"
+    plt.title(title)
+    plt.legend()
+
+    if p['super_save']:
+        name_ = p['runs_dir'] + p['run_name'] + '/Trace_comp_' + str(p['counter_']) + '.png'
+        plt.savefig(name_)
+    else:
+        plt.show()
+
+    plt.clf()
+    plt.close()
+
+
 
 def all_methods_error_comparison(cent_param, cent_semi, cent_non, cent_sparse, cent_s_sparse, cent_opt, agents, p):
     # pop because this is because the first timestep is messy and not all models have an estimation yet

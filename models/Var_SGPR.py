@@ -96,8 +96,6 @@ class VSGPR(GP.GP):
             return True
         return False
 
-    # IMPORTANT: TRY PUTTING THE CLUSTERED INDUCING POINTS IN HERE INSTEAD OF THE OPTIMIZED ONES TO SEE IF THE EQUATIONS WORK AT ALL
-    # IMPORTANT: I just tried it once and it still performed poorly, check it against the jupyter notebook next
 
     def VSGPR_Calculation(self):
         '''

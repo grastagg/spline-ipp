@@ -466,7 +466,7 @@ def get_params():
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",

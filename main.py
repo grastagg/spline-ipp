@@ -35,7 +35,8 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
     visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory, \
-    agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps, pairwise_distances
+    agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps, pairwise_distances, \
+    all_methods_trace_comparison
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -164,9 +165,11 @@ def main(p, lock=None):
                 agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
 
             agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
-            if p['counter_'] > 5:
-                all_inds = [s_m.inducing_points for s_m in sparse_models]
-                central_models['opt_sgpr'].inducing_pos = np.concatenate(([l for l in all_inds]), axis=0)
+
+            # This makes the optimized cent version have the same inducing points as the clustered agents
+            # if p['counter_'] > 5:
+            #     all_inds = [s_m.inducing_points for s_m in sparse_models]
+            #     central_models['opt_sgpr'].inducing_pos = np.concatenate(([l for l in all_inds]), axis=0)
 
         agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
 
@@ -262,6 +265,7 @@ def main(p, lock=None):
                                  central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
                                  cent_results_p['cent_semi_sgpr_err'], central_models['opt_sgpr'].all_errors,
                                  agents, p)
+    all_methods_trace_comparison(central_models['exact'].all_traces, central_models['opt_sgpr'].all_traces, agents, p)
     temporary_times_comps(central_models['exact'].all_times, central_models['opt_sgpr'].all_times, agents, p)
 
     p['show_plots'] = True

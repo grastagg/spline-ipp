@@ -301,6 +301,7 @@ def decentralized_predictions(agents, sparse_models, p):
 
         agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.dec_means)  #non_parametric_error(r_est, i_est, p)  # calculate the decentralized sgpr error
         agent.all_sparse_err.append(agent.sparse_err)
+        agent.all_global_traces.append(np.trace(sparse_mod.dec_cov))
         # if agent.id > 0 and p['counter_'] > 85 and False:
         #     p['show_plots'] = True
         #     p['save_plots'] = False

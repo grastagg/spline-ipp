@@ -120,6 +120,7 @@ class Efficient_Agent:
         # ^^ time_map is a map where the agent.id is the key and the value is a list of a timestamp and a bool
         # ^^ if bool is true then broadcast that agent's info next time, timestamp is the timestamp associated
         # ^^ with the message's model information
+        self.all_global_traces = []
         self.sgpr_mess_counter = 0
         self.uuid = uuid.uuid1().int
         print(f"AGENT UUID: {self.uuid}")
