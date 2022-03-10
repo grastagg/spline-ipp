@@ -21,6 +21,54 @@ from matplotlib.patches import Patch
 
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
+def plot_path_planning(sparse_model,agents,p,file,i,spl,waypoints):
+    num_points = 20
+    [X, Y] = get_spaced_X_Y(p)
+    # print(sparse_model.cov.diagonal())
+    fig,ax = plt.subplots()
+    ax.set_aspect('equal', adjustable='box')
+    plt_cov = sparse_model.cov.diagonal().reshape((p['n_2'],p['n_2']))
+
+    c = plt.pcolormesh(X,Y,plt_cov)
+    plt.colorbar(c)
+
+
+    ##plot spline
+    t0 = spl.t[0]
+    tf = spl.t[-1]
+    t = np.linspace(t0, tf, num_points, endpoint=True)
+    x = spl(t)[:, 0]
+    y = spl(t)[:, 1]
+    plt.plot(x, y, c='m')
+    plt.scatter(x, y, c='m')
+    control_points = spl.c
+    plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
+             markerfacecolor='r')
+
+    plt.scatter(waypoints[:,0],waypoints[:,1])
+
+    for j in range(len(agents)):
+        if i > num_points:
+            points = np.array(agents[j].all_r)
+            plt.scatter(points[-num_points:, 0], points[-num_points:, 1])
+        else:
+            points = np.array(agents[j].all_r)
+            plt.scatter(points[:,0],points[:,1])
+
+        x = p['y_0'][0]
+        y = p['y_0'][1]
+        circle = Circle((x,y),radius = 1,fill = False,color = "red")
+        ax.add_patch(circle)
+
+        h = p['y_0'][2]
+        x_end = x + 2 * np.cos(h)
+        y_end = y + 2 * np.sin(h)
+        line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color="red")
+        ax.add_patch(line)
+
+    plt.savefig(file)
+
+
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):
     bound = p['boundary']
     [X, Y] = get_spaced_X_Y(p)

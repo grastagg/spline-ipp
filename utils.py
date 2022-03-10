@@ -224,8 +224,17 @@ def adjust_params(p):
     p['file_mods'], p['file_times'] = {}, {}
     p['cov_threshold_counter_'] = -1
 
-    p['t_span'] = np.asarray([i * p['time_step'] for i in range(1 + p['num_samples'])])
+    # p['t_span'] = np.asarray([i * p['time_step_measurment'] for i in range(1 + p['num_samples'])])
+    # p['fixed_step_size'] = p['t_span'][:2]
+
+    # p['t_span'] = np.asarray([i * p['time_step_measurment'] for i in range(1 + p['num_samples'])])
+    end_time = p['time_step_measurment'] * p['num_samples']
+    num_ode_steps = int(end_time / p['time_step_ode'])
+
+    p['t_span'] = np.asarray([i * p['time_step_ode'] for i in range(1 + num_ode_steps)])
+
     p['fixed_step_size'] = p['t_span'][:2]
+
 
     ''' Compute the max number of possible inducing points given the current boundary spaces and 2D or 3D space '''
     bit_rate_reduction_factor = 0.0001
@@ -272,13 +281,13 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3535) #None #1992)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=3) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=1) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
-    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=3)
+    parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
     parser.add_argument('--wind_variance', type=int, help='Variance for wind-field creation', default=2)
     parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
     # Tune Ints
@@ -314,7 +323,16 @@ def get_params():
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
     parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
     parser.add_argument('--low_sig_factor', type=float, help='The lower sig factor set by user', default=0.05)  # low_sf, we compare with 0.1 and 0.05 and 0.01, lower val = more and larger messages
-    parser.add_argument('--time_step', type=float, help='Time Step', default=0.5)
+
+
+    ##Grant Added these to make the ode solver run more frequenctly than when measurments are taken
+    parser.add_argument('--time_step_ode', type=float, help='how frequently to run ode', default=0.01)
+    parser.add_argument('--time_step_measurment', type=float, help='how freqeuntly to take a measurment', default=0.5)
+    parser.add_argument('--time_step_plot', type=float, help='how frequently to plot', default=0.07)
+
+
+
+
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=1)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
@@ -366,9 +384,9 @@ def get_params():
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
     #                     default='/home/tannort5/repos/wind_estimation/t_board/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/runs/')
+                        default='/home/grant/Desktop/research/Research code/wind_estimation/runs/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/t_board/')
+                        default='/home/grant/Desktop/research/Research code/wind_estimation/t_board/')
 
 
     #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
@@ -388,7 +406,7 @@ def get_params():
                         default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--saved_wind_file', type=str, help='File where wind data is stored or is to be stored', default='./Wind_Data/test_02.npy')
-    parser.add_argument('--run_name', type=str, help='Unique run name', default='cent_opt_01_')
+    parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')
 
 
     # BOOLS

@@ -18,7 +18,7 @@ class myfuncs(object):
         return self._f(t, y, *self.fargs)
 
 
-def calc_ode45( step_size, theta_in, p):
+def calc_ode45( step_size, theta_in,velocity_in, p):
     '''
         Descr
         :param step_size: Also known as tspan, this is the total time span we cover for this whole ode45
@@ -42,10 +42,10 @@ def calc_ode45( step_size, theta_in, p):
     # print("K: %s" % str(p['K']))
     # print("Boundary: %s" % str(p['boundary']))
 
-    return ode45( f, step_size, theta_in, p )
+    return ode45(f, step_size, theta_in,velocity_in, p )
 
 
-def ode45( f, step_size, theta_in, p ):
+def ode45( f, step_size, theta_in,velocity_in, p ):
     '''
         Descr
         :param f: The function that will be used during the integration process
@@ -55,6 +55,7 @@ def ode45( f, step_size, theta_in, p ):
         :return y:
     '''
     y0 = p['y_0']
+    # print("y0",y0)
     # print("Y0",y0)
     y_temp = []
     if isinstance(y0[0],tuple):
@@ -70,7 +71,7 @@ def ode45( f, step_size, theta_in, p ):
     boundary = p['dim_sizes'][0]
     t0, t1 = step_size[0], step_size[1]                # start and end
     t = np.linspace(t0, t1, p['point_evaluation'])  # the points of evaluation of solution
-
+    # print("t",t)
 
     # y = np.zeros((len(t), len(y0)))#, dtype=complex)   # array for solution
     # y[0, :] = y0
@@ -79,7 +80,7 @@ def ode45( f, step_size, theta_in, p ):
     # print("y",y)
     # y[0, :] = y0
 
-    case = myfuncs(particle_ode, fargs=[N, theta_d, K, boundary, p])
+    case = myfuncs(particle_ode, fargs=[N, theta_d,velocity_in, K, boundary, p])
 
     return actual_ode(case, y0, t0, t)
 
@@ -110,7 +111,7 @@ def actual_ode( case, y0, t0, t ):
     # print("y: %s" % str(y))
     return t, y
 
-def particle_ode( t, y, N, theta_d, K, boundary, p ):
+def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
     '''
         Descr
         :param t: descr
@@ -139,7 +140,7 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     # f = get_beta(r, boundary, p)  # OLD GET_BETA
 
     # eith = np.asarray( [ np.exp(t) * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0]) ] )
-    speed = 3
+    speed = velocity_in
     eith = np.zeros(r.shape)
     ind = 0
     # print(eith)
@@ -164,7 +165,8 @@ def particle_ode( t, y, N, theta_d, K, boundary, p ):
     else:
         eith = np.asarray([[ speed * np.cos(theta[iter]), speed * np.sin(theta[iter] )] for iter in range(theta.shape[0])])
         y_dot = eith  # + f
-        tmp_dot = K * (theta_d.flatten() - theta)
+        # print("theta_d",theta_d)
+        tmp_dot = theta_d.flatten()#K * (theta_d.flatten() - theta)
         y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
     return y_dot
 

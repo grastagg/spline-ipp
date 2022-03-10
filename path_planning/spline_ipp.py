@@ -1,0 +1,517 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy import interpolate
+
+from pyoptsparse import Optimization, OPT, IPOPT
+
+class Spline_Ipp:
+    def __init__(self,waypoints):
+        #this is a list of waypoints for the path planner to follow
+        self.waypoints = waypoints
+
+        #number of control points for spline segments
+        self.num_cont_points = 7
+
+        #lower and upper bounds for position of control points
+        self.lb = -10
+        self.ub = 60
+
+        #how much longer should spline path be than strait line path
+        self.max_dist_mult = 1.3
+
+        #uppder and lower turn rate limits
+        self.u_lower_limit = -200
+        self.u_upper_limit = 200
+
+        #upper and lower velocity limits
+        self.v_lower_limit = 5
+        self.v_upper_limit = 10
+
+        #upper limit for final time of spline
+        self.tf_upper = 100
+
+        #number of discrete samples for integral and other calculations
+        self.num_samples = 20
+
+        #maximum angle between end of current spline and next waypoint
+        self.max_angle = 1
+
+        self.current_waypoint = 0
+        
+        #
+        self.spline = None
+    
+    def get_u(self,t0):
+        out_d1 = self.spline.derivative(1)(t0)
+        out_d2 = self.spline.derivative(2)(t0)
+        x1_dot = out_d1[0]
+        x2_dot = out_d1[1]
+        x1_ddot = out_d2[0]
+        x2_ddot = out_d2[1]
+
+        u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
+        # print("u",u)
+        v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
+        # print("v",v)
+        return u,v
+    
+    def get_current_trajectory(self,p0,initial_heading,sparse_model,tf):
+        '''
+        p0: starting position for the trajectory (maybe current position of the agent)
+        '''
+        print("initial heading",initial_heading)
+        print("p0",p0)
+        pf = self.waypoints[self.current_waypoint]
+        max_dist = self.max_dist_mult * np.sqrt((p0[0]-pf[0])**2+(p0[1]-pf[1])**2)
+
+        #starting time of spline (we assume each segment starts at t=0
+        t0 = 0
+        tf_initial = 1
+
+        next_wp = self.waypoints[self.current_waypoint + 1]
+
+        #if this is the first spline segment
+        if self.spline == None:
+            # step = 1000
+            # step_x = -np.cos(initial_heading)*step
+            # step_y = -np.sin(initial_heading) * step
+            # print("p0",p0)
+            # previous_control_point = np.zeros(p0.shape)
+            # previous_control_point[0] = p0[0] + step_x
+            # previous_control_point[1] = p0[1] + step_y
+            v0 = self.v_lower_limit #initial velocity
+            # print(self.waypoints)
+        else:
+            # print("previous control points",self.spline.c)
+            # previous_control_point = self.spline.c[-2]
+            # print("previous control point",previous_control_point)
+            tf = self.spline.t[-1]
+            v0 = np.linalg.norm(self.spline.derivative(1)(tf))
+
+        spl = self.mini_func_w_in_sat_py_opt(p0, pf, self.num_cont_points, self.lb, self.ub, max_dist, self.u_lower_limit, self.u_upper_limit, self.v_lower_limit,
+                                  self.v_upper_limit,t0,tf_initial,self.tf_upper,self.num_samples,next_wp,self.max_angle,sparse_model,v0,initial_heading)
+        #if this is not the first spline segment
+        # else:
+        self.spline = spl
+        return spl
+
+    def spline_seg(self,control_points,t0,tf):
+        '''
+        Wrapper function for scipy bspline class, this creates a uniform bpline with control points and start and stop time specified by parameters
+        params:
+            control_points: control points of the spline
+            t0: intial time of the spline (usually 0)
+            tf: final time of the spline (this is changed by the optimizer
+        returns:
+            scipy bspline class
+        '''
+        x = control_points[:, 0]
+        l = len(x)
+        t = np.linspace(t0, tf, l - 2, endpoint=True)
+
+        t = np.append([t0, t0, t0], t)
+        t = np.append(t, [tf, tf, tf])
+
+        spline = interpolate.BSpline(t, control_points, 3)
+
+        return spline
+
+
+    def integrate_uncertainty(self,spline,num_points,sparse_model,inv_K_uu):
+        '''
+        find the path integral of the uncertainty, Should fix this one to work faster with GP
+        params:
+            spline: scipy bspline class to integrate over
+            num_points: how many discrete points to approximate the integral over
+        returns:
+            sum_u: approximate path integral of the uncertainty
+            totol_dist: the approximate lenght of the spline
+        '''
+        t0 = spline.t[0]
+        tf = spline.t[-1]
+        t = np.linspace(t0, tf, num_points, endpoint=True)
+        x = spline(t)[:,0]
+        y = spline(t)[:,1]
+
+        sum_u = 0
+        total_dist = 0
+        for i in range(len(x) - 1):
+            dist = np.sqrt((x[i] - x[i + 1]) ** 2 + (y[i] - y[i + 1]) ** 2)
+            sum_u += self.get_uncertainty((x[i] + x[i + 1]) / 2, (y[i] + y[i + 1]) / 2,sparse_model,inv_K_uu) * dist
+            total_dist += dist
+        return sum_u, total_dist
+
+
+    def get_uncertainty(self,x,y,sparse_model,inv_K_uu):
+        cov = sparse_model.prediction_no_update(inv_K_uu,np.array([[x,y]]),)
+        # return cov
+        return cov
+
+    def plot_uncertainty(self,lb,ub,n_2,fig,ax):
+        x = np.linspace(lb, ub, n_2)
+        y = np.linspace(lb, ub, n_2)
+
+        [X, Y] = np.meshgrid(x, y)
+
+        uncertainty = np.zeros(X.shape)
+        for i in range(len(x)):
+            for j in range(len(y)):
+                uncertainty[i][j] = self.get_uncertainty(X[i][j], Y[i][j])
+        ax.set_aspect('equal', adjustable='box')
+        c = plt.pcolor(X, Y, uncertainty)
+        plt.colorbar(c)
+
+
+    def plot_spline(self,spl,num_points,spline_color,control_color):
+        t0 = spl.t[0]
+        tf = spl.t[-1]
+        t = np.linspace(t0, tf, num_points, endpoint=True)
+        x = spl(t)[:,0]
+        y = spl(t)[:,1]
+        plt.plot(x,y,c = spline_color)
+        plt.scatter(x,y,c = spline_color)
+        control_points = spl.c
+        plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
+                 markerfacecolor=control_color)
+
+
+
+
+
+    def spline_fun(self,x, p0, p1, num_cont_points,num_sampling_points,t0,tf,sparse_model,inv_K_uu,v0,initial_heading):
+        #     print("x",x)
+        # x = x.reshape(num_cont_points - 2, 2)
+        # control_points = np.zeros((len(x) + 2, 2))
+        #
+        # control_points[0, :] = p0
+        #
+        # control_points[1:-1, :] = x
+        #
+        # control_points[-1, :] = p1
+        # print("x.shape",x.shape)
+        x = x.reshape(num_cont_points - 3, 2)
+        control_points = np.zeros((len(x) + 3, 2))
+
+        # dx = p0[0] - previous_control_point[0]
+        # dy = p0[1] - previous_control_point[1]
+        #
+        # new_cp = [p0[0] + dx, p0[1] + dy]
+
+        k = 3 #order of the spline (make this a variable)
+        t = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
+
+        t = np.append([t0, t0, t0], t)
+        t = np.append(t, [tf, tf, tf])
+
+        new_cp = np.zeros(p0.shape)
+
+        new_cp[0] = np.cos(initial_heading) * v0 * t[k + 1] / k + p0[0]
+        new_cp[1] = np.sin(initial_heading) * v0 * t[k + 1] / k + p0[1]
+
+        control_points[0, :] = p0
+        control_points[1, :] = new_cp
+
+        control_points[2:-1, :] = x
+
+        control_points[-1, :] = p1
+
+        spl = self.spline_seg(control_points,t0,tf)
+        f, g = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu)
+
+        return f, g, spl
+
+
+    # For the derivative to be the same the second control point of the second spline
+    # needs to the same distance from the first control point of the second spline
+    # as the second to last control point of the first spline is from the last control
+    # point of the first spline and on the same line
+    def mini_func_w_in_sat_py_opt(self,p0, p1, num_cont_points, lb, ub, max_dist, u_lower_limit, u_upper_limit, v_lower_limit,
+                                  v_upper_limit,t0,tf_initial,tf_upper,num_samples,next_wp,max_angle,sparse_model,v0, initial_heading):
+        """
+        p0: starting waypoint
+        p1: ending waypoint
+        cp: second to last control point of previous spline
+        num_cont_points: number of control points for spline
+        lb: lower bound on where control points can be located
+        ub: upper bound on where control points can be located
+        max_dist: max distance for spline length
+
+        """
+
+        # angle between last waypoint of this segment and last waypoint of next segment
+        next_wp_angle = np.arctan2(next_wp[1] - p1[1], next_wp[0] - p1[0])
+
+        X_u_comb = sparse_model.inducing_points
+        K_uu = sparse_model.create_diff_list_and_K(X_u_comb, X_u_comb)
+
+        inv_K_uu = np.linalg.inv(K_uu)
+
+
+
+        # print("previous_control_point",previous_control_point)
+        def objfunc(xdict):
+            #         print("TEST")
+            nonlocal p0, p1, num_cont_points, num_samples,t0,next_wp_angle,sparse_model,inv_K_uu,v0,initial_heading
+
+            x = xdict["control points"]
+            tf = xdict["tf"][0]
+            # print("tf",tf)
+            # print("tf",tf)
+            integral, dist, spl = self.spline_fun(x, p0, p1, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,v0,initial_heading)
+            # print("integral",integral)
+
+
+            funcs = {}
+
+            # x = x.reshape(num_cont_points - 2, 2)
+            #
+            # control_points = np.zeros((len(x) + 2, 2))
+            #
+            # control_points[0, :] = p0
+            #
+            # control_points[1:-1, :] = x
+            #
+            # control_points[-1, :] = p1
+
+            t = np.linspace(t0, tf, num_samples, endpoint=True)
+            # spl = self.spline_seg(control_points,t0,tf)
+            out_d1 = spl.derivative(1)
+            out_d2 = spl.derivative(2)
+            x1_dot = out_d1(t)[:,0]
+            x2_dot = out_d1(t)[:,1]
+            x1_ddot = out_d2(t)[:,0]
+            x2_ddot = out_d2(t)[:,1]
+
+            u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
+
+            v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
+            #         print("v",v)
+
+            f = -integral
+            # print("f",f)
+
+            # first_angle = np.arctan2(x2_dot[0],x1_dot[0])
+
+            #final angle of current segment
+            final_angle = np.arctan2(x2_dot[-1],x1_dot[-1])
+
+            # print("F",f)
+            funcs["obj"] = f
+            funcs["dist"] = dist
+            funcs["u"] = u
+            funcs['v'] = v
+            funcs['final_angle'] = next_wp_angle - final_angle
+            # funcs['first_angle'] = first_angle
+            # print(tf)
+            funcs['tf'] = tf
+
+            fail = False
+
+            return funcs, fail
+
+        #
+        # x0 = np.zeros(2 * (num_cont_points - 2))
+        #
+        # dx = (p1[0] - p0[0]) / (num_cont_points - 1)
+        # dy = (p1[1] - p0[1]) / (num_cont_points - 1)
+        #
+        # x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 2))
+        # y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
+        x0 = np.zeros(2 * (num_cont_points - 3))
+        print("x0.shape",x0.shape)
+        dx = p0[0] - p1[0]
+        dy = p0[1] - p1[1]
+
+        new_cp = [p0[0] + dx, p0[1] + dy]
+
+
+        dx = (new_cp[0] - p0[0]) / (num_cont_points - 1)
+        dy = (new_cp[1] - p0[1]) / (num_cont_points - 1)
+
+
+        x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 3))
+        y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 3))
+
+        ind = 0
+        for i in range(len(x_0)):
+            x0[ind] = x_0[i]
+            ind += 1
+            x0[ind] = y0[i]
+            ind += 1
+
+        print("x0", x0)
+
+
+        optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
+
+        print(2 * (num_cont_points - 3))
+
+        optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 3), varType="c", value=x0, lower=lb,
+                            upper=ub)
+        optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=0.05,upper=tf_upper)
+
+        optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
+        optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
+        optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
+
+        optProb.addConGroup("final_angle", 1, lower=-max_angle, upper=max_angle)
+        # optProb.addConGroup("first_angle",1,lower = initial_heading,upper = initial_heading)
+
+
+        optProb.addObj("obj")#,scale = 1.0/1000.0)
+        # optProb.addObj("tf")
+
+
+        opt = OPT("ipopt")
+        opt.options['tol'] = 1e-3
+        opt.options['print_level'] = 5
+
+
+        sol = opt(optProb, sens="FD")
+
+        print(sol)
+        # x_star = sol.xStar['control points']
+        # x_star8 = np.array([7.29623853, 31.95890744,  9.81462291, 31.50972953, 12.38691588, 30.62568727, 15.03740188, 30.77743358, 18.16982671, 33.01355094])
+
+        # print("error",np.linalg.norm(x_star-x_star8))
+
+        x_2 = sol.xStar['control points'].reshape(num_cont_points - 3, 2)
+        tf = sol.xStar['tf'][0]
+        control_points = np.zeros((len(x_2) + 3, 2))
+        control_points[0, :] = p0
+
+        x = control_points[:, 0]
+        l = len(x)
+        k = 3  # order of the spline (make this a variable)
+        t = np.linspace(t0, tf, l - 2, endpoint=True)
+
+        t = np.append([t0, t0, t0], t)
+        t = np.append(t, [tf, tf, tf])
+        new_cp = v0 * t[k + 1] / k + p0
+
+        new_cp = np.zeros(p0.shape)
+
+        new_cp[0] = np.cos(initial_heading) * v0 * t[k + 1] / k + p0[0]
+        new_cp[1] = np.sin(initial_heading) * v0 * t[k + 1] / k + p0[1]
+        print("new_cp", new_cp)
+        control_points[1, :] = new_cp
+        control_points[2:-1, :] = x_2
+
+        control_points[-1, :] = p1
+        tf = sol.xStar["tf"][0]
+        spl = self.spline_seg(control_points, t0, tf)
+
+        print()
+        print("new control points", spl.c)
+        return spl
+
+    def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):
+        t0 = spl.t[0]
+        tf = spl.t[-1]
+
+        t = np.linspace(t0, tf, num_samples, endpoint=True)
+        out_d1 = spl.derivative(1)
+        out_d2 = spl.derivative(2)
+        x1_dot = out_d1(t)[:, 0]
+        x2_dot = out_d1(t)[:, 1]
+        x1_ddot = out_d2(t)[:, 0]
+        x2_ddot = out_d2(t)[:, 1]
+
+        u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / ((np.square(x1_dot) + np.square(x2_dot)))
+
+        v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
+        fig, axs = plt.subplots(2)
+        plt.suptitle(title)
+        axs[0].plot(t,v,c='b')
+        axs[0].plot(t, v_lower_limit*np.ones(len(t)),c='r')
+        axs[0].plot(t, v_upper_limit * np.ones(len(t)),c='r')
+        axs[0].title.set_text("Velocity")
+        axs[1].plot(t, u,c='b')
+        axs[1].plot(t, u_lower_limit*np.ones(len(t)),c='r')
+        axs[1].plot(t, u_upper_limit * np.ones(len(t)),c='r')
+        axs[1].title.set_text("Turn Rate")
+        plt.tight_layout()
+        plt.show()
+
+
+        return
+
+
+def main():
+
+    fig,ax = plt.subplots()
+
+    t0 = 0
+    tf_initial = 1
+
+    tf_upper = 10
+    num_cont_points = 5
+    p0_1 = np.array([-10, -10])
+    p1_1 = np.array([0, 0])
+    lb = -20 * np.ones(2 * (num_cont_points - 2))
+    ub = 20 * np.ones(2 * (num_cont_points - 2))
+    max_dist = 1.2 * np.sqrt((p0_1[0] - p1_1[0]) ** 2 + (p0_1[1] - p1_1[1]) ** 2)
+    print("max_dist", max_dist)
+
+    u_lower_limit = -3
+    u_upper_limit = 3
+
+    v_lower_limit = 1.0
+    v_upper_limit = 10.0
+
+    num_points = 20
+
+
+    p0_2 = p1_1
+    p1_2 = np.array([0, -10])
+
+    #max angle between first segement and second segment in radians
+    max_angle = np.deg2rad(90)
+
+    spl_1 = mini_func_w_in_sat_py_opt(p0_1, p1_1, num_cont_points, lb, ub, max_dist,
+                                      u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,t0,tf_initial,tf_upper,num_points,p1_2,1)
+
+
+
+
+
+
+
+
+    num_cont_points = 5
+
+    lb = -15 * np.ones(2 * (num_cont_points - 3))
+    ub = 15 * np.ones(2 * (num_cont_points - 3))
+    max_dist = 1.2 * np.sqrt((p0_2[0] - p1_2[0]) ** 2 + (p0_2[1] - p1_2[1]) ** 2)
+    print("max_dist", max_dist)
+
+    cp = spl_1.c[-2, :]
+    p0_3 = p1_2
+    p1_3 = np.array([10, 10])
+
+    spl_2 = mini_func_w_fixed_control_and_in_sat_py_opt(p0_2, p1_2, cp, num_cont_points, lb, ub, max_dist,
+                                                        u_lower_limit, u_upper_limit,v_lower_limit,v_upper_limit,t0,
+                                                        tf_initial,tf_upper,num_points,p1_3,max_angle)
+
+    max_dist = 1.5 * np.sqrt((p0_3[0] - p1_3[0]) ** 2 + (p0_3[1] - p1_3[1]) ** 2)
+    cp = spl_2.c[-2, :]
+
+    spl_3 = mini_func_w_fixed_control_and_in_sat_py_opt(p0_3, p1_3, cp, num_cont_points, lb, ub, max_dist,
+                                                        u_lower_limit, u_upper_limit,v_lower_limit,v_upper_limit,t0,
+                                                        tf_initial,tf_upper,num_points,p1_3,max_angle)
+
+    plot_uncertainty(-12,12,100,fig,ax)
+    plot_spline(spl_1,num_points,'lime','g')
+    plot_spline(spl_2,num_points,'m','r')
+    plot_spline(spl_3, num_points,'c','b')
+    plt.show()
+
+
+    plot_u_and_v(spl_1, 100, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,"1st Segment")
+
+    plot_u_and_v(spl_2, 100, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,"2nd Segment")
+    plot_u_and_v(spl_3, 100, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,"3rd Segment")
+
+if __name__ == "__main__":
+
+    main()

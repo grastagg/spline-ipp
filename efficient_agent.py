@@ -130,6 +130,10 @@ class Efficient_Agent:
         self.running_time = 0
 
         self.all_positions = []
+        
+        #for ode (GRANT)
+        self.ode_position = []
+        self.ode_heading = []
 
     def parametric_nci(self):
         r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)

@@ -334,7 +334,9 @@ def compute_inducing_point_bound(p):
             New Equation calculated number of spheres is 9261 --- 
          '''
     else:
-        sphere_stuffing_max = two_D_main(p['boundary'], sig_rad)
+        # sphere_stuffing_max = two_D_main(p['boundary'], sig_rad)
+        #this might be wrong
+        sphere_stuffing_max = get_2d_spheres(p['boundary'], sig_rad)
     # sys.exit(0)
     return sphere_stuffing_max
 

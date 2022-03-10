@@ -158,8 +158,7 @@ class sparse_gpr:
         return mse_non_param_err
 
     def prediction(self, X_test=None):
-        '''
-            This is the prediction step as outlined in
+        '''          This is the prediction step as outlined in
             https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
             We follow their choices for stability and scalability
             Calculates Lambda, m, K_uu, inv_K_uu, K_uf, K_fu, K_su, K_us, A, B, L_B, c, and the mean
@@ -248,6 +247,47 @@ class sparse_gpr:
         self.cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
 
         return self.estimates, self.cov
+
+
+
+    ##### Predict without updating self variables
+    def prediction_no_update(self,inv_K_uu, X_test):
+        '''          This is the prediction step as outlined in
+            https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
+            We follow their choices for stability and scalability
+            Calculates Lambda, m, K_uu, inv_K_uu, K_uf, K_fu, K_su, K_us, A, B, L_B, c, and the mean
+        '''
+        ''' ---- Build K_ss ---- '''
+        # kss_time = time.time()
+
+        K_ss = self.create_diff_list_and_K(X_test, X_test)
+        # print(f"Kss time: {time.time() - kss_time} seconds")
+
+        X_u_comb = self.inducing_points
+
+        ''' ---- Build K_su ---- '''
+        K_us = self.create_diff_list_and_K(X_test, X_u_comb, jitter=False)
+        K_su = K_us.T  # m x s
+
+        if self.Lambda.shape[0] != inv_K_uu.shape[0]:
+            K_uu = self.create_diff_list_and_K(X_u_comb, X_u_comb)
+            K_fu = self.create_diff_list_and_K(X_u_comb, self.X, jitter=False)
+            K_uf = K_fu.T
+            Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.wind_sensor_error))
+            self.Lambda = K_uu @ Sigma @ K_uu
+
+        # print("lambda",self.Lambda.shape)
+        # print("K_ss",K_ss.shape)
+        # print("K_su",K_su.shape)
+        # print("inv_K_uu",inv_K_uu.shape)
+        # print("K_us",K_us.shape)
+        cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
+
+        return cov
+
+
+
+
 
 
     def dec_prediction(self, Z_dict, m_dict, Lambda_dict, X_test=None):

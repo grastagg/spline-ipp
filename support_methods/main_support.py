@@ -776,7 +776,7 @@ def post_semi_agent_errors(agents):
     semi_param_err = [agent.semi_param_err_post_list for agent in agents]
     return semi_param_err
 
-def position_calculations(p, theta_in):
+def position_calculations(p, theta_in,velocity_in):
     '''
         Using the ode45 calculator we are able to compute
         the positions of each agent after one time step
@@ -787,7 +787,7 @@ def position_calculations(p, theta_in):
         return p, r, z, theta
 
     ''' Implied Else '''
-    t, y = calc_ode45(p['fixed_step_size'], theta_in, p)
+    t, y = calc_ode45(p['fixed_step_size'], theta_in,velocity_in, p)
     # print("y_ode",y)
     # write_y(i, y)
     # get r out of y

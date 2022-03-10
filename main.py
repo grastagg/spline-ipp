@@ -13,7 +13,7 @@ import subprocess
 import numpy as np
 import socketserver
 from ode import get_beta
-from simple_pid import PID
+# from simple_pid import PID
 from termcolor import colored
 warnings.filterwarnings("ignore")
 from threading import Thread, Lock
@@ -36,7 +36,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
     visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory, \
     agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps, pairwise_distances, \
-    all_methods_trace_comparison
+    all_methods_trace_comparison,plot_path_planning
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -47,7 +47,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
     estimate_Bhatta_distance_threshold, save_off_agent_info_to_file
 
-
+from path_planning.spline_ipp import Spline_Ipp
 
 # # -------------- MULTI-THREADING --------------
 # # GLOBALS
@@ -107,10 +107,29 @@ def main(p, lock=None):
     p['agent_send_trigger'] = estimate_Bhatta_distance_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
 
     ''' Initialize Path Planning for the LawnMower option '''
-    lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
+    # lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
 
     print(f"Loop {p['t_span'].shape[0]} Times")
-    for i in range( p['t_span'].shape[0] ):
+
+
+    ###Grant's path planning initialization
+    # waypoints =np.array([[20,20],[50,15],[30,50],[0,0],[0,50],[50,50],[0,0]])
+    waypoints = np.array([[2, 2], [48, 48], [2, 48], [48, 2], [2, 48], [48, 48], [2, 2]])
+    spline_path_planner = Spline_Ipp(waypoints)
+    theta_in = np.zeros(p["num_part"])
+    velocity_in = spline_path_planner.v_lower_limit*np.ones(p["num_part"])
+    path_planner_t0 = 1000
+    plot_index = 0
+    spline_tf = 1
+
+    time_steps_since_last_measurment = 0
+
+    num_steps_between_measurments = int(p['time_step_measurment']/p['time_step_ode'])
+    print(num_steps_between_measurments)
+
+    num_steps_between_plots = int(p['time_step_plot']/p['time_step_ode'])
+    time_steps_since_last_plot = 0
+    for i in range(p['t_span'].shape[0] ):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -118,9 +137,59 @@ def main(p, lock=None):
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
 
         ''' Get the correct heading according to our path planning '''
-        theta_in, agents = perform_path_planning(agents, lawn_mowers, theta_in, p)
+        # theta_in, agents = perform_path_planning(agents, lawn_mowers, theta_in, p)
+
+
+        ''' ------------------------------ Spline IPP --------------------------------------------- '''
+        time_steps_since_last_measurment = 0
+
+        while time_steps_since_last_measurment < num_steps_between_measurments:
+            if i == 0:
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
+                p['y_0'][-1] = -np.pi/2 #fix this
+                print(p['y_0'])
+                time_steps_since_last_measurment = num_steps_between_measurments
+            elif path_planner_t0 >= spline_tf:
+                path_planner_t0 = 0
+                spl = spline_path_planner.get_current_trajectory(p['y_0'][0:-1],p['y_0'][-1],sparse_models[0],1)
+                spline_tf = spl.t[-1]
+                spline_path_planner.current_waypoint += 1
+
+                theta_in, velocity_in = spline_path_planner.get_u(path_planner_t0)
+                path_planner_t0 += p['time_step_ode']
+                time_steps_since_last_measurment += 1
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
+                file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(plot_index) + ".png"
+                # plot_index += 1
+                # plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
+                # print("current time",path_planner_t0)
+                # print("stoppint time",spline_tf)
+                # print("current position and heading",p['y_0'])
+                # print("desired position from spline",spline_path_planner.spline(path_planner_t0))
+                time_steps_since_last_measurment += 1
+                time_steps_since_last_plot += 1
+
+
+            else:
+                theta_in, velocity_in = spline_path_planner.get_u(path_planner_t0)
+                path_planner_t0 += p['time_step_ode']
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
+                file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(plot_index) + ".png"
+                # plot_index += 1
+                # plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
+                # print("current time",path_planner_t0)
+                # print("stoppint time",spline_tf)
+                # print("current position and heading",p['y_0'])
+                # print("desired position from spline",spline_path_planner.spline(path_planner_t0))
+                time_steps_since_last_measurment += 1
+                time_steps_since_last_plot += 1
+
+            if time_steps_since_last_plot > num_steps_between_plots:
+                time_steps_since_last_plot = 0
+                plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
+                plot_index += 1
         ''' Get pose of each agent at this time step '''
-        p, r, z, theta = position_calculations(p, theta_in)
+
 
         ''' Update all agent positions and path planning info '''
         agents = update_agents_path_planning(agents, r, z, theta, p)
@@ -131,8 +200,8 @@ def main(p, lock=None):
         ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
 
         # print("Starting centralized...")
-        s_time = time.time()
-        central_models = update_centralized_models(r, z, p, cent_results_p, theta[-1].real, central_models)
+        # s_time = time.time()
+        # central_models = update_centralized_models(r, z, p, cent_results_p, theta[-1].real, central_models)
         # print("Centralized ended...\t %s seconds" % str(time.time() - s_time))
 
         ''' OLD CENTRALIZED CALCULATION STUFFS '''
@@ -190,7 +259,9 @@ def main(p, lock=None):
         p['counter_'] += 1
 
         ''' Write to tensorboard '''
-        write_to_tensorboard(writer, agents, cent_results_p, central_models, p)
+        # write_to_tensorboard(writer, agents, cent_results_p, central_models, p)
+
+
 
     ''' END OF FOR LOOP FOR TIME STEPS '''
 
@@ -261,10 +332,10 @@ def main(p, lock=None):
             overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
     p['show_plots'] = False
     # overall_run_plot(agents[0].dec_sgpr_r, agents[0].dec_sgpr_i, a_pos, p)
-    all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
-                                 central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
-                                 cent_results_p['cent_semi_sgpr_err'], central_models['opt_sgpr'].all_errors,
-                                 agents, p)
+    # all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
+    #                              central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
+    #                              cent_results_p['cent_semi_sgpr_err'], central_models['opt_sgpr'].all_errors,
+    #                              agents, p)
     all_methods_trace_comparison(central_models['exact'].all_traces, central_models['opt_sgpr'].all_traces, agents, p)
     temporary_times_comps(central_models['exact'].all_times, central_models['opt_sgpr'].all_times, agents, p)
 
