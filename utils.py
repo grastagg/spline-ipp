@@ -328,7 +328,7 @@ def get_params():
     ##Grant Added these to make the ode solver run more frequenctly than when measurments are taken
     parser.add_argument('--time_step_ode', type=float, help='how frequently to run ode', default=0.01)
     parser.add_argument('--time_step_measurment', type=float, help='how freqeuntly to take a measurment', default=0.5)
-    parser.add_argument('--time_step_plot', type=float, help='how frequently to plot', default=0.07)
+    parser.add_argument('--time_step_plot', type=float, help='how frequently to plot', default=0.1)
 
 
 

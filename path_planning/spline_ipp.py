@@ -13,15 +13,15 @@ class Spline_Ipp:
         self.num_cont_points = 7
 
         #lower and upper bounds for position of control points
-        self.lb = -10
-        self.ub = 60
+        self.lb = -5
+        self.ub = 55
 
         #how much longer should spline path be than strait line path
         self.max_dist_mult = 1.3
 
         #uppder and lower turn rate limits
-        self.u_lower_limit = -200
-        self.u_upper_limit = 200
+        self.u_lower_limit = -5
+        self.u_upper_limit = 5
 
         #upper and lower velocity limits
         self.v_lower_limit = 5
@@ -93,6 +93,7 @@ class Spline_Ipp:
         #if this is not the first spline segment
         # else:
         self.spline = spl
+        self.current_waypoint += 1
         return spl
 
     def spline_seg(self,control_points,t0,tf):
@@ -237,7 +238,7 @@ class Spline_Ipp:
         max_dist: max distance for spline length
 
         """
-
+        print("initial heading",initial_heading)
         # angle between last waypoint of this segment and last waypoint of next segment
         next_wp_angle = np.arctan2(next_wp[1] - p1[1], next_wp[0] - p1[0])
 
@@ -319,14 +320,14 @@ class Spline_Ipp:
         # y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
         x0 = np.zeros(2 * (num_cont_points - 3))
         print("x0.shape",x0.shape)
-        dx = p0[0] - p1[0]
-        dy = p0[1] - p1[1]
+        # dx = p0[0] - p1[0]
+        # dy = p0[1] - p1[1]
 
-        new_cp = [p0[0] + dx, p0[1] + dy]
+        # new_cp = [p0[0] + dx, p0[1] + dy]
 
 
-        dx = (new_cp[0] - p0[0]) / (num_cont_points - 1)
-        dy = (new_cp[1] - p0[1]) / (num_cont_points - 1)
+        dx = (p1[0] - p0[0]) / (num_cont_points - 1)
+        dy = (p1[1] - p0[1]) / (num_cont_points - 1)
 
 
         x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 3))
@@ -348,7 +349,10 @@ class Spline_Ipp:
 
         optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 3), varType="c", value=x0, lower=lb,
                             upper=ub)
-        optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=0.05,upper=tf_upper)
+        # optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=max_dist/5,upper=max_dist/v_lower_limit)
+
+        optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=.001,
+                            upper=100)
 
         optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
         optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
@@ -359,11 +363,12 @@ class Spline_Ipp:
 
 
         optProb.addObj("obj")#,scale = 1.0/1000.0)
+        # optProb.addObj("tf")  # ,scale = 1.0/1000.0)
         # optProb.addObj("tf")
 
 
         opt = OPT("ipopt")
-        opt.options['tol'] = 1e-3
+        opt.options['tol'] = 1e-8
         opt.options['print_level'] = 5
 
 

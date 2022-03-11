@@ -117,7 +117,7 @@ def main(p, lock=None):
     waypoints = np.array([[2, 2], [48, 48], [2, 48], [48, 2], [2, 48], [48, 48], [2, 2]])
     spline_path_planner = Spline_Ipp(waypoints)
     theta_in = np.zeros(p["num_part"])
-    velocity_in = spline_path_planner.v_lower_limit*np.ones(p["num_part"])
+    velocity_in = np.zeros(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
     path_planner_t0 = 1000
     plot_index = 0
     spline_tf = 1
@@ -146,14 +146,13 @@ def main(p, lock=None):
         while time_steps_since_last_measurment < num_steps_between_measurments:
             if i == 0:
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in)
-                p['y_0'][-1] = -np.pi/2 #fix this
-                print(p['y_0'])
+                p['y_0'][-1] = np.pi/4 #fix this
                 time_steps_since_last_measurment = num_steps_between_measurments
-            elif path_planner_t0 >= spline_tf:
+            elif path_planner_t0 + p['time_step_ode'] >= spline_tf:
                 path_planner_t0 = 0
                 spl = spline_path_planner.get_current_trajectory(p['y_0'][0:-1],p['y_0'][-1],sparse_models[0],1)
                 spline_tf = spl.t[-1]
-                spline_path_planner.current_waypoint += 1
+                # spline_path_planner.current_waypoint += 1
 
                 theta_in, velocity_in = spline_path_planner.get_u(path_planner_t0)
                 path_planner_t0 += p['time_step_ode']
