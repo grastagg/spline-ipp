@@ -115,7 +115,7 @@ def main(p, lock=None):
     ###Grant's path planning initialization
     # waypoints =np.array([[20,20],[50,15],[30,50],[0,0],[0,50],[50,50],[0,0]])
     waypoints = np.array([[2, 2], [48, 48], [2, 48], [48, 2], [2, 48], [48, 48], [2, 2]])
-    spline_path_planner = Spline_Ipp(waypoints)
+    spline_path_planner = Spline_Ipp(waypoints,p)
     theta_in = np.zeros(p["num_part"])
     velocity_in = np.zeros(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
     path_planner_t0 = 1000

@@ -321,7 +321,7 @@ class sparse_gpr:
         inv_K_uu = np.linalg.inv(K_uu)                                        # invert K_uu
 
         # ---- Build K_su and K_ss ----
-        K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False) #self.create_Ks_matrix(X_test, Z_comb, self.p)
+        K_us = self.create_diff_list_and_K(X_test, 0, jitter=False) #self.create_Ks_matrix(X_test, Z_comb, self.p)
         K_su = K_us.T
 
         ''' --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR ----------------- '''

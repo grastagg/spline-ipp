@@ -5,7 +5,7 @@ from scipy import interpolate
 from pyoptsparse import Optimization, OPT, IPOPT
 
 class Spline_Ipp:
-    def __init__(self,waypoints):
+    def __init__(self,waypoints,P):
         #this is a list of waypoints for the path planner to follow
         self.waypoints = waypoints
 
@@ -13,8 +13,8 @@ class Spline_Ipp:
         self.num_cont_points = 7
 
         #lower and upper bounds for position of control points
-        self.lb = -5
-        self.ub = 55
+        self.lb = -10
+        self.ub = 60
 
         #how much longer should spline path be than strait line path
         self.max_dist_mult = 1.3
@@ -37,6 +37,8 @@ class Spline_Ipp:
         self.max_angle = 1
 
         self.current_waypoint = 0
+
+        self.p = P
         
         #
         self.spline = None
@@ -286,6 +288,9 @@ class Spline_Ipp:
             u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
 
             v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
+
+            pos = spl(t)
+
             #         print("v",v)
 
             f = -integral
@@ -302,6 +307,8 @@ class Spline_Ipp:
             funcs["u"] = u
             funcs['v'] = v
             funcs['final_angle'] = next_wp_angle - final_angle
+            funcs["pos"] = pos.flatten()
+            # print(pos.flatten())
             # funcs['first_angle'] = first_angle
             # print(tf)
             funcs['tf'] = tf
@@ -319,7 +326,7 @@ class Spline_Ipp:
         # x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 2))
         # y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
         x0 = np.zeros(2 * (num_cont_points - 3))
-        print("x0.shape",x0.shape)
+        # print("x0.shape",x0.shape)
         # dx = p0[0] - p1[0]
         # dy = p0[1] - p1[1]
 
@@ -357,6 +364,7 @@ class Spline_Ipp:
         optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
         optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
         optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
+        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=50)
 
         optProb.addConGroup("final_angle", 1, lower=-max_angle, upper=max_angle)
         # optProb.addConGroup("first_angle",1,lower = initial_heading,upper = initial_heading)

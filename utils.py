@@ -271,7 +271,7 @@ def get_params():
     # INTS
     parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=50)
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=10) #20
+    parser.add_argument('--n_2', type=int, help='??', default=50) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=2) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=500)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
