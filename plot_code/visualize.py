@@ -21,50 +21,57 @@ from matplotlib.patches import Patch
 
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
-def plot_path_planning(sparse_model,agents,p,file,i,spl,waypoints):
+def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
     num_points = 20
     [X, Y] = get_spaced_X_Y(p)
     # print(sparse_model.cov.diagonal())
     fig,ax = plt.subplots()
     ax.set_aspect('equal', adjustable='box')
-    plt_cov = sparse_model.cov.diagonal().reshape((p['n_2'],p['n_2']))
+    plt_cov = sparse_model.dec_cov.diagonal().reshape((p['n_2'],p['n_2']))
 
     c = plt.pcolormesh(X,Y,plt_cov)
     plt.colorbar(c)
 
 
     ##plot spline
-    t0 = spl.t[0]
-    tf = spl.t[-1]
-    t = np.linspace(t0, tf, num_points, endpoint=True)
-    x = spl(t)[:, 0]
-    y = spl(t)[:, 1]
-    plt.plot(x, y, c='m')
-    plt.scatter(x, y, c='m')
-    control_points = spl.c
-    plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
-             markerfacecolor='r')
+    for i in range(len(path_planners)):
+        t0 = path_planners[i].spline.t[0]
+        tf = path_planners[i].spline.t[-1]
+        t = np.linspace(t0, tf, num_points, endpoint=True)
+        x = path_planners[i].spline(t)[:, 0]
+        y = path_planners[i].spline(t)[:, 1]
+        plt.plot(x, y, c='m')
+        plt.scatter(x, y, c='m')
+        control_points = path_planners[i].spline.c
+        plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
+                 markerfacecolor='r')
 
-    plt.scatter(waypoints[:,0],waypoints[:,1])
-
+        plt.scatter(waypoints[:,0],waypoints[:,1])
+    handle = []
     for j in range(len(agents)):
+        # print("plotting agent ",j)
         if i > num_points:
             points = np.array(agents[j].all_r)
-            plt.scatter(points[-num_points:, 0], points[-num_points:, 1])
+            plt.scatter(points[-num_points:, 0], points[-num_points:, 1],c = "g")
         else:
             points = np.array(agents[j].all_r)
-            plt.scatter(points[:,0],points[:,1])
+            plt.scatter(points[:,0],points[:,1],c = "g")
 
-        x = p['y_0'][0]
-        y = p['y_0'][1]
+        # print("y_0",p['y_0'])
+        x = p['y_0'][2*j]
+        y = p['y_0'][2*j + 1]
+        # print("at (",x,y,")")
         circle = Circle((x,y),radius = 1,fill = False,color = "red")
+        handle.append(circle)
         ax.add_patch(circle)
 
-        h = p['y_0'][2]
+        h = p['y_0'][len(p['y_0']) - p['num_part'] + j]
+        # print("heading",h)
         x_end = x + 2 * np.cos(h)
         y_end = y + 2 * np.sin(h)
         line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color="red")
         ax.add_patch(line)
+        handle.append(line)
 
     plt.savefig(file)
 

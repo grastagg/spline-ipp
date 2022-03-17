@@ -5,9 +5,12 @@ from scipy import interpolate
 from pyoptsparse import Optimization, OPT, IPOPT
 
 class Spline_Ipp:
-    def __init__(self,waypoints,P):
+    def __init__(self,waypoints,P,i):
         #this is a list of waypoints for the path planner to follow
         self.waypoints = waypoints
+
+        #index of path planner to know which agent it corresponds to
+        self.agent_index = i
 
         #number of control points for spline segments
         self.num_cont_points = 7
@@ -42,10 +45,16 @@ class Spline_Ipp:
         
         #
         self.spline = None
+
+        #time since last trajectory planned
+        self.path_planner_t0 = 1000
+        self.spline_tf = 1
+
+
     
-    def get_u(self,t0):
-        out_d1 = self.spline.derivative(1)(t0)
-        out_d2 = self.spline.derivative(2)(t0)
+    def get_u(self):
+        out_d1 = self.spline.derivative(1)(self.path_planner_t0)
+        out_d2 = self.spline.derivative(2)(self.path_planner_t0)
         x1_dot = out_d1[0]
         x2_dot = out_d1[1]
         x1_ddot = out_d2[0]
@@ -55,9 +64,10 @@ class Spline_Ipp:
         # print("u",u)
         v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
         # print("v",v)
+        self.path_planner_t0 += self.p['time_step_ode']
         return u,v
     
-    def get_current_trajectory(self,p0,initial_heading,sparse_model,tf):
+    def get_current_trajectory(self,p0,initial_heading,sparse_model,tf,agent):
         '''
         p0: starting position for the trajectory (maybe current position of the agent)
         '''
@@ -71,6 +81,7 @@ class Spline_Ipp:
         tf_initial = 1
 
         next_wp = self.waypoints[self.current_waypoint + 1]
+        self.path_planner_t0 = 0
 
         #if this is the first spline segment
         if self.spline == None:
@@ -91,11 +102,13 @@ class Spline_Ipp:
             v0 = np.linalg.norm(self.spline.derivative(1)(tf))
 
         spl = self.mini_func_w_in_sat_py_opt(p0, pf, self.num_cont_points, self.lb, self.ub, max_dist, self.u_lower_limit, self.u_upper_limit, self.v_lower_limit,
-                                  self.v_upper_limit,t0,tf_initial,self.tf_upper,self.num_samples,next_wp,self.max_angle,sparse_model,v0,initial_heading)
+                                  self.v_upper_limit,t0,tf_initial,self.tf_upper,self.num_samples,next_wp,self.max_angle,sparse_model,v0,initial_heading,agent)
         #if this is not the first spline segment
         # else:
+
         self.spline = spl
         self.current_waypoint += 1
+        self.spline_tf = spl.t[-1]
         return spl
 
     def spline_seg(self,control_points,t0,tf):
@@ -120,7 +133,7 @@ class Spline_Ipp:
         return spline
 
 
-    def integrate_uncertainty(self,spline,num_points,sparse_model,inv_K_uu):
+    def integrate_uncertainty(self,spline,num_points,sparse_model,inv_K_uu,agent):
         '''
         find the path integral of the uncertainty, Should fix this one to work faster with GP
         params:
@@ -140,13 +153,13 @@ class Spline_Ipp:
         total_dist = 0
         for i in range(len(x) - 1):
             dist = np.sqrt((x[i] - x[i + 1]) ** 2 + (y[i] - y[i + 1]) ** 2)
-            sum_u += self.get_uncertainty((x[i] + x[i + 1]) / 2, (y[i] + y[i + 1]) / 2,sparse_model,inv_K_uu) * dist
+            sum_u += self.get_uncertainty((x[i] + x[i + 1]) / 2, (y[i] + y[i + 1]) / 2,sparse_model,inv_K_uu,agent) * dist
             total_dist += dist
         return sum_u, total_dist
 
 
-    def get_uncertainty(self,x,y,sparse_model,inv_K_uu):
-        cov = sparse_model.prediction_no_update(inv_K_uu,np.array([[x,y]]),)
+    def get_uncertainty(self,x,y,sparse_model,inv_K_uu,agent):
+        cov = sparse_model.prediction_no_update(inv_K_uu,np.array([[x,y]]),agent)
         # return cov
         return cov
 
@@ -181,7 +194,7 @@ class Spline_Ipp:
 
 
 
-    def spline_fun(self,x, p0, p1, num_cont_points,num_sampling_points,t0,tf,sparse_model,inv_K_uu,v0,initial_heading):
+    def spline_fun(self,x, p0, p1, num_cont_points,num_sampling_points,t0,tf,sparse_model,inv_K_uu,v0,initial_heading,agent):
         #     print("x",x)
         # x = x.reshape(num_cont_points - 2, 2)
         # control_points = np.zeros((len(x) + 2, 2))
@@ -219,17 +232,26 @@ class Spline_Ipp:
         control_points[-1, :] = p1
 
         spl = self.spline_seg(control_points,t0,tf)
-        f, g = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu)
+        f, g = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu,agent)
 
         return f, g, spl
 
+    def compute_inv_K_uu(self, agent,sparse_model):
+        Z_dict = agent.other_Z
+        keys = list(Z_dict.keys())
 
-    # For the derivative to be the same the second control point of the second spline
+        Z_comb = sparse_model.combine_dicts_with_self(Z_dict, sparse_model.inducing_points, keys)
+        K_uu = sparse_model.create_diff_list_and_K(Z_comb, Z_comb)
+        inv_K_uu = np.linalg.inv(K_uu)
+        return inv_K_uu
+
+
+        # For the derivative to be the same the second control point of the second spline
     # needs to the same distance from the first control point of the second spline
     # as the second to last control point of the first spline is from the last control
     # point of the first spline and on the same line
     def mini_func_w_in_sat_py_opt(self,p0, p1, num_cont_points, lb, ub, max_dist, u_lower_limit, u_upper_limit, v_lower_limit,
-                                  v_upper_limit,t0,tf_initial,tf_upper,num_samples,next_wp,max_angle,sparse_model,v0, initial_heading):
+                                  v_upper_limit,t0,tf_initial,tf_upper,num_samples,next_wp,max_angle,sparse_model,v0, initial_heading,agent):
         """
         p0: starting waypoint
         p1: ending waypoint
@@ -244,10 +266,14 @@ class Spline_Ipp:
         # angle between last waypoint of this segment and last waypoint of next segment
         next_wp_angle = np.arctan2(next_wp[1] - p1[1], next_wp[0] - p1[0])
 
-        X_u_comb = sparse_model.inducing_points
-        K_uu = sparse_model.create_diff_list_and_K(X_u_comb, X_u_comb)
 
-        inv_K_uu = np.linalg.inv(K_uu)
+
+
+        # X_u_comb = sparse_model.inducing_points
+        # K_uu = sparse_model.create_diff_list_and_K(X_u_comb, X_u_comb)
+        #
+        # inv_K_uu = np.linalg.inv(K_uu)
+        inv_K_uu = self.compute_inv_K_uu(agent,sparse_model)
 
 
 
@@ -260,7 +286,7 @@ class Spline_Ipp:
             tf = xdict["tf"][0]
             # print("tf",tf)
             # print("tf",tf)
-            integral, dist, spl = self.spline_fun(x, p0, p1, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,v0,initial_heading)
+            integral, dist, spl = self.spline_fun(x, p0, p1, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,v0,initial_heading,agent)
             # print("integral",integral)
 
 
@@ -377,7 +403,7 @@ class Spline_Ipp:
 
         opt = OPT("ipopt")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 5
+        opt.options['print_level'] = 4
 
 
         sol = opt(optProb, sens="FD")

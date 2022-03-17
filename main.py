@@ -114,10 +114,15 @@ def main(p, lock=None):
 
     ###Grant's path planning initialization
     # waypoints =np.array([[20,20],[50,15],[30,50],[0,0],[0,50],[50,50],[0,0]])
-    waypoints = np.array([[2, 2], [48, 48], [2, 48], [48, 2], [2, 48], [48, 48], [2, 2]])
-    spline_path_planner = Spline_Ipp(waypoints,p)
+    waypoints = np.array([[[5, 5], [45, 45], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+
+    #create a path planner for each agent
+    spline_path_planners = []
+    for i in range(p["num_part"]):
+        spline_path_planners.append(Spline_Ipp(waypoints[i], p,i))
+
     theta_in = np.zeros(p["num_part"])
-    velocity_in = np.zeros(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
+    velocity_in = np.ones(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
     path_planner_t0 = 1000
     plot_index = 0
     spline_tf = 1
@@ -125,7 +130,6 @@ def main(p, lock=None):
     time_steps_since_last_measurment = 0
 
     num_steps_between_measurments = int(p['time_step_measurment']/p['time_step_ode'])
-    print(num_steps_between_measurments)
 
     num_steps_between_plots = int(p['time_step_plot']/p['time_step_ode'])
     time_steps_since_last_plot = 0
@@ -146,46 +150,52 @@ def main(p, lock=None):
         while time_steps_since_last_measurment < num_steps_between_measurments:
             if i == 0:
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in)
-                p['y_0'][-1] = np.pi/4 #fix this
                 time_steps_since_last_measurment = num_steps_between_measurments
-            elif path_planner_t0 + p['time_step_ode'] >= spline_tf:
-                path_planner_t0 = 0
-                spl = spline_path_planner.get_current_trajectory(p['y_0'][0:-1],p['y_0'][-1],sparse_models[0],1)
-                spline_tf = spl.t[-1]
-                # spline_path_planner.current_waypoint += 1
-
-                theta_in, velocity_in = spline_path_planner.get_u(path_planner_t0)
-                path_planner_t0 += p['time_step_ode']
-                time_steps_since_last_measurment += 1
-                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
-                file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(plot_index) + ".png"
-                # plot_index += 1
-                # plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
-                # print("current time",path_planner_t0)
-                # print("stoppint time",spline_tf)
-                # print("current position and heading",p['y_0'])
-                # print("desired position from spline",spline_path_planner.spline(path_planner_t0))
-                time_steps_since_last_measurment += 1
-                time_steps_since_last_plot += 1
-
-
             else:
-                theta_in, velocity_in = spline_path_planner.get_u(path_planner_t0)
-                path_planner_t0 += p['time_step_ode']
-                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
-                file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(plot_index) + ".png"
-                # plot_index += 1
-                # plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
-                # print("current time",path_planner_t0)
-                # print("stoppint time",spline_tf)
-                # print("current position and heading",p['y_0'])
-                # print("desired position from spline",spline_path_planner.spline(path_planner_t0))
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
+                for g,spline_path_plan in enumerate(spline_path_planners):
+                    if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
+                        print(p["y_0"])
+                        spline_path_plan.get_current_trajectory(p['y_0'][2*g:2*g+p["num_spatial_dims"]], p['y_0'][len(p['y_0']) - p["num_part"] + g], sparse_models[g], 1,
+                                                                   agents[g])
+                        theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+
+                    else:
+                        theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
+
+            # elif path_planner_t0 + p['time_step_ode'] >= spline_tf:
+            #     spl = spline_path_planner.get_current_trajectory(p['y_0'][0:-1],p['y_0'][-1],sparse_models[0],1,agents[0])
+            #     spline_tf = spl.t[-1]
+            #     # spline_path_planner.current_waypoint += 1
+            #
+            #     theta_in, velocity_in = spline_path_planner.get_u(path_planner_t0)
+            #     path_planner_t0 += p['time_step_ode']
+            #     time_steps_since_last_measurment += 1
+            #     p, r, z, theta = position_calculations(p, theta_in, velocity_in)
+            #     time_steps_since_last_plot += 1
+
+
+            # else:
+
+
+            #
+            #     # plot_index += 1
+            #     # plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
+            #     # print("current time",path_planner_t0)
+            #     # print("stoppint time",spline_tf)
+            #     # print("current position and heading",p['y_0'])
+            #     # print("desired position from spline",spline_path_planner.spline(path_planner_t0))
+            #     time_steps_since_last_measurment += 1
+            #     time_steps_since_last_plot += 1
 
             if time_steps_since_last_plot > num_steps_between_plots:
+                file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(
+                    plot_index) + ".png"
                 time_steps_since_last_plot = 0
-                plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
+                plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners, waypoints)
                 plot_index += 1
         ''' Get pose of each agent at this time step '''
 

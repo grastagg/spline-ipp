@@ -1,6 +1,7 @@
 import time
 import gpytorch
 import numpy as np
+import scipy.linalg
 import seaborn as sns
 from ode import get_beta
 import matplotlib.pyplot as plt
@@ -251,7 +252,7 @@ class sparse_gpr:
 
 
     ##### Predict without updating self variables
-    def prediction_no_update(self,inv_K_uu, X_test):
+    def prediction_no_update(self,inv_K_uu, X_test,agent):
         '''          This is the prediction step as outlined in
             https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
             We follow their choices for stability and scalability
@@ -263,27 +264,42 @@ class sparse_gpr:
         K_ss = self.create_diff_list_and_K(X_test, X_test)
         # print(f"Kss time: {time.time() - kss_time} seconds")
 
-        X_u_comb = self.inducing_points
+
+
+
+        Lambda_dict = agent.other_Lambda
+        Z_dict = agent.other_Z
+        keys = list(Z_dict.keys())
+        Z_comb = self.combine_dicts_with_self(Z_dict, self.inducing_points, keys)
 
         ''' ---- Build K_su ---- '''
-        K_us = self.create_diff_list_and_K(X_test, X_u_comb, jitter=False)
+        K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False)
+
         K_su = K_us.T  # m x s
 
         if self.Lambda.shape[0] != inv_K_uu.shape[0]:
-            K_uu = self.create_diff_list_and_K(X_u_comb, X_u_comb)
-            K_fu = self.create_diff_list_and_K(X_u_comb, self.X, jitter=False)
+            K_uu = self.create_diff_list_and_K(self.inducing_points, self.inducing_points)
+            K_fu = self.create_diff_list_and_K(self.inducing_points, self.X, jitter=False)
             K_uf = K_fu.T
             Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.wind_sensor_error))
             self.Lambda = K_uu @ Sigma @ K_uu
 
-        # print("lambda",self.Lambda.shape)
-        # print("K_ss",K_ss.shape)
-        # print("K_su",K_su.shape)
-        # print("inv_K_uu",inv_K_uu.shape)
-        # print("K_us",K_us.shape)
-        cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
 
-        return cov
+
+
+        K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu)
+
+
+
+        K_su_uu_us = K_su @ inv_K_uu @ K_us
+
+
+
+        dec_cov = K_ss - K_su_uu_us + K_summed
+
+
+
+        return dec_cov
 
 
 
@@ -321,7 +337,7 @@ class sparse_gpr:
         inv_K_uu = np.linalg.inv(K_uu)                                        # invert K_uu
 
         # ---- Build K_su and K_ss ----
-        K_us = self.create_diff_list_and_K(X_test, 0, jitter=False) #self.create_Ks_matrix(X_test, Z_comb, self.p)
+        K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False) #self.create_Ks_matrix(X_test, Z_comb, self.p)
         K_su = K_us.T
 
         ''' --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR ----------------- '''
@@ -368,32 +384,41 @@ class sparse_gpr:
         # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
         # Compute nested sums i.e. this is where the extra terms come in from the received Lambda's
         all_lambdas = [self.Lambda]  # Combine all Lambdas together in correct order
+        lambda_temp = scipy.linalg.block_diag(self.Lambda)
         for key in keys:
-            all_lambdas.append(Lambda_dict[key])
+            lambda_temp = scipy.linalg.block_diag(lambda_temp,Lambda_dict[key])
+            # all_lambdas.append(Lambda_dict[key])
 
         K_summed = np.zeros(K_ss.shape)
-        ui_running = 0
-        ui_idx_counter = 0
-        for ii, lambda_ in enumerate(all_lambdas):
+        # ui_running = 0
+        # ui_idx_counter = 0
+        # for ii, lambda_ in enumerate(all_lambdas):
+        #     print("K_su",K_su.shape)
+        #     combined = np.zeros((K_su.shape[0], lambda_.shape[0]))
+        #     uj_idx_counter = 0
+        #     uj_running = 0
+        #     for jj, lamb in enumerate(all_lambdas):
+        #         K_s_uj = K_su[:, uj_idx_counter:uj_idx_counter + lamb.shape[0]]
+        #         B_uj_ui = inv_K_uu[uj_idx_counter:uj_idx_counter + lamb.shape[0],
+        #                   ui_idx_counter:ui_idx_counter + lambda_.shape[0]]
+        #
+        #           combined = np.add(combined, (K_s_uj @ B_uj_ui))
+        #
+        #         uj_running += lamb.shape[0]
+        #         uj_idx_counter = uj_running
+        #
+        #     ui_running += lambda_.shape[0]
+        #     ui_idx_counter = ui_running
+        #     print("combined",combined.shape)
+        #     print("lambda_",lambda_.shape)
+        #     inner_sum = combined @ lambda_ @ combined.T
+        #     K_summed = np.add(K_summed, inner_sum)
+        # print(lambda_temp)
 
-            combined = np.zeros((K_su.shape[0], lambda_.shape[0]))
-            uj_idx_counter = 0
-            uj_running = 0
-            for jj, lamb in enumerate(all_lambdas):
-                K_s_uj = K_su[:, uj_idx_counter:uj_idx_counter + lamb.shape[0]]
-                B_uj_ui = inv_K_uu[uj_idx_counter:uj_idx_counter + lamb.shape[0],
-                          ui_idx_counter:ui_idx_counter + lambda_.shape[0]]
-
-                combined = np.add(combined, (K_s_uj @ B_uj_ui))
-
-                uj_running += lamb.shape[0]
-                uj_idx_counter = uj_running
-
-            ui_running += lambda_.shape[0]
-            ui_idx_counter = ui_running
-
-            inner_sum = combined @ lambda_ @ combined.T
-            K_summed = np.add(K_summed, inner_sum)
+        #FIXME: this is a quick fix, does not fix the real issue
+        if K_su.shape[1] != lambda_temp.shape[0]:
+            lambda_temp = lambda_temp[:-1,:-1]
+        K_summed = K_su @ inv_K_uu @ lambda_temp @ inv_K_uu @ K_su.T
         return K_summed
 
     def create_diff_list_and_K(self, left, right, jitter=True):
@@ -466,6 +491,7 @@ class sparse_gpr:
         for key in keys:
             all_dict_values.append(dict[key])
         stack_dict_values = np.concatenate(all_dict_values, axis=0)
+        # print("stack_dict_values",stack_dict_values.shape)
         return stack_dict_values
 
     def stack_dicts(self, dict, complex_in, keys):

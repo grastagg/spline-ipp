@@ -125,7 +125,9 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
     '''
     r = y[0:(N*p["num_spatial_dims"])]
     # print("r",r)
+    # print("r",r)
     theta = y[ (N*p["num_spatial_dims"]): ]
+    # print("theta", theta)
     # print("theta",theta)
 
     # ------ REPLACES GET BETA ------
@@ -143,7 +145,7 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
     speed = velocity_in
     eith = np.zeros(r.shape)
     ind = 0
-    # print(eith)
+    # print("eith", eith)
     if p['num_spatial_dims'] == 3:
         for i in range(len(theta)):
             if i % 2 == 0:
@@ -163,11 +165,12 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
         # print("y_dot",y_dot)
 
     else:
-        eith = np.asarray([[ speed * np.cos(theta[iter]), speed * np.sin(theta[iter] )] for iter in range(theta.shape[0])])
+        eith = np.asarray([[ speed[iter] * np.cos(theta[iter]), speed[iter] * np.sin(theta[iter] )] for iter in range(theta.shape[0])])
         y_dot = eith  # + f
         # print("theta_d",theta_d)
         tmp_dot = theta_d.flatten()#K * (theta_d.flatten() - theta)
         y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
+        # print("y_dot",y_dot)
     return y_dot
 
 # ------ REPLACES GET BETA ------
