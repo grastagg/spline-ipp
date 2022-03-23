@@ -71,7 +71,10 @@ def adjust_params(p):
             p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
         else:
             raise Exception("Num Spatial Dims is not set to valid value")
-
+    ##FIXME this is for not random starts
+    else:
+        p['r_0'] = 5*np.ones(p['num_spatial_dims'] * p['num_part'])
+        p['theta_d'] = 2*np.ones(p['num_part'])
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
     #p['tmp_dims'] = [np.linspace(0, ds, p['n_2']) for ds in p['dim_sizes']]
@@ -279,7 +282,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3535) #None #1992)
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3213) #None #1992)
 
     parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
 
@@ -292,7 +295,7 @@ def get_params():
     parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
     # Tune Ints
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=250)
-    parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=2)
+    parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=3)
     parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
     # NEES Ints
     parser.add_argument('--nees_samples', type=int, help='Number of samples to be used for NEES metrics', default=-1)
@@ -453,7 +456,7 @@ def get_params():
     parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_tune_data_from_main", help="Whether or not save main data run for tuning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
@@ -508,7 +511,7 @@ def get_params():
     parser.add_argument("--super_save", help="turn on for supercomputer saving of figures",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--all_random_paths", help="random_starts_random_waypoints",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_the_wind", help="save the data for the SRF wind-field (faster)",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--use_saved_wind", help="use the saved wind for SRF wind-field (faster)",

@@ -3,6 +3,12 @@ import matplotlib.pyplot as plt
 from scipy import interpolate
 
 from pyoptsparse import Optimization, OPT, IPOPT
+import copy
+
+from ortools.constraint_solver import routing_enums_pb2
+from ortools.constraint_solver import pywrapcp
+from scipy.spatial import distance_matrix
+
 
 class Spline_Ipp:
     def __init__(self,waypoints,P,i):
@@ -50,9 +56,22 @@ class Spline_Ipp:
         self.path_planner_t0 = 1000
         self.spline_tf = 1
 
+        self.other_agent_splines = {}
+        self.other_agent_paths = {}
 
-    
+        self.Lambda = None
+        self.other_agent_lambda = {}
+        self.other_agent_ind_points = {}
+        self.path_planning_inducing_points = None
+
+
+    def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points):
+        self.other_agent_lambda[agent_id] = other_lambda
+        self.other_agent_ind_points[agent_id] = other_inducing_points
+        self.other_agent_splines[agent_id] = spline
+
     def get_u(self):
+
         out_d1 = self.spline.derivative(1)(self.path_planner_t0)
         out_d2 = self.spline.derivative(2)(self.path_planner_t0)
         x1_dot = out_d1[0]
@@ -61,19 +80,33 @@ class Spline_Ipp:
         x2_ddot = out_d2[1]
 
         u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
-        # print("u",u)
+        ##print("u",u)
         v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
-        # print("v",v)
+        ##print("v",v)
         self.path_planner_t0 += self.p['time_step_ode']
+
+        ##print("TEST")
+        ##print("TEST")
+        ##print("TEST")
+        ##print("I am agent:", self.agent_index)
+        ##print("my current path is", self.spline.c)
+        ##print("i have:")
+        # for key in self.other_agent_splines:
+        #    #print("agent", key, "s path")
+        #    #print(self.other_agent_splines[key].c)
+        #    #print("inducing points",self.other_agent_ind_points[key])
+        #    #print("lambda", self.other_agent_lambda[key])
+
         return u,v
     
     def get_current_trajectory(self,p0,initial_heading,sparse_model,tf,agent):
         '''
         p0: starting position for the trajectory (maybe current position of the agent)
         '''
-        print("initial heading",initial_heading)
-        print("p0",p0)
+       #print("initial heading",initial_heading)
+       #print("p0",p0)
         pf = self.waypoints[self.current_waypoint]
+        print(self.waypoints)
         max_dist = self.max_dist_mult * np.sqrt((p0[0]-pf[0])**2+(p0[1]-pf[1])**2)
 
         #starting time of spline (we assume each segment starts at t=0
@@ -88,16 +121,16 @@ class Spline_Ipp:
             # step = 1000
             # step_x = -np.cos(initial_heading)*step
             # step_y = -np.sin(initial_heading) * step
-            # print("p0",p0)
+            ##print("p0",p0)
             # previous_control_point = np.zeros(p0.shape)
             # previous_control_point[0] = p0[0] + step_x
             # previous_control_point[1] = p0[1] + step_y
             v0 = self.v_lower_limit #initial velocity
-            # print(self.waypoints)
+            ##print(self.waypoints)
         else:
-            # print("previous control points",self.spline.c)
+            ##print("previous control points",self.spline.c)
             # previous_control_point = self.spline.c[-2]
-            # print("previous control point",previous_control_point)
+            ##print("previous control point",previous_control_point)
             tf = self.spline.t[-1]
             v0 = np.linalg.norm(self.spline.derivative(1)(tf))
 
@@ -109,6 +142,8 @@ class Spline_Ipp:
         self.spline = spl
         self.current_waypoint += 1
         self.spline_tf = spl.t[-1]
+        self.compute_path_planning_lamda(sparse_model)
+       #print(self.Lambda)
         return spl
 
     def spline_seg(self,control_points,t0,tf):
@@ -143,8 +178,13 @@ class Spline_Ipp:
             sum_u: approximate path integral of the uncertainty
             totol_dist: the approximate lenght of the spline
         '''
+        dt = .3
+
         t0 = spline.t[0]
         tf = spline.t[-1]
+
+        num_points = int(tf/dt)
+        # print(num_points)
         t = np.linspace(t0, tf, num_points, endpoint=True)
         x = spline(t)[:,0]
         y = spline(t)[:,1]
@@ -158,8 +198,13 @@ class Spline_Ipp:
         return sum_u, total_dist
 
 
-    def get_uncertainty(self,x,y,sparse_model,inv_K_uu,agent):
-        cov = sparse_model.prediction_no_update(inv_K_uu,np.array([[x,y]]),agent)
+    def get_uncertainty(self,x,y,sparse_model,inv_K_uu,agent,test_points = False):
+        if test_points:
+            X = self.p['want']
+        else:
+            X = np.array([[x,y]])
+        # print(np.array([[x,y]]).shape)
+        cov = sparse_model.prediction_no_update(inv_K_uu,X,agent,self.other_agent_ind_points,self.other_agent_lambda)
         # return cov
         return cov
 
@@ -190,12 +235,45 @@ class Spline_Ipp:
         plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
                  markerfacecolor=control_color)
 
+    def compute_path_planning_lamda(self,sparse_model):
+        #compute future points that I will sample
+        num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
+        num_inducing_points = int(num_samples/2)
+        tf = self.spline.t[-1]
+        t = np.linspace(0,tf,num_inducing_points)
+        #future inducing points
+        fut_ind = self.spline(t)[1:]
 
+        t = np.linspace(0,tf,num_samples)
+        #future measurments
+        fut_meas = self.spline(t)[1:]
+
+
+       #print("current inducing points",sparse_model.inducing_points)
+       #print("future inducing points",fut_ind)
+
+        X_u_comb = np.concatenate([sparse_model.inducing_points,fut_ind])
+       #print("combined",X_u_comb)
+
+        X_comb = np.concatenate([sparse_model.X,fut_meas])
+        ''' ---- Build K_uu ---- '''
+        K_uu = sparse_model.create_diff_list_and_K(X_u_comb, X_u_comb)
+
+        ''' ---- Build K_mn ---- '''
+        K_fu = sparse_model.create_diff_list_and_K(X_u_comb, X_comb, jitter=False)
+        K_uf = K_fu.T
+
+
+        Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / sparse_model.wind_sensor_error) )
+        self.Lambda = K_uu @ Sigma @ K_uu
+        self.path_planning_inducing_points = X_u_comb
+       #print("current inducing points", sparse_model.inducing_points)
+       #print("TEST")
 
 
 
     def spline_fun(self,x, p0, p1, num_cont_points,num_sampling_points,t0,tf,sparse_model,inv_K_uu,v0,initial_heading,agent):
-        #     print("x",x)
+        #    #print("x",x)
         # x = x.reshape(num_cont_points - 2, 2)
         # control_points = np.zeros((len(x) + 2, 2))
         #
@@ -204,7 +282,7 @@ class Spline_Ipp:
         # control_points[1:-1, :] = x
         #
         # control_points[-1, :] = p1
-        # print("x.shape",x.shape)
+        ##print("x.shape",x.shape)
         x = x.reshape(num_cont_points - 3, 2)
         control_points = np.zeros((len(x) + 3, 2))
 
@@ -237,7 +315,14 @@ class Spline_Ipp:
         return f, g, spl
 
     def compute_inv_K_uu(self, agent,sparse_model):
-        Z_dict = agent.other_Z
+        Z_dict = copy.deepcopy(agent.other_Z)
+
+        for key in Z_dict:
+            if key in self.other_agent_ind_points:
+                Z_dict[key] = copy.deepcopy(self.other_agent_ind_points[key])
+
+
+
         keys = list(Z_dict.keys())
 
         Z_comb = sparse_model.combine_dicts_with_self(Z_dict, sparse_model.inducing_points, keys)
@@ -245,6 +330,14 @@ class Spline_Ipp:
         inv_K_uu = np.linalg.inv(K_uu)
         return inv_K_uu
 
+
+    def compute_other_agent_splines(self,num_sampeles):
+
+        for key in self.other_agent_splines:
+            tf = self.other_agent_splines[key].t[-1]
+            t = np.linspace(0,tf,num_sampeles)
+            self.other_agent_paths[key] = self.other_agent_splines[key](t)
+            
 
         # For the derivative to be the same the second control point of the second spline
     # needs to the same distance from the first control point of the second spline
@@ -262,7 +355,12 @@ class Spline_Ipp:
         max_dist: max distance for spline length
 
         """
-        print("initial heading",initial_heading)
+       #print("starting path planning")
+       #print("i am agent" ,self.agent_index)
+       #print("my inducing points",sparse_model.inducing_points)
+       #print("other agent inducing points",self.other_agent_ind_points)
+       #print("otheer agents lambda",self.other_agent_lambda)
+
         # angle between last waypoint of this segment and last waypoint of next segment
         next_wp_angle = np.arctan2(next_wp[1] - p1[1], next_wp[0] - p1[0])
 
@@ -277,17 +375,17 @@ class Spline_Ipp:
 
 
 
-        # print("previous_control_point",previous_control_point)
+        ##print("previous_control_point",previous_control_point)
         def objfunc(xdict):
-            #         print("TEST")
+            #        #print("TEST")
             nonlocal p0, p1, num_cont_points, num_samples,t0,next_wp_angle,sparse_model,inv_K_uu,v0,initial_heading
 
             x = xdict["control points"]
             tf = xdict["tf"][0]
-            # print("tf",tf)
-            # print("tf",tf)
+            ##print("tf",tf)
+            ##print("tf",tf)
             integral, dist, spl = self.spline_fun(x, p0, p1, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,v0,initial_heading,agent)
-            # print("integral",integral)
+            ##print("integral",integral)
 
 
             funcs = {}
@@ -317,26 +415,26 @@ class Spline_Ipp:
 
             pos = spl(t)
 
-            #         print("v",v)
+            #        #print("v",v)
 
             f = -integral
-            # print("f",f)
+            ##print("f",f)
 
             # first_angle = np.arctan2(x2_dot[0],x1_dot[0])
 
             #final angle of current segment
             final_angle = np.arctan2(x2_dot[-1],x1_dot[-1])
 
-            # print("F",f)
+            ##print("F",f)
             funcs["obj"] = f
             funcs["dist"] = dist
             funcs["u"] = u
             funcs['v'] = v
             funcs['final_angle'] = next_wp_angle - final_angle
             funcs["pos"] = pos.flatten()
-            # print(pos.flatten())
+            ##print(pos.flatten())
             # funcs['first_angle'] = first_angle
-            # print(tf)
+            ##print(tf)
             funcs['tf'] = tf
 
             fail = False
@@ -352,7 +450,7 @@ class Spline_Ipp:
         # x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 2))
         # y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
         x0 = np.zeros(2 * (num_cont_points - 3))
-        # print("x0.shape",x0.shape)
+        ##print("x0.shape",x0.shape)
         # dx = p0[0] - p1[0]
         # dy = p0[1] - p1[1]
 
@@ -373,12 +471,16 @@ class Spline_Ipp:
             x0[ind] = y0[i]
             ind += 1
 
-        print("x0", x0)
+       #print("x0", x0)
+
+
+
+        # print("x0",x0)
 
 
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
 
-        print(2 * (num_cont_points - 3))
+       #print(2 * (num_cont_points - 3))
 
         optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 3), varType="c", value=x0, lower=lb,
                             upper=ub)
@@ -405,14 +507,13 @@ class Spline_Ipp:
         opt.options['tol'] = 1e-8
         opt.options['print_level'] = 4
 
-
         sol = opt(optProb, sens="FD")
 
-        print(sol)
+       #print(sol)
         # x_star = sol.xStar['control points']
         # x_star8 = np.array([7.29623853, 31.95890744,  9.81462291, 31.50972953, 12.38691588, 30.62568727, 15.03740188, 30.77743358, 18.16982671, 33.01355094])
 
-        # print("error",np.linalg.norm(x_star-x_star8))
+        ##print("error",np.linalg.norm(x_star-x_star8))
 
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 3, 2)
         tf = sol.xStar['tf'][0]
@@ -432,7 +533,7 @@ class Spline_Ipp:
 
         new_cp[0] = np.cos(initial_heading) * v0 * t[k + 1] / k + p0[0]
         new_cp[1] = np.sin(initial_heading) * v0 * t[k + 1] / k + p0[1]
-        print("new_cp", new_cp)
+       #print("new_cp", new_cp)
         control_points[1, :] = new_cp
         control_points[2:-1, :] = x_2
 
@@ -440,8 +541,13 @@ class Spline_Ipp:
         tf = sol.xStar["tf"][0]
         spl = self.spline_seg(control_points, t0, tf)
 
-        print()
-        print("new control points", spl.c)
+       #print()
+       #print("new control points", spl.c)
+
+        #FIXME reset path planning stuff
+        self.other_agent_lambda = {}
+        self.other_agent_ind_points = {}
+
         return spl
 
     def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):
@@ -475,82 +581,60 @@ class Spline_Ipp:
 
         return
 
+    ###The next three functions are for the vehichle routing problem
+    def create_data_model(self,sampling_locations, num_vehicles, depot_indx):
 
-def main():
+        data = {}
+        data['distance_matrix'] = distance_matrix(sampling_locations, sampling_locations)
+        print(data['distance_matrix'])
+        data['num_vehicles'] = num_vehicles
+        data['depot'] = depot_indx
+        return data
 
-    fig,ax = plt.subplots()
-
-    t0 = 0
-    tf_initial = 1
-
-    tf_upper = 10
-    num_cont_points = 5
-    p0_1 = np.array([-10, -10])
-    p1_1 = np.array([0, 0])
-    lb = -20 * np.ones(2 * (num_cont_points - 2))
-    ub = 20 * np.ones(2 * (num_cont_points - 2))
-    max_dist = 1.2 * np.sqrt((p0_1[0] - p1_1[0]) ** 2 + (p0_1[1] - p1_1[1]) ** 2)
-    print("max_dist", max_dist)
-
-    u_lower_limit = -3
-    u_upper_limit = 3
-
-    v_lower_limit = 1.0
-    v_upper_limit = 10.0
-
-    num_points = 20
-
-
-    p0_2 = p1_1
-    p1_2 = np.array([0, -10])
-
-    #max angle between first segement and second segment in radians
-    max_angle = np.deg2rad(90)
-
-    spl_1 = mini_func_w_in_sat_py_opt(p0_1, p1_1, num_cont_points, lb, ub, max_dist,
-                                      u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,t0,tf_initial,tf_upper,num_points,p1_2,1)
+    def get_routes(self, data, manager, routing, solution):
+        routes = []
+        for vehicle_id in range(data['num_vehicles']):
+            tmp = []
+            index = routing.Start(vehicle_id)
+            while not routing.IsEnd(index):
+                tmp.append(index)
+                index = solution.Value(routing.NextVar(index))
+            routes.append(tmp)
+        return routes
 
 
 
+    def get_vehicle_routes(self, sampling_locations, num_vehicles, depot_index):
 
 
+        data = self.create_data_model(sampling_locations, num_vehicles, depot_index)
+        manager = pywrapcp.RoutingIndexManager(len(data['distance_matrix']), data['num_vehicles'], data['depot'])
+        routing = pywrapcp.RoutingModel(manager)
+        def distance_callback(from_index, to_index):
+            """Returns the distance between the two nodes."""
+            # Convert from routing variable Index to distance matrix NodeIndex.
+            from_node = manager.IndexToNode(from_index)
+            to_node = manager.IndexToNode(to_index)
+            return data['distance_matrix'][from_node][to_node]
+        transit_callback_index = routing.RegisterTransitCallback(distance_callback)
+        routing.SetArcCostEvaluatorOfAllVehicles(transit_callback_index)
 
+        dimension_name = 'Distance'
+        routing.AddDimension(
+            transit_callback_index,
+            0,  # no slack
+            3000,  # vehicle maximum travel distance
+            True,  # start cumul to zero
+            dimension_name)
+        distance_dimension = routing.GetDimensionOrDie(dimension_name)
+        distance_dimension.SetGlobalSpanCostCoefficient(100)
 
+        # Setting first solution heuristic.
+        search_parameters = pywrapcp.DefaultRoutingSearchParameters()
+        search_parameters.first_solution_strategy = (
+            routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC)
 
-    num_cont_points = 5
+        # Solve the problem.
+        solution = routing.SolveWithParameters(search_parameters)
 
-    lb = -15 * np.ones(2 * (num_cont_points - 3))
-    ub = 15 * np.ones(2 * (num_cont_points - 3))
-    max_dist = 1.2 * np.sqrt((p0_2[0] - p1_2[0]) ** 2 + (p0_2[1] - p1_2[1]) ** 2)
-    print("max_dist", max_dist)
-
-    cp = spl_1.c[-2, :]
-    p0_3 = p1_2
-    p1_3 = np.array([10, 10])
-
-    spl_2 = mini_func_w_fixed_control_and_in_sat_py_opt(p0_2, p1_2, cp, num_cont_points, lb, ub, max_dist,
-                                                        u_lower_limit, u_upper_limit,v_lower_limit,v_upper_limit,t0,
-                                                        tf_initial,tf_upper,num_points,p1_3,max_angle)
-
-    max_dist = 1.5 * np.sqrt((p0_3[0] - p1_3[0]) ** 2 + (p0_3[1] - p1_3[1]) ** 2)
-    cp = spl_2.c[-2, :]
-
-    spl_3 = mini_func_w_fixed_control_and_in_sat_py_opt(p0_3, p1_3, cp, num_cont_points, lb, ub, max_dist,
-                                                        u_lower_limit, u_upper_limit,v_lower_limit,v_upper_limit,t0,
-                                                        tf_initial,tf_upper,num_points,p1_3,max_angle)
-
-    plot_uncertainty(-12,12,100,fig,ax)
-    plot_spline(spl_1,num_points,'lime','g')
-    plot_spline(spl_2,num_points,'m','r')
-    plot_spline(spl_3, num_points,'c','b')
-    plt.show()
-
-
-    plot_u_and_v(spl_1, 100, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,"1st Segment")
-
-    plot_u_and_v(spl_2, 100, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,"2nd Segment")
-    plot_u_and_v(spl_3, 100, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit,"3rd Segment")
-
-if __name__ == "__main__":
-
-    main()
+        return self.get_routes(data, manager, routing, solution)

@@ -22,7 +22,7 @@ from matplotlib.patches import Patch
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
 def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
-    num_points = 20
+    num_points = 10
     [X, Y] = get_spaced_X_Y(p)
     # print(sparse_model.cov.diagonal())
     fig,ax = plt.subplots()
@@ -31,22 +31,28 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
 
     c = plt.pcolormesh(X,Y,plt_cov)
     plt.colorbar(c)
-
+    # inv_K_uu = path_planners[2].compute_inv_K_uu(agents[2], sparse_model)
+    # cov = path_planners[2].get_uncertainty(X, Y, sparse_model, inv_K_uu, agents[2],
+    #                                        test_points=True).diagonal().reshape((p['n_2'], p['n_2']))
+    # c = plt.pcolormesh(X, Y, cov)
+    # plt.colorbar(c)
+    colors = ['red','blue','lime']
 
     ##plot spline
-    for i in range(len(path_planners)):
-        t0 = path_planners[i].spline.t[0]
-        tf = path_planners[i].spline.t[-1]
+    for k in range(len(path_planners)):
+        t0 = path_planners[k].spline.t[0]
+        tf = path_planners[k].spline.t[-1]
         t = np.linspace(t0, tf, num_points, endpoint=True)
-        x = path_planners[i].spline(t)[:, 0]
-        y = path_planners[i].spline(t)[:, 1]
-        plt.plot(x, y, c='m')
-        plt.scatter(x, y, c='m')
-        control_points = path_planners[i].spline.c
+        x = path_planners[k].spline(t)[:, 0]
+        y = path_planners[k].spline(t)[:, 1]
+        plt.plot(x, y, c=colors[k])
+        plt.scatter(x, y, c=colors[k])
+        control_points = path_planners[k].spline.c
         plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
                  markerfacecolor='r')
+        plt.scatter(np.array(path_planners[k].waypoints)[:,0],np.array(path_planners[k].waypoints)[:,1],c = 'magenta')
 
-        plt.scatter(waypoints[:,0],waypoints[:,1])
+
     handle = []
     for j in range(len(agents)):
         # print("plotting agent ",j)

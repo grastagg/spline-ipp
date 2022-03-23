@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 from plot_code.visualize import visualize_cov
 from sklearn.metrics import mean_squared_error
 from semi_sparse.parameter_optimization import opt_main
+import copy
 
 
 '''
@@ -87,9 +88,9 @@ class sparse_gpr:
         #     # randomly choose x,y points that we've measured from as our initial inducing points
         #     combined = np.concatenate((self.X_r, self.X_i), axis=1)
         #     indices = np.random.choice(combined.shape[0], size=self.num_inducing_points, replace=False)
-        #     print("Combined shape: %s" % str(combined.shape))
-        #     print("Indices shape: %s" % str(indices.shape))
-        #     print(indices)
+        #    #print("Combined shape: %s" % str(combined.shape))
+        #    #print("Indices shape: %s" % str(indices.shape))
+        #    #print(indices)
         #     sample = combined[indices]
         #     self.X_ur, self.X_ui = np.split(sample, 2, axis=1)
         # else:
@@ -177,7 +178,7 @@ class sparse_gpr:
         else:
             ''' When they want K_ss according to the input '''
             K_ss = self.create_diff_list_and_K(X_test, X_test)
-        # print(f"Kss time: {time.time() - kss_time} seconds")
+        ##print(f"Kss time: {time.time() - kss_time} seconds")
 
         # ---- Combine x and y ----
         X_u_comb = self.inducing_points  #np.concatenate((self.X_ur, self.X_ui), axis=1)
@@ -201,7 +202,7 @@ class sparse_gpr:
             # last_vals = [ np.max(K_uf[:, -ii]) for ii in range(1, (1+self.p['num_part'])) ]  # this gets np max of each agent's last measurement
             # for lv in last_vals:  # add those last measured max values to the re cluster list to check for thresholding
             #     self.re_cluster_list.append(lv)
-            #     print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {lv}")
+            #    #print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {lv}")
             #
             # if self.p['counter_'] >= (self.p['num_inducing_points'] - 1):
             #     # all_maxes = np.amax(K_uf, axis=0)  # gets all max values for each measured point
@@ -252,7 +253,7 @@ class sparse_gpr:
 
 
     ##### Predict without updating self variables
-    def prediction_no_update(self,inv_K_uu, X_test,agent):
+    def prediction_no_update(self,inv_K_uu, X_test,agent,path_planning_other_Z,path_planning_other_Lambda):
         '''          This is the prediction step as outlined in
             https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
             We follow their choices for stability and scalability
@@ -260,15 +261,28 @@ class sparse_gpr:
         '''
         ''' ---- Build K_ss ---- '''
         # kss_time = time.time()
+        # print("X_test",X_test.shape)
 
         K_ss = self.create_diff_list_and_K(X_test, X_test)
-        # print(f"Kss time: {time.time() - kss_time} seconds")
+        ##print(f"Kss time: {time.time() - kss_time} seconds")
+
+        # print("path planner other Z", path_planning_other_Z)
+        # print("agent other Z",agent.other_Z)
+        for key in agent.other_Lambda:
+            # print("key",key)
+            # print()
+            if not key in path_planning_other_Z:
+                path_planning_other_Lambda[key] = copy.deepcopy(agent.other_Lambda[key])
+                path_planning_other_Z[key] = copy.deepcopy(agent.other_Z[key])
+
+        # print("path planner other Z", path_planning_other_Z)
 
 
+        Lambda_dict = copy.deepcopy(path_planning_other_Lambda)
+        Z_dict = copy.deepcopy(path_planning_other_Z)
+        ##print("path planning lambda",Lambda_dict)
+        ##print("real lambda", agent.other_Lambda)
 
-
-        Lambda_dict = agent.other_Lambda
-        Z_dict = agent.other_Z
         keys = list(Z_dict.keys())
         Z_comb = self.combine_dicts_with_self(Z_dict, self.inducing_points, keys)
 
@@ -277,18 +291,27 @@ class sparse_gpr:
 
         K_su = K_us.T  # m x s
 
-        if self.Lambda.shape[0] != inv_K_uu.shape[0]:
+        if self.Lambda.shape[0] != self.inducing_points.shape[0]:
             K_uu = self.create_diff_list_and_K(self.inducing_points, self.inducing_points)
             K_fu = self.create_diff_list_and_K(self.inducing_points, self.X, jitter=False)
             K_uf = K_fu.T
             Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.wind_sensor_error))
             self.Lambda = K_uu @ Sigma @ K_uu
 
+        #
+        #
 
-
-
-        K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu)
-
+        try:
+            K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu)
+        except:
+            for key in Lambda_dict:
+                print("agent",key)
+                print("other lambda", Lambda_dict[key].shape)
+                print("other inducing",Z_dict[key])
+            print("my lambda", self.Lambda.shape)
+            print("my inducing points", self.inducing_points.shape)
+            print("ind", Z_comb)
+            print("agent", agent.other_Z)
 
 
         K_su_uu_us = K_su @ inv_K_uu @ K_us
@@ -297,8 +320,8 @@ class sparse_gpr:
 
         dec_cov = K_ss - K_su_uu_us + K_summed
 
-
-
+        # print("kss",K_ss.shape)
+        # print("dec_cov",dec_cov.shape)
         return dec_cov
 
 
@@ -324,7 +347,7 @@ class sparse_gpr:
         else:
             ''' When they want K_ss according to the input '''
             K_ss = self.create_diff_list_and_K(X_test, X_test)
-        # print(f"Kss time: {time.time() - kss_time} seconds")
+        ##print(f"Kss time: {time.time() - kss_time} seconds")
 
         # Keys refer to which agent sent the information, we will save away one list of keys to maintain order
         keys = list(Z_dict.keys())
@@ -339,6 +362,12 @@ class sparse_gpr:
         # ---- Build K_su and K_ss ----
         K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False) #self.create_Ks_matrix(X_test, Z_comb, self.p)
         K_su = K_us.T
+
+       #print("Z_dict",Z_dict)
+       #print("inducing points",self.inducing_points)
+
+       #print("K_su",K_su.shape)
+       #print("inv_kuu",inv_K_uu.shape)
 
         ''' --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR ----------------- '''
         self.dec_means = []
@@ -358,8 +387,8 @@ class sparse_gpr:
         self.dec_cov = K_ss - K_su_uu_us + K_summed
         # if self.id == 10:
         #     self.visualize_all_3(pre.diagonal().reshape(20,20), K_summed.diagonal().reshape(20,20), self.dec_cov.diagonal().reshape(20,20), ["Nu", "K_summed", "Full Cov"])
-        #     print(f"------------TRACE PRE:  {np.trace(pre)}")
-        #     print(f"------------TRACE FULL: {np.trace(self.dec_cov)}")
+        #    #print(f"------------TRACE PRE:  {np.trace(pre)}")
+        #    #print(f"------------TRACE FULL: {np.trace(self.dec_cov)}")
         #     # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
         #     x, y = [], []
         #     for bx, by in zip(self.X_r, self.X_i):
@@ -376,7 +405,7 @@ class sparse_gpr:
         #     plt.ylim(0, 20)
         #     plt.legend()
         #     plt.show()
-        #     # print("fin")
+        #     ##print("fin")
 
         return self.dec_means, self.dec_cov
 
@@ -393,7 +422,7 @@ class sparse_gpr:
         # ui_running = 0
         # ui_idx_counter = 0
         # for ii, lambda_ in enumerate(all_lambdas):
-        #     print("K_su",K_su.shape)
+        #    #print("K_su",K_su.shape)
         #     combined = np.zeros((K_su.shape[0], lambda_.shape[0]))
         #     uj_idx_counter = 0
         #     uj_running = 0
@@ -409,11 +438,11 @@ class sparse_gpr:
         #
         #     ui_running += lambda_.shape[0]
         #     ui_idx_counter = ui_running
-        #     print("combined",combined.shape)
-        #     print("lambda_",lambda_.shape)
+        #    #print("combined",combined.shape)
+        #    #print("lambda_",lambda_.shape)
         #     inner_sum = combined @ lambda_ @ combined.T
         #     K_summed = np.add(K_summed, inner_sum)
-        # print(lambda_temp)
+        ##print(lambda_temp)
 
         #FIXME: this is a quick fix, does not fix the real issue
         if K_su.shape[1] != lambda_temp.shape[0]:
@@ -491,7 +520,7 @@ class sparse_gpr:
         for key in keys:
             all_dict_values.append(dict[key])
         stack_dict_values = np.concatenate(all_dict_values, axis=0)
-        # print("stack_dict_values",stack_dict_values.shape)
+        ##print("stack_dict_values",stack_dict_values.shape)
         return stack_dict_values
 
     def stack_dicts(self, dict, complex_in, keys):
@@ -634,7 +663,7 @@ class sparse_gpr:
     #         # quick_mean = K_su @ (scipy.linalg.solve_triangular(L_u.T, scipy.linalg.solve_triangular(LB.T, c, lower=True), lower=True))
     #         # iLB = np.linalg.cholesky(LB)
     #         # tester = scipy.linalg.solve_triangular(iLB.T, scipy.linalg.solve_triangular(iLB, c, lower=True), lower=True)
-    #         # print(np.allclose(iLB, np.linalg.inv(LB).T.dot(c)))
+    #         ##print(np.allclose(iLB, np.linalg.inv(LB).T.dot(c)))
     #         means.append( curr_mean )
     #
     #         # TESTING
