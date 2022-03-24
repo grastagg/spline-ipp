@@ -262,7 +262,7 @@ class sparse_gpr:
         ''' ---- Build K_ss ---- '''
         # kss_time = time.time()
         # print("X_test",X_test.shape)
-
+        # print(X_test)
         K_ss = self.create_diff_list_and_K(X_test, X_test)
         ##print(f"Kss time: {time.time() - kss_time} seconds")
 

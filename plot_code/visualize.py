@@ -22,7 +22,7 @@ from matplotlib.patches import Patch
 # matplotlib.use('pdf') # need to use this when running on the cluster; otherwise plotting will throw an error
 
 def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
-    num_points = 10
+    num_points = 20
     [X, Y] = get_spaced_X_Y(p)
     # print(sparse_model.cov.diagonal())
     fig,ax = plt.subplots()

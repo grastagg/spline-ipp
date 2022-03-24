@@ -40,7 +40,7 @@ class Spline_Ipp:
         self.tf_upper = 100
 
         #number of discrete samples for integral and other calculations
-        self.num_samples = 20
+        self.num_samples = 40
 
         #maximum angle between end of current spline and next waypoint
         self.max_angle = 1
@@ -193,16 +193,27 @@ class Spline_Ipp:
         total_dist = 0
         for i in range(len(x) - 1):
             dist = np.sqrt((x[i] - x[i + 1]) ** 2 + (y[i] - y[i + 1]) ** 2)
-            sum_u += self.get_uncertainty((x[i] + x[i + 1]) / 2, (y[i] + y[i + 1]) / 2,sparse_model,inv_K_uu,agent) * dist
+            X = np.array([[(x[i] + x[i + 1]) / 2,  (y[i] + y[i + 1]) / 2]])
+            sum_u += self.get_uncertainty(X,sparse_model,inv_K_uu,agent) * dist
+            # sum_u += self.get_uncertainty(X, sparse_model, inv_K_uu,
+            #                               agent)
             total_dist += dist
+        # print(sum_u)
+
+        # X_temp = np.zeros((len(x),2))
+        # X_temp[:,0] = x
+        # X_temp[:,1] = y
+        #
+        # tmp_unc = self.get_uncertainty(X_temp,sparse_model,inv_K_uu,agent)
+        # sum_u = np.sum(tmp_unc.diagonal()[:-1])
         return sum_u, total_dist
 
 
-    def get_uncertainty(self,x,y,sparse_model,inv_K_uu,agent,test_points = False):
+    def get_uncertainty(self,X,sparse_model,inv_K_uu,agent,test_points = False):
         if test_points:
             X = self.p['want']
-        else:
-            X = np.array([[x,y]])
+        # else:
+        #     X = np.array([[x,y]])
         # print(np.array([[x,y]]).shape)
         cov = sparse_model.prediction_no_update(inv_K_uu,X,agent,self.other_agent_ind_points,self.other_agent_lambda)
         # return cov
@@ -438,6 +449,7 @@ class Spline_Ipp:
             funcs['tf'] = tf
 
             fail = False
+            # print("f",f)
 
             return funcs, fail
 
@@ -477,7 +489,11 @@ class Spline_Ipp:
 
         # print("x0",x0)
 
-
+        print("p0",p0)
+        print("pf",p1)
+        print("max_distance",max_dist)
+        print("initial heading",initial_heading)
+        print("x0",x0)
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
 
        #print(2 * (num_cont_points - 3))
@@ -486,7 +502,7 @@ class Spline_Ipp:
                             upper=ub)
         # optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=max_dist/5,upper=max_dist/v_lower_limit)
 
-        optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=.001,
+        optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=.5,
                             upper=100)
 
         optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
@@ -494,22 +510,22 @@ class Spline_Ipp:
         optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
         optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=50)
 
-        optProb.addConGroup("final_angle", 1, lower=-max_angle, upper=max_angle)
+        optProb.addConGroup("final_angle", 1, lower=-100, upper=100)
         # optProb.addConGroup("first_angle",1,lower = initial_heading,upper = initial_heading)
 
 
-        optProb.addObj("obj")#,scale = 1.0/1000.0)
+        optProb.addObj("obj",scale = 3.0)#,scale = 1.0/1000.0)
         # optProb.addObj("tf")  # ,scale = 1.0/1000.0)
         # optProb.addObj("tf")
 
 
         opt = OPT("ipopt")
-        opt.options['tol'] = 1e-8
+        opt.options['tol'] = 1e-4
         opt.options['print_level'] = 4
 
         sol = opt(optProb, sens="FD")
 
-       #print(sol)
+        # print(sol)
         # x_star = sol.xStar['control points']
         # x_star8 = np.array([7.29623853, 31.95890744,  9.81462291, 31.50972953, 12.38691588, 30.62568727, 15.03740188, 30.77743358, 18.16982671, 33.01355094])
 

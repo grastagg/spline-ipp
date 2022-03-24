@@ -73,8 +73,9 @@ def adjust_params(p):
             raise Exception("Num Spatial Dims is not set to valid value")
     ##FIXME this is for not random starts
     else:
-        p['r_0'] = 5*np.ones(p['num_spatial_dims'] * p['num_part'])
-        p['theta_d'] = 2*np.ones(p['num_part'])
+        p['r_0'] = 2*np.ones(p['num_spatial_dims'] * p['num_part'])
+        # p['r_0'][0] = 4
+        p['theta_d'] = 1*np.ones(p['num_part'])
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
     #p['tmp_dims'] = [np.linspace(0, ds, p['n_2']) for ds in p['dim_sizes']]
