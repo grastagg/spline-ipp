@@ -38,6 +38,12 @@ def unbound_vec_laplace_kernel(diffs, p):
     k = p['sigma_f'] * ( np.exp(-p['length_scale'] * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))) )
     return k
 
+def shorter_unbound_vec_laplace_kernel(diffs, sf, ls):
+    k = sf * ( np.exp(-ls * np.sqrt( np.sum(np.array(diffs)**2, axis=0) )))
+    return k
+
+
+
 def SE_kernel(real_left, real_right, imag_left, imag_right, p):
     '''
     Implementation of the Squared Exponential Kernel Function (it uses an L2 Norm)

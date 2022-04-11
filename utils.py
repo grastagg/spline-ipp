@@ -9,7 +9,7 @@ import numpy as np
 from ode import get_beta
 from generate_wind.Wind_Gen import Wind_Generator
 from clustering.cluster_positions import compute_inducing_point_bound
-from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel
+from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
 
 def get_rand_range_complex(lower, upper):
     real = random.randrange(lower, upper)
@@ -125,7 +125,7 @@ def adjust_params(p):
     # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
     # Save of Kernel Function
     if p['kernel'] == 'Laplace':
-        p['kernel'] = unbound_vec_laplace_kernel#laplace_kernel
+        p['kernel'] = shorter_unbound_vec_laplace_kernel#laplace_kernel
     elif p['kernel'] == 'SE':
         p['kernel'] = SE_kernel
     elif p['kernel'] == 'E':
@@ -136,7 +136,7 @@ def adjust_params(p):
     # CREATE KSS
     alls = [p['want'][:, i] for i in range(p['want'].shape[1])]
     diffs = [dim[np.newaxis, :] - dim[:, np.newaxis] for dim in alls]
-    p['k_ss'] = p['kernel'](diffs, p) #unbound_vec_laplace_kernel(diffs, p)
+    p['k_ss'] = p['kernel'](diffs,p['sigma_f'],p['length_scale']) #unbound_vec_laplace_kernel(diffs, p)
 
     # print(type(p['d_to_0']))
     # for ele in copy.deepcopy(p['theta_d']):
@@ -285,7 +285,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3213) #None #1992)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=1) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)

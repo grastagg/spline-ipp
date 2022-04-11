@@ -47,7 +47,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
     estimate_Bhatta_distance_threshold, save_off_agent_info_to_file
 
-from path_planning.spline_ipp import Spline_Ipp
+from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
 
 # # -------------- MULTI-THREADING --------------
 # # GLOBALS
@@ -114,8 +114,8 @@ def main(p, lock=None):
 
     ###Grant's path planning initialization
     # waypoints =np.array([[20,20],[50,15],[30,50],[0,0],[0,50],[50,50],[0,0]])
-    waypoints = np.array([[[45, 45], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
-    # waypoints = np.array([[[5, 5], [45, 45], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+    # waypoints = np.array([[[45, 45], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+    waypoints = np.array([[[45, 4], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
 
     num_waypoints = 7
     # waypoints = np.zeros((p['num_part'],num_waypoints,p['num_spatial_dims']))
@@ -127,18 +127,18 @@ def main(p, lock=None):
 
 
     # waypoints = np.array([[10 , 10], [85 , 85], [85 , 15]])
-    #
-    # # waypoints = np.array([[5 , 5], [45 , 45], [45 , 15],
-    # #                        [15 , 45], [20 , 40], [40 , 20]])
+
+    # waypoints = np.array([[5, 5], [45, 45], [45, 15],
+    #                       [15, 45], [20, 40], [40, 10], [8, 40], [12, 2]])
     # locations = np.array([[10 + 10j], [85 + 85j], [85 + 15j],
     #                       [15 + 85j], [20 + 60j], [90 + 40j]], dtype=complex)
     #
-    # tmp_path_planner = Spline_Ipp(0, p,0)
-    #
-    # routes = tmp_path_planner.get_vehicle_routes(locations, 2, 0)
-    # print("routes",routes)
 
-    #create a path planner for each agent
+    #
+    # routes = get_vehicle_routes(waypoints, 2, 0)
+    # # print("routes",routes)
+    # print(routes)
+    # #create a path planner for each agent
     spline_path_planners = []
     for i in range(p["num_part"]):
         spline_path_planners.append(Spline_Ipp(waypoints[i], p,i))
@@ -158,6 +158,7 @@ def main(p, lock=None):
 
     num_steps_between_plots = int(p['time_step_plot']/p['time_step_ode'])
     time_steps_since_last_plot = 0
+    path_replan_trigger = True
     for i in range(p['t_span'].shape[0] ):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
@@ -179,20 +180,53 @@ def main(p, lock=None):
             else:
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
-                for g,spline_path_plan in enumerate(spline_path_planners):
+                # for g,spline_path_plan in enumerate(spline_path_planners):
+                    # if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
+                    #     spl = spline_path_plan.get_current_trajectory(p['y_0'][2*g:2*g+p["num_spatial_dims"]], p['y_0'][len(p['y_0']) - p["num_part"] + g], sparse_models[g], 1,
+                    #                                                agents[g])
+                    #     #FIXME pass spline to other agents, I need to talke to Tanner to figure out the message passing
+                    #     for k in range(g+1, len(agents)):
+                    #         if g != k:
+                    #             spline_path_planners[k].update_other_agent_path(g,spl,spline_path_plan.Lambda,
+                    #                                                             spline_path_plan.path_planning_inducing_points)
+                    #
+                    #     theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+                    #
+                    # else:
+                    #     theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+                if path_replan_trigger:
+                    BCA_iterations = 1
+                    for bca_i in range(BCA_iterations):
+                        print("bca_i",bca_i)
+                        for g,spline_path_plan in enumerate(spline_path_planners):
+                            print("planning agent",g,"path")
+                            print("using" ,spline_path_plan.other_agent_ind_points)
+                            spl = spline_path_plan.get_current_trajectory(p['y_0'][2 * g:2 * g + p["num_spatial_dims"]],
+                                                                          p['y_0'][len(p['y_0']) - p["num_part"] + g],
+                                                                          sparse_models[g], 1,agents[g])
+
+                            for k,spline_path_plan_2 in enumerate(spline_path_planners):
+                                if g != k:
+                                    spline_path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
+                                                                                    spline_path_plan.path_planning_inducing_points)
+
+
+                            theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+                    #reset agents future lambdas
+                    for g, spline_path_plan in enumerate(spline_path_planners):
+                        spline_path_plan.other_agent_lambda = {}
+                        spline_path_plan.other_agent_ind_points = {}
+                    path_replan_trigger = False
+                else:
+                    for g,spline_path_plan in enumerate(spline_path_planners):
+                        theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+
+                for g, spline_path_plan in enumerate(spline_path_planners):
                     if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
-                        spl = spline_path_plan.get_current_trajectory(p['y_0'][2*g:2*g+p["num_spatial_dims"]], p['y_0'][len(p['y_0']) - p["num_part"] + g], sparse_models[g], 1,
-                                                                   agents[g])
-                        #FIXME pass spline to other agents, I need to talke to Tanner to figure out the message passing
-                        for k in range(g+1, len(agents)):
-                            if g != k:
-                                spline_path_planners[k].update_other_agent_path(g,spl,spline_path_plan.Lambda,
-                                                                                spline_path_plan.path_planning_inducing_points)
+                        spline_path_plan.current_waypoint += 1
+                        path_replan_trigger = True
 
-                        theta_in[g], velocity_in[g] = spline_path_plan.get_u()
 
-                    else:
-                        theta_in[g], velocity_in[g] = spline_path_plan.get_u()
 
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in)
 

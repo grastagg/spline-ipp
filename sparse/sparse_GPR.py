@@ -253,7 +253,7 @@ class sparse_gpr:
 
 
     ##### Predict without updating self variables
-    def prediction_no_update(self,inv_K_uu, X_test,agent,path_planning_other_Z,path_planning_other_Lambda):
+    def prediction_no_update(self,inv_K_uu, X_test,agent,Z_comb,lambda_all):
         '''          This is the prediction step as outlined in
             https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
             We follow their choices for stability and scalability
@@ -268,51 +268,55 @@ class sparse_gpr:
 
         # print("path planner other Z", path_planning_other_Z)
         # print("agent other Z",agent.other_Z)
-        for key in agent.other_Lambda:
-            # print("key",key)
-            # print()
-            if not key in path_planning_other_Z:
-                path_planning_other_Lambda[key] = copy.deepcopy(agent.other_Lambda[key])
-                path_planning_other_Z[key] = copy.deepcopy(agent.other_Z[key])
-
-        # print("path planner other Z", path_planning_other_Z)
-
-
-        Lambda_dict = copy.deepcopy(path_planning_other_Lambda)
-        Z_dict = copy.deepcopy(path_planning_other_Z)
-        ##print("path planning lambda",Lambda_dict)
-        ##print("real lambda", agent.other_Lambda)
-
-        keys = list(Z_dict.keys())
-        Z_comb = self.combine_dicts_with_self(Z_dict, self.inducing_points, keys)
+        # for key in agent.other_Lambda:
+        #     # print("key",key)
+        #     # print()
+        #     if not key in path_planning_other_Z:
+        #         path_planning_other_Lambda[key] = copy.deepcopy(agent.other_Lambda[key])
+        #         path_planning_other_Z[key] = copy.deepcopy(agent.other_Z[key])
+        #
+        # # print("path planner other Z", path_planning_other_Z)
+        #
+        #
+        # Lambda_dict = copy.deepcopy(path_planning_other_Lambda)
+        # Z_dict = copy.deepcopy(path_planning_other_Z)
+        # ##print("path planning lambda",Lambda_dict)
+        # ##print("real lambda", agent.other_Lambda)
+        #
+        # keys = list(Z_dict.keys())
+        # Z_comb = self.combine_dicts_with_self(Z_dict, self.inducing_points, keys)
 
         ''' ---- Build K_su ---- '''
         K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False)
 
         K_su = K_us.T  # m x s
 
-        if self.Lambda.shape[0] != self.inducing_points.shape[0]:
-            K_uu = self.create_diff_list_and_K(self.inducing_points, self.inducing_points)
-            K_fu = self.create_diff_list_and_K(self.inducing_points, self.X, jitter=False)
-            K_uf = K_fu.T
-            Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.wind_sensor_error))
-            self.Lambda = K_uu @ Sigma @ K_uu
+        # if self.Lambda.shape[0] != self.inducing_points.shape[0]:
+        #     K_uu = self.create_diff_list_and_K(self.inducing_points, self.inducing_points)
+        #     K_fu = self.create_diff_list_and_K(self.inducing_points, self.X, jitter=False)
+        #     K_uf = K_fu.T
+        #     Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.wind_sensor_error))
+        #     self.Lambda = K_uu @ Sigma @ K_uu
 
         #
         #
 
-        try:
-            K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu)
-        except:
-            for key in Lambda_dict:
-                print("agent",key)
-                print("other lambda", Lambda_dict[key].shape)
-                print("other inducing",Z_dict[key])
-            print("my lambda", self.Lambda.shape)
-            print("my inducing points", self.inducing_points.shape)
-            print("ind", Z_comb)
-            print("agent", agent.other_Z)
+        # try:
+        #     K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu,return_lambda = False)
+        # except:
+        #     for key in Lambda_dict:
+        #         print("agent",key)
+        #         print("other lambda", Lambda_dict[key].shape)
+        #         print("other inducing",Z_dict[key])
+        #     print("my lambda", self.Lambda.shape)
+        #     print("my inducing points", self.inducing_points.shape)
+        #     print("ind", Z_comb)
+        #     print("agent", agent.other_Z)
 
+        # print("inv_K_uu",inv_K_uu)
+        # print("lambda_all",lambda_all)
+
+        K_summed = K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ K_su.T
 
         K_su_uu_us = K_su @ inv_K_uu @ K_us
 
@@ -322,7 +326,7 @@ class sparse_gpr:
 
         # print("kss",K_ss.shape)
         # print("dec_cov",dec_cov.shape)
-        return dec_cov
+        return dec_cov,K_su
 
 
 
@@ -409,7 +413,7 @@ class sparse_gpr:
 
         return self.dec_means, self.dec_cov
 
-    def compute_K_summed(self, keys, Lambda_dict, K_ss, K_su, inv_K_uu):
+    def compute_K_summed(self, keys, Lambda_dict, K_ss, K_su, inv_K_uu, return_lambda = False):
         # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
         # Compute nested sums i.e. this is where the extra terms come in from the received Lambda's
         all_lambdas = [self.Lambda]  # Combine all Lambdas together in correct order
@@ -448,6 +452,10 @@ class sparse_gpr:
         if K_su.shape[1] != lambda_temp.shape[0]:
             lambda_temp = lambda_temp[:-1,:-1]
         K_summed = K_su @ inv_K_uu @ lambda_temp @ inv_K_uu @ K_su.T
+
+        if return_lambda:
+            return K_summed,lambda_temp
+
         return K_summed
 
     def create_diff_list_and_K(self, left, right, jitter=True):
@@ -462,9 +470,9 @@ class sparse_gpr:
         diff_lst = [left[:, i][np.newaxis, :] - right[:, i][:, np.newaxis] for i in range(left.shape[1])]
         ''' perform the kernel on the difference list '''
         if jitter:
-            K = self.p['kernel'](diff_lst, self.p) + self.jitter(left.shape[0])
+            K = self.p['kernel'](diff_lst, self.p['sigma_f'],self.p['length_scale']) + self.jitter(left.shape[0])
         else:
-            K = self.p['kernel'](diff_lst, self.p)
+            K = self.p['kernel'](diff_lst, self.p['sigma_f'],self.p['length_scale'])
         return K
 
     def scale(self, val, minn, maxx, scale_val):
