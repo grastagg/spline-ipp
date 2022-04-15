@@ -115,7 +115,8 @@ def main(p, lock=None):
     ###Grant's path planning initialization
     # waypoints =np.array([[20,20],[50,15],[30,50],[0,0],[0,50],[50,50],[0,0]])
     # waypoints = np.array([[[45, 45], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
-    waypoints = np.array([[[45, 4], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+    # waypoints = np.array([[[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+    waypoints = np.array([[[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
 
     num_waypoints = 7
     # waypoints = np.zeros((p['num_part'],num_waypoints,p['num_spatial_dims']))
@@ -195,15 +196,16 @@ def main(p, lock=None):
                     # else:
                     #     theta_in[g], velocity_in[g] = spline_path_plan.get_u()
                 if path_replan_trigger:
-                    BCA_iterations = 1
+                    BCA_iterations = 10
                     for bca_i in range(BCA_iterations):
                         print("bca_i",bca_i)
                         for g,spline_path_plan in enumerate(spline_path_planners):
                             print("planning agent",g,"path")
                             print("using" ,spline_path_plan.other_agent_ind_points)
+                            bca_bool = bca_i > 1
                             spl = spline_path_plan.get_current_trajectory(p['y_0'][2 * g:2 * g + p["num_spatial_dims"]],
                                                                           p['y_0'][len(p['y_0']) - p["num_part"] + g],
-                                                                          sparse_models[g], 1,agents[g])
+                                                                          sparse_models[g], 1,agents[g],bca_bool)
 
                             for k,spline_path_plan_2 in enumerate(spline_path_planners):
                                 if g != k:
