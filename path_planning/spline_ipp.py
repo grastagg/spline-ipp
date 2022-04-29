@@ -12,7 +12,7 @@ from scipy.spatial import distance_matrix
 import scipy
 
 import os
-os.environ['NUMPY_EXPERIMENTAL_ARRAY_FUNCTION'] = '0'
+
 import numpy as np
 
 from time import time
@@ -49,108 +49,121 @@ class Spline_Ipp:
         #number of discrete samples for integral and other calculations
         self.num_samples = 40
 
-        #maximum angle between end of current spline and next waypoint
+        #maximum angle between end of current spline and next waypoint in radians
         self.max_angle = .5
 
+        #keeps track of index of the current waypoint
         self.current_waypoint = 0
 
+        #parameters of decentralized spgr
         self.p = P
         
-        #
+        #Store the current planned path
         self.spline = None
 
         #time since last trajectory planned
         self.path_planner_t0 = 1000
         self.spline_tf = 1
 
+        #keep a list of other agents planned paths
         self.other_agent_splines = {}
         self.other_agent_paths = {}
 
+        #This is Lambda from DSGP including predicted future measurments and future inducing points
         self.Lambda = None
+        #Other agents lambdas for dsgpr calculations
         self.other_agent_lambda = {}
+        # Other agents inducing points for dsgpr calculations
         self.other_agent_ind_points = {}
+        #future predicted inducing points given
         self.path_planning_inducing_points = None
 
         self.sampling_frequency = .3
 
 
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points):
+        """
+        agent_id: id of agent whos path is to be saved
+        spline: current planned path of that agent
+        other_lambda: path planning lambda matrix of that agent
+        other_inducing_points: path planning inducing points of that agent
+        """
         self.other_agent_lambda[agent_id] = other_lambda
         self.other_agent_ind_points[agent_id] = other_inducing_points
         self.other_agent_splines[agent_id] = spline
 
     def get_u(self):
+        """
+        This function returns the commanded velocity and turn rate to follow the spline path at the current time
 
+        There are no inputs but variables used are
+        self.path_planner_t0: Keeps track of the time since the trajectory was planned to know where the vehicle is on the spline
+        self.spline: The planned trajectory
+        """
+
+        #find the first derivative of the spline for the differentailly flat model
         out_d1 = self.spline.derivative(1)(self.path_planner_t0)
+        #find the second derivative of the spline
         out_d2 = self.spline.derivative(2)(self.path_planner_t0)
+
+        #pick out the x and y components of the first and second derivative of the spine
         x1_dot = out_d1[0]
         x2_dot = out_d1[1]
         x1_ddot = out_d2[0]
         x2_ddot = out_d2[1]
 
+        #calculate the turn rate to follow the spline
         u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
-        ####print"u",u)
+        #calculate the velocity to follow the spline
         v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
-        ####print"v",v)
-        self.path_planner_t0 += self.p['time_step_ode']
 
-        ####print"TEST")
-        ####print"TEST")
-        ####print"TEST")
-        ####print"I am agent:", self.agent_index)
-        ####print"my current path is", self.spline.c)
-        ####print"i have:")
-        # for key in self.other_agent_splines:
-        #    ###print"agent", key, "s path")
-        #    ###printself.other_agent_splines[key].c)
-        #    ###print"inducing points",self.other_agent_ind_points[key])
-        #    ###print"lambda", self.other_agent_lambda[key])
+        #increment the current time by the simulation time
+        self.path_planner_t0 += self.p['time_step_ode']
 
         return u,v
     
     def get_current_trajectory(self,p0,initial_heading,sparse_model,tf,agent,bca_bool = False):
         '''
-        p0: starting position for the trajectory (maybe current position of the agent)
+        Compute a new spline trajectory starting at the current position of the vehicle and ending at the current waypoint
+
+        params
+        p0: starting position for the trajectory (current position of the vehicle)
+        initial heading: The current heading of the vehicle
+        sparse_model: The decentralized sgpr model for the agent
+        tf: ????
+        agent: the agent class corresponding to this path planner
+        bca_bool: whether or not to run the block coordinate accent for multiple agents
         '''
-       ###print"initial heading",initial_heading)
-       ###print"p0",p0)
+
+        #the final position of the spline will be the current waypoint
         pf = self.waypoints[self.current_waypoint]
-        # ##printself.waypoints)
+
+        #max distance constraint for new path, strait line distance times some multiplier
         max_dist = self.max_dist_mult * np.sqrt((p0[0]-pf[0])**2+(p0[1]-pf[1])**2)
 
         #starting time of spline (we assume each segment starts at t=0
         t0 = 0
         tf_initial = 1
 
+        #next waypoint, this helps with the pre-turn contraint
         next_wp = self.waypoints[self.current_waypoint + 1]
+
+        #this resets the current time of the path to zero (assume all splines start at t=0)
         self.path_planner_t0 = 0
 
         #if this is the first spline segment
         if self.spline == None:
-            # step = 1000
-            # step_x = -np.cos(initial_heading)*step
-            # step_y = -np.sin(initial_heading) * step
-            ####print"p0",p0)
-            # previous_control_point = np.zeros(p0.shape)
-            # previous_control_point[0] = p0[0] + step_x
-            # previous_control_point[1] = p0[1] + step_y
-            v0 = self.v_lower_limit #initial velocity
-            ####printself.waypoints)
+            #if there is no current planned path that means the vehicle is just starting
+            v0 = self.v_lower_limit
         else:
-            ####print"previous control points",self.spline.c)
-            # previous_control_point = self.spline.c[-2]
-            ####print"previous control point",previous_control_point)
+
             tf = self.spline.t[-1]
             v0 = np.linalg.norm(self.spline.derivative(1)(tf))
 
         spl = self.mini_func_w_in_sat_py_opt(p0, pf, self.num_cont_points, self.lb, self.ub, max_dist, self.u_lower_limit, self.u_upper_limit, self.v_lower_limit,
                                   self.v_upper_limit,t0,tf_initial,self.tf_upper,self.num_samples,next_wp,self.max_angle,sparse_model,v0,initial_heading,agent,bca_bool)
-        #if this is not the first spline segment
-        # else:
 
         self.spline = spl
-        ##print"new spline",self.spline.c)
-        # self.current_waypoint += 1
         self.spline_tf = spl.t[-1]
         self.compute_path_planning_lamda(sparse_model)
        ###printself.Lambda)
