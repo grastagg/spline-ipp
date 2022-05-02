@@ -122,7 +122,7 @@ class Spline_Ipp:
 
         return u,v
     
-    def get_current_trajectory(self,p0,initial_heading,sparse_model,tf,agent,bca_bool = False):
+    def get_current_trajectory(self,p0,initial_heading,sparse_model,agent,bca_bool = False):
         '''
         Compute a new spline trajectory starting at the current position of the vehicle and ending at the current waypoint
 
@@ -155,23 +155,29 @@ class Spline_Ipp:
         if self.spline == None:
             #if there is no current planned path that means the vehicle is just starting
             v0 = self.v_lower_limit
-        else:
 
+        #if this is not the first spline path then there is a predfined initial velocity from the previous spline segment
+        else:
             tf = self.spline.t[-1]
             v0 = np.linalg.norm(self.spline.derivative(1)(tf))
 
-        spl = self.mini_func_w_in_sat_py_opt(p0, pf, self.num_cont_points, self.lb, self.ub, max_dist, self.u_lower_limit, self.u_upper_limit, self.v_lower_limit,
-                                  self.v_upper_limit,t0,tf_initial,self.tf_upper,self.num_samples,next_wp,self.max_angle,sparse_model,v0,initial_heading,agent,bca_bool)
 
-        self.spline = spl
-        self.spline_tf = spl.t[-1]
+        #find the optimal spline path
+        self.spline = self.mini_func_w_in_sat_py_opt(p0, pf, self.num_cont_points, self.lb, self.ub, max_dist, self.u_lower_limit, self.u_upper_limit, self.v_lower_limit,
+                                  self.v_upper_limit,t0,self.tf_upper,self.num_samples,next_wp,self.max_angle,sparse_model,v0,initial_heading,agent,bca_bool)
+
+
+        self.spline_tf = self.spline.t[-1]
+
+        #compute path planning lambda
         self.compute_path_planning_lamda(sparse_model)
-       ###printself.Lambda)
-        return spl
+
+        return self.spline
 
     def spline_seg(self,control_points,t0,tf):
         '''
-        Wrapper function for scipy bspline class, this creates a uniform bpline with control points and start and stop time specified by parameters
+        Wrapper function for scipy bspline class, this creates a clamped bpline with evenly spaced knot points (expect for first few and last few which are repeated)
+         with control points and start and stop time specified by parameters
         params:
             control_points: control points of the spline
             t0: intial time of the spline (usually 0)
@@ -179,13 +185,18 @@ class Spline_Ipp:
         returns:
             scipy bspline class
         '''
-        x = control_points[:, 0]
-        l = len(x)
+
+        #the number of control points
+        l = len(control_points)
+
+        #create evenly spaced knot points
         t = np.linspace(t0, tf, l - 2, endpoint=True)
 
+        #add repeated knot points at begining and end
         t = np.append([t0, t0, t0], t)
         t = np.append(t, [tf, tf, tf])
 
+        #create scipy bpline object
         spline = interpolate.BSpline(t, control_points, 3)
 
         return spline
@@ -193,27 +204,38 @@ class Spline_Ipp:
 
     def integrate_uncertainty(self,spline,num_points,sparse_model,inv_K_uu,z_comb,lambda_all,agent):
         '''
-        find the path integral of the uncertainty, Should fix this one to work faster with GP
+        find the path integral of the uncertainty
         params:
-            spline: scipy bspline class to integrate over
+            spline: scipy bspline class to integrate over (this comes from optimizer and is not the current planned path but a potential path to be evaluated)
             num_points: how many discrete points to approximate the integral over
+            sparse_model: dsgpr model corresponding to agent
+            inv_K_uu: precomputed inv Kuu to speed up dsgpr computations
+            z_comb: combined dictionary of all inducing points for all agents
+            lambda_all: combined dictionary of all inducing points for all agents
+            agent: agent class for agent corresponding to this path planner
         returns:
             sum_u: approximate path integral of the uncertainty
-            totol_dist: the approximate lenght of the spline
+            totol_dist: the approximate length of the spline
+            uncertainties: list of dsgpr covariance evaluated at sampling points to speed up jacobian calculations for optimizer
+            ksu_all: list of ksu matricies from dsgpr to speed up calculations for optimizer
+            norm_p_dot_all_int: list of norm of velocity at sampling locations to speed up jacobian calculations
+            p_dot_int_all: list of velocities to speed up jacobian calculations
         '''
         dt = self.sampling_frequency
 
+        #starting and ending times of the
         t0 = spline.t[0]
         tf = spline.t[-1]
 
         # num_points = int(tf/dt)
-        # ##printnum_points)
-        t = np.linspace(t0, tf, num_points, endpoint=True)
-        # x = spline(t)[:,0]
-        # y = spline(t)[:,1]
 
+        #create list of times for the spline to be sampled at
+        t = np.linspace(t0, tf, num_points, endpoint=True)
+
+        #compute first derivative of the spline
         spl_d = spline.derivative(1)
 
+        #variables to store values
         sum_u = 0
         total_dist = 0
         dt = t[1]-t[0]
@@ -221,51 +243,76 @@ class Spline_Ipp:
         ksu_all = []
         p_dot_int_all = np.zeros((2,num_points-1))
         norm_p_dot_all_int = np.zeros(num_points-1)
+
+        #loop through all control points
         for i in range(num_points - 1):
-            # dist = np.sqrt((x[i] - x[i + 1]) ** 2 + (y[i] - y[i + 1]) ** 2)
-            # t_temp = (t[i] + t[i + 1]) / 2
+            #save time to evaluate uncertainty at
             t_temp = t[i]
+            #calculate p_dot
             p_dot_int_all[:,i] = spl_d(t_temp)
             p_dot = p_dot_int_all[:,i]
+
+            # calculate ||p_dot||
             norm_p_dot_all_int[i] = np.linalg.norm(p_dot)
+
+            #distance is approximatly ||p_dot|| * dt
             dist = norm_p_dot_all_int[i]*dt
-            # ##print"i",i)
-            # ##print"t[i]", t[i])
-            # ##print"spl_d(t[i])",spl_d(t[i]))
-            # ##print"dist",dist)
-            # X = np.array([[(x[i] + x[i + 1]) / 2,  (y[i] + y[i + 1]) / 2]])
-            # ##print"np.array([[(x[i] + x[i + 1]) / 2,  (y[i] + y[i + 1]) / 2]])",X)
 
+            #concatinate x and y locations of future sampling point to pass into GP
             X = np.array([[spline(t_temp)[0], spline(t_temp)[1]]])
-            # ##print"np.array([spline(t_temp)[0], spline(t_temp)[1]])",X)
-            uncertainties[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,agent)
-            ksu_all.append(K_su)
-            sum_u +=  uncertainties[i] * dist
-            # sum_u += self.get_uncertainty(X, sparse_model, inv_K_uu,
-            #                               agent)
-            total_dist += dist
-        # ##printsum_u)
 
-        # X_temp = np.zeros((len(x),2))
-        # X_temp[:,0] = x
-        # X_temp[:,1] = y
-        #
-        # tmp_unc = self.get_uncertainty(X_temp,sparse_model,inv_K_uu,agent)
-        # sum_u = np.sum(tmp_unc.diagonal()[:-1])
+            #use GP to calculate variance at potential sampling locations
+            uncertainties[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,agent)
+
+            #store Ksu matrix for jacobian calculations
+            ksu_all.append(K_su)
+
+            #sum (integrate) uncertainties using left rectangular approximation
+            sum_u +=  uncertainties[i] * dist
+
+            #sum total distance
+            total_dist += dist
+
         return sum_u, total_dist,uncertainties, ksu_all, norm_p_dot_all_int,p_dot_int_all
 
 
     def get_uncertainty(self,X,sparse_model,inv_K_uu,z_comb,lambda_all,agent,test_points = False):
+        """
+        wrapper function for DSGP prediction step
+
+        params:
+        X: location to compute variance at
+        sparse_model: DSGP model to use to compute variance
+        inv_K_uu: precomputed invserse Kuu matrix to speed up computations
+        z_comb: list of all inducing points for DSGP
+        lambda_all: list of all lambdas for DSGP
+        agent: agent class
+        test_points: whether or not to use input X locations or the grid of test points
+
+        returns:
+        cov: covariance matrix (or variance) of the model at X
+        Ksu: Ksu matrix from DSGP for faster jacobians computations
+        """
+
+
         if test_points:
             X = self.p['want']
-        # else:
-        #     X = np.array([[x,y]])
-        # ##printnp.array([[x,y]]).shape)
+
         cov,Ksu = sparse_model.prediction_no_update(inv_K_uu,X,agent,z_comb,lambda_all)
-        # return cov
         return cov,Ksu
 
+
+
     def plot_uncertainty(self,lb,ub,n_2,fig,ax):
+        '''
+        function to plot heatmap of uncertainty at test locations
+
+        params:
+        lb: lowerbound of grid to plot uncertainty
+        ub: upperbound of grid to plot unceratinty
+        n_2: square root of number of points to plot
+        ax: matplotlib.pyplot axis class to use for plotting
+        '''
         x = np.linspace(lb, ub, n_2)
         y = np.linspace(lb, ub, n_2)
 
@@ -293,90 +340,116 @@ class Spline_Ipp:
                  markerfacecolor=control_color)
 
     def  compute_path_planning_lamda(self,sparse_model):
-        ##print"updateing agent", self.agent_index,"ind points")
+        '''
+        This function predicts future sampling points, inducing points, and lambd for DSGP so other agents can see how one agents future path will effect the uncertainty
 
-        #compute future points that I will sample
+        params:
+        sparse_model: current agents DSGP model
+
+        '''
+
+        #compute future points that agent will sample (this is just the planned path sampled at the sampling frequency of the agent)
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
+
+        #assume that there is half as many inducing points as sampling points
         num_inducing_points = int(num_samples/2)
+
         tf = self.spline.t[-1]
+
+        #create sampling times for inducing points
         t = np.linspace(0,tf,num_inducing_points)
         #future inducing points
         fut_ind = self.spline(t)[1:]
 
+        #create sampling times for future measurments
         t = np.linspace(0,tf,num_samples)
+
         #future measurments
         fut_meas = self.spline(t)[1:]
 
-
-       ###print"current inducing points",sparse_model.inducing_points)
-       ###print"future inducing points",fut_ind)
-
+        #combine current inducing points with future inducing points
         X_u_comb = np.concatenate([sparse_model.inducing_points,fut_ind])
-       ###print"combined",X_u_comb)
 
+        #combine future measurments with current measurments
         X_comb = np.concatenate([sparse_model.X,fut_meas])
-        ##print"sparse model inducing points",sparse_model.inducing_points)
-        ##print"future inducing points",fut_ind)
-        ''' ---- Build K_uu ---- '''
+
+
+        #Build K_uu for DSGP model
         K_uu = sparse_model.create_diff_list_and_K(X_u_comb, X_u_comb)
 
-        ''' ---- Build K_mn ---- '''
+        #build k_fu for DSGP model
         K_fu = sparse_model.create_diff_list_and_K(X_u_comb, X_comb, jitter=False)
         K_uf = K_fu.T
 
-
+        #calculate future lambda for DSGP model using predicted future measurments and inducing points
         Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / sparse_model.wind_sensor_error) )
         self.Lambda = K_uu @ Sigma @ K_uu
         self.path_planning_inducing_points = X_u_comb
-       ###print"current inducing points", sparse_model.inducing_points)
-       ###print"TEST")
-        ##print"ind points", self.path_planning_inducing_points)
 
 
 
     def spline_fun(self,x, p0, p1, num_cont_points,num_sampling_points,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,v0,initial_heading,agent):
-        #    ###print"x",x)
-        # x = x.reshape(num_cont_points - 2, 2)
-        # control_points = np.zeros((len(x) + 2, 2))
-        #
-        # control_points[0, :] = p0
-        #
-        # control_points[1:-1, :] = x
-        #
-        # control_points[-1, :] = p1
-        ####print"x.shape",x.shape)
+        '''
+        params:
+        x: x-variable from optimizer containing locations of control points for spline
+        p0: starting position of spline
+        p1: ending position of spline
+        num_cont_points: number of control points for spline
+        num_sampling_points: number of points to discretly sample spline for objective and contrasints
+        t0: starting time of spline (usually 0)
+        tf: final time of spine (chosen by optimizer)
+        sparse_model: DSGP model
+        inv_K_uu: precomputed inverse of Kuu matrix for faster DSGP computation
+        z_comb: combined dictionary of inducing points from all agents for DSGP computation
+        lambda_all: combined dictionary of lambda matricies from all agents for DSGP computation
+        v0: initial velocity of vehicle
+        initial_heading: current direction of the vehicle
+        agent: agent class
+
+        '''
+
+        #reshape x inducing points to format for spline. There are 3 control points that are not chosen by optimizer and there is an x and y position for each control point
         x = x.reshape(num_cont_points - 3, 2)
-        control_points = np.zeros((len(x) + 3, 2))
 
-        # dx = p0[0] - previous_control_point[0]
-        # dy = p0[1] - previous_control_point[1]
-        #
-        # new_cp = [p0[0] + dx, p0[1] + dy]
+        #create variable to store control points for spline
+        control_points = np.zeros((num_cont_points, 2))
 
-        k = 3 #order of the spline (make this a variable)
+        # order of the spline
+        k = 3
+
+        #create knot points for the spline
         t = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
-
         t = np.append([t0, t0, t0], t)
         t = np.append(t, [tf, tf, tf])
 
+        #compute second control point for spline so the new path has the same velocity as the current velocity
         new_cp = np.zeros(p0.shape)
-
         new_cp[0] = np.cos(initial_heading) * v0 * t[k + 1] / k + p0[0]
         new_cp[1] = np.sin(initial_heading) * v0 * t[k + 1] / k + p0[1]
 
+        #the first control point is the current location of the vehicle
         control_points[0, :] = p0
+        #the second control point is determined by the initial velocity of the vehicle
         control_points[1, :] = new_cp
 
+        #the middle control points are chosen by the optimizer
         control_points[2:-1, :] = x
 
+        #the last control point is the current waypoit
         control_points[-1, :] = p1
 
+        #create a spline using the spline wrapper function
         spl = self.spline_seg(control_points,t0,tf)
+
+        #compute integral and distance using integrate_uncertainty function
         integral, dist,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu,z_comb,lambda_all,agent)
 
         return integral, dist, spl,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all
 
     def compute_inv_K_uu(self, agent,sparse_model,path_planning_other_Z,path_planning_other_Lambda):
+        '''
+        This function computes the inv_kuu matrix so it does not have to be recomputed at each iteration of the optimization
+        '''
         Z_dict = copy.deepcopy(agent.other_Z)
 
         for key in Z_dict:
@@ -392,8 +465,6 @@ class Spline_Ipp:
 
         Lambda_dict = copy.deepcopy(path_planning_other_Lambda)
         Z_dict = copy.deepcopy(path_planning_other_Z)
-        ####print"path planning lambda",Lambda_dict)
-        ####print"real lambda", agent.other_Lambda)
 
         keys = list(Z_dict.keys())
         Z_comb = sparse_model.combine_dicts_with_self(Z_dict, sparse_model.inducing_points, keys)
@@ -411,7 +482,6 @@ class Spline_Ipp:
 
         K_uu = sparse_model.create_diff_list_and_K(Z_comb, Z_comb)
         inv_K_uu = np.linalg.inv(K_uu)
-        # ##print"lambda_temp",lambda_temp)
         return inv_K_uu, Z_comb, lambda_temp
 
 
@@ -424,31 +494,8 @@ class Spline_Ipp:
 
 
 
-    def get_gradient_finite_differencing(self,f, x):
-        fx = f(x)
-        grad = np.zeros((len(fx), len(x)))
-        for i in range(len(x)):
-            # the next three lines creates a step vector where all elements are zeros except for the current step direction
-            epsilon = np.zeros(len(x))
-            h = 1e-5
-            step = h * (1 + abs(x[i]))
-            epsilon[i] = step
-
-            # add the step to the x vector
-            xi = x + epsilon
-            # ##print"(f(xi) - fx) / step",(f(xi) - fx) / step)
-            # ##print)
-            grad[:, i] = (f(xi) - fx) / step
-            # ##print"grad[:,i]",grad[:,i])
-
-        return grad
-
-        # For the derivative to be the same the second control point of the second spline
-    # needs to the same distance from the first control point of the second spline
-    # as the second to last control point of the first spline is from the last control
-    # point of the first spline and on the same line
     def mini_func_w_in_sat_py_opt(self,p0, p1, num_cont_points, lb, ub, max_dist, u_lower_limit, u_upper_limit, v_lower_limit,
-                                  v_upper_limit,t0,tf_initial,tf_upper,num_samples,next_wp,max_angle,sparse_model,v0, initial_heading,agent,bca_bool = True):
+                                  v_upper_limit,t0,tf_upper,num_samples,next_wp,max_angle,sparse_model,v0, initial_heading,agent,bca_bool = True):
         """
         p0: starting waypoint
         p1: ending waypoint
@@ -457,8 +504,23 @@ class Spline_Ipp:
         lb: lower bound on where control points can be located
         ub: upper bound on where control points can be located
         max_dist: max distance for spline length
-
+        u_lower_limit: lower turn rate limit
+        u_upper_limit: upper turn rate limit
+        v_lower_limit: lower velocity limit
+        v_upper_limit: upper velocity limit
+        t0: starting time for spline
+        tf_upper: upper limit for final time of spline
+        num_samples: number of discrte points to sample objective and contraints at
+        next_wp: The nbext waypoint for the vehicle to travel to for preturn constraint
+        max_angle: maximum angle between final heading and next waypoint
+        sparse_model: DSGP model
+        v0: initial velocity of vehicle
+        initial_heading: initial heading of vehicle
+        agent: agent class
+        bca_bool: whether or not BCA is running for multiple agents
         """
+
+
         next_wp_angle = np.arctan2(next_wp[1] - p1[1], next_wp[0] - p1[0])
 
 
@@ -500,9 +562,7 @@ class Spline_Ipp:
 
 
 
-        ####print"previous_control_point",previous_control_point)
         def objfunc(xdict):
-            #        ###print"TEST")
             nonlocal p0, p1, num_cont_points, num_samples,t0,next_wp_angle,sparse_model,inv_K_uu,v0,initial_heading,z_comb,lambda_all
 
             x = xdict["control points"]
@@ -700,22 +760,7 @@ class Spline_Ipp:
             x0 = self.spline.c[2:-1, :].flatten()
 
 
-       ###print"x0", x0)
-
-
-
-        # ##print"x0",x0)
-
-        #
-        # ("p0",p0)
-        # ##print"pf",p1)
-        # ##print"max_distance",max_dist)
-        # ##print"initial heading",initial_heading)
-        # ##print"x0",x0)
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
-
-       ###print2 * (num_cont_points - 3))
-
         optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 3), varType="c", value=x0, lower=lb,
                             upper=ub)
         # optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=max_dist/5,upper=max_dist/v_lower_limit)
@@ -744,14 +789,8 @@ class Spline_Ipp:
 
         sol = opt(optProb, sens=sens)
 
-        # ##printsol)
-        # x_star = sol.xStar['control points']
-        # x_star8 = np.array([7.29623853, 31.95890744,  9.81462291, 31.50972953, 12.38691588, 30.62568727, 15.03740188, 30.77743358, 18.16982671, 33.01355094])
-
-        ####print"error",np.linalg.norm(x_star-x_star8))
-
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 3, 2)
-        # tf = sol.xStar['tf'][0]
+
         tf = max_dist/v_upper_limit
         control_points = np.zeros((len(x_2) + 3, 2))
         control_points[0, :] = p0
@@ -816,6 +855,11 @@ class Spline_Ipp:
 
 
         return
+
+
+
+
+
 
 ###The next three functions are for the vehichle routing problem
 def create_data_model(sampling_locations, num_vehicles, depot_indx, dist_mat_in=False, dist_matrix=None):

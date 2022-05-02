@@ -49,6 +49,8 @@ from support_methods.main_support import print_details, save_tune_data_from_main
 
 from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
 
+from path_planning.block_coordinat_accent import BCA
+
 # # -------------- MULTI-THREADING --------------
 # # GLOBALS
 # global received_dict
@@ -143,17 +145,15 @@ def main(p, lock=None):
     spline_path_planners = []
     for i in range(p["num_part"]):
         spline_path_planners.append(Spline_Ipp(waypoints[i], p,i))
-
+    bca_iterations= 2
+    BCA_planner = BCA(spline_path_planners,p,bca_iterations)
 
 
 
     theta_in = np.zeros(p["num_part"])
     velocity_in = np.ones(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
-    path_planner_t0 = 1000
     plot_index = 0
-    spline_tf = 1
 
-    time_steps_since_last_measurment = 0
 
     num_steps_between_measurments = int(p['time_step_measurment']/p['time_step_ode'])
 
@@ -178,55 +178,42 @@ def main(p, lock=None):
             if i == 0:
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in)
                 time_steps_since_last_measurment = num_steps_between_measurments
+
             else:
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
-                # for g,spline_path_plan in enumerate(spline_path_planners):
-                    # if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
-                    #     spl = spline_path_plan.get_current_trajectory(p['y_0'][2*g:2*g+p["num_spatial_dims"]], p['y_0'][len(p['y_0']) - p["num_part"] + g], sparse_models[g], 1,
-                    #                                                agents[g])
-                    #     #FIXME pass spline to other agents, I need to talke to Tanner to figure out the message passing
-                    #     for k in range(g+1, len(agents)):
-                    #         if g != k:
-                    #             spline_path_planners[k].update_other_agent_path(g,spl,spline_path_plan.Lambda,
-                    #                                                             spline_path_plan.path_planning_inducing_points)
-                    #
-                    #     theta_in[g], velocity_in[g] = spline_path_plan.get_u()
-                    #
-                    # else:
-                    #     theta_in[g], velocity_in[g] = spline_path_plan.get_u()
-                if path_replan_trigger:
-                    BCA_iterations = 10
-                    for bca_i in range(BCA_iterations):
-                        print("bca_i",bca_i)
-                        for g,spline_path_plan in enumerate(spline_path_planners):
-                            print("planning agent",g,"path")
-                            print("using" ,spline_path_plan.other_agent_ind_points)
-                            bca_bool = bca_i > 1
-                            spl = spline_path_plan.get_current_trajectory(p['y_0'][2 * g:2 * g + p["num_spatial_dims"]],
-                                                                          p['y_0'][len(p['y_0']) - p["num_part"] + g],
-                                                                          sparse_models[g], 1,agents[g],bca_bool)
-
-                            for k,spline_path_plan_2 in enumerate(spline_path_planners):
-                                if g != k:
-                                    spline_path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
-                                                                                    spline_path_plan.path_planning_inducing_points)
-
-
-                            theta_in[g], velocity_in[g] = spline_path_plan.get_u()
-                    #reset agents future lambdas
-                    for g, spline_path_plan in enumerate(spline_path_planners):
-                        spline_path_plan.other_agent_lambda = {}
-                        spline_path_plan.other_agent_ind_points = {}
-                    path_replan_trigger = False
-                else:
-                    for g,spline_path_plan in enumerate(spline_path_planners):
-                        theta_in[g], velocity_in[g] = spline_path_plan.get_u()
-
-                for g, spline_path_plan in enumerate(spline_path_planners):
-                    if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
-                        spline_path_plan.current_waypoint += 1
-                        path_replan_trigger = True
+                theta_in,velocity_in = BCA_planner.get_control(sparse_models,agents)
+                # if path_replan_trigger:
+                #     for bca_i in range(bca_iterations):
+                #         print("bca_i",bca_i)
+                #         for g,spline_path_plan in enumerate(spline_path_planners):
+                #             print("planning agent",g,"path")
+                #             print("using" ,spline_path_plan.other_agent_ind_points)
+                #             bca_bool = bca_i > 1
+                #             spl = spline_path_plan.get_current_trajectory(p['y_0'][2 * g:2 * g + p["num_spatial_dims"]],
+                #                                                           p['y_0'][len(p['y_0']) - p["num_part"] + g],
+                #                                                           sparse_models[g],agents[g],bca_bool)
+                #
+                #             for k,spline_path_plan_2 in enumerate(spline_path_planners):
+                #                 if g != k:
+                #                     spline_path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
+                #                                                                     spline_path_plan.path_planning_inducing_points)
+                #
+                #
+                #             theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+                #     #reset agents future lambdas
+                #     for g, spline_path_plan in enumerate(spline_path_planners):
+                #         spline_path_plan.other_agent_lambda = {}
+                #         spline_path_plan.other_agent_ind_points = {}
+                #     path_replan_trigger = False
+                # else:
+                #     for g,spline_path_plan in enumerate(spline_path_planners):
+                #         theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+                #
+                # for g, spline_path_plan in enumerate(spline_path_planners):
+                #     if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
+                #         spline_path_plan.current_waypoint += 1
+                #         path_replan_trigger = True
 
 
 
