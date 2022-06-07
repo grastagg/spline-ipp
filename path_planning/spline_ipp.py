@@ -517,7 +517,7 @@ class Spline_Ipp:
         v0: initial velocity of vehicle
         initial_heading: initial heading of vehicle
         agent: agent class
-        bca_bool: whether or not BCA is running for multiple agents
+        bca_bool: whether or not block coordinate ascent is running for multiple agents
         """
 
 
@@ -702,13 +702,30 @@ class Spline_Ipp:
                     if i < num_samples - 1:
                         d_norm_p_dot_dc[0, j] = (p_dot_obj @ phi_dot.T) / np.linalg.norm(p_dot_obj)
                         start_inner_loop = time()
-                        dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)) for k,ind in enumerate(z_comb)]
+                        # print("phi",phi)
+                        # for k, ind in enumerate(z_comb):
+                        #     print("ind",ind)
+                        #     print("spl[i] ",spl[i] )
+                        #
+                        #     print("(np.linalg.norm(spl[i] - ind))",(np.linalg.norm(spl[i] - ind)))
+                        # print("z_comb",z_comb)
+                        # print("spl[i]",spl[i])
+                        dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind + 1e-16)) for k,ind in enumerate(z_comb)]
                 #         end_inner_loop = time()
                 #         inner_loop_total_time += end_inner_loop - start_inner_loop
                 # end_middle_loop = time()
                 # middle_loop_total_time += end_middle_loop - start_middle_loop
                 if i < num_samples - 1:
+                    # print("K_su",K_su)
+                    # print("inv_K_uu",inv_K_uu)
+                    # print("lambda_all",lambda_all)
+                    # print("dcjdK_su",dcjdK_su)
+
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
+                    # print("du_dc",du_dc)
+                    # print("norm_p_dot",norm_p_dot)
+                    # print("U_pi",U_pi)
+                    # print("d_norm_p_dot_dc",d_norm_p_dot_dc)
                     dobj_dc += (du_dc * norm_p_dot + U_pi * d_norm_p_dot_dc)[0] * dt
                     ddist_dc += d_norm_p_dot_dc * dt
             # end_outer_loop = time()
@@ -736,6 +753,9 @@ class Spline_Ipp:
             # ##print"outer loop elapsed time",end_outer_loop - start_outer_loop)
             # ##print"middle loop elapsed time",middle_loop_total_time)
             # ##print"inner loop elapsed time", inner_loop_total_time)
+            # for key ifuncsSens:
+
+            # print(funcsSens)
             return funcsSens
 
         if not bca_bool:
@@ -783,11 +803,12 @@ class Spline_Ipp:
 
         opt = OPT("ipopt")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 4
+        opt.options['print_level'] = 5
 
         # opt.options['derivative_test'] = 'first-order'
 
         sol = opt(optProb, sens=sens)
+        print(sol)
 
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 3, 2)
 
@@ -921,6 +942,7 @@ def get_vehicle_routes(sampling_locations, num_vehicles, depot_index, dist_mat_i
 
     # Solve the problem.
     solution = routing.SolveWithParameters(search_parameters)
+    print(routing.Start(0))
 
     return get_routes(data, manager, routing, solution)
 
@@ -934,4 +956,4 @@ if __name__ == '__main__':
 
     #
     routes = get_vehicle_routes(waypoints, 2, 0)
-    ##printroutes)
+    print(routes)

@@ -83,7 +83,7 @@ def main(p, lock=None):
 
     ''' Initialize Agents and their Dirs '''
     agents = create_agents(p)
-    p, agents = add_agent_dirs(p, agents)
+    # p, agents = add_agent_dirs(p, agents)
 
     ''' Create counter variables '''
     non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
@@ -115,17 +115,23 @@ def main(p, lock=None):
 
 
     ###Grant's path planning initialization
-    # waypoints =np.array([[20,20],[50,15],[30,50],[0,0],[0,50],[50,50],[0,0]])
+    waypoints =np.array([[0,0],[20,20],[45,15],[30,45],[5,45],[45,45],[40,0]])
+    print(waypoints.shape)
     # waypoints = np.array([[[45, 45], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
-    # waypoints = np.array([[[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
-    waypoints = np.array([[[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+    # # waypoints = np.array([[[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+    # waypoints = np.array([[[40,40], [10, 40], [40, 10], [40, 40], [40, 10], [10, 10],[40, 10]],
+    #                       [[10, 40],[40, 40], [40, 10], [10, 10], [10, 40], [40, 40], [10, 10]]])
+    # waypoints = np.array([[[45, 5], [10, 40], [40, 10], [40, 40], [40, 10], [10, 10],[40, 10]],
+    #                       [[45, 45],[10, 10], [10, 40], [40, 10], [10, 40], [40, 40], [10, 10]],
+    #                       [[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
 
-    num_waypoints = 7
-    # waypoints = np.zeros((p['num_part'],num_waypoints,p['num_spatial_dims']))
-    # for i in range(num_waypoints):
-    #     for j in range(p['num_part']):
-    #         waypoints[j,i,:] = np.random.uniform(5,45,(1,2))
-    # print("waypoints",waypoints)
+
+
+    num_waypoints = 17
+    waypoints = np.zeros((num_waypoints,p['num_spatial_dims']))
+    for i in range(num_waypoints):
+        waypoints[i,:] = np.random.uniform(5,45,(1,2))
+    print("waypoints",waypoints)
 
 
 
@@ -138,13 +144,18 @@ def main(p, lock=None):
     #
 
     #
-    # routes = get_vehicle_routes(waypoints, 2, 0)
+    routes = get_vehicle_routes(waypoints, p["num_part"], 0)
+    # print(routes)
+    # print(waypoints[routes[0]])
     # # print("routes",routes)
     # print(routes)
     # #create a path planner for each agent
     spline_path_planners = []
     for i in range(p["num_part"]):
-        spline_path_planners.append(Spline_Ipp(waypoints[i], p,i))
+        print("TEST")
+        routes[i][0] = 0
+        print(waypoints[routes[i][1:]])
+        spline_path_planners.append(Spline_Ipp(waypoints[routes[i][1:]], p,i))
     bca_iterations= 2
     BCA_planner = BCA(spline_path_planners,p,bca_iterations)
 
@@ -183,66 +194,7 @@ def main(p, lock=None):
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
                 theta_in,velocity_in = BCA_planner.get_control(sparse_models,agents)
-                # if path_replan_trigger:
-                #     for bca_i in range(bca_iterations):
-                #         print("bca_i",bca_i)
-                #         for g,spline_path_plan in enumerate(spline_path_planners):
-                #             print("planning agent",g,"path")
-                #             print("using" ,spline_path_plan.other_agent_ind_points)
-                #             bca_bool = bca_i > 1
-                #             spl = spline_path_plan.get_current_trajectory(p['y_0'][2 * g:2 * g + p["num_spatial_dims"]],
-                #                                                           p['y_0'][len(p['y_0']) - p["num_part"] + g],
-                #                                                           sparse_models[g],agents[g],bca_bool)
-                #
-                #             for k,spline_path_plan_2 in enumerate(spline_path_planners):
-                #                 if g != k:
-                #                     spline_path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
-                #                                                                     spline_path_plan.path_planning_inducing_points)
-                #
-                #
-                #             theta_in[g], velocity_in[g] = spline_path_plan.get_u()
-                #     #reset agents future lambdas
-                #     for g, spline_path_plan in enumerate(spline_path_planners):
-                #         spline_path_plan.other_agent_lambda = {}
-                #         spline_path_plan.other_agent_ind_points = {}
-                #     path_replan_trigger = False
-                # else:
-                #     for g,spline_path_plan in enumerate(spline_path_planners):
-                #         theta_in[g], velocity_in[g] = spline_path_plan.get_u()
-                #
-                # for g, spline_path_plan in enumerate(spline_path_planners):
-                #     if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
-                #         spline_path_plan.current_waypoint += 1
-                #         path_replan_trigger = True
-
-
-
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in)
-
-            # elif path_planner_t0 + p['time_step_ode'] >= spline_tf:
-            #     spl = spline_path_planner.get_current_trajectory(p['y_0'][0:-1],p['y_0'][-1],sparse_models[0],1,agents[0])
-            #     spline_tf = spl.t[-1]
-            #     # spline_path_planner.current_waypoint += 1
-            #
-            #     theta_in, velocity_in = spline_path_planner.get_u(path_planner_t0)
-            #     path_planner_t0 += p['time_step_ode']
-            #     time_steps_since_last_measurment += 1
-            #     p, r, z, theta = position_calculations(p, theta_in, velocity_in)
-            #     time_steps_since_last_plot += 1
-
-
-            # else:
-
-
-            #
-            #     # plot_index += 1
-            #     # plot_path_planning(sparse_models[0], agents, p, file, i, spl, waypoints)
-            #     # print("current time",path_planner_t0)
-            #     # print("stoppint time",spline_tf)
-            #     # print("current position and heading",p['y_0'])
-            #     # print("desired position from spline",spline_path_planner.spline(path_planner_t0))
-            #     time_steps_since_last_measurment += 1
-            #     time_steps_since_last_plot += 1
 
             if time_steps_since_last_plot > num_steps_between_plots:
                 file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(

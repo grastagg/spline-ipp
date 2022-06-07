@@ -50,7 +50,7 @@ def adjust_params(p):
     hrs_mins = str(now.hour) + "_" + str(now.minute)
     p['run_name'] = p['run_name'] + str(hrs_mins)
 
-    create_runs_dir(p)
+    # create_runs_dir(p)
 
     p['saving_wind'] = {}  # this dict saves the wind for each epoch, key is p['counter_'], value is np.array of wind
     # p['loaded_wind'] has same format as above, but loads all that data from file at beginning
@@ -283,7 +283,7 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=3213) #None #1992)
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=12) #None #1992)
 
     parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
 
