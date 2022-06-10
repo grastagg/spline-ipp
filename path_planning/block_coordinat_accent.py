@@ -33,12 +33,16 @@ class BCA:
         for bca_i in range(self.iterations):
             print("bca_i", bca_i)
             for g, spline_path_plan in enumerate(self.path_planners):
+                print("bca_i", bca_i)
+                dist_to_target = np.linalg.norm(np.array(agents[g].current_position)-np.array(spline_path_plan.waypoints[spline_path_plan.current_waypoint]))
                 print("planning agent", g, "path")
                 print("using", spline_path_plan.other_agent_ind_points)
                 bca_bool = bca_i > 1
-                spl = spline_path_plan.get_current_trajectory(self.p['y_0'][2 * g:2 * g + self.p["num_spatial_dims"]],
-                                                              self.p['y_0'][len(self.p['y_0']) - self.p["num_part"] + g],
-                                                              sparse_models[g], agents[g], bca_bool)
+                spl = spline_path_plan.spline
+                if dist_to_target > 10:
+                    spl = spline_path_plan.get_current_trajectory(self.p['y_0'][2 * g:2 * g + self.p["num_spatial_dims"]],
+                                                                  self.p['y_0'][len(self.p['y_0']) - self.p["num_part"] + g],
+                                                                  sparse_models[g], agents[g], bca_bool)
 
                 for k, spline_path_plan_2 in enumerate(self.path_planners):
                     if g != k:

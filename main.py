@@ -12,6 +12,9 @@ import warnings
 import subprocess
 import numpy as np
 import socketserver
+
+import scipy.stats.qmc
+
 from ode import get_beta
 # from simple_pid import PID
 from termcolor import colored
@@ -115,9 +118,9 @@ def main(p, lock=None):
 
 
     ###Grant's path planning initialization
-    waypoints =np.array([[0,0],[20,20],[45,15],[30,45],[5,45],[45,45],[40,0]])
-    print(waypoints.shape)
-    # waypoints = np.array([[[45, 45], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
+    # waypoints =np.array([[0,0],[20,20],[45,15],[5,45],[45,45],[40,0],[25,25],[30,5],[5,30],[45,30],[26,45]])
+    # waypoints = np.array([[0, 0], [950, 950], [950, 50], [50, 950], [500, 500], [20, 500], [500, 20], [950, 500], [500, 950], [800, 600]])
+    # waypoints = np.array([[[45, 25], [5, 45], [45, 45], [5, 45], [45, 45], [5, 5]],[[25, 45],[45, 5], [5, 25], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
     # # waypoints = np.array([[[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
     # waypoints = np.array([[[40,40], [10, 40], [40, 10], [40, 40], [40, 10], [10, 10],[40, 10]],
     #                       [[10, 40],[40, 40], [40, 10], [10, 10], [10, 40], [40, 40], [10, 10]]])
@@ -127,13 +130,16 @@ def main(p, lock=None):
 
 
 
-    num_waypoints = 17
-    waypoints = np.zeros((num_waypoints,p['num_spatial_dims']))
-    for i in range(num_waypoints):
-        waypoints[i,:] = np.random.uniform(5,45,(1,2))
-    print("waypoints",waypoints)
+    num_waypoints = 35
+    # waypoints = np.zeros((num_waypoints,p['num_spatial_dims']))
+    # for i in range(num_waypoints):
+    #     waypoints[i,:] = np.random.uniform(5,45,(1,2))
 
+    sampler = scipy.stats.qmc.LatinHypercube(2)
+    waypoints = sampler.random(n=50)
+    waypoints = scipy.stats.qmc.scale(waypoints,[2,2],[p['boundary']-2,p['boundary']-2])
 
+    # print("waypoints", waypoints)
 
     # waypoints = np.array([[10 , 10], [85 , 85], [85 , 15]])
 
@@ -152,10 +158,10 @@ def main(p, lock=None):
     # #create a path planner for each agent
     spline_path_planners = []
     for i in range(p["num_part"]):
-        print("TEST")
         routes[i][0] = 0
-        print(waypoints[routes[i][1:]])
+        routes[i] = np.append(routes[i],0)
         spline_path_planners.append(Spline_Ipp(waypoints[routes[i][1:]], p,i))
+        # spline_path_planners.append(Spline_Ipp(waypoints[i], p, i))
     bca_iterations= 2
     BCA_planner = BCA(spline_path_planners,p,bca_iterations)
 

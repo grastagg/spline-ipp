@@ -371,19 +371,19 @@ def update_agents_path_planning(agents, r, z, theta, p):
         Essentially this method updates all the agent variables
         that resulted from that method
     '''
-    if p['lawn_mower']:
-        for g, ag in enumerate(agents):
-            flat_z = z.flatten()
-            n_angles = p['num_spatial_dims'] - 1
-            ag.current_position = r[p["num_spatial_dims"] * g:p["num_spatial_dims"] * g + p[
-                "num_spatial_dims"]]  # grab xyz etc from r [x1, y1, z1, x2, y2, z2]
-            ag.current_heading = theta[n_angles * g: n_angles * g + n_angles]
-            ag.r, ag.z = ag.current_position, flat_z[p["num_spatial_dims"] * g: p["num_spatial_dims"] * g + p[
-                "num_spatial_dims"]]  # tuple(ag.current_position), tuple(ag.current_heading)
-            ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
-            ag.path_coordsy.append(ag.current_position[1])
-            if p['num_spatial_dims'] == 3:
-                ag.path_coordsz.append(ag.current_position[2])
+
+    for g, ag in enumerate(agents):
+        flat_z = z.flatten()
+        n_angles = p['num_spatial_dims'] - 1
+        ag.current_position = r[p["num_spatial_dims"] * g:p["num_spatial_dims"] * g + p[
+            "num_spatial_dims"]]  # grab xyz etc from r [x1, y1, z1, x2, y2, z2]
+        ag.current_heading = theta[n_angles * g: n_angles * g + n_angles]
+        ag.r, ag.z = ag.current_position, flat_z[p["num_spatial_dims"] * g: p["num_spatial_dims"] * g + p[
+            "num_spatial_dims"]]  # tuple(ag.current_position), tuple(ag.current_heading)
+        ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
+        ag.path_coordsy.append(ag.current_position[1])
+        if p['num_spatial_dims'] == 3:
+            ag.path_coordsz.append(ag.current_position[2])
     return agents
 
 def perform_path_planning(agents, lawn_mowers, theta_in, p):

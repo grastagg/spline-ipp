@@ -19,6 +19,9 @@ from time import time
 
 class Spline_Ipp:
     def __init__(self,waypoints,P,i):
+        #parameters of decentralized spgr
+        self.p = P
+
         #this is a list of waypoints for the path planner to follow
         self.waypoints = waypoints
 
@@ -30,10 +33,10 @@ class Spline_Ipp:
 
         #lower and upper bounds for position of control points
         self.lb = -10
-        self.ub = 60
+        self.ub = self.p['boundary'] + 10
 
         #how much longer should spline path be than strait line path
-        self.max_dist_mult = 1.3
+        self.max_dist_mult = 1.5
 
         #uppder and lower turn rate limits
         self.u_lower_limit = -5
@@ -44,10 +47,8 @@ class Spline_Ipp:
         self.v_upper_limit = 10
 
         #upper limit for final time of spline
-        self.tf_upper = 100
+        self.tf_upper = 100000
 
-        #number of discrete samples for integral and other calculations
-        self.num_samples = 40
 
         #maximum angle between end of current spline and next waypoint in radians
         self.max_angle = .5
@@ -78,7 +79,11 @@ class Spline_Ipp:
         #future predicted inducing points given
         self.path_planning_inducing_points = None
 
-        self.sampling_frequency = .3
+        self.sampling_frequency = self.p['time_step_measurment']
+
+        #number of discrete samples for integral and other calculations
+        self.num_samples = 20
+
 
 
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points):
@@ -221,7 +226,7 @@ class Spline_Ipp:
             norm_p_dot_all_int: list of norm of velocity at sampling locations to speed up jacobian calculations
             p_dot_int_all: list of velocities to speed up jacobian calculations
         '''
-        dt = self.sampling_frequency
+        # dt = self.sampling_frequency
 
         #starting and ending times of the
         t0 = spline.t[0]
@@ -352,7 +357,7 @@ class Spline_Ipp:
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
 
         #assume that there is half as many inducing points as sampling points
-        num_inducing_points = int(num_samples/2)
+        num_inducing_points = int(num_samples/3)
 
         tf = self.spline.t[-1]
 
@@ -574,7 +579,6 @@ class Spline_Ipp:
 
             funcs = {}
 
-
             t = np.linspace(t0, tf, num_samples, endpoint=True)
             # spl = self.spline_seg(control_points,t0,tf)
 
@@ -791,7 +795,7 @@ class Spline_Ipp:
         optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
         optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
         optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
-        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=50)
+        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=self.p["boundary"])
 
         optProb.addConGroup("final_angle", 1, lower=-max_angle, upper=max_angle)
 
@@ -804,6 +808,7 @@ class Spline_Ipp:
         opt = OPT("ipopt")
         opt.options['tol'] = 1e-8
         opt.options['print_level'] = 5
+        opt.options['max_iter'] = 200
 
         # opt.options['derivative_test'] = 'first-order'
 
@@ -929,7 +934,7 @@ def get_vehicle_routes(sampling_locations, num_vehicles, depot_index, dist_mat_i
     routing.AddDimension(
         transit_callback_index,
         0,  # no slack
-        3000,  # vehicle maximum travel distance
+        3000000,  # vehicle maximum travel distance
         True,  # start cumul to zero
         dimension_name)
     distance_dimension = routing.GetDimensionOrDie(dimension_name)
