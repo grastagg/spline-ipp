@@ -669,9 +669,6 @@ class Spline_Ipp:
 
             dt = t[1] - t[0]
 
-            # start_outer_loop = time()
-            # middle_loop_total_time = 0
-            # inner_loop_total_time = 0
             for i in range(num_samples):
                 if i < num_samples - 1:
                     p_dot_obj = p_dot_obj_all[:,i]
@@ -685,14 +682,12 @@ class Spline_Ipp:
                 p_ddot = np.array([x1_ddot[i], x2_ddot[i]])
                 f = f_num[i]
                 g = g_den[i]
-                # start_middle_loop = time()
                 for j in range(2 * num_x_control_points):
                     phi = phi_list_t[j][i]
                     phi_dot = phi_dot_list_t[j][i]
                     phi_ddot = phi_ddot_list_t[j][i]
 
                     g_prime = 2 * p_dot @ phi_dot.T
-                    # f_prime = np.cross(phi_dot, p_ddot) + np.cross(p_dot, phi_ddot)
                     f_prime = phi_dot[0] * p_ddot[1] - phi_dot[1] * p_ddot[0] + p_dot[0] * phi_ddot[1] - p_dot[1] * phi_ddot[0]
                     d = (g * f_prime - f * g_prime) / (g ** 2)
                     u_jac[i][j] = d
@@ -705,34 +700,12 @@ class Spline_Ipp:
                         psi_jac[0, j] = -(1 / (1 + (x2_dot[i] / x1_dot[i]) ** 2)) * ((x1_dot[i] * phi_dot[1] - x2_dot[i] * phi_dot[0]) / (x1_dot[i] ** 2))
                     if i < num_samples - 1:
                         d_norm_p_dot_dc[0, j] = (p_dot_obj @ phi_dot.T) / np.linalg.norm(p_dot_obj)
-                        start_inner_loop = time()
-                        # print("phi",phi)
-                        # for k, ind in enumerate(z_comb):
-                        #     print("ind",ind)
-                        #     print("spl[i] ",spl[i] )
-                        #
-                        #     print("(np.linalg.norm(spl[i] - ind))",(np.linalg.norm(spl[i] - ind)))
-                        # print("z_comb",z_comb)
-                        # print("spl[i]",spl[i])
                         dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind + 1e-16)) for k,ind in enumerate(z_comb)]
-                #         end_inner_loop = time()
-                #         inner_loop_total_time += end_inner_loop - start_inner_loop
-                # end_middle_loop = time()
-                # middle_loop_total_time += end_middle_loop - start_middle_loop
-                if i < num_samples - 1:
-                    # print("K_su",K_su)
-                    # print("inv_K_uu",inv_K_uu)
-                    # print("lambda_all",lambda_all)
-                    # print("dcjdK_su",dcjdK_su)
 
+                if i < num_samples - 1:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
-                    # print("du_dc",du_dc)
-                    # print("norm_p_dot",norm_p_dot)
-                    # print("U_pi",U_pi)
-                    # print("d_norm_p_dot_dc",d_norm_p_dot_dc)
                     dobj_dc += (du_dc * norm_p_dot + U_pi * d_norm_p_dot_dc)[0] * dt
                     ddist_dc += d_norm_p_dot_dc * dt
-            # end_outer_loop = time()
             funcsSens = {}
             funcsSens["obj"] = {
                 "control points": -dobj_dc
@@ -752,14 +725,7 @@ class Spline_Ipp:
             funcsSens["pos"] = {
                 "control points": pos_jac
             }
-            end = time()
-            # ##print"sens elaspsed time",end - start)
-            # ##print"outer loop elapsed time",end_outer_loop - start_outer_loop)
-            # ##print"middle loop elapsed time",middle_loop_total_time)
-            # ##print"inner loop elapsed time", inner_loop_total_time)
-            # for key ifuncsSens:
 
-            # print(funcsSens)
             return funcsSens
 
         if not bca_bool:

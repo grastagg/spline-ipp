@@ -112,7 +112,7 @@ def main(p, lock=None):
     p['agent_send_trigger'] = estimate_Bhatta_distance_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
 
     ''' Initialize Path Planning for the LawnMower option '''
-    # lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
+    lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
 
     print(f"Loop {p['t_span'].shape[0]} Times")
 
