@@ -5,7 +5,7 @@ import math
 
 
 class LawnMowerControl:
-    def __init__(self, p, agent_id):
+    def __init__(self, p, agent_id,waypoints = None):
         self.p = p
         self.agent_id = agent_id
         self.test_points = self.get_test_points(p['n_2'], p['n_2'])
@@ -18,22 +18,26 @@ class LawnMowerControl:
         # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
 
         # both agents' waypoints are intialized here and one of them will go backwards through these
-        if self.p['num_spatial_dims'] == 2:
-            self.waypoints = np.asarray([[np.random.randint(0, 50), 0], [50, np.random.randint(0, 50)], [0, np.random.randint(0, 50)]])
-        else:  # == 3
-            if p['all_random_paths']:
-                ''' this current formatting makes it so each agent (given a random seed) 
-                    will have the same path even when another agent is added to the system'''
-                self.waypoints = np.stack([ [np.random.randint(0, p['boundary']),np.random.randint(0, p['boundary']),np.random.randint(0, p['boundary'])] for _ in range(100) ])
-            else:
-                self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
+        # if self.p['num_spatial_dims'] == 2:
+        #     self.waypoints = np.asarray([[np.random.randint(0, 50), 0], [50, np.random.randint(0, 50)], [0, np.random.randint(0, 50)]])
+        # else:  # == 3
+        #     if p['all_random_paths']:
+        #         ''' this current formatting makes it so each agent (given a random seed)
+        #             will have the same path even when another agent is added to the system'''
+        #         self.waypoints = np.stack([ [np.random.randint(0, p['boundary']),np.random.randint(0, p['boundary']),np.random.randint(0, p['boundary'])] for _ in range(100) ])
+        #     else:
+        #         self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
         ''' I think I comment this out for now because it only handles the 2D case '''
-        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)
-        # left_col = self.waypoints.real.reshape(-1, 1)
-        # right_col = self.waypoints.imag.reshape(-1, 1)
-        # self.waypoints = np.concatenate((left_col, right_col), axis=1)
+        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)
+        left_col = self.waypoints.real.reshape(-1, 1)
+        right_col = self.waypoints.imag.reshape(-1, 1)
+        self.waypoints = np.concatenate((left_col, right_col), axis=1)
 
+        if not waypoints is None:
+            self.waypoints = waypoints
+
+        # print(self.waypoints)
 
         self.current_waypoint = 0
         self.kp = .5  # Proportional Gain
@@ -44,6 +48,7 @@ class LawnMowerControl:
         self.past_alpha_angles = []
         self.past_beta_angles = []
         self.past_angles = []
+
 
     def get_test_points(self, num_points_real, num_points_imag):
         temp = np.zeros((num_points_real, num_points_imag), dtype=complex)
@@ -197,7 +202,7 @@ class LawnMowerControl:
     def check_reached_targ(self, current_pos):
         #print("current position",current_pos)
         #print(self.waypoints[self.current_waypoint])
-        if self.get_distance(self.waypoints[self.current_waypoint], current_pos) < 2:
+        if self.get_distance(self.waypoints[self.current_waypoint], current_pos) < 2.5:
             self.current_waypoint += 1
             if self.current_waypoint >= self.waypoints.shape[0]:
                 self.current_waypoint = 0

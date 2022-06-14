@@ -279,6 +279,15 @@ cm_data = [[0.2422, 0.1504, 0.6603],
 
 parula_map = LinearSegmentedColormap.from_list('parula', cm_data)
 
+def plot_MSE(mse,past_MSE):
+    t = np.linspace(1,len(mse),len(mse))
+    t_past = np.linspace(1, len(past_MSE), len(past_MSE))
+    plt.figure()
+    plt.plot(t,mse)
+    plt.plot(t_past,past_MSE,label="Spline")
+    plt.legend()
+    plt.show()
+
 def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
     num_points = 20
     [X, Y] = get_spaced_X_Y(p)
@@ -294,31 +303,32 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
     #                                        test_points=True).diagonal().reshape((p['n_2'], p['n_2']))
     # c = plt.pcolormesh(X, Y, cov)
     # plt.colorbar(c)
-    colors = ['red','blue','lime','magenta']
+    colors = ['red','blue','lime','magenta','orange']
 
     ##plot spline
-    for k in range(len(path_planners)):
-        plt.scatter(path_planners[k].waypoints[path_planners[k].current_waypoint][0],
-                    path_planners[k].waypoints[path_planners[k].current_waypoint ][1],
-                    c = colors[k],marker='*',s = 200,zorder=100)
-        # plt.scatter(path_planners[k].waypoints[:,0],
-        #             path_planners[k].waypoints[:,1],
-        #             c=colors[k], marker='*', s=200, zorder=100)
-        t0 = path_planners[k].spline.t[0]
-        tf = path_planners[k].spline.t[-1]
-        t = np.linspace(t0, tf, num_points, endpoint=True)
-        x = path_planners[k].spline(t)[:, 0]
-        y = path_planners[k].spline(t)[:, 1]
-        plt.plot(x, y, c=colors[k])
-        # plt.scatter(x, y, c=colors[k])
-        control_points = path_planners[k].spline.c
-        plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
-                 markerfacecolor='r')
-        plt.xlabel("East(m)")
-        plt.ylabel("North(m)")
-        plt.title("B-Spline Path Planning")
+    if not p['lawn_mower']:
+        for k in range(len(path_planners)):
+            plt.scatter(path_planners[k].waypoints[path_planners[k].current_waypoint][0],
+                        path_planners[k].waypoints[path_planners[k].current_waypoint ][1],
+                        c = colors[k],marker='*',s = 200,zorder=100)
+            # plt.scatter(path_planners[k].waypoints[:,0],
+            #             path_planners[k].waypoints[:,1],
+            #             c=colors[k], marker='*', s=200, zorder=100)
+            t0 = path_planners[k].spline.t[0]
+            tf = path_planners[k].spline.t[-1]
+            t = np.linspace(t0, tf, num_points, endpoint=True)
+            x = path_planners[k].spline(t)[:, 0]
+            y = path_planners[k].spline(t)[:, 1]
+            plt.plot(x, y, c=colors[k])
+            # plt.scatter(x, y, c=colors[k])
+            control_points = path_planners[k].spline.c
+            plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
+                     markerfacecolor='r')
+            plt.xlabel("East(m)")
+            plt.ylabel("North(m)")
+            plt.title("B-Spline Path Planning")
 
-        # plt.plot(np.array(path_planners[k].waypoints)[:, 0], np.array(path_planners[k].waypoints)[:, 1], c=colors[k])
+            # plt.plot(np.array(path_planners[k].waypoints)[:, 0], np.array(path_planners[k].waypoints)[:, 1], c=colors[k])
 
 
     handle = []
@@ -346,8 +356,15 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
         line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=colors[j])
         ax.add_patch(line)
         handle.append(line)
+        if p['lawn_mower']:
+            plt.scatter(agents[j].current_target[0],agents[j].current_target[1],zorder=1000,color = colors[j])
 
     plt.savefig(file)
+    plt.clf()
+    plt.cla()
+    plt.close()
+
+
 
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):

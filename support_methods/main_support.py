@@ -396,7 +396,7 @@ def perform_path_planning(agents, lawn_mowers, theta_in, p):
         raise Exception("No other path planner supported at this time")
     return theta_in, agents
 
-def initialize_lawn_mowers(agents, p):
+def initialize_lawn_mowers(agents, p,routes = None,waypoints = None):
     '''
         Initialize the path planning for the LawnMower option
         Outputs lawn_mowers and the theta_in variable essential
@@ -404,12 +404,12 @@ def initialize_lawn_mowers(agents, p):
     '''
     lawn_mowers, theta_in = None, None
     if p['lawn_mower']:
-        lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
-        theta_in = np.zeros((p['num_part'],p['num_spatial_dims'] - 1))
-    if p['lawn_mower']:
-        for i, agent in enumerate(agents):
-            if i % 2 != 0:  # meaning its even
-                lawn_mowers[i].waypoints = np.flip(lawn_mowers[i].waypoints)
+        if routes == None:
+            lawn_mowers = [ LawnMowerControl( p, a_id ) for a_id, agent in enumerate(agents) ]
+            theta_in = np.zeros((p['num_part'],p['num_spatial_dims'] - 1))
+        else:
+            lawn_mowers = [LawnMowerControl(p, a_id,waypoints[routes[a_id][1:]]) for a_id, agent in enumerate(agents)]
+
     if p['num_part'] == 1:
         # lawn_mowers[0].waypoints = np.array([ [0,0,0], [25,25,50], [25,25,0], [0,0,25], [25,50,25], [50,0,0] ])
         lawn_mowers[0].waypoints = np.array([[0, 0, 25], [25, 25, 25], [25, 15, 25], [25, 50, 25], [25, 50, 50], [50, 50, 50]])

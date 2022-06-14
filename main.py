@@ -39,7 +39,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
     visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory, \
     agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps, pairwise_distances, \
-    all_methods_trace_comparison,plot_path_planning
+    all_methods_trace_comparison,plot_path_planning,plot_MSE
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -52,7 +52,13 @@ from support_methods.main_support import print_details, save_tune_data_from_main
 
 from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
 
+from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+
 from path_planning.block_coordinat_accent import BCA
+
+from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
+
+import pickle
 
 # # -------------- MULTI-THREADING --------------
 # # GLOBALS
@@ -111,8 +117,7 @@ def main(p, lock=None):
     p['Lambda_change_threshold'] = estimate_Lambda_change_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
     p['agent_send_trigger'] = estimate_Bhatta_distance_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
 
-    ''' Initialize Path Planning for the LawnMower option '''
-    lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
+
 
     print(f"Loop {p['t_span'].shape[0]} Times")
 
@@ -130,14 +135,14 @@ def main(p, lock=None):
 
 
 
-    num_waypoints = 35
+    num_waypoints = 50
     # waypoints = np.zeros((num_waypoints,p['num_spatial_dims']))
     # for i in range(num_waypoints):
     #     waypoints[i,:] = np.random.uniform(5,45,(1,2))
 
-    sampler = scipy.stats.qmc.LatinHypercube(2)
-    waypoints = sampler.random(n=50)
-    waypoints = scipy.stats.qmc.scale(waypoints,[2,2],[p['boundary']-2,p['boundary']-2])
+    # sampler = scipy.stats.qmc.LatinHypercube(2,seed=1)
+    # waypoints = sampler.random(n=50)
+    # waypoints = scipy.stats.qmc.scale(waypoints,[2,2],[p['boundary']-2,p['boundary']-2])
 
     # print("waypoints", waypoints)
 
@@ -150,25 +155,29 @@ def main(p, lock=None):
     #
 
     #
-    routes = get_vehicle_routes(waypoints, p["num_part"], 0)
-    # print(routes)
-    # print(waypoints[routes[0]])
-    # # print("routes",routes)
-    # print(routes)
-    # #create a path planner for each agent
+    # routes = get_vehicle_routes(waypoints, p["num_part"], 0)
+
     spline_path_planners = []
     for i in range(p["num_part"]):
-        routes[i][0] = 0
-        routes[i] = np.append(routes[i],0)
-        spline_path_planners.append(Spline_Ipp(waypoints[routes[i][1:]], p,i))
+        # routes[i][0] = 0
+        # routes[i] = np.append(routes[i],0)
+        # spline_path_planners.append(Spline_Ipp(waypoints[routes[i][1:]], p,i))
+        spline_path_planners.append(Spline_Ipp_no_waypoints(p, i))
+        Spline_Ipp_no_waypoints
         # spline_path_planners.append(Spline_Ipp(waypoints[i], p, i))
     bca_iterations= 2
-    BCA_planner = BCA(spline_path_planners,p,bca_iterations)
+    # BCA_planner = BCA(spline_path_planners,p,bca_iterations)
+    BCA_planner = BCA_no_waypoints(spline_path_planners,p,bca_iterations)
+
+
+    ''' Initialize Path Planning for the LawnMower option '''
+    if p['lawn_mower']:
+        lawn_mowers, theta_in = initialize_lawn_mowers(agents, p,routes,waypoints)
 
 
 
     theta_in = np.zeros(p["num_part"])
-    velocity_in = np.ones(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
+    velocity_in = 10*np.ones(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
     plot_index = 0
 
 
@@ -177,7 +186,10 @@ def main(p, lock=None):
     num_steps_between_plots = int(p['time_step_plot']/p['time_step_ode'])
     time_steps_since_last_plot = 0
     path_replan_trigger = True
-    for i in range(p['t_span'].shape[0] ):
+
+    MSE_plot = []
+
+    for i in range(44):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -199,14 +211,22 @@ def main(p, lock=None):
             else:
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
-                theta_in,velocity_in = BCA_planner.get_control(sparse_models,agents)
+                if p['lawn_mower']:
+                    theta_in, agents = perform_path_planning(agents, lawn_mowers, theta_in, p)
+                else:
+                    theta_in,velocity_in = BCA_planner.get_control(sparse_models,agents)
+
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in)
 
             if time_steps_since_last_plot > num_steps_between_plots:
                 file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(
                     plot_index) + ".png"
                 time_steps_since_last_plot = 0
-                plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners, waypoints)
+                if p['lawn_mower']:
+                    plot_path_planning(sparse_models[0], agents, p, file, i, lawn_mowers, waypoints)
+                else:
+                    plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners, waypoints)
+
                 plot_index += 1
         ''' Get pose of each agent at this time step '''
 
@@ -281,9 +301,21 @@ def main(p, lock=None):
         ''' Write to tensorboard '''
         # write_to_tensorboard(writer, agents, cent_results_p, central_models, p)
 
+        MSE_plot.append(agents[0].sparse_err)
 
 
     ''' END OF FOR LOOP FOR TIME STEPS '''
+
+
+    "Grant's MSE plotting"
+    filename = 'past_MSE_plot'
+    infile = open(filename, 'rb')
+    past_MSE = pickle.load(infile)
+    infile.close()
+    plot_MSE(MSE_plot,past_MSE)
+    outfile = open(filename, 'wb')
+    pickle.dump(MSE_plot, outfile)
+    outfile.close()
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)

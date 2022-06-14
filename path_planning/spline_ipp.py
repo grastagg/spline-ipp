@@ -248,23 +248,37 @@ class Spline_Ipp:
         ksu_all = []
         p_dot_int_all = np.zeros((2,num_points-1))
         norm_p_dot_all_int = np.zeros(num_points-1)
+        # print(spline(t))
 
+        #first x,y position of spline
+        x_spline = spline(0)[0]
+        y_spline = spline(0)[1]
         #loop through all control points
         for i in range(num_points - 1):
+
+
             #save time to evaluate uncertainty at
             t_temp = t[i]
+            # print(t_temp)
+            #next spline x,y locations
+            next_x_spline = spline(t[i+1])[0]
+            next_y_spline = spline(t[i+1])[1]
+
             #calculate p_dot
             p_dot_int_all[:,i] = spl_d(t_temp)
             p_dot = p_dot_int_all[:,i]
 
-            # calculate ||p_dot||
-            norm_p_dot_all_int[i] = np.linalg.norm(p_dot)
+
 
             #distance is approximatly ||p_dot|| * dt
-            dist = norm_p_dot_all_int[i]*dt
+            # dist = norm_p_dot_all_int[i]*dt
+            dist = np.sqrt(np.square(x_spline - next_x_spline) + np.square(y_spline - next_y_spline))
+            norm_p_dot_all_int[i] = dist
+
 
             #concatinate x and y locations of future sampling point to pass into GP
-            X = np.array([[spline(t_temp)[0], spline(t_temp)[1]]])
+            X = np.array([[spline(t[i])[0], spline(t[i])[1]]])
+            # print(X)
 
             #use GP to calculate variance at potential sampling locations
             uncertainties[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,agent)
@@ -273,10 +287,14 @@ class Spline_Ipp:
             ksu_all.append(K_su)
 
             #sum (integrate) uncertainties using left rectangular approximation
-            sum_u +=  uncertainties[i] * dist
+            sum_u +=  uncertainties[i]
 
             #sum total distance
             total_dist += dist
+
+            #save next spline x,y
+            x_spline = next_x_spline
+            y_spline = next_y_spline
 
         return sum_u, total_dist,uncertainties, ksu_all, norm_p_dot_all_int,p_dot_int_all
 
@@ -671,13 +689,10 @@ class Spline_Ipp:
 
             for i in range(num_samples):
                 if i < num_samples - 1:
-                    p_dot_obj = p_dot_obj_all[:,i]
-                    norm_p_dot = norm_p_dot_all_int[i]
                     K_su = Ksu_all[i]
-                    U_pi = uncertainties[i] # K_su @ lambda_all @ K_su.T + self.p['sigma_f'] - K_su @ inv_Kuu @ K_su.T
                     dcjdK_su = np.zeros((len(z_comb), 2 * num_x_control_points))
                     d_norm_p_dot_dc = np.zeros((1, 2 * num_x_control_points))
-
+                p = np.array([spl[i,0], spl[i,1]])
                 p_dot = np.array([x1_dot[i], x2_dot[i]])
                 p_ddot = np.array([x1_ddot[i], x2_ddot[i]])
                 f = f_num[i]
@@ -698,14 +713,22 @@ class Spline_Ipp:
                     pos_jac[2 * i + 1][j] = phi[1]
                     if i == num_samples - 1:
                         psi_jac[0, j] = -(1 / (1 + (x2_dot[i] / x1_dot[i]) ** 2)) * ((x1_dot[i] * phi_dot[1] - x2_dot[i] * phi_dot[0]) / (x1_dot[i] ** 2))
-                    if i < num_samples - 1:
-                        d_norm_p_dot_dc[0, j] = (p_dot_obj @ phi_dot.T) / np.linalg.norm(p_dot_obj)
-                        dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind + 1e-16)) for k,ind in enumerate(z_comb)]
 
+                    if i < num_samples - 1:
+                        # print([-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)) for k,ind in enumerate(z_comb)])
+                        d_norm_p_dot_dc[0, j] = ((p - np.array([spl[i+1,0], spl[i+1,1]]))  @ (phi - phi_list_t[j][i+1]).T) / norm_p_dot_all_int[i]
+                        dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)+1e-15) for k,ind in enumerate(z_comb)]
+                        if np.any(np.isnan(dcjdK_su[:, j])):
+                            print("TEST")
+                            print("i",i)
+                            print("j",j)
+                            print("z_comb",z_comb)
+                            print("spl[i]",spl[i])
+                            print("END TEST")
                 if i < num_samples - 1:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
-                    dobj_dc += (du_dc * norm_p_dot + U_pi * d_norm_p_dot_dc)[0] * dt
-                    ddist_dc += d_norm_p_dot_dc * dt
+                    dobj_dc += du_dc
+                    ddist_dc += d_norm_p_dot_dc
             funcsSens = {}
             funcsSens["obj"] = {
                 "control points": -dobj_dc
@@ -776,7 +799,7 @@ class Spline_Ipp:
         opt.options['print_level'] = 5
         opt.options['max_iter'] = 200
 
-        # opt.options['derivative_test'] = 'first-order'
+        opt.options['derivative_test'] = 'first-order'
 
         sol = opt(optProb, sens=sens)
         print(sol)
