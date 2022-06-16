@@ -11,7 +11,7 @@ class BCA_no_waypoints:
 
     def update_replan_trigger(self):
         for g, spline_path_plan in enumerate(self.path_planners):
-            if spline_path_plan.path_planner_t0 >= spline_path_plan.spline_tf:
+            if spline_path_plan.path_planner_t0 >= spline_path_plan.replan_time:
                 self.replan_trigger = True
 
     def compute_control_from_splines(self):

@@ -32,8 +32,6 @@ class Spline_Ipp_no_waypoints:
         self.lb = -10
         self.ub = self.p['boundary'] + 10
 
-        #how much longer should spline path be than strait line path
-        self.max_dist_mult = 1.5
 
         #uppder and lower turn rate limits
         self.u_lower_limit = -5
@@ -43,8 +41,6 @@ class Spline_Ipp_no_waypoints:
         self.v_lower_limit = 5
         self.v_upper_limit = 10
 
-        #upper limit for final time of spline
-        self.tf_upper = 100000
 
 
         #parameters of decentralized spgr
@@ -78,7 +74,11 @@ class Spline_Ipp_no_waypoints:
         #number of discrete samples for integral and other calculations
         self.num_samples = 20
 
+        #how far to look ahead
         self.look_ahead_time = 2
+
+        #how much of the path to use
+        self.replan_time = .5
 
 
 
@@ -153,7 +153,6 @@ class Spline_Ipp_no_waypoints:
         else:
             tf = self.spline.t[-1]
             v0 = np.linalg.norm(self.spline.derivative(1)(tf))
-        print(agent)
 
         #find the optimal spline path
         self.spline = self.mini_func_w_in_sat_py_opt(p0, self.num_cont_points, self.lb, self.ub, self.u_lower_limit, self.u_upper_limit, self.v_lower_limit,
@@ -363,7 +362,7 @@ class Spline_Ipp_no_waypoints:
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
 
         #assume that there is half as many inducing points as sampling points
-        num_inducing_points = int(num_samples/3)
+        num_inducing_points = int(num_samples/2)
 
         tf = self.spline.t[-1]
 
@@ -528,10 +527,10 @@ class Spline_Ipp_no_waypoints:
         agent: agent class
         bca_bool: whether or not block coordinate ascent is running for multiple agents
         """
-
-        print(agent)
-        print(bca_bool)
-        print(v0)
+        #
+        # print(agent)
+        # print(bca_bool)
+        # print(v0)
 
         inv_K_uu,z_comb,lambda_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda)
 
@@ -540,16 +539,16 @@ class Spline_Ipp_no_waypoints:
         tf = look_ahead_time
         ##print"tf",tf)
 
-        phi_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
-        phi_dot_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
-        phi_ddot_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
+        phi_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
+        phi_dot_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
+        phi_ddot_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
 
         t = np.linspace(0, tf, num_samples, endpoint=True)
 
 
 
 
-        for j in range(2 * (num_cont_points-3)):
+        for j in range(2 * (num_cont_points-2)):
             tmp_control_points = np.zeros((num_cont_points,2))
 
             # tmp_control_points[j+1, :] = np.array([1, 1])
@@ -655,7 +654,7 @@ class Spline_Ipp_no_waypoints:
             norm_p_dot_all_int = funcs['norm_p_dot_all_int']
             p_dot_obj_all = funcs['p_dot_obj_all']
 
-            num_x_control_points = num_cont_points - 3
+            num_x_control_points = num_cont_points - 2
 
 
             u_jac = np.zeros((len(x1_dot), 2 * num_x_control_points))
@@ -702,13 +701,7 @@ class Spline_Ipp_no_waypoints:
                         # print([-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)) for k,ind in enumerate(z_comb)])
                         d_norm_p_dot_dc[0, j] = ((p - np.array([spl[i+1,0], spl[i+1,1]]))  @ (phi - phi_list_t[j][i+1]).T) / norm_p_dot_all_int[i]
                         dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)+1e-15) for k,ind in enumerate(z_comb)]
-                        if np.any(np.isnan(dcjdK_su[:, j])):
-                            print("TEST")
-                            print("i",i)
-                            print("j",j)
-                            print("z_comb",z_comb)
-                            print("spl[i]",spl[i])
-                            print("END TEST")
+
                 if i < num_samples - 1:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
                     dobj_dc += du_dc
@@ -921,7 +914,7 @@ def get_vehicle_routes(sampling_locations, num_vehicles, depot_index, dist_mat_i
 
     # Solve the problem.
     solution = routing.SolveWithParameters(search_parameters)
-    print(routing.Start(0))
+    # print(routing.Start(0))
 
     return get_routes(data, manager, routing, solution)
 

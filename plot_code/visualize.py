@@ -288,7 +288,7 @@ def plot_MSE(mse,past_MSE):
     plt.legend()
     plt.show()
 
-def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
+def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints = None):
     num_points = 20
     [X, Y] = get_spaced_X_Y(p)
     # print(sparse_model.cov.diagonal())
@@ -303,14 +303,15 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints):
     #                                        test_points=True).diagonal().reshape((p['n_2'], p['n_2']))
     # c = plt.pcolormesh(X, Y, cov)
     # plt.colorbar(c)
-    colors = ['red','blue','lime','magenta','orange']
+    colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
     ##plot spline
     if not p['lawn_mower']:
         for k in range(len(path_planners)):
-            plt.scatter(path_planners[k].waypoints[path_planners[k].current_waypoint][0],
-                        path_planners[k].waypoints[path_planners[k].current_waypoint ][1],
-                        c = colors[k],marker='*',s = 200,zorder=100)
+            if not waypoints is None:
+                plt.scatter(path_planners[k].waypoints[path_planners[k].current_waypoint][0],
+                            path_planners[k].waypoints[path_planners[k].current_waypoint ][1],
+                            c = colors[k],marker='*',s = 200,zorder=100)
             # plt.scatter(path_planners[k].waypoints[:,0],
             #             path_planners[k].waypoints[:,1],
             #             c=colors[k], marker='*', s=200, zorder=100)

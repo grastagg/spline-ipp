@@ -373,6 +373,7 @@ class Spline_Ipp:
 
         #compute future points that agent will sample (this is just the planned path sampled at the sampling frequency of the agent)
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
+        print(num_samples)
 
         #assume that there is half as many inducing points as sampling points
         num_inducing_points = int(num_samples/3)

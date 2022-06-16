@@ -189,7 +189,7 @@ def main(p, lock=None):
 
     MSE_plot = []
 
-    for i in range(44):
+    for i in range(100):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -225,7 +225,7 @@ def main(p, lock=None):
                 if p['lawn_mower']:
                     plot_path_planning(sparse_models[0], agents, p, file, i, lawn_mowers, waypoints)
                 else:
-                    plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners, waypoints)
+                    plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners)
 
                 plot_index += 1
         ''' Get pose of each agent at this time step '''
