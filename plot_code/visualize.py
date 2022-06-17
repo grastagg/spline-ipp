@@ -288,21 +288,22 @@ def plot_MSE(mse,past_MSE):
     plt.legend()
     plt.show()
 
-def plot_path_planning(sparse_model,agents,p,file,i,path_planners,waypoints = None):
+def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = False,waypoints = None):
     num_points = 20
     [X, Y] = get_spaced_X_Y(p)
     # print(sparse_model.cov.diagonal())
     fig,ax = plt.subplots()
     ax.set_aspect('equal', adjustable='box')
-    plt_cov = sparse_model.dec_cov.diagonal().reshape((p['n_2'],p['n_2']))
+    if plot_plume:
+        plt_plume = np.array(sparse_model.dec_means).reshape((p['n_2'],p['n_2']))
+        c = plt.pcolormesh(X, Y, plt_plume, cmap=parula_map)
+        plt.colorbar(c)
 
-    c = plt.pcolormesh(X,Y,plt_cov,cmap=parula_map)
-    plt.colorbar(c)
-    # inv_K_uu = path_planners[2].compute_inv_K_uu(agents[2], sparse_model)
-    # cov = path_planners[2].get_uncertainty(X, Y, sparse_model, inv_K_uu, agents[2],
-    #                                        test_points=True).diagonal().reshape((p['n_2'], p['n_2']))
-    # c = plt.pcolormesh(X, Y, cov)
-    # plt.colorbar(c)
+    else:
+        plt_cov = sparse_model.dec_cov.diagonal().reshape((p['n_2'],p['n_2']))
+        c = plt.pcolormesh(X,Y,plt_cov,cmap=parula_map)
+        plt.colorbar(c)
+
     colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
     ##plot spline

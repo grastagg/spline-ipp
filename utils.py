@@ -258,6 +258,7 @@ def adjust_params(p):
 
     p['test_point_beta'] = get_beta(p['want'], p['boundary'], p)
 
+
     return p
 
 def get_params():
@@ -285,13 +286,14 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=12) #None #1992)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
     parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
     parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
+    parser.add_argument('--num_output_dims', type=int, help='Number of output dimensions', default=1)
     parser.add_argument('--wind_variance', type=int, help='Variance for wind-field creation', default=2)
     parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
     # Tune Ints
@@ -334,7 +336,10 @@ def get_params():
     parser.add_argument('--time_step_measurment', type=float, help='how freqeuntly to take a measurment', default=0.5)
     parser.add_argument('--time_step_plot', type=float, help='how frequently to plot', default=0.1)
 
-
+    ##plume parameters
+    parser.add_argument("--measure_plume", help="use a 1D gaussian plume measurment instead of wind",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=3)
 
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
@@ -517,6 +522,9 @@ def get_params():
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--use_saved_wind", help="use the saved wind for SRF wind-field (faster)",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+
+
+
     # -------------- MULTIPLEXING:
     parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))

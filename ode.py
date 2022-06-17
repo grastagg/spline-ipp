@@ -26,21 +26,11 @@ def calc_ode45( step_size, theta_in,velocity_in, p):
         :return t:
         :return y:
     '''
-    # print("theta_in",theta_in)
-    # print(colored("---Top of calc_ode45---", 'blue'))
+
     if p['ode_function'] == 'particle_ode':
         f = particle_ode
     else:
         raise Warning("No ode45 function assigned")
-
-    # print("Params for the ode45 method:")
-    # print("Function name: %s" % str(p['ode_function']))
-    # print("Timestep: %s" % str(step_size))
-    # print("y_0: %s" % str(p['y_0']))
-    # print("N: %s" % str(p['num_part']))
-    # print("Theta d: %s" % str(p['theta_d']))
-    # print("K: %s" % str(p['K']))
-    # print("Boundary: %s" % str(p['boundary']))
 
     return ode45(f, step_size, theta_in,velocity_in, p )
 
@@ -55,8 +45,8 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
         :return y:
     '''
     y0 = p['y_0']
-    # print("y0",y0)
-    # print("Y0",y0)
+
+
     y_temp = []
     if isinstance(y0[0],tuple):
         for ele in y0:
@@ -71,13 +61,13 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
     boundary = p['dim_sizes'][0]
     t0, t1 = step_size[0], step_size[1]                # start and end
     t = np.linspace(t0, t1, p['point_evaluation'])  # the points of evaluation of solution
-    # print("t",t)
+
 
     # y = np.zeros((len(t), len(y0)))#, dtype=complex)   # array for solution
-    # y[0, :] = y0
+
+
 
     # y = np.zeros((len(t),len(y0)))   # array for solution
-    # print("y",y)
     # y[0, :] = y0
 
     case = myfuncs(particle_ode, fargs=[N, theta_d,velocity_in, K, boundary, p])
@@ -86,8 +76,7 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
 
 
 def actual_ode( case, y0, t0, t ):
-    # print("Y0",y0)
-    # print("t0",t0)
+
     solver = integrate.ode(case.f)
 
     solver.set_initial_value(y0, [t0])
@@ -102,13 +91,7 @@ def actual_ode( case, y0, t0, t ):
 
     y = np.asarray(y_)
     t = np.asarray(t_)
-    # print("y_ode_func",y.shape)
-    # print("t type: %s" % str(type(t)))
-    # print("t size: %s" % str(t.size))
-    # print("t: %s" % str(t))
-    # print("y type: %s" % str(type(y)))
-    # print("y shape: %s" % str(y.shape))
-    # print("y: %s" % str(y))
+
     return t, y
 
 def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
@@ -124,11 +107,9 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
         :return: y_dot,
     '''
     r = y[0:(N*p["num_spatial_dims"])]
-    # print("r",r)
-    # print("r",r)
+
     theta = y[ (N*p["num_spatial_dims"]): ]
-    # print("theta", theta)
-    # print("theta",theta)
+
 
     # ------ REPLACES GET BETA ------
     # adjust r to come in according to the correct column form [[x1, y1, z1], [x2, y2, z2], ... ]
@@ -145,7 +126,7 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
     speed = velocity_in
     eith = np.zeros(r.shape)
     ind = 0
-    # print("eith", eith)
+
     if p['num_spatial_dims'] == 3:
         for i in range(len(theta)):
             if i % 2 == 0:
@@ -157,23 +138,20 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
                     eith[ind] = temp[i]
                     ind += 1
         y_dot = eith  # + f
-        # print("f",f)
+
 
         tmp_dot = K * (theta_d.reshape((p['num_spatial_dims'] - 1) * p['num_part']) - theta)
-        # print("tmp_dot", tmp_dot)
+
         y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
-        # print("y_dot",y_dot)
 
     else:
         eith = np.asarray([[ speed[iter] * np.cos(theta[iter]), speed[iter] * np.sin(theta[iter] )] for iter in range(theta.shape[0])])
         y_dot = eith  # + f
-        # print("theta_d",theta_d)
         if p['lawn_mower']:
             tmp_dot = K * (theta_d.flatten() - theta)
         else:
             tmp_dot = theta_d.flatten()#K * (theta_d.flatten() - theta)
         y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
-        # print("y_dot",y_dot)
     return y_dot
 
 # ------ REPLACES GET BETA ------
@@ -206,6 +184,7 @@ def get_beta(r, boundary, p):
     # ^^ turns the stacks into array of arrays with form [ array[x,y], array[x,y], ..., ] don't ask why
     f_field = p['wind_generator'].sample_field(r_vector, test_points_bool=False)
     # this var comes back and shows the wind-field in each corresponding column of input
+
     return f_field
 # ------ REPLACES GET BETA ------
 
@@ -217,7 +196,6 @@ def get_beta(r, boundary, p):
 #         :param p: The parameters of the whole run
 #         :return: The estimated beta in terms of a numpy array of 2 values and those values are in complex number form?
 #     '''
-#     # print("test",get_estimated_beta( r, p['a_r'], boundary))
 #     return np.asarray( [ get_estimated_beta( r, p['a_r'], boundary)])#, get_estimated_beta(r, p['a_i'], boundary), get_estimated_beta( r, p['a_r'], boundary)] )
 
 

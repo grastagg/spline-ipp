@@ -378,8 +378,9 @@ def update_agents_path_planning(agents, r, z, theta, p):
         ag.current_position = r[p["num_spatial_dims"] * g:p["num_spatial_dims"] * g + p[
             "num_spatial_dims"]]  # grab xyz etc from r [x1, y1, z1, x2, y2, z2]
         ag.current_heading = theta[n_angles * g: n_angles * g + n_angles]
-        ag.r, ag.z = ag.current_position, flat_z[p["num_spatial_dims"] * g: p["num_spatial_dims"] * g + p[
-            "num_spatial_dims"]]  # tuple(ag.current_position), tuple(ag.current_heading)
+        ag.r, ag.z = ag.current_position, flat_z[p["num_output_dims"] * g: p["num_output_dims"] * g + p[
+            "num_output_dims"]]  # tuple(ag.current_position), tuple(ag.current_heading)
+
         ag.path_coordsx.append(ag.current_position[0])  # this is where we have been, each agent's old path
         ag.path_coordsy.append(ag.current_position[1])
         if p['num_spatial_dims'] == 3:
@@ -776,7 +777,7 @@ def post_semi_agent_errors(agents):
     semi_param_err = [agent.semi_param_err_post_list for agent in agents]
     return semi_param_err
 
-def position_calculations(p, theta_in,velocity_in):
+def position_calculations(p, theta_in,velocity_in,plume):
     '''
         Using the ode45 calculator we are able to compute
         the positions of each agent after one time step
@@ -813,6 +814,9 @@ def position_calculations(p, theta_in,velocity_in):
 
     f_field = get_beta(column_dims, p['boundary'], p)  # this is the normal version of our project
     z = f_field.flatten().reshape(1, -1)
+
+    if p['measure_plume']:
+        z = plume.get_feild_value(r)
     # z = get_beta(r, p['boundary'], p)
 
     if p['add_noise']:

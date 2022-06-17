@@ -60,11 +60,17 @@ class Spline_Ipp_no_waypoints:
         #This is Lambda from DSGP including predicted future measurments and future inducing points
         self.Lambda = None
 
+        #Create mean value for "future" measurments for path planning
+        self.path_planning_m = None
+
         #Other agents lambdas for dsgpr calculations
         self.other_agent_lambda = {}
 
         # Other agents inducing points for dsgpr calculations
         self.other_agent_ind_points = {}
+
+        #other agent inducing points mean value
+        self.other_m = {}
 
         #future predicted inducing points given
         self.path_planning_inducing_points = None
@@ -75,14 +81,17 @@ class Spline_Ipp_no_waypoints:
         self.num_samples = 20
 
         #how far to look ahead
-        self.look_ahead_time = 2
+        self.look_ahead_time = 5
 
         #how much of the path to use
-        self.replan_time = .5
+        self.replan_time = 2
+
+        #determines how much to favor covariance over mean value in path planning. 1 means only only covariance will be used and 0 means only mean value will be used
+        self.alpha = .9
 
 
 
-    def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points):
+    def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points,other_m=None):
         """
         agent_id: id of agent whos path is to be saved
         spline: current planned path of that agent
@@ -92,6 +101,8 @@ class Spline_Ipp_no_waypoints:
         self.other_agent_lambda[agent_id] = other_lambda
         self.other_agent_ind_points[agent_id] = other_inducing_points
         self.other_agent_splines[agent_id] = spline
+        self.other_m[agent_id] = other_m
+
 
     def get_u(self):
         """
@@ -194,7 +205,7 @@ class Spline_Ipp_no_waypoints:
         return spline
 
 
-    def integrate_uncertainty(self,spline,num_points,sparse_model,inv_K_uu,z_comb,lambda_all,agent):
+    def integrate_uncertainty(self,spline,num_points,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent):
         '''
         find the path integral of the uncertainty
         params:
@@ -232,6 +243,7 @@ class Spline_Ipp_no_waypoints:
         total_dist = 0
         dt = t[1]-t[0]
         uncertainties = np.zeros(num_points-1)
+        means = np.zeros(num_points - 1)
         ksu_all = []
         p_dot_int_all = np.zeros((2,num_points-1))
         norm_p_dot_all_int = np.zeros(num_points-1)
@@ -268,13 +280,13 @@ class Spline_Ipp_no_waypoints:
             # print(X)
 
             #use GP to calculate variance at potential sampling locations
-            uncertainties[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,agent)
+            uncertainties[i],means[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
 
             #store Ksu matrix for jacobian calculations
             ksu_all.append(K_su)
 
             #sum (integrate) uncertainties using left rectangular approximation
-            sum_u +=  uncertainties[i]
+            sum_u +=  (self.alpha) * uncertainties[i] + (1 - self.alpha) * means[i]
 
             #sum total distance
             total_dist += dist
@@ -286,7 +298,7 @@ class Spline_Ipp_no_waypoints:
         return sum_u, total_dist,uncertainties, ksu_all, norm_p_dot_all_int,p_dot_int_all
 
 
-    def get_uncertainty(self,X,sparse_model,inv_K_uu,z_comb,lambda_all,agent,test_points = False):
+    def get_uncertainty(self,X,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent,test_points = False):
         """
         wrapper function for DSGP prediction step
 
@@ -304,12 +316,11 @@ class Spline_Ipp_no_waypoints:
         Ksu: Ksu matrix from DSGP for faster jacobians computations
         """
 
-
         if test_points:
             X = self.p['want']
 
-        cov,Ksu = sparse_model.prediction_no_update(inv_K_uu,X,agent,z_comb,lambda_all)
-        return cov,Ksu
+        cov,mean,Ksu = sparse_model.prediction_no_update(inv_K_uu,X,agent,z_comb,lambda_all,m_all)
+        return cov,mean,Ksu
 
 
 
@@ -329,9 +340,10 @@ class Spline_Ipp_no_waypoints:
         [X, Y] = np.meshgrid(x, y)
 
         uncertainty = np.zeros(X.shape)
+        mean = np.zeros(X.shape)
         for i in range(len(x)):
             for j in range(len(y)):
-                uncertainty[i][j] = self.get_uncertainty(X[i][j], Y[i][j])
+                uncertainty[i][j],mean[i][j] = self.get_uncertainty(X[i][j], Y[i][j])
         ax.set_aspect('equal', adjustable='box')
         c = plt.pcolor(X, Y, uncertainty)
         plt.colorbar(c)
@@ -375,13 +387,19 @@ class Spline_Ipp_no_waypoints:
         t = np.linspace(0,tf,num_samples)
 
         #future measurments
-        fut_meas = self.spline(t)[1:]
+        fut_meas_x = self.spline(t)[1:]
+        fut_meas_y = np.zeros((num_samples-1,1))
 
         #combine current inducing points with future inducing points
         X_u_comb = np.concatenate([sparse_model.inducing_points,fut_ind])
 
         #combine future measurments with current measurments
-        X_comb = np.concatenate([sparse_model.X,fut_meas])
+        X_comb = np.concatenate([sparse_model.X,fut_meas_x])
+        # print("sparse_model.y",sparse_model.y)
+        # print("fut_meas_y",fut_meas_y)
+
+        Y_comb = np.concatenate([sparse_model.y, fut_meas_y])
+        # print(Y_comb)
 
 
         #Build K_uu for DSGP model
@@ -396,9 +414,13 @@ class Spline_Ipp_no_waypoints:
         self.Lambda = K_uu @ Sigma @ K_uu
         self.path_planning_inducing_points = X_u_comb
 
+        self.path_planning_m = (K_uu @ Sigma @ K_uf @ Y_comb) / sparse_model.wind_sensor_error
+
+        # print(self.path_planning_m)
 
 
-    def spline_fun(self,x, p0, num_cont_points,num_sampling_points,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,v0,initial_heading,agent):
+
+    def spline_fun(self,x, p0, num_cont_points,num_sampling_points,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,v0,initial_heading,agent):
         '''
         params:
         x: x-variable from optimizer containing locations of control points for spline
@@ -450,15 +472,17 @@ class Spline_Ipp_no_waypoints:
         spl = self.spline_seg(control_points,t0,tf)
 
         #compute integral and distance using integrate_uncertainty function
-        integral, dist,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu,z_comb,lambda_all,agent)
+        integral, dist,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
 
         return integral, dist, spl,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all
 
-    def compute_inv_K_uu(self, agent,sparse_model,path_planning_other_Z,path_planning_other_Lambda):
+    def compute_inv_K_uu(self, agent,sparse_model,path_planning_other_Z,path_planning_other_Lambda,path_planning_other_m):
         '''
         This function computes the inv_kuu matrix so it does not have to be recomputed at each iteration of the optimization
         '''
+        print("path_planning_other_m",path_planning_other_m)
         Z_dict = copy.deepcopy(agent.other_Z)
+        m_dict = copy.deepcopy(agent.other_m)
 
         for key in Z_dict:
             if key in self.other_agent_ind_points:
@@ -470,19 +494,23 @@ class Spline_Ipp_no_waypoints:
             if not key in path_planning_other_Z:
                 path_planning_other_Lambda[key] = copy.deepcopy(agent.other_Lambda[key])
                 path_planning_other_Z[key] = copy.deepcopy(agent.other_Z[key])
+                path_planning_other_m[key] = copy.deepcopy(agent.other_m[key])
 
         Lambda_dict = copy.deepcopy(path_planning_other_Lambda)
         Z_dict = copy.deepcopy(path_planning_other_Z)
+        m_dict = copy.deepcopy(path_planning_other_m)
 
         keys = list(Z_dict.keys())
         Z_comb = sparse_model.combine_dicts_with_self(Z_dict, sparse_model.inducing_points, keys)
 
+        m_comb = sparse_model.combine_dicts_with_self(m_dict, sparse_model.all_m, keys)
         if sparse_model.Lambda.shape[0] != sparse_model.inducing_points.shape[0]:
             K_uu = sparse_model.create_diff_list_and_K(sparse_model.inducing_points, sparse_model.inducing_points)
             K_fu = sparse_model.create_diff_list_and_K(sparse_model.inducing_points, sparse_model.X, jitter=False)
             K_uf = K_fu.T
             Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / sparse_model.wind_sensor_error))
             sparse_model.Lambda = K_uu @ Sigma @ K_uu
+            sparse_model.all_m = (K_uu @ Sigma @ K_uf @ sparse_model.y) / sparse_model.wind_sensor_error
 
         lambda_temp = scipy.linalg.block_diag(sparse_model.Lambda)
         for key in keys:
@@ -490,7 +518,7 @@ class Spline_Ipp_no_waypoints:
 
         K_uu = sparse_model.create_diff_list_and_K(Z_comb, Z_comb)
         inv_K_uu = np.linalg.inv(K_uu)
-        return inv_K_uu, Z_comb, lambda_temp
+        return inv_K_uu, Z_comb, lambda_temp,m_comb
 
 
     def compute_other_agent_splines(self,num_sampeles):
@@ -532,7 +560,8 @@ class Spline_Ipp_no_waypoints:
         # print(bca_bool)
         # print(v0)
 
-        inv_K_uu,z_comb,lambda_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda)
+        inv_K_uu,z_comb,lambda_all,m_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda,self.other_m)
+
 
         count = 0
 
@@ -575,7 +604,7 @@ class Spline_Ipp_no_waypoints:
             x = xdict["control points"]
             # tf = xdict["tf"][0]
             tf = look_ahead_time
-            integral, dist, spl,uncertainties,Ksu_all,norm_p_dot_all_int,p_dot_obj_all = self.spline_fun(x, p0, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,v0,initial_heading,agent)
+            integral, dist, spl,uncertainties,Ksu_all,norm_p_dot_all_int,p_dot_obj_all = self.spline_fun(x, p0, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,v0,initial_heading,agent)
 
             # ##print"spline",type(spl))
 
@@ -704,7 +733,8 @@ class Spline_Ipp_no_waypoints:
 
                 if i < num_samples - 1:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
-                    dobj_dc += du_dc
+                    dm_dc = dcjdK_su.T @ inv_K_uu @ m_all
+                    dobj_dc += (self.alpha) * du_dc + (1-self.alpha) * dm_dc.T
                     ddist_dc += d_norm_p_dot_dc
             funcsSens = {}
             funcsSens["obj"] = {

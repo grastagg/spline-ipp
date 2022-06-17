@@ -26,6 +26,7 @@ class BCA_no_waypoints:
         for g, spline_path_plan in enumerate(self.path_planners):
             spline_path_plan.other_agent_lambda = {}
             spline_path_plan.other_agent_ind_points = {}
+            spline_path_plan.other_m = {}
 
 
     def update_spline_paths(self,sparse_models,agents):
@@ -46,7 +47,7 @@ class BCA_no_waypoints:
                 for k, spline_path_plan_2 in enumerate(self.path_planners):
                     if g != k:
                         self.path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
-                                                                      spline_path_plan.path_planning_inducing_points)
+                                                                      spline_path_plan.path_planning_inducing_points,spline_path_plan.path_planning_m)
 
     def get_control(self,sparse_models,agents):
 

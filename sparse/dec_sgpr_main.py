@@ -15,8 +15,10 @@ def decent_sparse_gpr_main(agents, sparse_models, p):
             a_start = time.time()
 
             agent.all_r.append(agent.r)
+            # print("agent.z",agent.z)
             agent.all_z.append(agent.z)
             sparse_mod = sparse_models[i]
+            # print("agent.all_z",agent.all_z)
             sparse_mod.update_data(agent.all_r, agent.all_z)
 
             sparse_mod.prediction()

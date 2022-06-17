@@ -242,7 +242,8 @@ class sparse_gpr:
             mean_i = K_su @ inv_K_uu @ m_i
             self.all_m.append(m_i.flatten())
             self.estimates.append(mean_i.flatten())
-
+        # print("test",self.y)
+        # print("allm",self.all_m)
         self.all_m = [m_col.reshape(-1, 1) for m_col in self.all_m]
         self.all_m = np.concatenate(self.all_m, axis=1)
 
@@ -253,7 +254,7 @@ class sparse_gpr:
 
 
     ##### Predict without updating self variables
-    def prediction_no_update(self,inv_K_uu, X_test,agent,Z_comb,lambda_all):
+    def prediction_no_update(self,inv_K_uu, X_test,agent,Z_comb,lambda_all,m_all):
         '''          This is the prediction step as outlined in
             https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
             We follow their choices for stability and scalability
@@ -323,10 +324,11 @@ class sparse_gpr:
 
 
         dec_cov = K_ss - K_su_uu_us + K_summed
+        dec_mean = K_su @ inv_K_uu @ m_all
 
         # print("kss",K_ss.shape)
         # print("dec_cov",dec_cov.shape)
-        return dec_cov,K_su
+        return dec_cov,dec_mean,K_su
 
 
 
@@ -340,6 +342,7 @@ class sparse_gpr:
         '''
         ''' ---- Build K_ss ---- '''
         # kss_time = time.time()
+
         if X_test is None and self.K_ss is None:
             X_test = self.p['want']
             K_ss = self.create_diff_list_and_K(X_test, X_test)

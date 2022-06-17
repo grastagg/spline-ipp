@@ -60,6 +60,8 @@ from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
 
 import pickle
 
+from level_set_estimation.gaussian_plume import gaussianPlume
+
 # # -------------- MULTI-THREADING --------------
 # # GLOBALS
 # global received_dict
@@ -121,6 +123,14 @@ def main(p, lock=None):
 
     print(f"Loop {p['t_span'].shape[0]} Times")
 
+    plume = gaussianPlume(p['num_plume_centers'],p)
+    plume.plot_feild(20)
+    if p['measure_plume']:
+        # print(p['test_point_beta'].shape)
+        p['test_point_beta'] = plume.get_feild_value_xy(p['want'][:,0], p['want'][:,1])
+        # print(p['test_point_beta'])
+        # print(p['test_point_beta'].shape)
+
 
     ###Grant's path planning initialization
     # waypoints =np.array([[0,0],[20,20],[45,15],[5,45],[45,45],[40,0],[25,25],[30,5],[5,30],[45,30],[26,45]])
@@ -135,7 +145,7 @@ def main(p, lock=None):
 
 
 
-    num_waypoints = 50
+    # num_waypoints = 50
     # waypoints = np.zeros((num_waypoints,p['num_spatial_dims']))
     # for i in range(num_waypoints):
     #     waypoints[i,:] = np.random.uniform(5,45,(1,2))
@@ -205,7 +215,7 @@ def main(p, lock=None):
 
         while time_steps_since_last_measurment < num_steps_between_measurments:
             if i == 0:
-                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
                 time_steps_since_last_measurment = num_steps_between_measurments
 
             else:
@@ -216,7 +226,7 @@ def main(p, lock=None):
                 else:
                     theta_in,velocity_in = BCA_planner.get_control(sparse_models,agents)
 
-                p, r, z, theta = position_calculations(p, theta_in, velocity_in)
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
 
             if time_steps_since_last_plot > num_steps_between_plots:
                 file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(
@@ -225,7 +235,7 @@ def main(p, lock=None):
                 if p['lawn_mower']:
                     plot_path_planning(sparse_models[0], agents, p, file, i, lawn_mowers, waypoints)
                 else:
-                    plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners)
+                    plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners,plot_plume=True)
 
                 plot_index += 1
         ''' Get pose of each agent at this time step '''
@@ -262,7 +272,7 @@ def main(p, lock=None):
         agents = decent_sparse_gpr_main(agents, sparse_models, p)
 
         ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
-        agents = semi_sparse_main_method(agents, semi_SGPRs, p)
+        # agents = semi_sparse_main_method(agents, semi_SGPRs, p)
 
         ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
         if p['run_dec_sgpr']:
