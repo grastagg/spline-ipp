@@ -1,0 +1,97 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+from utils import get_spaced_X_Y
+
+class level_sets:
+    def __init__(self,P,agent_id):
+        self.p = P
+        self.id = agent_id
+
+        self.threshold = 0
+        self.beta = 1
+
+        self.ground_truth = self.get_ground_truth_level_sets()
+        self.level_set = None
+
+        self.plot_level_sets(self.ground_truth)
+
+        self.f1_score_history = []
+        self.percent_correct_history = []
+
+    def get_ground_truth_level_sets(self):
+        return self.p['test_point_beta']>self.threshold
+
+    def get_level_sets(self,sparse_model):
+        mean = np.array(sparse_model.dec_means).reshape((self.p['n_2'],self.p['n_2']))
+        std_dev = np.sqrt(sparse_model.dec_cov.diagonal().reshape((self.p['n_2'],self.p['n_2'])))
+        lower = mean + self.beta * std_dev
+        upper = mean - self.beta * std_dev
+        is_lower = lower < self.threshold * np.ones((self.p['n_2'],self.p['n_2']))
+        is_upper = upper > self.threshold * np.ones((self.p['n_2'],self.p['n_2']))
+
+        level_set = 0.5 * np.ones((self.p['n_2'],self.p['n_2']))
+
+        for i in range(self.p['n_2']):
+            for j in range(self.p['n_2']):
+                if is_upper[i,j]:
+                    level_set[i,j] = 1
+                elif is_lower[i,j]:
+                    level_set[i,j] = 0
+
+        self.level_set = level_set
+
+        # self.get_f1_score()
+        self.percent_correct_history.append(self.get_percent_correctly_classified())
+
+
+
+
+    def plot_level_sets(self,level_sets):
+        [X, Y] = get_spaced_X_Y(self.p)
+        fig, ax = plt.subplots()
+        ax.set_aspect('equal', adjustable='box')
+        plt_level_sets = np.array(level_sets).reshape((self.p['n_2'],self.p['n_2']))
+        c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
+        plt.colorbar(c)
+        plt.show()
+
+    def get_f1_score(self):
+
+        ground_truth = self.ground_truth.reshape((self.p['n_2'],self.p['n_2']))
+        true_positive = 0
+        false_positive = 0
+        false_negative = 0
+        for i in range(self.p['n_2']):
+            for j in range(self.p['n_2']):
+                if ground_truth[i,j] == 1 and self.level_set[i,j] == 1:
+                    true_positive += 1
+                if ground_truth[i,j] == 1 and self.level_set[i,j] == 0:
+                    false_negative += 1
+                if ground_truth[i,j] == 0 and self.level_set[i,j] == 1:
+                    false_positive += 1
+
+        percision = true_positive / (true_positive + false_positive)
+        recall = true_positive / (true_positive + false_negative)
+        f1_score =  true_positive / (true_positive + 0.5 *(false_positive + false_negative))
+        print("f1_score",f1_score)
+        f1_score = 2*percision * recall / (percision + recall)
+        print(f1_score)
+        self.f1_score_history.append(f1_score)
+
+    def get_percent_correctly_classified(self):
+        ground_truth = self.ground_truth.reshape((self.p['n_2'],self.p['n_2']))
+        sum_correct = 0
+        sum_incorrect = 0
+        for i in range(self.p['n_2']):
+            for j in range(self.p['n_2']):
+                if ground_truth[i,j] == 1 and self.level_set[i,j] == 1:
+                    sum_correct += 1
+                if ground_truth[i,j] == 1 and self.level_set[i,j] == 0:
+                    sum_incorrect += 1
+                if ground_truth[i,j] == 0 and self.level_set[i,j] == 1:
+                    sum_incorrect += 1
+                if ground_truth[i,j] == 0 and self.level_set[i,j] == 0:
+                    sum_correct += 1
+        return sum_correct / self.p['n_2'] ** 2

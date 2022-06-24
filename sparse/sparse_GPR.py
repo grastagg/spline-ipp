@@ -324,6 +324,12 @@ class sparse_gpr:
 
 
         dec_cov = K_ss - K_su_uu_us + K_summed
+        if inv_K_uu.shape[0] != m_all.shape[0]:
+            print("inv_K_uu.shape[0]",inv_K_uu.shape[0])
+            print("m_all.shape[0]",m_all.shape[0])
+            print("TEST")
+        if K_su.shape[1] != inv_K_uu.shape[0]:
+            print("TEST")
         dec_mean = K_su @ inv_K_uu @ m_all
 
         # print("kss",K_ss.shape)

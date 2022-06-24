@@ -366,7 +366,59 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = F
     plt.cla()
     plt.close()
 
+def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
+    num_points = 20
+    [X, Y] = get_spaced_X_Y(p)
+    fig,ax = plt.subplots()
+    ax.set_aspect('equal', adjustable='box')
+    plt_level_sets = np.array(level_set.level_set).reshape((p['n_2'], p['n_2']))
+    c = plt.pcolormesh(X, Y, plt_level_sets,vmin=0,vmax=1,cmap="PiYG")
 
+    plt.colorbar(c)
+
+    colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+
+    ##plot spline
+    if not p['lawn_mower']:
+        for k in range(len(path_planners)):
+            t0 = path_planners[k].spline.t[0]
+            tf = path_planners[k].spline.t[-1]
+            t = np.linspace(t0, tf, num_points, endpoint=True)
+            x = path_planners[k].spline(t)[:, 0]
+            y = path_planners[k].spline(t)[:, 1]
+            plt.plot(x, y, c=colors[k])
+            # plt.scatter(x, y, c=colors[k])
+            control_points = path_planners[k].spline.c
+            plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
+                     markerfacecolor='r')
+            plt.xlabel("East(m)")
+            plt.ylabel("North(m)")
+            plt.title("B-Spline Path Planning")
+
+            # plt.plot(np.array(path_planners[k].waypoints)[:, 0], np.array(path_planners[k].waypoints)[:, 1], c=colors[k])
+
+
+    handle = []
+    for j in range(len(agents)):
+        x = p['y_0'][2*j]
+        y = p['y_0'][2*j + 1]
+        circle = Circle((x,y),radius = 1,fill = False,color = colors[j])
+        handle.append(circle)
+        ax.add_patch(circle)
+
+        h = p['y_0'][len(p['y_0']) - p['num_part'] + j]
+        x_end = x + 2 * np.cos(h)
+        y_end = y + 2 * np.sin(h)
+        line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=colors[j])
+        ax.add_patch(line)
+        handle.append(line)
+        if p['lawn_mower']:
+            plt.scatter(agents[j].current_target[0],agents[j].current_target[1],zorder=1000,color = colors[j])
+
+    plt.savefig(file)
+    plt.clf()
+    plt.cla()
+    plt.close()
 
 
 def plot_flow_field_info( r, est_X, est_Y, wind_var, est_X_res, est_Y_res, wind_var_res, p, a_r_close, a_i_close, type_ ):

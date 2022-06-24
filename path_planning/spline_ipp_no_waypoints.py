@@ -503,7 +503,6 @@ class Spline_Ipp_no_waypoints:
         keys = list(Z_dict.keys())
         Z_comb = sparse_model.combine_dicts_with_self(Z_dict, sparse_model.inducing_points, keys)
 
-        m_comb = sparse_model.combine_dicts_with_self(m_dict, sparse_model.all_m, keys)
         if sparse_model.Lambda.shape[0] != sparse_model.inducing_points.shape[0]:
             K_uu = sparse_model.create_diff_list_and_K(sparse_model.inducing_points, sparse_model.inducing_points)
             K_fu = sparse_model.create_diff_list_and_K(sparse_model.inducing_points, sparse_model.X, jitter=False)
@@ -511,13 +510,17 @@ class Spline_Ipp_no_waypoints:
             Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / sparse_model.wind_sensor_error))
             sparse_model.Lambda = K_uu @ Sigma @ K_uu
             sparse_model.all_m = (K_uu @ Sigma @ K_uf @ sparse_model.y) / sparse_model.wind_sensor_error
-
+        m_comb = sparse_model.combine_dicts_with_self(m_dict, sparse_model.all_m, keys)
         lambda_temp = scipy.linalg.block_diag(sparse_model.Lambda)
         for key in keys:
             lambda_temp = scipy.linalg.block_diag(lambda_temp,Lambda_dict[key])
 
         K_uu = sparse_model.create_diff_list_and_K(Z_comb, Z_comb)
         inv_K_uu = np.linalg.inv(K_uu)
+        if inv_K_uu.shape[0] != m_comb.shape[0]:
+            print("inv_K_uu.shape[0]",inv_K_uu.shape[0])
+            print("m_all.shape[0]",m_comb.shape[0])
+            print("TEST")
         return inv_K_uu, Z_comb, lambda_temp,m_comb
 
 

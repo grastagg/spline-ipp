@@ -56,7 +56,7 @@ class gaussianPlume:
                 val[i] += self.gaussian(np.array([x[i], y[i]]), np.array(self.centers[q]), self.inv_covs[q])
 
 
-        return val
+        return val - 3
 
     def get_feild_value(self,r):
         x = np.zeros(self.p['num_part'])

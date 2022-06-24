@@ -284,9 +284,9 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=12) #None #1992)
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=100)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=5) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -351,7 +351,7 @@ def get_params():
     parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)
     parser.add_argument('--collision_radius', type=float, help='If agent positions are closer than this radius it is considered a collision', default=2)
     parser.add_argument('--obs_radius', type=float, help='Default radius for all obstacles', default=1)
-    parser.add_argument('--neighbor_radius', type=float, help='Default radius neighborhoods', default=30)
+    parser.add_argument('--neighbor_radius', type=float, help='Default radius neighborhoods', default=1000)
     parser.add_argument('--greedy_radius', type=float, help='Radius for which greedy agents max distance', default=10)
     parser.add_argument('--cov_trace_threshold', type=float, help='Default radius neighborhoods', default=5.5)
     parser.add_argument('--visited_threshold', type=float, help='Threshold meaning a point is visted', default=0.04)

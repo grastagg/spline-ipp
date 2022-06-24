@@ -39,7 +39,7 @@ from plot_code.visualize import param_error_plot_comparisons, non_param_error_pl
     all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
     visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory, \
     agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps, pairwise_distances, \
-    all_methods_trace_comparison,plot_path_planning,plot_MSE
+    all_methods_trace_comparison,plot_path_planning,plot_MSE,plot_path_planning_level_sets
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
@@ -61,6 +61,8 @@ from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
 import pickle
 
 from level_set_estimation.gaussian_plume import gaussianPlume
+
+from level_set_estimation.level_set_estimation_main import initialize_level_sets,update_level_sets
 
 # # -------------- MULTI-THREADING --------------
 # # GLOBALS
@@ -131,6 +133,9 @@ def main(p, lock=None):
         # print(p['test_point_beta'])
         # print(p['test_point_beta'].shape)
 
+    #create level set estimator for each agent
+    level_set_estimators = initialize_level_sets(p)
+
 
     ###Grant's path planning initialization
     # waypoints =np.array([[0,0],[20,20],[45,15],[5,45],[45,45],[40,0],[25,25],[30,5],[5,30],[45,30],[26,45]])
@@ -199,7 +204,7 @@ def main(p, lock=None):
 
     MSE_plot = []
 
-    for i in range(100):
+    for i in range(50):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -235,7 +240,8 @@ def main(p, lock=None):
                 if p['lawn_mower']:
                     plot_path_planning(sparse_models[0], agents, p, file, i, lawn_mowers, waypoints)
                 else:
-                    plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners,plot_plume=True)
+                    plot_path_planning_level_sets(level_set_estimators[0], spline_path_planners, agents, p, file)
+                    # plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners,plot_plume=True)
 
                 plot_index += 1
         ''' Get pose of each agent at this time step '''
@@ -313,6 +319,8 @@ def main(p, lock=None):
 
         MSE_plot.append(agents[0].sparse_err)
 
+        level_set_estimators = update_level_sets(sparse_models,level_set_estimators)
+
 
     ''' END OF FOR LOOP FOR TIME STEPS '''
 
@@ -322,10 +330,11 @@ def main(p, lock=None):
     infile = open(filename, 'rb')
     past_MSE = pickle.load(infile)
     infile.close()
-    plot_MSE(MSE_plot,past_MSE)
+    plot_MSE(level_set_estimators[0].percent_correct_history,level_set_estimators[1].percent_correct_history)
     outfile = open(filename, 'wb')
     pickle.dump(MSE_plot, outfile)
     outfile.close()
+
 
     if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
         save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
