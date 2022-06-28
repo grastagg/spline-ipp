@@ -279,6 +279,24 @@ cm_data = [[0.2422, 0.1504, 0.6603],
 
 parula_map = LinearSegmentedColormap.from_list('parula', cm_data)
 
+def plot_level_set_error(percent_correct,lawn_mower_percent_correct,alpha = None):
+    t = np.linspace(1,len(percent_correct),len(percent_correct))
+    t_past = np.linspace(1, len(lawn_mower_percent_correct), len(lawn_mower_percent_correct))
+    plt.figure()
+    if not alpha is None:
+        label = "Spline: alpha = " + str(alpha)
+    else:
+        label = "Spline"
+
+    plt.plot(t,percent_correct,label=label)
+    plt.plot(t_past,lawn_mower_percent_correct,label="Lawnmower")
+    plt.legend()
+    plt.title("Percent Correct")
+    # plt.show()
+    file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/LSE_plots/percent_correct_alpha_" + str(alpha) + ".png"
+    plt.savefig(file)
+
+
 def plot_MSE(mse,past_MSE):
     t = np.linspace(1,len(mse),len(mse))
     t_past = np.linspace(1, len(past_MSE), len(past_MSE))

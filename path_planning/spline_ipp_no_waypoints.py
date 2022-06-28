@@ -26,7 +26,7 @@ class Spline_Ipp_no_waypoints:
         self.agent_index = i
 
         #number of control points for spline segments
-        self.num_cont_points = 7
+        self.num_cont_points = self.p['num_control_points']
 
         #lower and upper bounds for position of control points
         self.lb = -10
@@ -34,18 +34,18 @@ class Spline_Ipp_no_waypoints:
 
 
         #uppder and lower turn rate limits
-        self.u_lower_limit = -5
-        self.u_upper_limit = 5
+        self.u_lower_limit = -self.p['max_turn_rate']
+        self.u_upper_limit = self.p['max_turn_rate']
 
         #upper and lower velocity limits
-        self.v_lower_limit = 5
-        self.v_upper_limit = 10
+        self.v_lower_limit = self.p['min_velocity']
+        self.v_upper_limit = self.p['max_velocity']
 
 
 
         #parameters of decentralized spgr
         self.p = P
-        
+
         #Store the current planned path
         self.spline = None
 
@@ -78,18 +78,19 @@ class Spline_Ipp_no_waypoints:
         self.sampling_frequency = self.p['time_step_measurment']
 
         #number of discrete samples for integral and other calculations
-        self.num_samples = 20
+        self.num_samples = self.p['num_samples_spline']
 
         #how far to look ahead
-        self.look_ahead_time = 5
+        self.look_ahead_time = self.p['look_ahead_time']
 
         #how much of the path to use
-        self.replan_time = 2
+        self.replan_time = self.p['replan_time']
 
         #determines how much to favor covariance over mean value in path planning. 1 means only only covariance will be used and 0 means only mean value will be used
-        self.alpha = .9
+        self.alpha = self.p['alpha']
 
 
+        self.threshold = 0
 
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points,other_m=None):
         """
@@ -286,7 +287,9 @@ class Spline_Ipp_no_waypoints:
             ksu_all.append(K_su)
 
             #sum (integrate) uncertainties using left rectangular approximation
-            sum_u +=  (self.alpha) * uncertainties[i] + (1 - self.alpha) * means[i]
+            # sum_u +=  (self.alpha) * uncertainties[i] + (1 - self.alpha) * means[i]
+            sum_u +=  (self.alpha) * uncertainties[i] - (1 - self.alpha) * np.square(means[i] - self.threshold)
+
 
             #sum total distance
             total_dist += dist
@@ -295,7 +298,7 @@ class Spline_Ipp_no_waypoints:
             x_spline = next_x_spline
             y_spline = next_y_spline
 
-        return sum_u, total_dist,uncertainties, ksu_all, norm_p_dot_all_int,p_dot_int_all
+        return sum_u, total_dist,uncertainties, ksu_all, norm_p_dot_all_int,p_dot_int_all,means
 
 
     def get_uncertainty(self,X,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent,test_points = False):
@@ -472,9 +475,9 @@ class Spline_Ipp_no_waypoints:
         spl = self.spline_seg(control_points,t0,tf)
 
         #compute integral and distance using integrate_uncertainty function
-        integral, dist,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
+        integral, dist,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all,means = self.integrate_uncertainty(spl,num_sampling_points,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
 
-        return integral, dist, spl,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all
+        return integral, dist, spl,uncertianties, ksu_all, norm_p_dot_all_int,p_dot_obj_all,means
 
     def compute_inv_K_uu(self, agent,sparse_model,path_planning_other_Z,path_planning_other_Lambda,path_planning_other_m):
         '''
@@ -607,7 +610,7 @@ class Spline_Ipp_no_waypoints:
             x = xdict["control points"]
             # tf = xdict["tf"][0]
             tf = look_ahead_time
-            integral, dist, spl,uncertainties,Ksu_all,norm_p_dot_all_int,p_dot_obj_all = self.spline_fun(x, p0, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,v0,initial_heading,agent)
+            integral, dist, spl,uncertainties,Ksu_all,norm_p_dot_all_int,p_dot_obj_all,means = self.spline_fun(x, p0, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,v0,initial_heading,agent)
 
             # ##print"spline",type(spl))
 
@@ -662,6 +665,8 @@ class Spline_Ipp_no_waypoints:
             funcs["pos"] = pos.flatten()
             funcs['tf'] = tf
 
+            funcs['means'] = means
+
             fail = False
 
             return funcs, fail
@@ -685,6 +690,7 @@ class Spline_Ipp_no_waypoints:
             Ksu_all = funcs['Ksu_all']
             norm_p_dot_all_int = funcs['norm_p_dot_all_int']
             p_dot_obj_all = funcs['p_dot_obj_all']
+            means = funcs['means']
 
             num_x_control_points = num_cont_points - 2
 
@@ -732,12 +738,28 @@ class Spline_Ipp_no_waypoints:
                     if i < num_samples - 1:
                         # print([-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)) for k,ind in enumerate(z_comb)])
                         d_norm_p_dot_dc[0, j] = ((p - np.array([spl[i+1,0], spl[i+1,1]]))  @ (phi - phi_list_t[j][i+1]).T) / norm_p_dot_all_int[i]
+
+                        start = time()
+                        dcjdK_su[:, j] = [self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (
+                                    np.log(np.maximum(0.0,K_su[0][k]/self.p['sigma_f']))/self.p['length_scale'] + 1e-15) for k, ind in enumerate(z_comb)]
+                        end = time()
+                        print("new time:", end - start)
+                        # print("-K_su[0][k]/self.p['sigma_f'])",-K_su[0][0]/self.p['sigma_f'])
+                        #
+                        # print("TEST")
+                        # print("faster:",dcjdK_su[:, j])
+                        start = time()
                         dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)+1e-15) for k,ind in enumerate(z_comb)]
+                        end = time()
+                        print("old time:", end - start)
+                        print()
+                        # print("slower",dcjdK_su[:, j])
+                        # print()
 
                 if i < num_samples - 1:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
                     dm_dc = dcjdK_su.T @ inv_K_uu @ m_all
-                    dobj_dc += (self.alpha) * du_dc + (1-self.alpha) * dm_dc.T
+                    dobj_dc += (self.alpha) * du_dc - 2 * (1-self.alpha) * (means[i] - self.threshold) * dm_dc.T
                     ddist_dc += d_norm_p_dot_dc
             funcsSens = {}
             funcsSens["obj"] = {
@@ -758,8 +780,8 @@ class Spline_Ipp_no_waypoints:
             funcsSens["pos"] = {
                 "control points": pos_jac
             }
-
             return funcsSens
+
 
         if not bca_bool:
             p1_x = v_lower_limit * np.cos(initial_heading) * look_ahead_time + p0[0]
@@ -784,7 +806,33 @@ class Spline_Ipp_no_waypoints:
                 ind += 1
         else:
             x0 = self.spline.c[2:-1, :].flatten()
+        #
+        # def get_gradient_finite_diff(f, x, h):
+        #     # calculate gradient using finite differencing
+        #     print(x)
+        #     tmp = f(x)
+        #     grad = np.zeros((len(tmp),len(x)))
+        #     x = np.array(x)
+        #     fun_count = 0
+        #     for i in range(len(x)):
+        #         epsilon = np.zeros(len(x))
+        #         epsilon[i] = h
+        #         xi = x + epsilon
+        #         grad[:,i] = (f(xi) - f(x)) / h
+        #         fun_count += 2
+        #     return grad
+        #
+        # def temp(x):
+        #     xdict = {}
+        #     xdict["control points"] = x
+        #     funcs, fail = objfunc(xdict)
+        #     return np.array([funcs['obj']])
 
+        # xdict = {}
+        # xdict["control points"] = x0
+        # funcs,fail = objfunc(xdict)
+        # print(get_gradient_finite_diff(temp,x0,1e-6))
+        # sens(xdict,funcs)
 
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
         optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 2), varType="c", value=x0, lower=lb,

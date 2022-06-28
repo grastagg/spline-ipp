@@ -130,8 +130,8 @@ def adjust_params(p):
         p['kernel'] = SE_kernel
     elif p['kernel'] == 'E':
         p['kernel'] = E_kernel
-    else:
-        raise Warning
+    # else:
+    #     raise Warning
 
     # CREATE KSS
     alls = [p['want'][:, i] for i in range(p['want'].shape[1])]
@@ -256,7 +256,7 @@ def adjust_params(p):
     print(f"KB memory upper bound: {p['KB_memory_upper_bound']} KB\tMB memory upper bound: {p['MB_memory_upper_bound']} MB")
     print(f"Agent KB upper bound: {p['agent_KB_upper_bound']} KB\tAgent MB upper bound: {p['agent_MB_upper_bound']} MB")
 
-    p['test_point_beta'] = get_beta(p['want'], p['boundary'], p)
+    # p['test_point_beta'] = get_beta(p['want'], p['boundary'], p)
 
 
     return p
@@ -284,9 +284,9 @@ def get_params():
     parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
     parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
-    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=100)#12)
+    parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=5) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -341,6 +341,16 @@ def get_params():
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=3)
 
+    #spline path planning parameters
+    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5.0)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=5.0)
+    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10.0)
+    parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.1)
+    parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=5.0)
+    parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=2.0)
+
+    parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
+    parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1
@@ -493,13 +503,13 @@ def get_params():
     parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_opt_sgpr", help="Whether or not to run the centralized optimization sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",

@@ -68,6 +68,7 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
 
 
     # y = np.zeros((len(t),len(y0)))   # array for solution
+    # print("y",y)
     # y[0, :] = y0
 
     case = myfuncs(particle_ode, fargs=[N, theta_d,velocity_in, K, boundary, p])
@@ -76,7 +77,8 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
 
 
 def actual_ode( case, y0, t0, t ):
-
+    # print("Y0",y0)
+    # print("t0",t0)
     solver = integrate.ode(case.f)
 
     solver.set_initial_value(y0, [t0])
@@ -152,6 +154,8 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
         else:
             tmp_dot = theta_d.flatten()#K * (theta_d.flatten() - theta)
         y_dot = np.concatenate((y_dot.flatten(), tmp_dot), axis=0)
+        tmp_dot[tmp_dot > p['max_turn_rate']] = p['max_turn_rate']
+        tmp_dot[tmp_dot < -p['max_turn_rate']] = -p['max_turn_rate']
     return y_dot
 
 # ------ REPLACES GET BETA ------

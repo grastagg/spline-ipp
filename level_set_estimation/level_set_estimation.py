@@ -11,6 +11,7 @@ class level_sets:
 
         self.threshold = 0
         self.beta = 1
+        self.epsilon = .5
 
         self.ground_truth = self.get_ground_truth_level_sets()
         self.level_set = None
@@ -19,6 +20,7 @@ class level_sets:
 
         self.f1_score_history = []
         self.percent_correct_history = []
+        self.percent_incorrect_history = []
 
     def get_ground_truth_level_sets(self):
         return self.p['test_point_beta']>self.threshold
@@ -28,8 +30,8 @@ class level_sets:
         std_dev = np.sqrt(sparse_model.dec_cov.diagonal().reshape((self.p['n_2'],self.p['n_2'])))
         lower = mean + self.beta * std_dev
         upper = mean - self.beta * std_dev
-        is_lower = lower < self.threshold * np.ones((self.p['n_2'],self.p['n_2']))
-        is_upper = upper > self.threshold * np.ones((self.p['n_2'],self.p['n_2']))
+        is_lower = lower < (self.threshold * np.ones((self.p['n_2'],self.p['n_2'])) + self.epsilon)
+        is_upper = upper > (self.threshold * np.ones((self.p['n_2'],self.p['n_2'])) - self.epsilon)
 
         level_set = 0.5 * np.ones((self.p['n_2'],self.p['n_2']))
 
@@ -43,19 +45,26 @@ class level_sets:
         self.level_set = level_set
 
         # self.get_f1_score()
-        self.percent_correct_history.append(self.get_percent_correctly_classified())
+        per_correct,per_incorrect = self.get_percent_correctly_classified()
+        self.percent_correct_history.append(per_correct)
+        self.percent_incorrect_history.append(per_incorrect)
 
 
 
 
-    def plot_level_sets(self,level_sets):
+
+
+    def plot_level_sets(self,level_sets,file=None):
         [X, Y] = get_spaced_X_Y(self.p)
         fig, ax = plt.subplots()
         ax.set_aspect('equal', adjustable='box')
         plt_level_sets = np.array(level_sets).reshape((self.p['n_2'],self.p['n_2']))
         c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
         plt.colorbar(c)
-        plt.show()
+        if file is None:
+            plt.show()
+        else:
+            plt.savefig(file)
 
     def get_f1_score(self):
 
@@ -94,4 +103,4 @@ class level_sets:
                     sum_incorrect += 1
                 if ground_truth[i,j] == 0 and self.level_set[i,j] == 0:
                     sum_correct += 1
-        return sum_correct / self.p['n_2'] ** 2
+        return sum_correct / self.p['n_2'] ** 2,sum_incorrect / self.p['n_2'] ** 2
