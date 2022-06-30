@@ -739,20 +739,20 @@ class Spline_Ipp_no_waypoints:
                         # print([-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)) for k,ind in enumerate(z_comb)])
                         d_norm_p_dot_dc[0, j] = ((p - np.array([spl[i+1,0], spl[i+1,1]]))  @ (phi - phi_list_t[j][i+1]).T) / norm_p_dot_all_int[i]
 
-                        start = time()
+                        # start = time()
                         dcjdK_su[:, j] = [self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (
                                     np.log(np.maximum(0.0,K_su[0][k]/self.p['sigma_f']))/self.p['length_scale'] + 1e-15) for k, ind in enumerate(z_comb)]
-                        end = time()
-                        print("new time:", end - start)
+                        # end = time()
+                        # print("new time:", end - start)
                         # print("-K_su[0][k]/self.p['sigma_f'])",-K_su[0][0]/self.p['sigma_f'])
                         #
                         # print("TEST")
                         # print("faster:",dcjdK_su[:, j])
-                        start = time()
-                        dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)+1e-15) for k,ind in enumerate(z_comb)]
-                        end = time()
-                        print("old time:", end - start)
-                        print()
+                        # start = time()
+                        # dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)+1e-15) for k,ind in enumerate(z_comb)]
+                        # end = time()
+                        # print("old time:", end - start)
+                        # print()
                         # print("slower",dcjdK_su[:, j])
                         # print()
 

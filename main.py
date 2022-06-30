@@ -476,7 +476,7 @@ if __name__ == '__main__':
 
 
     # alpha_list = [1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0]
-    alpha_list = [.2,.1,0]
+    alpha_list = [.7]
     for i in range(len(alpha_list)):
         p = get_params()
         p = adjust_params(p)
