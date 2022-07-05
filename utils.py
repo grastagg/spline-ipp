@@ -348,6 +348,15 @@ def get_params():
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.1)
     parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=5.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=2.0)
+    parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
+                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
+
+    #level set parameters
+    parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
+    parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.5)
+    parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
+
 
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)

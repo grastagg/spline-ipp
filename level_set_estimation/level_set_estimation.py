@@ -9,9 +9,9 @@ class level_sets:
         self.p = P
         self.id = agent_id
 
-        self.threshold = 0
-        self.beta = 1
-        self.epsilon = .5
+        self.threshold = self.p['lse_threshold']
+        self.beta = self.p['lse_beta']
+        self.epsilon = self.p['lse_epsilon']
 
         self.ground_truth = self.get_ground_truth_level_sets()
         self.level_set = None
@@ -62,7 +62,7 @@ class level_sets:
         c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
         plt.colorbar(c)
         if file is None:
-            plt.show()
+            plt.show(block = False)
         else:
             plt.savefig(file)
 

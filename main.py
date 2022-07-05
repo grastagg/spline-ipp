@@ -54,10 +54,12 @@ from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
 
 from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
 
+from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
+
 from path_planning.block_coordinat_accent import BCA
 
 from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
-
+from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
 import pickle
 
 from level_set_estimation.gaussian_plume import gaussianPlume
@@ -82,7 +84,7 @@ def main(p):
         it is currently being used
     '''
     plume = gaussianPlume(p['num_plume_centers'], p)
-    plume.plot_feild(20)
+    # plume.plot_feild(20)
     if p['measure_plume']:
         # print(p['test_point_beta'].shape)
         p['test_point_beta'] = plume.get_feild_value_xy(p['want'][:, 0], p['want'][:, 1])
@@ -177,13 +179,18 @@ def main(p):
         # routes[i][0] = 0
         # routes[i] = np.append(routes[i],0)
         # spline_path_planners.append(Spline_Ipp(waypoints[routes[i][1:]], p,i))
-        spline_path_planners.append(Spline_Ipp_no_waypoints(p, i))
-        Spline_Ipp_no_waypoints
+        if p['spline_waypoints']:
+            spline_path_planners.append(Spline_Ipp_with_waypoints(p, i))
+        else:
+            spline_path_planners.append(Spline_Ipp_no_waypoints(p, i))
+        
         # spline_path_planners.append(Spline_Ipp(waypoints[i], p, i))
-    bca_iterations= 2
+    bca_iterations= p['BCA_iterations']
     # BCA_planner = BCA(spline_path_planners,p,bca_iterations)
-    BCA_planner = BCA_no_waypoints(spline_path_planners,p,bca_iterations)
-
+    if p['spline_waypoints']:
+        BCA_planner = BCA_with_waypoints(spline_path_planners,p,bca_iterations)
+    else:
+        BCA_planner = BCA_no_waypoints(spline_path_planners,p,bca_iterations)
 
     ''' Initialize Path Planning for the LawnMower option '''
     if p['lawn_mower']:

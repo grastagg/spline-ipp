@@ -1,3 +1,4 @@
+from cvxpy import upper_tri
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate
@@ -204,7 +205,10 @@ class Spline_Ipp_no_waypoints:
         spline = interpolate.BSpline(t, control_points, 3)
 
         return spline
-
+    def get_ambiguity(self, mean, var, beta, threshold = 0):
+        upper = threshold - mean - beta * var
+        lower = mean  + beta * var - threshold
+        return np.minimum(upper,lower)
 
     def integrate_uncertainty(self,spline,num_points,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent):
         '''
@@ -282,6 +286,8 @@ class Spline_Ipp_no_waypoints:
 
             #use GP to calculate variance at potential sampling locations
             uncertainties[i],means[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
+            
+            # ambiguity = self.get_ambiguity(means[i], uncertainties[i], self.p['lse_beta'], self.p['lse_threshold'])
 
             #store Ksu matrix for jacobian calculations
             ksu_all.append(K_su)
@@ -289,7 +295,7 @@ class Spline_Ipp_no_waypoints:
             #sum (integrate) uncertainties using left rectangular approximation
             # sum_u +=  (self.alpha) * uncertainties[i] + (1 - self.alpha) * means[i]
             sum_u +=  (self.alpha) * uncertainties[i] - (1 - self.alpha) * np.square(means[i] - self.threshold)
-
+            # sum_u += ambiguity
 
             #sum total distance
             total_dist += dist
@@ -856,11 +862,18 @@ class Spline_Ipp_no_waypoints:
 
 
         opt = OPT("ipopt")
+ 
+        # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-8
         opt.options['print_level'] = 5
         opt.options['max_iter'] = 200
 
-        opt.options['derivative_test'] = 'first-order'
+        # opt.options['maxGen'] = 50
+        # opt.options['derivative_test'] = 'first-order'
+
+        # opt.options['maxOuterIter'] = 100
+        # opt.options['printOuterIters'] = 0
+        # opt.options['stopCriteria'] = 0
 
         sol = opt(optProb, sens=sens)
         print(sol)
