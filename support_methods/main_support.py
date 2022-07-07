@@ -17,6 +17,17 @@ from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 from plot_code.visualize import animated_error_plots, current_state_fs_agents
 
+from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
+
+from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+
+from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
+
+from path_planning.block_coordinat_accent import BCA
+
+from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
+from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
+from path_planning.pulse import PULSE
 
 np.set_printoptions(threshold=100000)
 
@@ -387,15 +398,77 @@ def update_agents_path_planning(agents, r, z, theta, p):
             ag.path_coordsz.append(ag.current_position[2])
     return agents
 
-def perform_path_planning(agents, lawn_mowers, theta_in, p):
+def perform_path_planning(agents, path_planners, sparse_models, theta_in, p):
+    # print(path_planners)
     ''' Find the correct heading for each agent for this time step '''
     if p['lawn_mower']:
         for k, age in enumerate(agents):
-            theta_in[k] = lawn_mowers[k].get_u(age.current_position, age.current_heading)
-            age.current_target = lawn_mowers[k].waypoints[lawn_mowers[k].current_waypoint]
-    else:
-        raise Exception("No other path planner supported at this time")
-    return theta_in, agents
+            theta_in[k] = path_planners[k].get_u(age.current_position, age.current_heading)
+            age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
+            velocity_in = 10 * np.ones(p['num_part'])
+    elif p["spline_ipp"]:
+        theta_in,velocity_in = path_planners.get_control(sparse_models,agents)
+
+    elif p["PULSE"]:
+        for k, age in enumerate(agents):
+            other_waypoints = []
+            for j, age2 in enumerate(agents):
+                if j != k:
+                    other_waypoints.append(path_planners[j].waypoint)
+
+            theta_in[k] = path_planners[k].get_u(age.current_position, sparse_models[k],p, other_waypoints)
+            # age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
+            velocity_in = 10 * np.ones(p['num_part'])
+    
+    return theta_in, velocity_in, agents
+
+def initialize_path_planners(agents, p, routes = None, Waypoints = None):
+    if p['lawn_mower']:
+        path_planners, theta_in = initialize_lawn_mowers(agents, p, routes, Waypoints)
+    
+    elif p['spline_ipp']:
+        path_planners, theta_in = initialize_spline_path_planner(p)
+    
+    elif p['PULSE']:
+        path_planners, theta_in = initialize_PULSE(agents, p)
+    # print(path_planners)
+    return path_planners,theta_in
+
+def initialize_spline_path_planner(p):
+    if p['spline_ipp']:
+        spline_path_planners = []
+        for i in range(p["num_part"]):
+            # routes[i][0] = 0
+            # routes[i] = np.append(routes[i],0)
+            # spline_path_planners.append(Spline_Ipp(waypoints[routes[i][1:]], p,i))
+            if p['spline_waypoints']:
+                spline_path_planners.append(Spline_Ipp_with_waypoints(p, i))
+            else:
+                spline_path_planners.append(Spline_Ipp_no_waypoints(p, i))
+            
+            # spline_path_planners.append(Spline_Ipp(waypoints[i], p, i))
+        bca_iterations= p['BCA_iterations']
+        # BCA_planner = BCA(spline_path_planners,p,bca_iterations)
+        if p['spline_waypoints']:
+            BCA_planner = BCA_with_waypoints(spline_path_planners,p,bca_iterations)
+        else:
+            BCA_planner = BCA_no_waypoints(spline_path_planners,p,bca_iterations)
+        path_planner = BCA_planner
+        theta_in = np.zeros(p['num_part'])
+    return path_planner, theta_in
+
+
+def initialize_PULSE(agents, p):
+    '''
+        Initialize the path planning for the LawnMower option
+        Outputs lawn_mowers and the theta_in variable essential
+        for the position calculation in main
+    '''
+    PULSE_path_planners, theta_in = None, None
+    PULSE_path_planners = [PULSE(p, a_id) for a_id, agent in enumerate(agents)]
+    theta_in = np.zeros(p['num_part'])
+    # print(PULSE_path_planners)
+    return PULSE_path_planners, theta_in
 
 def initialize_lawn_mowers(agents, p,routes = None,waypoints = None):
     '''

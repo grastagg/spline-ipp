@@ -29,7 +29,7 @@ class LawnMowerControl:
         #         self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
         ''' I think I comment this out for now because it only handles the 2D case '''
-        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 3)
+        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 7)
         left_col = self.waypoints.real.reshape(-1, 1)
         right_col = self.waypoints.imag.reshape(-1, 1)
         self.waypoints = np.concatenate((left_col, right_col), axis=1)
@@ -48,7 +48,7 @@ class LawnMowerControl:
         self.past_alpha_angles = []
         self.past_beta_angles = []
         self.past_angles = []
-
+        self.waypoint = None
 
     def get_test_points(self, num_points_real, num_points_imag):
         temp = np.zeros((num_points_real, num_points_imag), dtype=complex)
@@ -206,7 +206,7 @@ class LawnMowerControl:
             self.current_waypoint += 1
             if self.current_waypoint >= self.waypoints.shape[0]:
                 self.current_waypoint = 0
-
+        self.waypoint = self.waypoints[self.current_waypoint]
 
     def calculate_desired_heading_coords(self, current_pos):
         return math.atan2((self.waypoints[self.current_waypoint][1] - current_pos[1]), (self.waypoints[self.current_waypoint][0] - current_pos[0]))

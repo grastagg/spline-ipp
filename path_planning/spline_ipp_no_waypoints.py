@@ -865,7 +865,7 @@ class Spline_Ipp_no_waypoints:
  
         # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 5
+        opt.options['print_level'] = 1
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50

@@ -279,21 +279,16 @@ cm_data = [[0.2422, 0.1504, 0.6603],
 
 parula_map = LinearSegmentedColormap.from_list('parula', cm_data)
 
-def plot_level_set_error(percent_correct,lawn_mower_percent_correct,alpha = None):
-    t = np.linspace(1,len(percent_correct),len(percent_correct))
-    t_past = np.linspace(1, len(lawn_mower_percent_correct), len(lawn_mower_percent_correct))
+def plot_level_set_error(percent_correct_list,labels_list,file):
     plt.figure()
-    if not alpha is None:
-        label = "Spline: alpha = " + str(alpha)
-    else:
-        label = "Spline"
-
-    plt.plot(t,percent_correct,label=label)
-    plt.plot(t_past,lawn_mower_percent_correct,label="Lawnmower")
+    for j in range(len(percent_correct_list)):
+        t = np.linspace(1,len(percent_correct_list[j]),len(percent_correct_list[j]))
+        plt.plot(t,percent_correct_list[j],label = labels_list[j])
+    
+    
     plt.legend()
     plt.title("Percent Correct")
     # plt.show()
-    file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/LSE_plots/percent_correct_alpha_" + str(alpha) + ".png"
     plt.savefig(file)
 
 
@@ -325,7 +320,7 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = F
     colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
     ##plot spline
-    if not p['lawn_mower']:
+    if not p['lawn_mower'] and not p['PULSE']:
         for k in range(len(path_planners)):
             if not waypoints is None:
                 plt.scatter(path_planners[k].waypoints[path_planners[k].current_waypoint][0],
@@ -397,16 +392,16 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
     colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
     ##plot spline
-    if not p['lawn_mower']:
-        for k in range(len(path_planners)):
-            t0 = path_planners[k].spline.t[0]
-            tf = path_planners[k].spline.t[-1]
+    if p['spline_ipp']:
+        for k in range(len(path_planners.path_planners)):
+            t0 = path_planners.path_planners[k].spline.t[0]
+            tf = path_planners.path_planners[k].spline.t[-1]
             t = np.linspace(t0, tf, num_points, endpoint=True)
-            x = path_planners[k].spline(t)[:, 0]
-            y = path_planners[k].spline(t)[:, 1]
+            x = path_planners.path_planners[k].spline(t)[:, 0]
+            y = path_planners.path_planners[k].spline(t)[:, 1]
             plt.plot(x, y, c=colors[k])
             # plt.scatter(x, y, c=colors[k])
-            control_points = path_planners[k].spline.c
+            control_points = path_planners.path_planners[k].spline.c
             plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
                      markerfacecolor='r')
             plt.xlabel("East(m)")
@@ -430,8 +425,8 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
         line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=colors[j])
         ax.add_patch(line)
         handle.append(line)
-        if p['lawn_mower']:
-            plt.scatter(agents[j].current_target[0],agents[j].current_target[1],zorder=1000,color = colors[j])
+        if p['lawn_mower'] or p['PULSE']:
+            plt.scatter(path_planners[j].waypoint[0], path_planners[j].waypoint[1],zorder=1000,color = colors[j])
 
     plt.savefig(file)
     plt.clf()

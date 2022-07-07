@@ -618,16 +618,16 @@ class Spline_Ipp_with_waypoints:
   
         ##print"tf",tf)
 
-        phi_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
-        phi_dot_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
-        phi_ddot_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
+        phi_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
+        phi_dot_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
+        phi_ddot_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
 
         t = np.linspace(0, tf, num_samples, endpoint=True)
 
 
 
 
-        for j in range(2 * (num_cont_points-2)):
+        for j in range(2 * (num_cont_points-3)):
             tmp_control_points = np.zeros((num_cont_points,2))
 
             # tmp_control_points[j+1, :] = np.array([1, 1])
@@ -653,7 +653,7 @@ class Spline_Ipp_with_waypoints:
 
             x = xdict["control points"]
             # tf = xdict["tf"][0]
-            tf = look_ahead_time
+             
             integral, dist, spl,uncertainties,Ksu_all,norm_p_dot_all_int,p_dot_obj_all,means = self.spline_fun(x, p0,pf, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,v0,initial_heading,agent)
 
             # ##print"spline",type(spl))
@@ -907,7 +907,7 @@ class Spline_Ipp_with_waypoints:
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50
-        # opt.options['derivative_test'] = 'first-order'
+        opt.options['derivative_test'] = 'first-order'
 
         # opt.options['maxOuterIter'] = 100
         # opt.options['printOuterIters'] = 0

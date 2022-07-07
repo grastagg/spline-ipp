@@ -40,6 +40,19 @@ def adjust_params(p):
     :return: returns a dictionary of the updated parameters
     '''
 
+    # -------------- PATH-PLANNING --------------
+    if p['path_planner'] == "lawn_mower":
+        p['lawn_mower'] = True
+    elif p['path_planner'] == "spline_no_waypoints":
+        p['spline_ipp'] = True
+        p['spline_waypoints'] = False
+    elif p['path_planner'] == "spline_with_waypoints":
+        p['spline_ipp'] = True
+        p['spline_waypoints'] =True
+    elif p['path_planner'] == "PULSE":
+        p['PULSE'] = True
+
+    # -------------- PATH-PLANNING --------------
     # -------------- MULTI-THREADING --------------
     p['my_local_ip'] = '127.0.0.1'  # socket.gethostbyname(socket.gethostname()) # we listen on this ip
     # -------------- MULTI-THREADING --------------
@@ -349,17 +362,27 @@ def get_params():
     parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=5.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=2.0)
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
     parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.5)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
-
-
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
+    
+    #path planning 
+    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, PULSE
+    parser.add_argument("--spline_ipp", help="whether or not to use a spline ipp path planner",
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+
+    parser.add_argument("--PULSE", help="whether or not to use the PULSE algorithm for path planning",
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+
+    parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
+                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1

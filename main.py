@@ -48,18 +48,8 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
     initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
     write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
-    estimate_Bhatta_distance_threshold, save_off_agent_info_to_file
+    estimate_Bhatta_distance_threshold, save_off_agent_info_to_file, initialize_path_planners
 
-from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
-
-from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
-
-from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
-
-from path_planning.block_coordinat_accent import BCA
-
-from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
-from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
 import pickle
 
 from level_set_estimation.gaussian_plume import gaussianPlume
@@ -173,33 +163,15 @@ def main(p):
 
     #
     # routes = get_vehicle_routes(waypoints, p["num_part"], 0)
-
-    spline_path_planners = []
-    for i in range(p["num_part"]):
-        # routes[i][0] = 0
-        # routes[i] = np.append(routes[i],0)
-        # spline_path_planners.append(Spline_Ipp(waypoints[routes[i][1:]], p,i))
-        if p['spline_waypoints']:
-            spline_path_planners.append(Spline_Ipp_with_waypoints(p, i))
-        else:
-            spline_path_planners.append(Spline_Ipp_no_waypoints(p, i))
-        
-        # spline_path_planners.append(Spline_Ipp(waypoints[i], p, i))
-    bca_iterations= p['BCA_iterations']
-    # BCA_planner = BCA(spline_path_planners,p,bca_iterations)
-    if p['spline_waypoints']:
-        BCA_planner = BCA_with_waypoints(spline_path_planners,p,bca_iterations)
-    else:
-        BCA_planner = BCA_no_waypoints(spline_path_planners,p,bca_iterations)
-
+    path_planner,theta_in = initialize_path_planners(agents,p)
     ''' Initialize Path Planning for the LawnMower option '''
     if p['lawn_mower']:
         lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
-
+        path_planner = lawn_mowers
 
 
     theta_in = np.zeros(p["num_part"])
-    velocity_in = 10*np.ones(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
+    velocity_in = np.zeros(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
     plot_index = 0
 
 
@@ -234,10 +206,9 @@ def main(p):
             else:
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
-                if p['lawn_mower']:
-                    theta_in, agents = perform_path_planning(agents, lawn_mowers, theta_in, p)
-                else:
-                    theta_in,velocity_in = BCA_planner.get_control(sparse_models,agents)
+                
+                theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p)
+                
 
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
 
@@ -245,10 +216,8 @@ def main(p):
                 file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(
                     plot_index) + ".png"
                 time_steps_since_last_plot = 0
-                if p['lawn_mower']:
-                    plot_path_planning(sparse_models[0], agents, p, file, i, lawn_mowers)
-                else:
-                    plot_path_planning_level_sets(level_set_estimators[0], spline_path_planners, agents, p, file)
+                plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
+                    # plot_path_planning(sparse_models[0], agents, p, file, i, path_planner)
                     # plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners,plot_plume=True)
 
                 plot_index += 1
@@ -334,22 +303,37 @@ def main(p):
 
 
     "Grant's MSE plotting"
-    filename = 'runs/LSE_plots/lawn_mower_LSE'
+    if p['save_LSE_hist']:
+        if p['lawn_mower']:
+            filename = 'runs/saved_data/lawn_mower_LSE'
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
+            outfile.close()
+        elif p['PULSE']:
+            filename = 'runs/saved_data/greedy_LSE'
+            outfile = open(filename,'wb')
+            pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
+            outfile.close()
+        elif p['spline_ipp']:
+            filename = 'runs/saved_data/spline_alpha=' + str(p['alpha'])
+            outfile = open(filename,'wb')
+            pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
+            outfile.close()
+    
+    filename = 'runs/saved_data/lawn_mower_LSE'
+    infile = open(filename, 'rb')
+    lawn_mower_percent_correct = pickle.load(infile)
+    infile.close()
+    
+    filename = 'runs/saved_data/greedy_LSE'
+    infile = open(filename, 'rb')
+    greedy_percent_correct = pickle.load(infile)
+    infile.close()
+    file = 'runs/LSE_plots/test' + str(p['alpha']) + '.png'
+    level_set_errors = [lawn_mower_percent_correct,greedy_percent_correct,level_set_estimators[0].percent_correct_history]
+    labels = ['lawn mower', 'greedy','spline']
 
-    if p['lawn_mower']:
-        outfile = open(filename, 'wb')
-        pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
-        outfile.close()
-    else:
-        infile = open(filename, 'rb')
-        lawn_mower_percent_correct = pickle.load(infile)
-        infile.close()
-        plot_level_set_error(level_set_estimators[0].percent_correct_history, lawn_mower_percent_correct,
-                             spline_path_planners[0].alpha)
-        file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/LSE_plots/final_LSE_plot_alpha_" + str(
-            spline_path_planners[0].alpha) + ".png"
-        level_set_estimators[0].plot_level_sets(level_set_estimators[0].level_set, file)
-
+    plot_level_set_error(level_set_errors,labels,file)
     # if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
     #     save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
     #
@@ -483,7 +467,9 @@ if __name__ == '__main__':
 
 
     # alpha_list = [1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0]
-    alpha_list = [.7]
+    alpha_list = [1,.9,.8,.7,.6,.7,.4,.3,.2,.1,0]
+
+    # alpha_list = [1]
     for i in range(len(alpha_list)):
         p = get_params()
         p = adjust_params(p)

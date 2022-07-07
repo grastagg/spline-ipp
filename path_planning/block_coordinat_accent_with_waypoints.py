@@ -11,8 +11,8 @@ class BCA_with_waypoints:
 
     def update_replan_trigger(self):
         for g, spline_path_plan in enumerate(self.path_planners):
-            # if spline_path_plan.path_planner_t0 >= spline_path_plan.replan_time:
-                # self.replan_trigger = True
+            if spline_path_plan.path_planner_t0 >= spline_path_plan.replan_time:
+                self.replan_trigger = True
             if np.linalg.norm(spline_path_plan.spline(spline_path_plan.path_planner_t0) - spline_path_plan.waypoint) <= 2:
                 self.replan_trigger = True
 
