@@ -1,7 +1,10 @@
-from cvxpy import upper_tri
+# from cvxpy import upper_tri
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate
+
+# from autograd import grad
+
 
 from pyoptsparse import Optimization, OPT, IPOPT
 import copy
@@ -380,10 +383,10 @@ class Spline_Ipp_no_waypoints:
         '''
 
         #compute future points that agent will sample (this is just the planned path sampled at the sampling frequency of the agent)
-        num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
+        num_samples = int(self.spline.t[-1] / self.p['time_step_measurment']/2)
 
         #assume that there is half as many inducing points as sampling points
-        num_inducing_points = int(num_samples/2)
+        num_inducing_points = int(num_samples/3)
 
         tf = self.spline.t[-1]
 
@@ -489,7 +492,7 @@ class Spline_Ipp_no_waypoints:
         '''
         This function computes the inv_kuu matrix so it does not have to be recomputed at each iteration of the optimization
         '''
-        print("path_planning_other_m",path_planning_other_m)
+        # print("path_planning_other_m",path_planning_other_m)
         Z_dict = copy.deepcopy(agent.other_Z)
         m_dict = copy.deepcopy(agent.other_m)
 
@@ -526,10 +529,10 @@ class Spline_Ipp_no_waypoints:
 
         K_uu = sparse_model.create_diff_list_and_K(Z_comb, Z_comb)
         inv_K_uu = np.linalg.inv(K_uu)
-        if inv_K_uu.shape[0] != m_comb.shape[0]:
-            print("inv_K_uu.shape[0]",inv_K_uu.shape[0])
-            print("m_all.shape[0]",m_comb.shape[0])
-            print("TEST")
+        # if inv_K_uu.shape[0] != m_comb.shape[0]:
+            # print("inv_K_uu.shape[0]",inv_K_uu.shape[0])
+            # print("m_all.shape[0]",m_comb.shape[0])
+            # print("TEST")
         return inv_K_uu, Z_comb, lambda_temp,m_comb
 
 

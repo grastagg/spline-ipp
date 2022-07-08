@@ -359,7 +359,7 @@ def get_params():
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=5.0)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10.0)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.1)
-    parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=5.0)
+    parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=10.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=2.0)
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
