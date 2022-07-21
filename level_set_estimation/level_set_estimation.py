@@ -16,11 +16,12 @@ class level_sets:
         self.ground_truth = self.get_ground_truth_level_sets()
         self.level_set = None
 
-        self.plot_level_sets(self.ground_truth)
+        # self.plot_level_sets(self.ground_truth)
 
         self.f1_score_history = []
         self.percent_correct_history = []
         self.percent_incorrect_history = []
+        self.recall_history = []
 
     def get_ground_truth_level_sets(self):
         return self.p['test_point_beta']>self.threshold
@@ -49,6 +50,10 @@ class level_sets:
         self.percent_correct_history.append(per_correct)
         self.percent_incorrect_history.append(per_incorrect)
 
+        f1_score = self.get_f1_score()
+        self.f1_score_history.append(f1_score)
+        recall = self.get_recall()
+        self.recall_history.append(recall)
 
 
 
@@ -65,6 +70,25 @@ class level_sets:
             plt.show(block = False)
         else:
             plt.savefig(file)
+    def get_recall(self):
+        ground_truth = self.ground_truth.reshape((self.p['n_2'],self.p['n_2']))
+        true_positive = 0
+        false_positive = 0
+        false_negative = 0
+        all_positive = 0
+        for i in range(self.p['n_2']):
+            for j in range(self.p['n_2']):
+                if ground_truth[i,j] == 1 and self.level_set[i,j] == 1:
+                    true_positive += 1
+                if ground_truth[i,j] == 1 and self.level_set[i,j] == 0:
+                    false_negative += 1
+                if ground_truth[i,j] == 0 and self.level_set[i,j] == 1:
+                    false_positive += 1
+                if ground_truth[i,j] == 1:
+                    all_positive +=1 
+        
+        recall = true_positive / all_positive
+        return recall
 
     def get_f1_score(self):
 
@@ -76,18 +100,20 @@ class level_sets:
             for j in range(self.p['n_2']):
                 if ground_truth[i,j] == 1 and self.level_set[i,j] == 1:
                     true_positive += 1
-                if ground_truth[i,j] == 1 and self.level_set[i,j] == 0:
+                if ground_truth[i,j] == 1 and self.level_set[i,j] != 1:
                     false_negative += 1
-                if ground_truth[i,j] == 0 and self.level_set[i,j] == 1:
+                if ground_truth[i,j] == 0 and self.level_set[i,j] != 0:
                     false_positive += 1
-
-        percision = true_positive / (true_positive + false_positive)
-        recall = true_positive / (true_positive + false_negative)
+        # if true_positive + false_positive == 0
+        # percision = true_positive / (true_positive + false_positive)
+        # recall = true_positive / (true_positive + false_negative)
+        
+        # f1_score = 2 * (percision * recall)/(recall + percision)
+        if true_positive + 0.5*(false_negative + false_positive) == 0:
+            return 0
         f1_score =  true_positive / (true_positive + 0.5 *(false_positive + false_negative))
-        print("f1_score",f1_score)
-        f1_score = 2*percision * recall / (percision + recall)
-        print(f1_score)
-        self.f1_score_history.append(f1_score)
+        
+        return f1_score
 
     def get_percent_correctly_classified(self):
         ground_truth = self.ground_truth.reshape((self.p['n_2'],self.p['n_2']))
