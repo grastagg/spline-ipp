@@ -383,7 +383,7 @@ class Spline_Ipp_no_waypoints:
         '''
 
         #compute future points that agent will sample (this is just the planned path sampled at the sampling frequency of the agent)
-        num_samples = int(self.spline.t[-1] / self.p['time_step_measurment']/2)
+        num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
 
         #assume that there is half as many inducing points as sampling points
         num_inducing_points = int(num_samples/3)
@@ -868,7 +868,7 @@ class Spline_Ipp_no_waypoints:
  
         # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 1
+        opt.options['print_level'] = 5
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50

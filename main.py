@@ -14,7 +14,7 @@ import numpy as np
 import socketserver
 
 import scipy.stats.qmc
-
+import matplotlib.pyplot as plt
 from ode import get_beta
 # from simple_pid import PID
 from termcolor import colored
@@ -182,8 +182,8 @@ def main(p):
     path_replan_trigger = True
 
     MSE_plot = []
-
-    for i in range(100):
+    path_planner_time_list = []
+    for i in range(50):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -206,9 +206,11 @@ def main(p):
             else:
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
-                
+
+                start = time.time() 
                 theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p)
-                
+                path_planner_time = time.time() - start
+                path_planner_time_list.append(path_planner_time)
 
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
 
@@ -303,6 +305,9 @@ def main(p):
 
 
     "Grant's MSE plotting"
+    tmp = np.linspace(0,len(path_planner_time_list),len(path_planner_time_list))
+    plt.plot(tmp,path_planner_time_list)
+    plt.show()
     if p['save_LSE_hist']:
         if p['lawn_mower']:
             filename = 'runs/saved_data/lawn_mower_LSE'
@@ -467,9 +472,9 @@ if __name__ == '__main__':
 
 
     # alpha_list = [1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0]
-    alpha_list = [.9,.8,.7,.6,.7,.4,.3,.2,.1,0]
+    # alpha_list = [.9,.8,.7,.6,.7,.4,.3,.2,.1,0]
 
-    # alpha_list = [1]
+    alpha_list = [0.7]
     for i in range(len(alpha_list)):
         p = get_params()
         p = adjust_params(p)
