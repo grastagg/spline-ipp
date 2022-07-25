@@ -1,4 +1,4 @@
-import os
+# import os
 import sys
 import time
 import copy
@@ -13,8 +13,10 @@ import subprocess
 import numpy as np
 import socketserver
 
-import scipy.stats.qmc
 import matplotlib.pyplot as plt
+
+import scipy.stats.qmc
+
 from ode import get_beta
 # from simple_pid import PID
 from termcolor import colored
@@ -48,7 +50,7 @@ from support_methods.main_support import print_details, save_tune_data_from_main
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
     initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
     write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
-    estimate_Bhatta_distance_threshold, save_off_agent_info_to_file, initialize_path_planners
+    estimate_Bhatta_distance_threshold, save_off_agent_info_to_file, initialize_path_planners,get_total_dist_traveled
 
 import pickle
 
@@ -182,8 +184,13 @@ def main(p):
     path_replan_trigger = True
 
     MSE_plot = []
-    path_planner_time_list = []
-    for i in range(50):
+    previous_r = []
+   
+    dist_list = []
+    dist_traveled = 0
+
+    path_planning_time_list = []
+    for i in range(100):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -197,24 +204,28 @@ def main(p):
         ''' ------------------------------ Spline IPP --------------------------------------------- '''
         time_steps_since_last_measurment = 0
 
+        
         while time_steps_since_last_measurment < num_steps_between_measurments:
 
             if i == 0:
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
                 time_steps_since_last_measurment = num_steps_between_measurments
-
+                previous_r = r
             else:
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
-
-                start = time.time() 
-                theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p)
-                path_planner_time = time.time() - start
-                path_planner_time_list.append(path_planner_time)
-
+                
+                start = time.time()
+                theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
+                path_planning_time = time.time()-start
+                
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
+                path_planning_time_list.append(path_planning_time)
+                dist_traveled += get_total_dist_traveled(previous_r,r,p)
+                previous_r = r
 
-            if time_steps_since_last_plot > num_steps_between_plots:
+
+            if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
                 file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(
                     plot_index) + ".png"
                 time_steps_since_last_plot = 0
@@ -223,8 +234,8 @@ def main(p):
                     # plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners,plot_plume=True)
 
                 plot_index += 1
-        ''' Get pose of each agent at this time step '''
-
+        
+        dist_list.append(dist_traveled)
 
         ''' Update all agent positions and path planning info '''
         agents = update_agents_path_planning(agents, r, z, theta, p)
@@ -304,41 +315,66 @@ def main(p):
         ''' END OF FOR LOOP FOR TIME STEPS '''
 
 
+    # print(dist_list)
     "Grant's MSE plotting"
-    tmp = np.linspace(0,len(path_planner_time_list),len(path_planner_time_list))
-    plt.plot(tmp,path_planner_time_list)
-    plt.show()
+    # tmp = np.linspace(0,len(path_planning_time_list),len(path_planning_time_list))
+    # plt.plot(tmp,path_planning_time_list)
+    # plt.show()
     if p['save_LSE_hist']:
         if p['lawn_mower']:
-            filename = 'runs/saved_data/lawn_mower_LSE'
+            filename = 'runs/monte_carlo/lawn_mower/f1/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].f1_score_history, outfile)
+            outfile.close()
+            filename = 'runs/monte_carlo/lawn_mower/percent_correct/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
             outfile.close()
-        elif p['PULSE']:
-            filename = 'runs/saved_data/greedy_LSE'
-            outfile = open(filename,'wb')
+            filename = 'runs/monte_carlo/lawn_mower/dist/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(dist_list, outfile)
+            outfile.close()
+        elif p['PULSE']:   
+            filename = 'runs/monte_carlo/greedy/f1/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].f1_score_history, outfile)
+            outfile.close()
+            filename = 'runs/monte_carlo/greedy/percent_correct/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
+            outfile.close()
+            filename = 'runs/monte_carlo/greedy/dist/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(dist_list, outfile)
             outfile.close()
         elif p['spline_ipp']:
-            filename = 'runs/saved_data/spline_alpha=' + str(p['alpha'])
-            outfile = open(filename,'wb')
+            filename = 'runs/monte_carlo/spline/f1/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].f1_score_history, outfile)
+            outfile.close()
+            filename = 'runs/monte_carlo/spline/percent_correct/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
             outfile.close()
+            filename = 'runs/monte_carlo/spline/dist/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(dist_list, outfile)
+            outfile.close()
     
-    filename = 'runs/saved_data/lawn_mower_LSE'
-    infile = open(filename, 'rb')
-    lawn_mower_percent_correct = pickle.load(infile)
-    infile.close()
-    
-    filename = 'runs/saved_data/greedy_LSE'
-    infile = open(filename, 'rb')
-    greedy_percent_correct = pickle.load(infile)
-    infile.close()
-    file = 'runs/LSE_plots/test' + str(p['alpha']) + '.png'
-    level_set_errors = [lawn_mower_percent_correct,greedy_percent_correct,level_set_estimators[0].percent_correct_history]
-    labels = ['lawn mower', 'greedy','spline']
-
-    plot_level_set_error(level_set_errors,labels,file)
+    # filename = 'runs/saved_data/lawn_mower_LSE_f1'
+    # infile = open(filename, 'rb')
+    # lawn_mower_percent_correct = pickle.load(infile)
+    # infile.close()
+    # 
+    # filename = 'runs/saved_data/greedy_LSE_f1'
+    # infile = open(filename, 'rb')
+    # greedy_percent_correct = pickle.load(infile)
+    # infile.close()
+    # file = 'runs/LSE_plots/test_f1' + '.png'
+    # level_set_errors = [lawn_mower_percent_correct,greedy_percent_correct,level_set_errors[0].f1_score_history]
+    # labels = ['lawn mower', 'greedy','spline']
+# 
+    # plot_level_set_error(level_set_errors,labels,file)
     # if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
     #     save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
     #
@@ -465,26 +501,33 @@ if __name__ == '__main__':
         Gather the parameters i.e. get them from argparse
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
-    p = get_params()
-    p = adjust_params(p)
-    p['lawn_mower'] = True
-    # main(p)
 
+    random_seed_list = np.linspace(100,199,100)
+    # random_seed_list = [102]
+    print(random_seed_list)
 
-    # alpha_list = [1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0]
-    # alpha_list = [.9,.8,.7,.6,.7,.4,.3,.2,.1,0]
-
-    alpha_list = [0.7]
-    for i in range(len(alpha_list)):
+    for i in range(len(random_seed_list)):
+        random_seed = int(random_seed_list[i])
+        print(random_seed)
         p = get_params()
+        p['random_seed'] = random_seed
+        p['path_planner'] = 'lawn_mower'
         p = adjust_params(p)
-        p['lawn_mower'] = False
+    
+        main(p)
 
-        ''' Write all the stdout to a file if bool is set to True  '''
-        write_stdout(p)
-
-        p['alpha'] = alpha_list[i]
+        p = get_params()
+        p['random_seed'] = random_seed
+        p['path_planner'] = 'PULSE'
         p = adjust_params(p)
         main(p)
+
+        # p = get_params()
+        # p['random_seed'] = random_seed
+        # p['path_planner'] = 'spline_no_waypoints'
+        # p = adjust_params(p)
+        # main(p)
+
+
 
     # print("The main method took: %s seconds" % str(time.time()-start))

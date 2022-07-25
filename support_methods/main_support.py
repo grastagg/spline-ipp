@@ -31,6 +31,16 @@ from path_planning.pulse import PULSE
 
 np.set_printoptions(threshold=100000)
 
+def get_total_dist_traveled(r1,r2,p):
+    total_dist = 0
+    for g in range(p['num_part']):
+        tmp1 = np.array(r1[p["num_spatial_dims"] * g:p["num_spatial_dims"] * g + p["num_spatial_dims"]])
+        tmp2 = np.array(r2[p["num_spatial_dims"] * g:p["num_spatial_dims"] * g + p["num_spatial_dims"]])
+        dist = np.linalg.norm(tmp1-tmp2)
+        total_dist += dist
+    return total_dist
+
+
 def write_to_file(name_, list_):
     with open(name_, "w") as file1:
         for l in list_:
@@ -405,7 +415,7 @@ def perform_path_planning(agents, path_planners, sparse_models, theta_in, p):
         for k, age in enumerate(agents):
             theta_in[k] = path_planners[k].get_u(age.current_position, age.current_heading)
             age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
-            velocity_in = 10 * np.ones(p['num_part'])
+            velocity_in = p['nominal_speed'] * np.ones(p['num_part'])
     elif p["spline_ipp"]:
         theta_in,velocity_in = path_planners.get_control(sparse_models,agents)
 
@@ -418,7 +428,7 @@ def perform_path_planning(agents, path_planners, sparse_models, theta_in, p):
 
             theta_in[k] = path_planners[k].get_u(age.current_position, sparse_models[k],p, other_waypoints)
             # age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
-            velocity_in = 10 * np.ones(p['num_part'])
+            velocity_in = p['nominal_speed'] * np.ones(p['num_part'])
     
     return theta_in, velocity_in, agents
 
