@@ -6,6 +6,8 @@ import pickle
 
 import matplotlib.pyplot as plt
 
+import os
+
 
 
 def plot_level_set_error(percent_correct_list,labels_list,file,title,xlable,ylable):
@@ -199,44 +201,33 @@ def compute_averages(lawn_mower,greedy,spline,save_to_file,plot_mc_runs,file_lis
 def compute_averages_from_files(file_list,num_mc_runs,num_samples):
     for file in file_list:
         print("loading from:",file)
-        f1_ave = np.zeros(num_samples)
-        pc_ave = np.zeros(num_samples)
-        dist_ave = np.zeros(num_samples)
-        for i in range(num_mc_runs):
-            filename = file + '/f1/' + str(100 + i)
-            infile = open(filename, 'rb')
-            f1 = pickle.load(infile)
-            infile.close()
-            f1_ave += f1
 
-            filename = file + '/percent_correct/' + str(100 + i)
-            infile = open(filename, 'rb')
-            pc = pickle.load(infile)
-            infile.close()
-            pc_ave += pc
-            
-            filename = file + '/dist/' + str(100 + i)
-            infile = open(filename, 'rb')
-            dist = pickle.load(infile)
-            infile.close()
-            dist_ave += dist
+        # for i in range(num_mc_runs):
+        for filename in os.listdir(file):
+            if os.path.isdir(file + filename):
+                print(filename)
+                average = np.zeros(num_samples)
+                counts = 0
+                for tmp_file in os.listdir(file + filename):
+                    print(tmp_file) 
+                    infile = open(file+filename+'/'+tmp_file, 'rb')
+                    data = pickle.load(infile)
+                    infile.close()
+                    average += data
+                    counts += 1
+                average /= counts
 
-        f1_ave = f1_ave / num_mc_runs
-        pc_ave = pc_ave / num_mc_runs
-        dist_ave = dist_ave / num_mc_runs
+                outfilename = file + filename + '_ave'
+                outfile = open(outfilename, 'wb')
+                pickle.dump(average, outfile)
+                outfile.close()
 
-        filename = file + 'dist_ave'
-        outfile = open(filename, 'wb')
-        pickle.dump(dist_ave, outfile)
-        outfile.close()
-        filename = file + 'f1_ave'
-        outfile = open(filename, 'wb')
-        pickle.dump(f1_ave, outfile)
-        outfile.close()
-        filename = file + 'pc_ave'
-        outfile = open(filename, 'wb')
-        pickle.dump(pc_ave, outfile)
-        outfile.close()
+
+
+
+
+        
+
 
 def plot_from_file(file_list,labels, out_folder):
     print("plotting to:",out_folder)
@@ -256,7 +247,7 @@ def plot_from_file(file_list,labels, out_folder):
         f1 = pickle.load(infile)
         infile.close()
 
-        filename = file + '/pc_ave'
+        filename = file + '/percent_correct_ave'
         infile = open(filename, 'rb')
         pc = pickle.load(infile)
         infile.close()
@@ -332,14 +323,14 @@ if __name__ == '__main__':
     
     # plot_level_set_versus_distance(level_set_errors,dist_list,labels,file,"f1 score",xlabel='distance traveled',ylabel='f1_score')
 
-    file_list = ['runs/monte_carlo/50_samples_alpha1=0.7_alpha2=1_new/spline/','runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/spline/',
-                    'runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/greedy/','runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/lawn_mower/',
-                    'runs/monte_carlo/50_samples_alpha1=0.7_alpha2=1_new/greedy/']
-    compute_averages_from_files(file_list,num_mc_runs = 100,num_samples = 50)
-    plot_from_file(file_list,labels=['spline_diff','spline_same','greedy_same','lawn_mower','greedy_diff'],out_folder='runs/LSE_plots')
+    # file_list = ['runs/monte_carlo/50_samples_alpha1=0.7_alpha2=1_new/spline/','runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/spline/',
+    #                 'runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/greedy/','runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/lawn_mower/',
+    #                 'runs/monte_carlo/50_samples_alpha1=0.7_alpha2=1_new/greedy/']
+    # compute_averages_from_files(file_list,num_mc_runs = 100,num_samples = 50)
+    # plot_from_file(file_list,labels=['spline_diff','spline_same','greedy_same','lawn_mower','greedy_diff'],out_folder='runs/LSE_plots')
 
 
-    # file_list = ['runs/monte_carlo/100_samples_speed=7.7_alpha=0.7/spline/',
-    #                 'runs/monte_carlo/100_samples_speed=7.7_alpha=0.7/greedy/','runs/monte_carlo/100_samples_speed=7.7_alpha=0.7/lawn_mower/']
-    # compute_averages_from_files(file_list,num_mc_runs = 100,num_samples = 100)
-    # plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/100_samples_speed=7.7_alpha=0.7/')
+    file_list = ['runs/monte_carlo/50_samples_alpha=0.7_4_agents/spline/',
+                    'runs/monte_carlo/50_samples_alpha=0.7_4_agents/greedy/','runs/monte_carlo/50_samples_alpha=0.7_4_agents/lawn_mower/']
+    compute_averages_from_files(file_list,num_mc_runs = 2,num_samples = 50)
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/')

@@ -392,7 +392,7 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=7.7)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
     #level set parameters
