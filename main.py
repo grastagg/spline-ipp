@@ -516,17 +516,17 @@ if __name__ == '__main__':
     
         main(p)
 
-        # p = get_params()
-        # p['random_seed'] = random_seed
-        # p['path_planner'] = 'greedy'
-        # p = adjust_params(p)
-        # main(p)
+        p = get_params()
+        p['random_seed'] = random_seed
+        p['path_planner'] = 'greedy'
+        p = adjust_params(p)
+        main(p)
 
-        # p = get_params()
-        # p['random_seed'] = random_seed
-        # p['path_planner'] = 'spline_no_waypoints'
-        # p = adjust_params(p)
-        # main(p)
+        p = get_params()
+        p['random_seed'] = random_seed
+        p['path_planner'] = 'spline_no_waypoints'
+        p = adjust_params(p)
+        main(p)
 
 
 
