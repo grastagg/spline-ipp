@@ -91,8 +91,7 @@ class Spline_Ipp_no_waypoints:
         self.replan_time = self.p['replan_time']
 
         #determines how much to favor covariance over mean value in path planning. 1 means only only covariance will be used and 0 means only mean value will be used
-        self.alpha = self.p['alpha']
-
+        self.alpha = 0.7
 
         self.threshold = 0
 

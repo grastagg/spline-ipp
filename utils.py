@@ -5,11 +5,13 @@ import pickle
 import random
 import argparse
 import datetime
+from re import I
 import numpy as np
 from ode import get_beta
 from generate_wind.Wind_Gen import Wind_Generator
 from clustering.cluster_positions import compute_inducing_point_bound
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
+from termcolor import colored,cprint
 
 def get_rand_range_complex(lower, upper):
     real = random.randrange(lower, upper)
@@ -33,6 +35,26 @@ def get_rand_angle_radians_3D():
 def get_rand_angle_radians():
     return ((random.randrange(0, 360) * math.pi / 180), )
 
+def make_directory_and_sub(dir):
+    runs_list = ['/spline','/greedy','/lawn_mower']
+    save_list = ['/f1','/percent_correct','/dist']
+    try:
+        os.mkdir(dir)
+    except:
+        print(colored('run directory already exists','red',attrs=['blink']))
+        
+    for run in runs_list:
+        try:
+            os.mkdir(dir + run)
+        except:
+            pass
+        for sav in save_list:
+            try:
+                os.mkdir(dir+run+sav)
+            except:
+                pass
+    
+
 def adjust_params(p):
     '''
     This will compute certain values based off of given input params
@@ -49,8 +71,12 @@ def adjust_params(p):
     elif p['path_planner'] == "spline_with_waypoints":
         p['spline_ipp'] = True
         p['spline_waypoints'] =True
-    elif p['path_planner'] == "PULSE":
-        p['PULSE'] = True
+    elif p['path_planner'] == "greedy":
+        p['greedy'] = True
+
+    tmp_dir = p['runs_dir'] + p['run_directory_name'] 
+    make_directory_and_sub(tmp_dir)
+
 
     # -------------- PATH-PLANNING --------------
     # -------------- MULTI-THREADING --------------
@@ -299,7 +325,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # 2
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # 2
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -377,16 +403,17 @@ def get_params():
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
     
     #path planning 
-    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, PULSE
+    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument("--spline_ipp", help="whether or not to use a spline ipp path planner",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--PULSE", help="whether or not to use the PULSE algorithm for path planning",
+    parser.add_argument("--greedy", help="whether or not to use the greedy algorithm for path planning",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
+    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/50_samples_alpha=0.7_4_agents')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1

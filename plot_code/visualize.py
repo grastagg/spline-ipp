@@ -320,7 +320,7 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = F
     colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
     ##plot spline
-    if not p['lawn_mower'] and not p['PULSE']:
+    if not p['lawn_mower'] and not p['greedy']:
         for k in range(len(path_planners)):
             if not waypoints is None:
                 plt.scatter(path_planners[k].waypoints[path_planners[k].current_waypoint][0],
@@ -425,7 +425,7 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
         line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=colors[j])
         ax.add_patch(line)
         handle.append(line)
-        if p['lawn_mower'] or p['PULSE']:
+        if p['lawn_mower'] or p['greedy']:
             plt.scatter(path_planners[j].waypoint[0], path_planners[j].waypoint[1],zorder=1000,color = colors[j])
 
     plt.savefig(file)

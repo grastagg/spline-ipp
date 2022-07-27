@@ -149,7 +149,7 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
     else:
         eith = np.asarray([[ speed[iter] * np.cos(theta[iter]), speed[iter] * np.sin(theta[iter] )] for iter in range(theta.shape[0])])
         y_dot = eith  # + f
-        if p['lawn_mower'] or p['PULSE']:
+        if p['lawn_mower'] or p['greedy']:
             tmp_dot = K * (theta_d.flatten() - theta)
         else:
             tmp_dot = theta_d.flatten()#K * (theta_d.flatten() - theta)

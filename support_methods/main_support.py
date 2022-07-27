@@ -27,7 +27,7 @@ from path_planning.block_coordinat_accent import BCA
 
 from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
 from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
-from path_planning.pulse import PULSE
+from path_planning.greedy import greedy
 
 np.set_printoptions(threshold=100000)
 
@@ -419,7 +419,7 @@ def perform_path_planning(agents, path_planners, sparse_models, theta_in, p):
     elif p["spline_ipp"]:
         theta_in,velocity_in = path_planners.get_control(sparse_models,agents)
 
-    elif p["PULSE"]:
+    elif p["greedy"]:
         for k, age in enumerate(agents):
             other_waypoints = []
             for j, age2 in enumerate(agents):
@@ -439,8 +439,8 @@ def initialize_path_planners(agents, p, routes = None, Waypoints = None):
     elif p['spline_ipp']:
         path_planners, theta_in = initialize_spline_path_planner(p)
     
-    elif p['PULSE']:
-        path_planners, theta_in = initialize_PULSE(agents, p)
+    elif p['greedy']:
+        path_planners, theta_in = initialize_greedy(agents, p)
     # print(path_planners)
     return path_planners,theta_in
 
@@ -468,17 +468,17 @@ def initialize_spline_path_planner(p):
     return path_planner, theta_in
 
 
-def initialize_PULSE(agents, p):
+def initialize_greedy(agents, p):
     '''
         Initialize the path planning for the LawnMower option
         Outputs lawn_mowers and the theta_in variable essential
         for the position calculation in main
     '''
-    PULSE_path_planners, theta_in = None, None
-    PULSE_path_planners = [PULSE(p, a_id) for a_id, agent in enumerate(agents)]
+    greedy_path_planners, theta_in = None, None
+    greedy_path_planners = [greedy(p, a_id) for a_id, agent in enumerate(agents)]
     theta_in = np.zeros(p['num_part'])
-    # print(PULSE_path_planners)
-    return PULSE_path_planners, theta_in
+    # print(greedy_path_planners)
+    return greedy_path_planners, theta_in
 
 def initialize_lawn_mowers(agents, p,routes = None,waypoints = None):
     '''

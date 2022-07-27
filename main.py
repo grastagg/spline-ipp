@@ -190,7 +190,7 @@ def main(p):
     dist_traveled = 0
 
     path_planning_time_list = []
-    for i in range(100):
+    for i in range(50):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -322,41 +322,41 @@ def main(p):
     # plt.show()
     if p['save_LSE_hist']:
         if p['lawn_mower']:
-            filename = 'runs/monte_carlo/lawn_mower/f1/' + str(p['random_seed'])
+            filename = p['runs_dir'] + p['run_directory_name'] + '/lawn_mower/f1/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].f1_score_history, outfile)
             outfile.close()
-            filename = 'runs/monte_carlo/lawn_mower/percent_correct/' + str(p['random_seed'])
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/lawn_mower/percent_correct/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
             outfile.close()
-            filename = 'runs/monte_carlo/lawn_mower/dist/' + str(p['random_seed'])
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/lawn_mower/dist/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(dist_list, outfile)
             outfile.close()
-        elif p['PULSE']:   
-            filename = 'runs/monte_carlo/greedy/f1/' + str(p['random_seed'])
+        elif p['greedy']:   
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/greedy/f1/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].f1_score_history, outfile)
             outfile.close()
-            filename = 'runs/monte_carlo/greedy/percent_correct/' + str(p['random_seed'])
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/greedy/percent_correct/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
             outfile.close()
-            filename = 'runs/monte_carlo/greedy/dist/' + str(p['random_seed'])
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/greedy/dist/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(dist_list, outfile)
             outfile.close()
         elif p['spline_ipp']:
-            filename = 'runs/monte_carlo/spline/f1/' + str(p['random_seed'])
+            filename = p['runs_dir'] + p['run_directory_name'] + '/spline/f1/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].f1_score_history, outfile)
             outfile.close()
-            filename = 'runs/monte_carlo/spline/percent_correct/' + str(p['random_seed'])
+            filename = p['runs_dir'] + p['run_directory_name'] + '/spline/percent_correct/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
             outfile.close()
-            filename = 'runs/monte_carlo/spline/dist/' + str(p['random_seed'])
+            filename = p['runs_dir'] + p['run_directory_name'] + '/spline/dist/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
             pickle.dump(dist_list, outfile)
             outfile.close()
@@ -516,11 +516,11 @@ if __name__ == '__main__':
     
         main(p)
 
-        p = get_params()
-        p['random_seed'] = random_seed
-        p['path_planner'] = 'PULSE'
-        p = adjust_params(p)
-        main(p)
+        # p = get_params()
+        # p['random_seed'] = random_seed
+        # p['path_planner'] = 'greedy'
+        # p = adjust_params(p)
+        # main(p)
 
         # p = get_params()
         # p['random_seed'] = random_seed

@@ -4,7 +4,7 @@ import numpy as np
 import math
 
 
-class PULSE:
+class greedy:
     def __init__(self, p, agent_id):
         self.p = p
         self.agent_id = agent_id
@@ -17,6 +17,7 @@ class PULSE:
         self.past_alpha_angles = []
         self.past_beta_angles = []
         self.past_angles = []
+        self.alpha = p['alpha']
 
         self.waypoint = None
 
@@ -63,7 +64,7 @@ class PULSE:
         # print(means.shape)
         # print(vars.shape)
         # amb = self.get_ambiguity(means,vars, p['lse_beta'], p['lse_threshold'])
-        reward = self.get_reward(means,vars,p['alpha'])
+        reward = self.get_reward(means,vars,self.alpha)
 
         # print(reward.shape)
         index = np.argmax(reward)
