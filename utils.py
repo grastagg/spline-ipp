@@ -76,6 +76,10 @@ def adjust_params(p):
 
     tmp_dir = p['runs_dir'] + p['run_directory_name'] 
     make_directory_and_sub(tmp_dir)
+    #clean out live plotting directory
+    for filename in os.listdir(p['plot_path_planner_dir']):
+        os.remove(p['plot_path_planner_dir'] + filename)
+
 
 
     # -------------- PATH-PLANNING --------------
@@ -313,7 +317,9 @@ def get_params():
     parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
 
     # INTS
-    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=50)
+    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=70)
+
+
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
     parser.add_argument('--n_2', type=int, help='??', default=50) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=100) #2
@@ -394,6 +400,7 @@ def get_params():
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/Desktop/research/Research code/wind_estimation/runs/test/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -413,7 +420,7 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/50_samples_alpha=0.7_4_agents')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/50_samples_alpha=0.7_4_agents_large_area')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1

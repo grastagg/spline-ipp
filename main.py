@@ -226,7 +226,7 @@ def main(p):
 
 
             if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
-                file = "/home/grant/Desktop/research/Research code/wind_estimation/runs/test/" + str(
+                file = p['plot_path_planner_dir'] + str(
                     plot_index) + ".png"
                 time_steps_since_last_plot = 0
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)

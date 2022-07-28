@@ -279,6 +279,11 @@ def plot_from_file(file_list,labels, out_folder):
     ax3.set_ylabel('percent correct')
     ax4.set_ylabel('percent correct')
 
+    try:
+        os.mkdir(out_folder)
+    except:
+        pass
+
     plt_f1_v_dist.savefig(out_folder + '/f1_v_dist.png')
     plt_f1_v_iter.savefig(out_folder + '/f1_v_iter.png')  
     plt_pc_v_dist.savefig(out_folder + '/pc_v_dist.png')
@@ -333,4 +338,4 @@ if __name__ == '__main__':
     file_list = ['runs/monte_carlo/50_samples_alpha=0.7_4_agents/spline/',
                     'runs/monte_carlo/50_samples_alpha=0.7_4_agents/greedy/','runs/monte_carlo/50_samples_alpha=0.7_4_agents/lawn_mower/']
     compute_averages_from_files(file_list,num_mc_runs = 2,num_samples = 50)
-    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/')
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha=0.7_4_agents/')

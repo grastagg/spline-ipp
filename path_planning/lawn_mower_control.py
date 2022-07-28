@@ -29,9 +29,11 @@ class LawnMowerControl:
         #         self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
         ''' I think I comment this out for now because it only handles the 2D case '''
-        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 5)
+        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 10)
         left_col = self.waypoints.real.reshape(-1, 1)
         right_col = self.waypoints.imag.reshape(-1, 1)
+        right_col = np.append(right_col,[70,70]).reshape(-1,1)
+        left_col = np.append(left_col,[left_col[-1],left_col[-2]]).reshape(-1,1)
         self.waypoints = np.concatenate((left_col, right_col), axis=1)
 
         if not waypoints is None:
@@ -55,7 +57,7 @@ class LawnMowerControl:
 
         for r in range(num_points_real):
             for i in range(num_points_imag):
-                temp[r,i] = complex(r*(self.p['dim_sizes'][0] / (num_points_real-1)), i*(self.p['dim_sizes'][1] / (num_points_imag - 1)))
+                temp[r,i] = complex(r*(self.p['boundary'] / (num_points_real-1)), i*(self.p['boundary'] / (num_points_imag - 1)))
         return temp
 
     def get_sub_section(self, num_sections, section_number):
