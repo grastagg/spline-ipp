@@ -502,7 +502,7 @@ if __name__ == '__main__':
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
 
-    random_seed_list = np.linspace(100,199,100)
+    random_seed_list = np.linspace(199,100,100)
     # random_seed_list = [102]
     print(random_seed_list)
 
