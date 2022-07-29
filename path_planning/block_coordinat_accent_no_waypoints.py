@@ -30,16 +30,16 @@ class BCA_no_waypoints:
 
 
     def update_spline_paths(self,sparse_models,agents):
-        print(agents)
+        # print(agents)
         for bca_i in range(self.iterations):
-            print("bca_i", bca_i)
+            # print("bca_i", bca_i)
             for g, spline_path_plan in enumerate(self.path_planners):
-                print("bca_i", bca_i)
-                print("planning agent", g, "path")
-                print("using", spline_path_plan.other_agent_ind_points)
+                # print("bca_i", bca_i)
+                # print("planning agent", g, "path")
+                # print("using", spline_path_plan.other_agent_ind_points)
                 bca_bool = bca_i > 1
                 spl = spline_path_plan.spline
-                print(agents[g])
+                # print(agents[g])
                 spl = spline_path_plan.get_current_trajectory(self.p['y_0'][2 * g:2 * g + self.p["num_spatial_dims"]],
                                                                   self.p['y_0'][len(self.p['y_0']) - self.p["num_part"] + g],
                                                                   sparse_models[g], agents[g], bca_bool)

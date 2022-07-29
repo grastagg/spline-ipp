@@ -396,11 +396,11 @@ def get_params():
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
-    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=7.7)
+    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.14)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/Desktop/research/Research code/wind_estimation/runs/test/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/test/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -473,15 +473,15 @@ def get_params():
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
     #                     default='/home/tannort5/repos/wind_estimation/t_board/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/grant/Desktop/research/Research code/wind_estimation/runs/')
+                        default='/home/grant/repos/magiccvs/wind_estimation/runs/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/grant/Desktop/research/Research code/wind_estimation/t_board/')
+                        default='/home/grant/repos/magiccvs/wind_estimation/t_board/')
 
 
     #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                    default='/home/grant/Desktop/research/Research code/wind_estimation/runs/')#'/home/tannort5/repos/wind_estimation/runs/')
+    #                    default='/home/grant/repos/magiccvs/wind_estimation/runs/')#'/home/tannort5/repos/wind_estimation/runs/')
     #parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                    default='/home/grant/Desktop/research/Research code/wind_estimation/t_board/')
+    #                    default='/home/grant/repos/magiccvs/wind_estimation/t_board/')
 
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
     #                     default='/home/nvidia/tannort5/wind_estimation/runs/')

@@ -502,25 +502,25 @@ if __name__ == '__main__':
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
 
-    random_seed_list = np.linspace(199,100,100)
+    random_seed_list = np.linspace(111,157,47)
     # random_seed_list = [102]
     print(random_seed_list)
 
     for i in range(len(random_seed_list)):
         random_seed = int(random_seed_list[i])
         print(random_seed)
-        p = get_params()
-        p['random_seed'] = random_seed
-        p['path_planner'] = 'lawn_mower'
-        p = adjust_params(p)
+        # p = get_params()
+        # p['random_seed'] = random_seed
+        # p['path_planner'] = 'lawn_mower'
+        # p = adjust_params(p)
     
-        main(p)
+        # main(p)
 
-        p = get_params()
-        p['random_seed'] = random_seed
-        p['path_planner'] = 'greedy'
-        p = adjust_params(p)
-        main(p)
+        # p = get_params()
+        # p['random_seed'] = random_seed
+        # p['path_planner'] = 'greedy'
+        # p = adjust_params(p)
+        # main(p)
 
         p = get_params()
         p['random_seed'] = random_seed

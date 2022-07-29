@@ -205,16 +205,17 @@ def compute_averages_from_files(file_list,num_mc_runs,num_samples):
         # for i in range(num_mc_runs):
         for filename in os.listdir(file):
             if os.path.isdir(file + filename):
-                print(filename)
+                # print(filename)
                 average = np.zeros(num_samples)
                 counts = 0
                 for tmp_file in os.listdir(file + filename):
-                    print(tmp_file) 
+                    # print(tmp_file)
                     infile = open(file+filename+'/'+tmp_file, 'rb')
                     data = pickle.load(infile)
                     infile.close()
                     average += data
                     counts += 1
+                print("count",counts)
                 average /= counts
 
                 outfilename = file + filename + '_ave'

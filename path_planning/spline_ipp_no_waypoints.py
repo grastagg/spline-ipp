@@ -620,7 +620,6 @@ class Spline_Ipp_no_waypoints:
             tf = look_ahead_time
             integral, dist, spl,uncertainties,Ksu_all,norm_p_dot_all_int,p_dot_obj_all,means = self.spline_fun(x, p0, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,v0,initial_heading,agent)
 
-            # ##print"spline",type(spl))
 
             funcs = {}
 
@@ -641,10 +640,8 @@ class Spline_Ipp_no_waypoints:
 
             pos = spl(t)
 
-            #        ###print"v",v)
 
             f = -integral
-            ####print"f",f)
 
             # first_angle = np.arctan2(x2_dot[0],x1_dot[0])
 
@@ -744,25 +741,13 @@ class Spline_Ipp_no_waypoints:
                         psi_jac[0, j] = -(1 / (1 + (x2_dot[i] / x1_dot[i]) ** 2)) * ((x1_dot[i] * phi_dot[1] - x2_dot[i] * phi_dot[0]) / (x1_dot[i] ** 2))
 
                     if i < num_samples - 1:
-                        # print([-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)) for k,ind in enumerate(z_comb)])
                         d_norm_p_dot_dc[0, j] = ((p - np.array([spl[i+1,0], spl[i+1,1]]))  @ (phi - phi_list_t[j][i+1]).T) / norm_p_dot_all_int[i]
 
                         # start = time()
                         dcjdK_su[:, j] = [self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (
                                     np.log(np.maximum(0.0,K_su[0][k]/self.p['sigma_f']))/self.p['length_scale'] + 1e-15) for k, ind in enumerate(z_comb)]
                         # end = time()
-                        # print("new time:", end - start)
-                        # print("-K_su[0][k]/self.p['sigma_f'])",-K_su[0][0]/self.p['sigma_f'])
                         #
-                        # print("TEST")
-                        # print("faster:",dcjdK_su[:, j])
-                        # start = time()
-                        # dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)+1e-15) for k,ind in enumerate(z_comb)]
-                        # end = time()
-                        # print("old time:", end - start)
-                        # print()
-                        # print("slower",dcjdK_su[:, j])
-                        # print()
 
                 if i < num_samples - 1:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
@@ -817,7 +802,6 @@ class Spline_Ipp_no_waypoints:
         #
         # def get_gradient_finite_diff(f, x, h):
         #     # calculate gradient using finite differencing
-        #     print(x)
         #     tmp = f(x)
         #     grad = np.zeros((len(tmp),len(x)))
         #     x = np.array(x)
@@ -839,7 +823,6 @@ class Spline_Ipp_no_waypoints:
         # xdict = {}
         # xdict["control points"] = x0
         # funcs,fail = objfunc(xdict)
-        # print(get_gradient_finite_diff(temp,x0,1e-6))
         # sens(xdict,funcs)
 
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
@@ -867,7 +850,7 @@ class Spline_Ipp_no_waypoints:
  
         # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 5
+        opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50
@@ -878,7 +861,7 @@ class Spline_Ipp_no_waypoints:
         # opt.options['stopCriteria'] = 0
 
         sol = opt(optProb, sens=sens)
-        print(sol)
+        # print(sol)
 
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
 
@@ -1024,4 +1007,4 @@ if __name__ == '__main__':
 
     #
     routes = get_vehicle_routes(waypoints, 2, 0)
-    print(routes)
+    # print(routes)
