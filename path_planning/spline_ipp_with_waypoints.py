@@ -146,7 +146,7 @@ class Spline_Ipp_with_waypoints:
     def get_best_waypoint(self,sparse_model,agent):
         
         #this crazy line gets all the test points that are not close to the edge (need to fix this)
-        X = self.p['want'][~np.any(self.p['want']>45,axis = 1)][~np.any(self.p['want'][~np.any(self.p['want']>45,axis = 1)]<5,axis = 1)]
+        X = self.p['want'][~np.any(self.p['want']>self.p['boundary'] -5 ,axis = 1)][~np.any(self.p['want'][~np.any(self.p['want']>self.p['boundary'] -5,axis = 1)]<5,axis = 1)]
         # print(X)
         num_points = int(np.sqrt(len(X)))
         # print(num_points)

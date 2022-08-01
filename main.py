@@ -190,7 +190,7 @@ def main(p):
     dist_traveled = 0
 
     path_planning_time_list = []
-    for i in range(50):
+    for i in range(100):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -501,8 +501,10 @@ if __name__ == '__main__':
         Gather the parameters i.e. get them from argparse
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
+    start_seed = 100
+    end_seed = 199
 
-    random_seed_list = np.linspace(111,157,47)
+    random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
     # random_seed_list = [102]
     print(random_seed_list)
 
@@ -524,7 +526,7 @@ if __name__ == '__main__':
 
         p = get_params()
         p['random_seed'] = random_seed
-        p['path_planner'] = 'spline_no_waypoints'
+        p['path_planner'] = 'spline_with_waypoints'
         p = adjust_params(p)
         main(p)
 

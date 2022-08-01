@@ -241,6 +241,7 @@ def plot_from_file(file_list,labels, out_folder):
         filename = file + '/dist_ave'
         infile = open(filename, 'rb')
         dist = pickle.load(infile)
+        print("dist",dist[-1])
         infile.close()
         
         filename = file + '/f1_ave'
@@ -338,5 +339,5 @@ if __name__ == '__main__':
 
     file_list = ['runs/monte_carlo/50_samples_alpha=0.7_4_agents_large_area/spline/',
                     'runs/monte_carlo/50_samples_alpha=0.7_4_agents_large_area/greedy/','runs/monte_carlo/50_samples_alpha=0.7_4_agents_large_area/lawn_mower/']
-    compute_averages_from_files(file_list,num_mc_runs = 2,num_samples = 50)
+    compute_averages_from_files(file_list,num_mc_runs = 100,num_samples = 50)
     plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha=0.7_4_agents_large_area/')
