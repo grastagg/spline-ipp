@@ -573,6 +573,7 @@ class Spline_Ipp_no_waypoints:
         # print(agent)
         # print(bca_bool)
         # print(v0)
+        print("other inducing points",self.other_agent_ind_points)
 
         inv_K_uu,z_comb,lambda_all,m_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda,self.other_m)
 
@@ -850,7 +851,7 @@ class Spline_Ipp_no_waypoints:
  
         # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 0
+        opt.options['print_level'] = 5
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50

@@ -501,8 +501,8 @@ if __name__ == '__main__':
         Gather the parameters i.e. get them from argparse
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
-    start_seed = 199
-    end_seed = 175
+    start_seed = 100
+    end_seed = 199
 
     random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
     # random_seed_list = [102]
@@ -524,11 +524,11 @@ if __name__ == '__main__':
         p = adjust_params(p)
         main(p)
 
-        # p = get_params()
-        # p['random_seed'] = random_seed
-        # p['path_planner'] = 'spline_with_waypoints'
-        # p = adjust_params(p)
-        # main(p)
+        p = get_params()
+        p['random_seed'] = random_seed
+        p['path_planner'] = 'spline_no_waypoints'
+        p = adjust_params(p)
+        main(p)
 
 
 

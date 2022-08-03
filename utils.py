@@ -391,12 +391,12 @@ def get_params():
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=5.0)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10.0)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.7)
-    parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=5.0)
+    parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=10.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=2.0)
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
-    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=5.2)
+    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.35)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
@@ -410,7 +410,7 @@ def get_params():
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
     
     #path planning 
-    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_with_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument("--spline_ipp", help="whether or not to use a spline ipp path planner",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
@@ -420,7 +420,7 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
