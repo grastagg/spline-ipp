@@ -368,7 +368,7 @@ def get_params():
 
 
     # FLOATS
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.2)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
@@ -384,7 +384,7 @@ def get_params():
     ##plume parameters
     parser.add_argument("--measure_plume", help="use a 1D gaussian plume measurment instead of wind",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=3)
+    parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=6)
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5.0)
@@ -403,8 +403,9 @@ def get_params():
     parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/test/",type=str)
 
     #level set parameters
-    parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
-    parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.5)
+    parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.5)
+
+    parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=1.0)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
@@ -420,7 +421,7 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_gp_fixes')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01

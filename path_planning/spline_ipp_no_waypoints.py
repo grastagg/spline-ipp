@@ -385,7 +385,7 @@ class Spline_Ipp_no_waypoints:
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
 
         #assume that there is half as many inducing points as sampling points
-        num_inducing_points = int(num_samples/3)
+        num_inducing_points = int(num_samples/5)
 
         tf = self.spline.t[-1]
 
@@ -573,7 +573,7 @@ class Spline_Ipp_no_waypoints:
         # print(agent)
         # print(bca_bool)
         # print(v0)
-        print("other inducing points",self.other_agent_ind_points)
+        # print("other inducing points",self.other_agent_ind_points)
 
         inv_K_uu,z_comb,lambda_all,m_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda,self.other_m)
 
