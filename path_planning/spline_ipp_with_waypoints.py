@@ -147,9 +147,7 @@ class Spline_Ipp_with_waypoints:
         
         #this crazy line gets all the test points that are not close to the edge (need to fix this)
         X = self.p['want'][~np.any(self.p['want']>self.p['boundary'] -5 ,axis = 1)][~np.any(self.p['want'][~np.any(self.p['want']>self.p['boundary'] -5,axis = 1)]<5,axis = 1)]
-        # print(X)
         num_points = int(np.sqrt(len(X)))
-        # print(num_points)
         inv_K_uu,z_comb,lambda_all,m_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda,self.other_m)
         uncertainties,means,K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
         var = uncertainties.diagonal().reshape((num_points*num_points,1))
@@ -160,14 +158,6 @@ class Spline_Ipp_with_waypoints:
         x_opt = X[index,0]
         y_opt = X[index,1]
 
-        # print(reward)
-        # print(var.shape)
-        # print(means.shape)
-        # print(amb)
-        # print(np.argmax(amb))
-        # print(x_opt,y_opt)
-        # print(amb[index])
-        # print()
         return [x_opt,y_opt]
 
         
@@ -287,7 +277,6 @@ class Spline_Ipp_with_waypoints:
         ksu_all = []
         p_dot_int_all = np.zeros((2,num_points-1))
         norm_p_dot_all_int = np.zeros(num_points-1)
-        # print(spline(t))
 
         #first x,y position of spline
         x_spline = spline(0)[0]
@@ -298,7 +287,6 @@ class Spline_Ipp_with_waypoints:
 
             #save time to evaluate uncertainty at
             t_temp = t[i]
-            # print(t_temp)
             #next spline x,y locations
             next_x_spline = spline(t[i+1])[0]
             next_y_spline = spline(t[i+1])[1]
@@ -317,11 +305,9 @@ class Spline_Ipp_with_waypoints:
 
             #concatinate x and y locations of future sampling point to pass into GP
             X = np.array([[spline(t[i])[0], spline(t[i])[1]]])
-            # print(X)
 
             #use GP to calculate variance at potential sampling locations
             uncertainties[i],means[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
-            
             # ambiguity = self.get_ambiguity(means[i], uncertainties[i], self.p['lse_beta'], self.p['lse_threshold'])
 
             #store Ksu matrix for jacobian calculations
@@ -439,11 +425,8 @@ class Spline_Ipp_with_waypoints:
 
         #combine future measurments with current measurments
         X_comb = np.concatenate([sparse_model.X,fut_meas_x])
-        # print("sparse_model.y",sparse_model.y)
-        # print("fut_meas_y",fut_meas_y)
 
         Y_comb = np.concatenate([sparse_model.y, fut_meas_y])
-        # print(Y_comb)
 
 
         #Build K_uu for DSGP model
@@ -460,7 +443,6 @@ class Spline_Ipp_with_waypoints:
 
         self.path_planning_m = (K_uu @ Sigma @ K_uf @ Y_comb) / sparse_model.wind_sensor_error
 
-        # print(self.path_planning_m)
 
 
 
@@ -525,7 +507,6 @@ class Spline_Ipp_with_waypoints:
         '''
         This function computes the inv_kuu matrix so it does not have to be recomputed at each iteration of the optimization
         '''
-        print("path_planning_other_m",path_planning_other_m)
         Z_dict = copy.deepcopy(agent.other_Z)
         m_dict = copy.deepcopy(agent.other_m)
 
@@ -534,8 +515,6 @@ class Spline_Ipp_with_waypoints:
                 Z_dict[key] = copy.deepcopy(self.other_agent_ind_points[key])
 
         for key in agent.other_Lambda:
-            # ##print"key",key)
-            # ##print)
             if not key in path_planning_other_Z:
                 path_planning_other_Lambda[key] = copy.deepcopy(agent.other_Lambda[key])
                 path_planning_other_Z[key] = copy.deepcopy(agent.other_Z[key])
@@ -562,10 +541,6 @@ class Spline_Ipp_with_waypoints:
 
         K_uu = sparse_model.create_diff_list_and_K(Z_comb, Z_comb)
         inv_K_uu = np.linalg.inv(K_uu)
-        if inv_K_uu.shape[0] != m_comb.shape[0]:
-            print("inv_K_uu.shape[0]",inv_K_uu.shape[0])
-            print("m_all.shape[0]",m_comb.shape[0])
-            print("TEST")
         return inv_K_uu, Z_comb, lambda_temp,m_comb
 
 
@@ -604,19 +579,14 @@ class Spline_Ipp_with_waypoints:
         bca_bool: whether or not block coordinate ascent is running for multiple agents
         """
         #
-        # print(agent)
-        # print(bca_bool)
-        # print(v0)
 
         inv_K_uu,z_comb,lambda_all,m_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda,self.other_m)
 
 
         count = 0
         max_dist = self.dist_mult * np.linalg.norm(p0-pf)
-        print(max_dist)
         tf = max_dist / v_lower_limit
   
-        ##print"tf",tf)
 
         phi_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
         phi_dot_list_t = np.zeros((2 * (num_cont_points-3), num_samples, 2))
@@ -636,8 +606,6 @@ class Spline_Ipp_with_waypoints:
             else:
                 tmp_control_points[count + 2, :] = np.array([0, 1])
                 count += 1
-            # ##print"j",j)
-            # ##print"tmp_control_points",tmp_control_points)
 
             phi = self.spline_seg(tmp_control_points, 0, tf)
             phi_dot = self.spline_seg(tmp_control_points, 0, tf).derivative(1)
@@ -656,7 +624,6 @@ class Spline_Ipp_with_waypoints:
              
             integral, dist, spl,uncertainties,Ksu_all,norm_p_dot_all_int,p_dot_obj_all,means = self.spline_fun(x, p0,pf, num_cont_points,num_samples,t0,tf,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,v0,initial_heading,agent)
 
-            # ##print"spline",type(spl))
 
             funcs = {}
 
@@ -677,10 +644,8 @@ class Spline_Ipp_with_waypoints:
 
             pos = spl(t)
 
-            #        ###print"v",v)
 
             f = -integral
-            ####print"f",f)
 
             # first_angle = np.arctan2(x2_dot[0],x1_dot[0])
 
@@ -780,25 +745,11 @@ class Spline_Ipp_with_waypoints:
                         psi_jac[0, j] = -(1 / (1 + (x2_dot[i] / x1_dot[i]) ** 2)) * ((x1_dot[i] * phi_dot[1] - x2_dot[i] * phi_dot[0]) / (x1_dot[i] ** 2))
 
                     if i < num_samples - 1:
-                        # print([-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)) for k,ind in enumerate(z_comb)])
                         d_norm_p_dot_dc[0, j] = ((p - np.array([spl[i+1,0], spl[i+1,1]]))  @ (phi - phi_list_t[j][i+1]).T) / norm_p_dot_all_int[i]
 
                         # start = time()
                         dcjdK_su[:, j] = [self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (
                                     np.log(np.maximum(0.0,K_su[0][k]/self.p['sigma_f']))/self.p['length_scale'] + 1e-15) for k, ind in enumerate(z_comb)]
-                        # end = time()
-                        # print("new time:", end - start)
-                        # print("-K_su[0][k]/self.p['sigma_f'])",-K_su[0][0]/self.p['sigma_f'])
-                        #
-                        # print("TEST")
-                        # print("faster:",dcjdK_su[:, j])
-                        # start = time()
-                        # dcjdK_su[:, j] = [-self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (np.linalg.norm(spl[i] - ind)+1e-15) for k,ind in enumerate(z_comb)]
-                        # end = time()
-                        # print("old time:", end - start)
-                        # print()
-                        # print("slower",dcjdK_su[:, j])
-                        # print()
 
                 if i < num_samples - 1:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
@@ -851,32 +802,6 @@ class Spline_Ipp_with_waypoints:
         else:
             x0 = self.spline.c[2:-1, :].flatten()
         #
-        # def get_gradient_finite_diff(f, x, h):
-        #     # calculate gradient using finite differencing
-        #     print(x)
-        #     tmp = f(x)
-        #     grad = np.zeros((len(tmp),len(x)))
-        #     x = np.array(x)
-        #     fun_count = 0
-        #     for i in range(len(x)):
-        #         epsilon = np.zeros(len(x))
-        #         epsilon[i] = h
-        #         xi = x + epsilon
-        #         grad[:,i] = (f(xi) - f(x)) / h
-        #         fun_count += 2
-        #     return grad
-        #
-        # def temp(x):
-        #     xdict = {}
-        #     xdict["control points"] = x
-        #     funcs, fail = objfunc(xdict)
-        #     return np.array([funcs['obj']])
-
-        # xdict = {}
-        # xdict["control points"] = x0
-        # funcs,fail = objfunc(xdict)
-        # print(get_gradient_finite_diff(temp,x0,1e-6))
-        # sens(xdict,funcs)
 
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
         optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 3), varType="c", value=x0, lower=lb,
@@ -903,18 +828,17 @@ class Spline_Ipp_with_waypoints:
  
         # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 5
+        opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50
-        opt.options['derivative_test'] = 'first-order'
+        # opt.options['derivative_test'] = 'first-order'
 
         # opt.options['maxOuterIter'] = 100
         # opt.options['printOuterIters'] = 0
         # opt.options['stopCriteria'] = 0
 
         sol = opt(optProb, sens=sens)
-        print(sol)
 
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 3, 2)
 
@@ -934,15 +858,12 @@ class Spline_Ipp_with_waypoints:
 
         new_cp[0] = np.cos(initial_heading) * v0 * t[k + 1] / k + p0[0]
         new_cp[1] = np.sin(initial_heading) * v0 * t[k + 1] / k + p0[1]
-       ###print"new_cp", new_cp)
         control_points[1, :] = new_cp
         control_points[2:-1, :] = x_2
         control_points[-1:,:] = pf
         # tf = sol.xStar["tf"][0]
         spl = self.spline_seg(control_points, t0, tf)
 
-       ###print)
-       ###print"new control points", spl.c)
 
         #FIXME reset path planning stuff
         # self.other_agent_lambda = {}
@@ -995,8 +916,6 @@ def create_data_model(sampling_locations, num_vehicles, depot_indx, dist_mat_in=
     else:
         data['distance_matrix'] = distance_matrix(sampling_locations, sampling_locations)
     #     data['distance_matrix'] = distance_matrix(sampling_locations.real, sampling_locations.imag)
-    #     ##print"sampling_locations",sampling_locations)
-    #     ##print"distance matrix",data['distance_matrix'])
     data['num_vehicles'] = num_vehicles
     data['depot'] = depot_indx
     return data
@@ -1023,7 +942,6 @@ def get_vehicle_routes(sampling_locations, num_vehicles, depot_index, dist_mat_i
         # Convert from routing variable Index to distance matrix NodeIndex.
         from_node = manager.IndexToNode(from_index)
         to_node = manager.IndexToNode(to_index)
-        #         ##printdata['distance_matrix'][from_node][to_node])
         return data['distance_matrix'][from_node][to_node]
 
     transit_callback_index = routing.RegisterTransitCallback(distance_callback)
@@ -1046,7 +964,6 @@ def get_vehicle_routes(sampling_locations, num_vehicles, depot_index, dist_mat_i
 
     # Solve the problem.
     solution = routing.SolveWithParameters(search_parameters)
-    # print(routing.Start(0))
 
     return get_routes(data, manager, routing, solution)
 
@@ -1060,4 +977,3 @@ if __name__ == '__main__':
 
     #
     routes = get_vehicle_routes(waypoints, 2, 0)
-    print(routes)

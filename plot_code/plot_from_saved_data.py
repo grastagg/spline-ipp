@@ -198,7 +198,7 @@ def compute_averages(lawn_mower,greedy,spline,save_to_file,plot_mc_runs,file_lis
         outfile.close()
 
 
-def compute_averages_from_files(file_list,num_mc_runs,num_samples):
+def compute_averages_from_files(file_list,num_samples):
     for file in file_list:
         print("loading from:",file)
 
@@ -211,7 +211,7 @@ def compute_averages_from_files(file_list,num_mc_runs,num_samples):
                 for tmp_file in os.listdir(file + filename):
                     # print(tmp_file)
                     infile = open(file+filename+'/'+tmp_file, 'rb')
-                    data = pickle.load(infile)
+                    data = pickle.load(infile)[0:num_samples]
                     infile.close()
                     average += data
                     counts += 1
@@ -337,7 +337,7 @@ if __name__ == '__main__':
     # plot_from_file(file_list,labels=['spline_diff','spline_same','greedy_same','lawn_mower','greedy_diff'],out_folder='runs/LSE_plots')
 
 
-    file_list = ['runs/monte_carlo/50_samples_alpha=0.7_4_agents_large_area/spline/',
-                    'runs/monte_carlo/50_samples_alpha=0.7_4_agents_large_area/greedy/','runs/monte_carlo/50_samples_alpha=0.7_4_agents_large_area/lawn_mower/']
-    compute_averages_from_files(file_list,num_mc_runs = 100,num_samples = 50)
-    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha=0.7_4_agents_large_area/')
+    file_list = ['runs/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_waypoints/spline/',
+                    'runs/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_waypoints/greedy/','runs/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_waypoints/lawn_mower/']
+    compute_averages_from_files(file_list,num_samples = 100)
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/100_samples_alpha_0.7_4_agents_area_100_waypoints/')

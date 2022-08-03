@@ -317,7 +317,7 @@ def get_params():
     parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
 
     # INTS
-    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=70)
+    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=100)
 
 
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
@@ -396,7 +396,7 @@ def get_params():
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
-    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.35)
+    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=5.2)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
@@ -421,6 +421,7 @@ def get_params():
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1
@@ -641,16 +642,17 @@ def pretty_print_params(params):
     :param params: Input is the dictionary containing all the current parameters
     :return: No return since we are just writing to stdout
     '''
-    print("\nParameters:")
-    print("{:<50} {:<25}".format('Key:', 'Value:'))
-    for k, v in params.items():
-        if 'numpy' in str(type(v)) and not(params['print_whole_arrays']):
-            v = 'Numpy Array with shape: ' + str(v.shape)
-        if 'list' in str(type(v)) and len(v) > 0:
-            if 'numpy' in str(type(v[0])):
-                v = 'List has numpy array elements of shape: ' + str(v[0].shape)
-        print("{:<50} {:<25}".format(k, str(v)))
-    print()
+    with open(params['runs_dir'] + params['run_directory_name'] + "/params.txt",'w') as f:
+        f.write("\nParameters:")
+        f.write("{:<50} {:<25}".format('Key:', 'Value:'))
+        for k, v in params.items():
+            if 'numpy' in str(type(v)) and not(params['print_whole_arrays']):
+                v = 'Numpy Array with shape: ' + str(v.shape)
+            if 'list' in str(type(v)) and len(v) > 0:
+                if 'numpy' in str(type(v[0])):
+                    v = 'List has numpy array elements of shape: ' + str(v[0].shape)
+            f.write("{:<50} {:<25}".format(k, str(v)))
+            f.write('\n')
 
 
 def create_runs_dir(p):
