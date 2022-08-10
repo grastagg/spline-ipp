@@ -38,6 +38,7 @@ def get_rand_angle_radians():
 def make_directory_and_sub(dir):
     runs_list = ['/spline','/greedy','/lawn_mower']
     save_list = ['/f1','/percent_correct','/dist']
+    print(dir)
     try:
         os.mkdir(dir)
     except:

@@ -344,7 +344,7 @@ if __name__ == '__main__':
     compute_averages_from_files(file_list,num_samples = 50)
 
 
-    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/')
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/')
 
 
     # file_list = ['runs/monte_carlo/test_2/lawn_mower/',

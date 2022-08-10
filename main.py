@@ -502,34 +502,42 @@ if __name__ == '__main__':
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
     start_seed = 100
-    end_seed = 125
+    end_seed = 199
+
+    alpha_list = np.linspace(0,1,11)
+    print(alpha_list)
     
 
     random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
     # random_seed_list = [103]
     print(random_seed_list)
 
-    for i in range(len(random_seed_list)):
-        random_seed = int(random_seed_list[i])
-        # print(random_seed)
-        # p = get_params()
-        # p['random_seed'] = random_seed
-        # p['path_planner'] = 'lawn_mower'
-        # p = adjust_params(p)
-    
-        # main(p)
 
-        p = get_params()
-        p['random_seed'] = random_seed
-        p['path_planner'] = 'greedy'
-        p = adjust_params(p)
-        main(p)
+    for k in range(len(alpha_list)):
+        for i in range(len(random_seed_list)):
+            random_seed = int(random_seed_list[i])
+            print(random_seed)
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'lawn_mower'
+            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            p = adjust_params(p)
+        
+            main(p)
 
-        # p = get_params()
-        # p['random_seed'] = random_seed
-        # p['path_planner'] = 'spline_no_waypoints'
-        # p = adjust_params(p)
-        # main(p)
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'greedy'
+            p = adjust_params(p)
+            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            main(p)
+
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'spline_no_waypoints'
+            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            p = adjust_params(p)
+            main(p)
 
 
 
