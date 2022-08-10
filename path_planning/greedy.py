@@ -37,7 +37,7 @@ class greedy:
         if self.waypoint is None:
             self.waypoint = self.get_waypoint(sparse_model,p, other_waypoints)
 
-        elif self.get_distance(self.waypoint, current_pos) < 2.5:
+        elif self.get_distance(self.waypoint, current_pos) < 4:
             # print("reached waypoint")
             self.waypoint = self.get_waypoint(sparse_model,p, other_waypoints)
     

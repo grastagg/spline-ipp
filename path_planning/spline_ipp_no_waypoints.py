@@ -385,7 +385,7 @@ class Spline_Ipp_no_waypoints:
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
 
         #assume that there is half as many inducing points as sampling points
-        num_inducing_points = int(num_samples/5)
+        num_inducing_points = int(num_samples/3)
 
         tf = self.spline.t[-1]
 
@@ -851,7 +851,7 @@ class Spline_Ipp_no_waypoints:
  
         # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 5
+        opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50

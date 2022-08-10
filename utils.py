@@ -348,7 +348,7 @@ def get_params():
     # NEES Ints
     parser.add_argument('--nees_samples', type=int, help='Number of samples to be used for NEES metrics', default=-1)
     # NCI Ints
-    parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=-1)
+    parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=0)
     # Sparse Ints
     parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=1)
     # --------- MULTIPLEXING
@@ -378,7 +378,7 @@ def get_params():
 
     ##Grant Added these to make the ode solver run more frequenctly than when measurments are taken
     parser.add_argument('--time_step_ode', type=float, help='how frequently to run ode', default=0.01)
-    parser.add_argument('--time_step_measurment', type=float, help='how freqeuntly to take a measurment', default=0.5)
+    parser.add_argument('--time_step_measurment', type=float, help='how freqeuntly to take a measurment', default=1.0)
     parser.add_argument('--time_step_plot', type=float, help='how frequently to plot', default=0.1)
 
     ##plume parameters
@@ -396,16 +396,17 @@ def get_params():
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
-    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.35)
+    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=7.9)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/test/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/IAB_video/",type=str)
 
     #level set parameters
-    parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.5)
+    parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
 
-    parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=1.0)
+
+    parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.6)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
@@ -421,8 +422,8 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_gp_fixes')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
-    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
+    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=50)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1

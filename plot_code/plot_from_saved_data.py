@@ -337,7 +337,21 @@ if __name__ == '__main__':
     # plot_from_file(file_list,labels=['spline_diff','spline_same','greedy_same','lawn_mower','greedy_diff'],out_folder='runs/LSE_plots')
 
 
-    file_list = ['runs/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_gp_fixes/spline/',
-                    'runs/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_gp_fixes/greedy/','runs/monte_carlo/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_gp_fixes/lawn_mower/']
-    compute_averages_from_files(file_list,num_samples = 100)
-    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/100_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_gp_fixes/')
+    file_list = ['runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/spline/',
+                    'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/greedy/',
+                    'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
+
+    compute_averages_from_files(file_list,num_samples = 50)
+
+
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/')
+
+
+    # file_list = ['runs/monte_carlo/test_2/lawn_mower/',
+    #                 'runs/monte_carlo/test/lawn_mower/',
+    #                 'runs/monte_carlo/test_3/lawn_mower/']
+
+    # compute_averages_from_files(file_list,num_samples = 50)
+
+
+    # plot_from_file(file_list,labels=['old','new','newer'],out_folder='runs/LSE_plots/hyperparmeter_test/')

@@ -190,7 +190,7 @@ def main(p):
     dist_traveled = 0
 
     path_planning_time_list = []
-    for i in range(100):
+    for i in range(p['num_iterations']):
         ''' --- Interactive Plot Details --- '''
         if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
             plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
@@ -502,21 +502,22 @@ if __name__ == '__main__':
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
     start_seed = 100
-    end_seed = 199
+    end_seed = 125
+    
 
     random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
-    # random_seed_list = [102]
+    # random_seed_list = [103]
     print(random_seed_list)
 
     for i in range(len(random_seed_list)):
         random_seed = int(random_seed_list[i])
-        print(random_seed)
-        p = get_params()
-        p['random_seed'] = random_seed
-        p['path_planner'] = 'lawn_mower'
-        p = adjust_params(p)
+        # print(random_seed)
+        # p = get_params()
+        # p['random_seed'] = random_seed
+        # p['path_planner'] = 'lawn_mower'
+        # p = adjust_params(p)
     
-        main(p)
+        # main(p)
 
         p = get_params()
         p['random_seed'] = random_seed
@@ -524,11 +525,11 @@ if __name__ == '__main__':
         p = adjust_params(p)
         main(p)
 
-        p = get_params()
-        p['random_seed'] = random_seed
-        p['path_planner'] = 'spline_no_waypoints'
-        p = adjust_params(p)
-        main(p)
+        # p = get_params()
+        # p['random_seed'] = random_seed
+        # p['path_planner'] = 'spline_no_waypoints'
+        # p = adjust_params(p)
+        # main(p)
 
 
 
