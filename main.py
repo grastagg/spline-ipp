@@ -513,31 +513,35 @@ if __name__ == '__main__':
     print(random_seed_list)
 
 
-    for k in range(len(alpha_list)):
-        for i in range(len(random_seed_list)):
+    for i in range(len(random_seed_list)):
+        for k in range(len(alpha_list)):
             random_seed = int(random_seed_list[i])
             print(random_seed)
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'lawn_mower'
-            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-            p = adjust_params(p)
+            print(alpha_list[k])
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'lawn_mower'
+            # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
         
-            main(p)
+            # main(p)
+            if not (random_seed == 100 and alpha_list[k] == 0.0):
+                p = get_params()
+                p['random_seed'] = random_seed
+                p['path_planner'] = 'greedy'
+                p = adjust_params(p)
+                p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+                p['alpha'] = alpha_list[k]
+                main(p)
 
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'greedy'
-            p = adjust_params(p)
-            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-            main(p)
-
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'spline_no_waypoints'
-            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-            p = adjust_params(p)
-            main(p)
+                p = get_params()
+                p['random_seed'] = random_seed
+                p['path_planner'] = 'spline_no_waypoints'
+                p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+                p['alpha'] = alpha_list[k]
+                p = adjust_params(p)
+                main(p)
 
 
 
