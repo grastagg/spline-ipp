@@ -508,15 +508,15 @@ def get_params():
     parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--show_central_quiver", help="Whether or not to show central quiver plot only",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_animations", help="Whether or not to save error animations",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--after_first_time_step", help="Whether or not its the first time step",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--after_second_time_step", help="Whether or not its the second time step",
@@ -530,9 +530,9 @@ def get_params():
     parser.add_argument("--stdout_to_file", help="Whether or not we should write all stdout to a file instead",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--PID", help="Whether or not we should move towards goal states",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--murphy_semi", help="Whether or not to use the semi-param model from murphy text book",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--turn_off_B", help="Whether or not to turn off the B term, murphy_semi must be True",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--use_cholesky", help="Whether or not to do cholesky decomposition instead of inversion",
@@ -540,9 +540,9 @@ def get_params():
     parser.add_argument("--asserts", help="Whether or not to have asserts on (more computation)",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--pass_dhif_later", help="Whether or not to pass dhif message after semi calc",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--overwrite_tune_data", help="Whether or not to over-write tune data",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
@@ -554,7 +554,7 @@ def get_params():
     parser.add_argument("--greedy_path_planning", help="Whether or not to use uncertainty greedy path planning alg",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--random_path_planning", help="Whether or not to use random choices",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
@@ -562,11 +562,11 @@ def get_params():
     parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--torch_opt", help="Whether or not to use the pytorch parameter optimization for semi-SGPR",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--re_cluster_next", help="Whether or not to do sparse re-cluster next time step",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--save_to_t_board", help="Whether or not to save to tensor board",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True,  type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--consistency_stuff", help="Whether or not to do consistency calcs",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",

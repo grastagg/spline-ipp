@@ -526,22 +526,23 @@ if __name__ == '__main__':
             # p = adjust_params(p)
         
             # main(p)
-            if not (random_seed == 100 and alpha_list[k] == 0.0):
-                p = get_params()
-                p['random_seed'] = random_seed
-                p['path_planner'] = 'greedy'
-                p = adjust_params(p)
-                p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-                p['alpha'] = alpha_list[k]
-                main(p)
+            # if not (random_seed == 100 and alpha_list[k] == 0.0):
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'greedy'
+            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            p['alpha'] = alpha_list[k]
+            p = adjust_params(p)
+            main(p)
 
-                p = get_params()
-                p['random_seed'] = random_seed
-                p['path_planner'] = 'spline_no_waypoints'
-                p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-                p['alpha'] = alpha_list[k]
-                p = adjust_params(p)
-                main(p)
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'spline_no_waypoints'
+            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            p['alpha'] = alpha_list[k]
+            p = adjust_params(p)
+            print("alpha",p['alpha'])
+            main(p)
 
 
 

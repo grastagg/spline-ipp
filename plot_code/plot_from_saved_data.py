@@ -8,6 +8,8 @@ import matplotlib.pyplot as plt
 
 import os
 
+# from ..main import main
+
 
 
 def plot_level_set_error(percent_correct_list,labels_list,file,title,xlable,ylable):
@@ -205,7 +207,7 @@ def compute_averages_from_files(file_list,num_samples):
         # for i in range(num_mc_runs):
         for filename in os.listdir(file):
             if os.path.isdir(file + filename):
-                # print(filename)
+                print(filename)
                 average = np.zeros(num_samples)
                 counts = 0
                 for tmp_file in os.listdir(file + filename):
@@ -347,11 +349,25 @@ if __name__ == '__main__':
    # plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/')
 
 
-    file_list = ['runs/monte_carlo/alpha_test/0.0/spline/',
-                    'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/spline/']#,
-                    # 'runs/monte_carlo/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
+    # file_list = ['runs/monte_carlo/alpha_test/0.0/spline/',
+    #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/spline/']#,
+    #                 # 'runs/monte_carlo/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
 
+    # compute_averages_from_files(file_list,num_samples = 50)
+
+
+    # plot_from_file(file_list,labels=['alpha=0.0','alpha=0.7','lawn_mower'],out_folder='runs/LSE_plots/alpha_test/')
+
+
+    file_list = []
+    labels = []
+    main_dir = 'runs/monte_carlo/alpha_test/'
+    for file in os.listdir(main_dir):
+        print(file)
+        file_list.append(main_dir + file + '/spline/')
+        labels.append(file)
+
+    print(file_list)
     compute_averages_from_files(file_list,num_samples = 50)
-
-
-    plot_from_file(file_list,labels=['alpha=0.0','alpha=0.7','lawn_mower'],out_folder='runs/LSE_plots/alpha_test/')
+    plot_from_file(file_list,labels,out_folder='runs/LSE_plots/alpha_test/')
+    
