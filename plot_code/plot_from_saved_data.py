@@ -365,7 +365,10 @@ if __name__ == '__main__':
     for file in os.listdir(main_dir):
         print(file)
         file_list.append(main_dir + file + '/spline/')
-        labels.append(file)
+        labels.append('spline' + file)
+        # file_list.append(main_dir + file + '/greedy/')
+        # labels.append('greedy' + file)
+
 
     print(file_list)
     compute_averages_from_files(file_list,num_samples = 50)
