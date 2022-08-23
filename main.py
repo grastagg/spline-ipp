@@ -503,13 +503,15 @@ if __name__ == '__main__':
     '''
     start_seed = 100
     end_seed = 199
-
-    alpha_list = np.linspace(0,1,11)
+    start_alpha = 0.7
+    end_alpha = 0.7
+    alpha_resolution = 1
+    alpha_list = np.linspace(start_alpha,end_alpha,alpha_resolution)
     print(alpha_list)
     
 
-    random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
-    # random_seed_list = [103]
+    # random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
+    random_seed_list = [103]
     print(random_seed_list)
 
 
@@ -524,9 +526,8 @@ if __name__ == '__main__':
             # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
             # p['alpha'] = alpha_list[k]
             # p = adjust_params(p)
-        
             # main(p)
-            # if not (random_seed == 100 and alpha_list[k] == 0.0):
+            
             p = get_params()
             p['random_seed'] = random_seed
             p['path_planner'] = 'greedy'
@@ -535,14 +536,14 @@ if __name__ == '__main__':
             p = adjust_params(p)
             main(p)
 
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'spline_no_waypoints'
-            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-            p['alpha'] = alpha_list[k]
-            p = adjust_params(p)
-            print("alpha",p['alpha'])
-            main(p)
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'spline_no_waypoints'
+            # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
+            # print("alpha",p['alpha'])
+            # main(p)
 
 
 

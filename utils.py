@@ -322,7 +322,7 @@ def get_params():
 
 
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=50) #20
+    parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=100) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
@@ -399,7 +399,7 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=7.9)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/IAB_video/",type=str)
 
@@ -407,7 +407,7 @@ def get_params():
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
 
 
-    parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.6)
+    parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.1)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
@@ -421,7 +421,7 @@ def get_params():
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
-                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=50)

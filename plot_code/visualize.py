@@ -381,13 +381,15 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = F
 
 def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
     num_points = 20
+    
+    plt.scatter(0,0,color = 'pink' , label = 'L')
+    plt.legend()
     [X, Y] = get_spaced_X_Y(p)
     fig,ax = plt.subplots()
     ax.set_aspect('equal', adjustable='box')
     plt_level_sets = np.array(level_set.level_set).reshape((p['n_2'], p['n_2']))
     c = plt.pcolormesh(X, Y, plt_level_sets,vmin=0,vmax=1,cmap="PiYG")
-
-    plt.colorbar(c)
+    # plt.colorbar(c)
 
     colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
