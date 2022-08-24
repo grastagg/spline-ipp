@@ -227,7 +227,7 @@ def main(p):
 
             if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
                 file = p['plot_path_planner_dir'] + str(
-                    plot_index) + ".png"
+                    plot_index) + ".eps"
                 time_steps_since_last_plot = 0
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
                     # plot_path_planning(sparse_models[0], agents, p, file, i, path_planner)
@@ -503,9 +503,11 @@ if __name__ == '__main__':
     '''
     start_seed = 100
     end_seed = 199
-
-    alpha_list = np.linspace(0,1,11)
-    print(alpha_list)
+    start_alpha = 0.7
+    end_alpha = 0.7
+    alpha_resolution = 1
+    alpha_list = np.linspace(start_alpha,end_alpha,alpha_resolution)
+    print("alpha_list", alpha_list)
     
 
     random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
@@ -527,13 +529,13 @@ if __name__ == '__main__':
         
             # main(p)
             # if not (random_seed == 100 and alpha_list[k] == 0.0):
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'greedy'
-            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-            p['alpha'] = alpha_list[k]
-            p = adjust_params(p)
-            main(p)
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'greedy'
+            # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
+            # main(p)
 
             p = get_params()
             p['random_seed'] = random_seed
