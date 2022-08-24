@@ -1,4 +1,3 @@
-from cProfile import label
 import math
 import time
 import matplotlib
@@ -382,17 +381,13 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = F
 
 def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
     num_points = 20
-    
     [X, Y] = get_spaced_X_Y(p)
     fig,ax = plt.subplots()
     ax.set_aspect('equal', adjustable='box')
-    plt.scatter(0,0,color = 'blue' , label = 'L',marker='s')
-    plt.scatter(0,0,color = 'red',label = 'H',marker='s')
-    plt.legend(facecolor='white', framealpha=1,frameon=True)
     plt_level_sets = np.array(level_set.level_set).reshape((p['n_2'], p['n_2']))
-    c = plt.pcolormesh(X, Y, plt_level_sets,vmin=0,vmax=1,cmap="bwr")
-    # c = plt.contour(X, Y, plt_level_sets,vmin=0,vmax=1,cmap="PiYG")
-    # plt.colorbar(c)
+    c = plt.pcolormesh(X, Y, plt_level_sets,vmin=0,vmax=1,cmap="PiYG")
+
+    plt.colorbar(c)
 
     colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
@@ -416,25 +411,23 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
             # plt.plot(np.array(path_planners[k].waypoints)[:, 0], np.array(path_planners[k].waypoints)[:, 1], c=colors[k])
 
 
-    # handle = []
-    # for j in range(len(agents)):
-    #     x = p['y_0'][2*j]
-    #     y = p['y_0'][2*j + 1]
-    #     circle = Circle((x,y),radius = 1,fill = False,color = colors[j])
-    #     handle.append(circle)
-    #     ax.add_patch(circle)
+    handle = []
+    for j in range(len(agents)):
+        x = p['y_0'][2*j]
+        y = p['y_0'][2*j + 1]
+        circle = Circle((x,y),radius = 1,fill = False,color = colors[j])
+        handle.append(circle)
+        ax.add_patch(circle)
 
-    #     h = p['y_0'][len(p['y_0']) - p['num_part'] + j]
-    #     x_end = x + 2 * np.cos(h)
-    #     y_end = y + 2 * np.sin(h)
-    #     line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=colors[j])
-    #     ax.add_patch(line)
-    #     handle.append(line)
-    #     if p['lawn_mower'] or p['greedy']:
-    #         plt.scatter(path_planners[j].waypoint[0], path_planners[j].waypoint[1],zorder=1000,color = colors[j])
-    plt.xlabel("East (m)")
-    plt.ylabel("North (m)")
-    plt.title("Level Set Estimation")
+        h = p['y_0'][len(p['y_0']) - p['num_part'] + j]
+        x_end = x + 2 * np.cos(h)
+        y_end = y + 2 * np.sin(h)
+        line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=colors[j])
+        ax.add_patch(line)
+        handle.append(line)
+        if p['lawn_mower'] or p['greedy']:
+            plt.scatter(path_planners[j].waypoint[0], path_planners[j].waypoint[1],zorder=1000,color = colors[j])
+
     plt.savefig(file)
     plt.clf()
     plt.cla()
