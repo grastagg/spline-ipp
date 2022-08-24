@@ -227,7 +227,7 @@ def main(p):
 
             if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
                 file = p['plot_path_planner_dir'] + str(
-                    plot_index) + ".png"
+                    plot_index) + ".eps"
                 time_steps_since_last_plot = 0
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
                     # plot_path_planning(sparse_models[0], agents, p, file, i, path_planner)

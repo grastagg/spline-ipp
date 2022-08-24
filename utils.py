@@ -322,7 +322,7 @@ def get_params():
 
 
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=10) #20
+    parser.add_argument('--n_2', type=int, help='??', default=100) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=100) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
     parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
