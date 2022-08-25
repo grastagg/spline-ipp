@@ -243,6 +243,7 @@ def plot_from_file(file_list,labels, out_folder):
         filename = file + '/dist_ave'
         infile = open(filename, 'rb')
         dist = pickle.load(infile)
+        print(file)
         print("dist",dist[-1])
         infile.close()
         
