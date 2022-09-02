@@ -225,9 +225,9 @@ def main(p):
                 previous_r = r
 
 
-            if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
-                file = p['plot_path_planner_dir'] + str(
-                    plot_index) + ".png"
+            # if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
+            if i == p['num_iterations'] - 1 and p['plot_path_planner_live']:
+                file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".eps"
                 time_steps_since_last_plot = 0
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
                     # plot_path_planning(sparse_models[0], agents, p, file, i, path_planner)
@@ -503,8 +503,10 @@ if __name__ == '__main__':
     '''
     start_seed = 100
     end_seed = 199
-
-    alpha_list = np.linspace(0,1,11)
+    start_alpha = 0.7
+    end_alpha = 0.7
+    num_alpha = 1
+    alpha_list = np.linspace(start_alpha,end_alpha,num_alpha)
     print(alpha_list)
     
 
@@ -527,18 +529,18 @@ if __name__ == '__main__':
         
             # main(p)
             # if not (random_seed == 100 and alpha_list[k] == 0.0):
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'greedy'
-            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-            p['alpha'] = alpha_list[k]
-            p = adjust_params(p)
-            main(p)
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'greedy'
+            # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
+            # main(p)
 
             p = get_params()
             p['random_seed'] = random_seed
             p['path_planner'] = 'spline_no_waypoints'
-            p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
             print("alpha",p['alpha'])
