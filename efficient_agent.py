@@ -135,6 +135,8 @@ class Efficient_Agent:
         self.ode_position = []
         self.ode_heading = []
 
+        self.past_path = []
+
     def parametric_nci(self):
         r_truth = self.p['a_r'].reshape(self.p['a_r'].shape[0], 1)
         i_truth = self.p['a_i'].reshape(self.p['a_i'].shape[0], 1)

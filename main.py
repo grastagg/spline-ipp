@@ -223,10 +223,12 @@ def main(p):
                 path_planning_time_list.append(path_planning_time)
                 dist_traveled += get_total_dist_traveled(previous_r,r,p)
                 previous_r = r
+                for g,agent in enumerate(agents):
+                    agent.past_path.append(r[2*g:2*g+2])
 
 
             # if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
-            if i == p['num_iterations'] - 1 and p['plot_path_planner_live']:
+            if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
                 file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".eps"
                 time_steps_since_last_plot = 0
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
@@ -239,6 +241,7 @@ def main(p):
 
         ''' Update all agent positions and path planning info '''
         agents = update_agents_path_planning(agents, r, z, theta, p)
+
 
         ''' Save off measurements/calculations '''
         all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)

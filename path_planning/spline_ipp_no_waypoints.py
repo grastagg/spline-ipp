@@ -33,8 +33,9 @@ class Spline_Ipp_no_waypoints:
         self.num_cont_points = self.p['num_control_points']
 
         #lower and upper bounds for position of control points
-        self.lb = -10
-        self.ub = self.p['boundary'] + 10
+        boundary_buffer = 5
+        self.lb = -boundary_buffer
+        self.ub = self.p['boundary'] + boundary_buffer
 
 
         #uppder and lower turn rate limits
