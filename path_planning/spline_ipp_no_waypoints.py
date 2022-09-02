@@ -23,7 +23,7 @@ from time import time
 
 class Spline_Ipp_no_waypoints:
     def __init__(self,P,i):
-        #parameters of decentralized spgr
+        #parameters of decentralize0 spgr
         self.p = P
 
         #index of path planner to know which agent it corresponds to
@@ -33,7 +33,7 @@ class Spline_Ipp_no_waypoints:
         self.num_cont_points = self.p['num_control_points']
 
         #lower and upper bounds for position of control points
-        boundary_buffer = 5
+        boundary_buffer = 10
         self.lb = -boundary_buffer
         self.ub = self.p['boundary'] + boundary_buffer
 

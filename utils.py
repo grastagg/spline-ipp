@@ -388,7 +388,7 @@ def get_params():
     parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=6)
 
     #spline path planning parameters
-    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=6.0)
+    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5.0)
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=5.0)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10.0)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.7)
@@ -410,7 +410,7 @@ def get_params():
     parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.6)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
-    parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
+    parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=30)
     
     #path planning 
     parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy

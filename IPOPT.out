@@ -14,7 +14,7 @@ List of user-set options:
 This is Ipopt version 3.14.5, running with linear solver MUMPS 5.2.1.
 
 Number of nonzeros in equality constraint Jacobian...:        0
-Number of nonzeros in inequality constraint Jacobian.:      800
+Number of nonzeros in inequality constraint Jacobian.:     1200
 Number of nonzeros in Lagrangian Hessian.............:        0
 
 Total number of variables............................:       10
@@ -22,73 +22,15 @@ Total number of variables............................:       10
                 variables with lower and upper bounds:       10
                      variables with only upper bounds:        0
 Total number of equality constraints.................:        0
-Total number of inequality constraints...............:       80
+Total number of inequality constraints...............:      120
         inequality constraints with only lower bounds:        0
-   inequality constraints with lower and upper bounds:       80
+   inequality constraints with lower and upper bounds:      120
         inequality constraints with only upper bounds:        0
 
 iter    objective    inf_pr   inf_du lg(mu)  ||d||  lg(rg) alpha_du alpha_pr  ls
-   0 -1.6923237e+02 3.69e-01 4.46e+00   0.0 0.00e+00    -  0.00e+00 0.00e+00   0
-   1 -1.7034742e+02 3.65e-01 5.52e+00  -5.2 3.66e+00    -  1.41e-01 2.21e-02f  1
-   2 -1.9018474e+02 3.10e-01 4.69e+00  -0.2 1.94e+01    -  1.19e-01 1.20e-01f  1
-   3 -2.5531667e+02 1.82e-02 8.56e+01  -0.2 1.36e+01    -  2.72e-01 8.61e-01f  1
-   4 -2.6608568e+02 0.00e+00 7.14e+01  -5.4 3.55e+00    -  2.59e-01 9.90e-01f  1
-   5 -2.8192142e+02 2.70e-02 5.84e+04   0.3 1.65e+01    -  5.97e-01 4.34e-01f  1
-   6 -2.7085603e+02 0.00e+00 2.07e+06   1.0 3.14e+01    -  1.00e+00 2.62e-01f  1
-   7 -2.7618774e+02 0.00e+00 1.15e+04   0.9 4.04e+00    -  1.00e+00 9.98e-01h  1
-   8 -2.7957382e+02 0.00e+00 9.81e-02   0.3 1.46e+00    -  1.00e+00 1.00e+00f  1
-   9 -2.8770625e+02 0.00e+00 4.76e+03  -0.3 4.13e+00    -  1.00e+00 1.00e+00f  1
-iter    objective    inf_pr   inf_du lg(mu)  ||d||  lg(rg) alpha_du alpha_pr  ls
-  10 -2.9129271e+02 0.00e+00 1.08e-01  -0.9 4.11e+00    -  1.00e+00 1.00e+00f  1
-  11 -2.9341919e+02 5.04e-04 4.72e+05  -3.0 4.97e+00    -  7.16e-01 7.97e-01f  1
-  12 -2.9399608e+02 2.52e-03 1.79e+04  -1.7 3.77e+00    -  1.00e+00 8.58e-01f  1
-  13 -2.9355425e+02 0.00e+00 3.39e-02  -1.1 3.46e+00    -  1.00e+00 1.00e+00f  1
-  14 -2.9359763e+02 0.00e+00 1.00e-02  -1.2 2.01e+00    -  1.00e+00 1.00e+00h  1
-  15 -2.9400519e+02 3.66e-05 2.30e+05  -1.9 2.86e+00    -  9.17e-01 1.00e+00h  1
-  16 -2.9419537e+02 1.30e-04 1.20e+04  -2.6 5.41e+00    -  1.00e+00 9.78e-01f  1
-  17 -2.9425736e+02 0.00e+00 3.13e-03  -2.8 6.74e+00    -  1.00e+00 1.00e+00h  1
-  18 -2.9427467e+02 7.07e-03 9.75e+01  -2.8 5.82e+00    -  1.00e+00 9.69e-01h  1
-  19 -2.9428010e+02 1.01e-05 2.78e-03  -3.0 4.40e+00    -  1.00e+00 1.00e+00h  1
-iter    objective    inf_pr   inf_du lg(mu)  ||d||  lg(rg) alpha_du alpha_pr  ls
-  20 -2.9428348e+02 1.10e-04 1.34e+02  -3.5 1.32e+00    -  1.00e+00 9.96e-01h  1
-  21 -2.9428396e+02 0.00e+00 5.63e-04  -3.7 1.94e+00    -  1.00e+00 1.00e+00h  1
-  22 -2.9428519e+02 3.16e-03 1.22e+03  -4.0 2.87e+00    -  6.94e-01 1.00e+00h  1
-  23 -2.9428453e+02 0.00e+00 3.41e-04  -3.7 1.33e+00    -  1.00e+00 1.00e+00h  1
-  24 -2.9428517e+02 3.80e-05 1.05e+02  -4.1 5.84e-01    -  1.00e+00 9.86e-01h  1
-  25 -2.9428545e+02 0.00e+00 8.54e-04  -4.5 1.92e+00    -  1.00e+00 1.00e+00h  1
-  26 -2.9428561e+02 3.38e-07 1.23e+01  -4.8 4.18e-01    -  9.83e-01 1.00e+00h  1
-  27 -2.9428567e+02 8.27e-05 5.66e+01  -5.6 6.34e-01    -  1.00e+00 9.17e-01h  1
-  28 -2.9428568e+02 7.58e-05 9.66e-05  -6.7 9.31e-01    -  1.00e+00 1.00e+00h  1
-  29 -2.9428569e+02 2.22e-05 1.49e-04  -7.1 2.85e-01    -  1.00e+00 1.00e+00h  1
-iter    objective    inf_pr   inf_du lg(mu)  ||d||  lg(rg) alpha_du alpha_pr  ls
-  30 -2.9428569e+02 7.34e-05 1.15e-04  -7.4 3.55e-01    -  1.00e+00 1.00e+00h  1
-  31 -2.9428569e+02 1.70e-05 3.82e-05  -8.4 9.98e-02    -  1.00e+00 1.00e+00h  1
-  32 -2.9428568e+02 1.07e-06 3.24e-06 -10.4 2.81e-02    -  1.00e+00 1.00e+00h  1
-  33 -2.9428568e+02 1.54e-10 3.74e-06 -11.0 1.25e-03    -  1.00e+00 1.00e+00h  1
-  34 -2.9428568e+02 5.03e-09 6.43e-06 -11.0 3.76e-03    -  1.00e+00 1.00e+00h  1
-  35 -2.9428568e+02 0.00e+00 9.21e-07 -11.0 3.89e-03    -  1.00e+00 1.00e+00H  1
-  36 -2.9428568e+02 0.00e+00 1.35e-06 -11.0 9.64e-04    -  1.00e+00 1.00e+00H  1
-  37 -2.9428568e+02 2.71e-11 2.94e-08 -11.0 4.53e-04    -  1.00e+00 1.00e+00h  1
-  38 -2.9428568e+02 0.00e+00 2.52e-10 -11.0 5.86e-06    -  1.00e+00 1.00e+00h  1
-
-Number of Iterations....: 38
-
-                                   (scaled)                 (unscaled)
-Objective...............:  -2.9428568392400359e+02   -2.9428568392400359e+02
-Dual infeasibility......:   2.5228784946013644e-10    2.5228784946013644e-10
-Constraint violation....:   0.0000000000000000e+00    0.0000000000000000e+00
-Variable bound violation:   0.0000000000000000e+00    0.0000000000000000e+00
-Complementarity.........:   1.0000000000000003e-11    1.0000000000000003e-11
-Overall NLP error.......:   2.5228784946013644e-10    2.5228784946013644e-10
-
-
-Number of objective function evaluations             = 41
-Number of objective gradient evaluations             = 39
-Number of equality constraint evaluations            = 0
-Number of inequality constraint evaluations          = 41
-Number of equality constraint Jacobian evaluations   = 0
-Number of inequality constraint Jacobian evaluations = 39
-Number of Lagrangian Hessian evaluations             = 0
-Total seconds in IPOPT                               = 0.995
-
-EXIT: Optimal Solution Found.
+   0  1.4897656e+03 2.36e-01 1.86e+01   0.0 0.00e+00    -  0.00e+00 0.00e+00   0
+   1  1.4688558e+03 2.27e-01 1.87e+01  -1.4 1.70e+01    -  9.97e-02 2.86e-02f  1
+   2  1.4420829e+03 2.17e-01 1.89e+01  -1.4 1.77e+01    -  1.23e-01 3.90e-02f  1
+   3  1.1315498e+03 7.75e-02 2.74e+02  -0.8 1.80e+01    -  5.93e-02 4.33e-01f  1
+   4  1.0155376e+03 6.57e-02 2.30e+02  -1.0 1.65e+01    -  1.44e-01 1.52e-01f  1
+   5  6.3558081e+02 7.62e-02 1.51e+02   0.2 2.47e+01    -  1.45e-01 4.42e-01f  1
