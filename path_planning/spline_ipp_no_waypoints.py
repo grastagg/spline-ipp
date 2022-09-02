@@ -838,7 +838,7 @@ class Spline_Ipp_no_waypoints:
         # optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
         optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
         optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
-        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=self.p["boundary"], scale= 1.0/self.p['boundary'])
+        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0-2, upper=self.p["boundary"]+2, scale= 1.0/self.p['boundary'])
 
         # optProb.addConGroup("final_angle", 1, lower=-max_angle, upper=max_angle)
 
