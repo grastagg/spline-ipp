@@ -14,11 +14,11 @@ class BCA_no_waypoints:
             if spline_path_plan.path_planner_t0 >= spline_path_plan.replan_time:
                 self.replan_trigger = True
 
-    def compute_control_from_splines(self):
+    def compute_control_from_splines(self,agents):
         theta_in = np.zeros(self.p["num_part"])
         velocity_in = np.ones(self.p["num_part"])
         for g, spline_path_plan in enumerate(self.path_planners):
-            theta_in[g], velocity_in[g] = spline_path_plan.get_u()
+            theta_in[g], velocity_in[g] = spline_path_plan.get_u(agents[g])
 
         return theta_in,velocity_in
 
@@ -53,12 +53,12 @@ class BCA_no_waypoints:
 
         if self.replan_trigger:
             self.update_spline_paths(sparse_models,agents)
-            theta_in, velocity_in = self.compute_control_from_splines()
+            theta_in, velocity_in = self.compute_control_from_splines(agents)
             # reset agents future lambdas
             self.reset_future_lambdas()
             self.replan_trigger = False
         else:
-            theta_in,velocity_in = self.compute_control_from_splines()
+            theta_in,velocity_in = self.compute_control_from_splines(agents)
         self.update_replan_trigger()
 
         return theta_in,velocity_in

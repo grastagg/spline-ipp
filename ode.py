@@ -72,24 +72,27 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
     # y[0, :] = y0
 
     case = myfuncs(particle_ode, fargs=[N, theta_d,velocity_in, K, boundary, p])
+    case_jac = myfuncs(particle_jac, fargs=[N, theta_d,velocity_in, K, boundary, p])
 
-    return actual_ode(case, y0, t0, t)
+    return actual_ode(case, case_jac, y0, t0, t)
 
 
-def actual_ode( case, y0, t0, t ):
+def actual_ode( case, case_jac, y0, t0, t ):
     # print("Y0",y0)
     # print("t0",t0)
-    solver = integrate.ode(case.f)
-
+    solver = integrate.ode(case.f, case_jac.f)
+    solver.set_integrator('lsoda',atol = 1e-1,rtol = 1e-1)
     solver.set_initial_value(y0, [t0])
+
 
     t_, y_ = [], []
     t_.append(t0)
     y_.append(y0)
     for i in range(1, t.size):  # we start at index 1 because we already input the initial value of y0 at index 0
         solver.integrate(t[i])
-        y_.append(solver.y)
-        t_.append(solver.t)
+        if solver.successful():
+            y_.append(solver.y)
+            t_.append(solver.t)
 
     y = np.asarray(y_)
     t = np.asarray(t_)
@@ -157,6 +160,16 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
         tmp_dot[tmp_dot > p['max_turn_rate']] = p['max_turn_rate']
         tmp_dot[tmp_dot < -p['max_turn_rate']] = -p['max_turn_rate']
     return y_dot
+
+def particle_jac( t, y, N, theta_d, velocity_in, K, boundary, p ):
+    theta = y[2]
+    jac = np.zeros((len(y),len(y)))
+    for i in range(N):
+        jac[3*i,3*i+2] = -velocity_in[i] * np.sin(y[3 * i + 2])
+        jac[3*i + 1,3*i+2] = velocity_in[i] * np.cos(y[3 * i + 2])
+    # print(jac)
+    return jac
+
 
 # ------ REPLACES GET BETA ------
 def get_beta_wrapper(r, boundary, p, flatten=True):

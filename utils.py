@@ -117,7 +117,7 @@ def adjust_params(p):
             raise Exception("Num Spatial Dims is not set to valid value")
     ##FIXME this is for not random starts
     else:
-        p['r_0'] = 2*np.ones(p['num_spatial_dims'] * p['num_part'])
+        p['r_0'] = 2 * np.ones(p['num_spatial_dims'] * p['num_part'])
         # p['r_0'][0] = 4
         p['theta_d'] = 1*np.ones(p['num_part'])
 
@@ -332,7 +332,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
@@ -399,9 +399,9 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/new_path_images/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/alpha_test/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -409,8 +409,8 @@ def get_params():
 
     parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.6)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
-    parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=7)
-    parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=30)
+    parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=9)
+    parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
     
     #path planning 
     parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
@@ -423,7 +423,7 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/new_2_agents_for_paper')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/alpha_test')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=50)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01

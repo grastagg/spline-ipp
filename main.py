@@ -185,6 +185,7 @@ def main(p):
 
     MSE_plot = []
     previous_r = []
+    previous_y0 = []
    
     dist_list = []
     dist_traveled = 0
@@ -211,6 +212,7 @@ def main(p):
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
                 time_steps_since_last_measurment = num_steps_between_measurments
                 previous_r = r
+                previous_y0 = p['y_0']
             else:
                 time_steps_since_last_measurment += 1
                 time_steps_since_last_plot += 1
@@ -222,7 +224,11 @@ def main(p):
                 p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
                 path_planning_time_list.append(path_planning_time)
                 dist_traveled += get_total_dist_traveled(previous_r,r,p)
+                if np.isnan(p['y_0']).any():
+                    p['y_0'] = previous_y0
+                # print(r)
                 previous_r = r
+                previous_y0 = p['y_0']
                 for g,agent in enumerate(agents):
                     agent.past_path.append(r[2*g:2*g+2])
 
@@ -236,7 +242,10 @@ def main(p):
                     # plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners,plot_plume=True)
 
                 plot_index += 1
-        
+            ''' Update all agent positions and path planning info '''
+            agents = update_agents_path_planning(agents, r, z, theta, p)
+
+
         dist_list.append(dist_traveled)
 
         ''' Update all agent positions and path planning info '''
@@ -504,12 +513,13 @@ if __name__ == '__main__':
         Gather the parameters i.e. get them from argparse
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
-    start_seed = 100
+    start_seed = 165
     end_seed = 199
-    start_alpha = 0.7
-    end_alpha = 0.7
-    num_alpha = 1
-    alpha_list = np.linspace(start_alpha,end_alpha,num_alpha)
+    # start_alpha = 0
+    # end_alpha = 1
+    # num_alpha = 11
+    # alpha_list = np.linspace(start_alpha,end_alpha,num_alpha)
+    alpha_list = [0.9]
     print(alpha_list)
     
 
@@ -531,19 +541,18 @@ if __name__ == '__main__':
             # p = adjust_params(p)
         
             # main(p)
-            # if not (random_seed == 100 and alpha_list[k] == 0.0):
-            # p = get_params()
-            # p['random_seed'] = random_seed
-            # p['path_planner'] = 'greedy'
-            # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
-            # p['alpha'] = alpha_list[k]
-            # p = adjust_params(p)
-            # main(p)
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'greedy'
+            p['run_directory_name'] = 'monte_carlo/alpha_test_new_4_agents/' + str(alpha_list[k]) 
+            p['alpha'] = alpha_list[k]
+            p = adjust_params(p)
+            main(p)
 
             p = get_params()
             p['random_seed'] = random_seed
             p['path_planner'] = 'spline_no_waypoints'
-            # p['run_directory_name'] = 'monte_carlo/alpha_test/' + str(alpha_list[k]) 
+            p['run_directory_name'] = 'monte_carlo/alpha_test_new_4_agents/' + str(alpha_list[k]) 
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
             print("alpha",p['alpha'])

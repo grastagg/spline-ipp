@@ -109,7 +109,7 @@ class Spline_Ipp_no_waypoints:
         self.other_m[agent_id] = other_m
 
 
-    def get_u(self):
+    def get_u(self,agent):
         """
         This function returns the commanded velocity and turn rate to follow the spline path at the current time
 
@@ -117,25 +117,37 @@ class Spline_Ipp_no_waypoints:
         self.path_planner_t0: Keeps track of the time since the trajectory was planned to know where the vehicle is on the spline
         self.spline: The planned trajectory
         """
+        if np.any(agent.current_position < 0):
+            K = 100
+            theta_d = np.arctan2(self.p['boundary']/2 - agent.current_position[1] ,self.p['boundary']/2 - agent.current_position[0] )
+            u = K * (theta_d - agent.current_heading)
+            v = self.p['nominal_speed']
+        elif np.any(agent.current_position > self.p['boundary']):
+            K = 10
+            # theta_d = np.arctan2(agent.current_position[1] - self.p['boundary'] ,agent.current_position[0] - self.p['boundary'] )
+            theta_d = np.arctan2(self.p['boundary']/2 - agent.current_position[1] ,self.p['boundary']/2 - agent.current_position[0] )
+            u = K * (theta_d - agent.current_heading)
+            v = self.p['nominal_speed']
 
-        #find the first derivative of the spline for the differentailly flat model
-        out_d1 = self.spline.derivative(1)(self.path_planner_t0)
-        #find the second derivative of the spline
-        out_d2 = self.spline.derivative(2)(self.path_planner_t0)
+        else:
+            #find the first derivative of the spline for the differentailly flat model
+            out_d1 = self.spline.derivative(1)(self.path_planner_t0)
+            #find the second derivative of the spline
+            out_d2 = self.spline.derivative(2)(self.path_planner_t0)
 
-        #pick out the x and y components of the first and second derivative of the spine
-        x1_dot = out_d1[0]
-        x2_dot = out_d1[1]
-        x1_ddot = out_d2[0]
-        x2_ddot = out_d2[1]
+            #pick out the x and y components of the first and second derivative of the spine
+            x1_dot = out_d1[0]
+            x2_dot = out_d1[1]
+            x1_ddot = out_d2[0]
+            x2_ddot = out_d2[1]
 
-        #calculate the turn rate to follow the spline
-        u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
-        #calculate the velocity to follow the spline
-        v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
+            #calculate the turn rate to follow the spline
+            u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
+            #calculate the velocity to follow the spline
+            v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
 
-        #increment the current time by the simulation time
-        self.path_planner_t0 += self.p['time_step_ode']
+            #increment the current time by the simulation time
+            self.path_planner_t0 += self.p['time_step_ode']
 
         return u,v
     
@@ -795,6 +807,14 @@ class Spline_Ipp_no_waypoints:
 
             ind = 0
             for i in range(len(x_0)):
+                if x0[i] > ub:
+                    x0[i] = ub
+                if x0[i] < lb:
+                    x0[i] = lb
+                if y0[i] > ub:
+                    y0[i] = ub
+                if y0[i] < lb:
+                    y0[i] = lb
                 x0[ind] = x_0[i]
                 ind += 1
                 x0[ind] = y0[i]
@@ -838,12 +858,12 @@ class Spline_Ipp_no_waypoints:
         # optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
         optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
         optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
-        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0-2, upper=self.p["boundary"]+2, scale= 1.0/self.p['boundary'])
+        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=self.p["boundary"], scale= 1.0/self.p['boundary'])
 
         # optProb.addConGroup("final_angle", 1, lower=-max_angle, upper=max_angle)
 
 
-        optProb.addObj("obj",scale = 30.0)#,scale = 1.0/1000.0)
+        optProb.addObj("obj",scale = 3.0)#,scale = 1.0/1000.0)
         # optProb.addObj("tf")  # ,scale = 1.0/1000.0)
         # optProb.addObj("tf")
 
@@ -886,6 +906,9 @@ class Spline_Ipp_no_waypoints:
        ###print"new_cp", new_cp)
         control_points[1, :] = new_cp
         control_points[2:, :] = x_2
+
+        control_points[control_points > ub] = ub
+        control_points[control_points < lb] = lb
 
         # tf = sol.xStar["tf"][0]
         spl = self.spline_seg(control_points, t0, tf)
