@@ -86,34 +86,25 @@ def main(p):
     ''' Print parameters of the run to record what was set for these results '''
     print_details(p)
 
-    plot_if_3D(p)
 
     ''' Lists to store various values below '''
     all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z, my_file_size, clusters = [], [], [], [], [], [], \
                                                                                              [], [], [], [], []
 
-    ''' Create lists and dicts to store our centralized results '''
-    cent_results_p = set_empty_lists_for_cent_p()
 
     ''' Initialize Agents and their Dirs '''
     agents = create_agents(p)
     # p, agents = add_agent_dirs(p, agents)
 
-    ''' Create counter variables '''
-    non_err_total, semi_err_total, param_err_total, drop_counter, total_messages = 0, 0, 0, 0, 0
 
     ''' Create lists of models for the number of agents we are using, each agent has their own model '''
     sparse_models, semi_SGPRs, central_models = create_GP_models(agents, p)
 
-    ''' Returns dictionary of parameters for the consensus filter '''
-    cfp = get_cfp(p)
 
     ''' Perform live plotting if Bool True '''
     if p['redraw_plot']:
         fig, plt_ax, plt_positions, plt_greedy_rad = initialize_interactive_plots(agents, p)
 
-    ''' Set up TensorBoard SummaryWriter '''
-    writer = SummaryWriter(log_dir=p['t_board_dir'])
 
     ''' Calculate length scale circle of significance radius '''
     significance_factor, length_scale, sigma_f, p['sig_radius'] = determine_sig_rad(p)
@@ -131,40 +122,6 @@ def main(p):
     level_set_estimators = initialize_level_sets(p)
 
 
-    ###Grant's path planning initialization
-    # waypoints =np.array([[0,0],[20,20],[45,15],[5,45],[45,45],[40,0],[25,25],[30,5],[5,30],[45,30],[26,45]])
-    # waypoints = np.array([[0, 0], [950, 950], [950, 50], [50, 950], [500, 500], [20, 500], [500, 20], [950, 500], [500, 950], [800, 600]])
-    # waypoints = np.array([[[45, 25], [5, 45], [45, 45], [5, 45], [45, 45], [5, 5]],[[25, 45],[45, 5], [5, 25], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
-    # # waypoints = np.array([[[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],[45, 4], [5, 45], [45, 5], [45, 45], [45, 5], [5, 5],],[[45, 45],[5, 5], [5, 45], [45, 5], [5, 45], [45, 45], [5, 5]],[[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
-    # waypoints = np.array([[[40,40], [10, 40], [40, 10], [40, 40], [40, 10], [10, 10],[40, 10]],
-    #                       [[10, 40],[40, 40], [40, 10], [10, 10], [10, 40], [40, 40], [10, 10]]])
-    # waypoints = np.array([[[45, 5], [10, 40], [40, 10], [40, 40], [40, 10], [10, 10],[40, 10]],
-    #                       [[45, 45],[10, 10], [10, 40], [40, 10], [10, 40], [40, 40], [10, 10]],
-    #                       [[5, 45],[5, 25], [35, 45], [25, 5], [25, 45], [45, 24], [18, 16]]])
-
-
-
-    # num_waypoints = 50
-    # waypoints = np.zeros((num_waypoints,p['num_spatial_dims']))
-    # for i in range(num_waypoints):
-    #     waypoints[i,:] = np.random.uniform(5,45,(1,2))
-
-    # sampler = scipy.stats.qmc.LatinHypercube(2,seed=1)
-    # waypoints = sampler.random(n=50)
-    # waypoints = scipy.stats.qmc.scale(waypoints,[2,2],[p['boundary']-2,p['boundary']-2])
-
-    # print("waypoints", waypoints)
-
-    # waypoints = np.array([[10 , 10], [85 , 85], [85 , 15]])
-
-    # waypoints = np.array([[5, 5], [45, 45], [45, 15],
-    #                       [15, 45], [20, 40], [40, 10], [8, 40], [12, 2]])
-    # locations = np.array([[10 + 10j], [85 + 85j], [85 + 15j],
-    #                       [15 + 85j], [20 + 60j], [90 + 40j]], dtype=complex)
-    #
-
-    #
-    # routes = get_vehicle_routes(waypoints, p["num_part"], 0)
     path_planner,theta_in = initialize_path_planners(agents,p)
     ''' Initialize Path Planning for the LawnMower option '''
     if p['lawn_mower']:
@@ -181,7 +138,6 @@ def main(p):
 
     num_steps_between_plots = int(p['time_step_plot']/p['time_step_ode'])
     time_steps_since_last_plot = 0
-    path_replan_trigger = True
 
     MSE_plot = []
     previous_r = []
