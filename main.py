@@ -124,9 +124,9 @@ def main(p):
 
     path_planner,theta_in = initialize_path_planners(agents,p)
     ''' Initialize Path Planning for the LawnMower option '''
-    if p['lawn_mower']:
-        lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
-        path_planner = lawn_mowers
+    # if p['lawn_mower']:
+    #     lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
+    #     path_planner = lawn_mowers
 
 
     theta_in = np.zeros(p["num_part"])
@@ -211,32 +211,10 @@ def main(p):
         ''' Save off measurements/calculations '''
         all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
 
-        ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
-
-        # print("Starting centralized...")
-        # s_time = time.time()
-        # central_models = update_centralized_models(r, z, p, cent_results_p, theta[-1].real, central_models)
-        # print("Centralized ended...\t %s seconds" % str(time.time() - s_time))
-
-        ''' OLD CENTRALIZED CALCULATION STUFFS '''
-        # non_err_total, semi_err_total, param_err_total, cent_results_p = centralized_main(r, z, p, cent_results_p, central_models, theta[-1].real)
-        # cent_results_p = post_centralized_if_and_appends(cent_results_p, param_err_total, non_err_total, semi_err_total)
-
-        ''' ------------------------------ CENTRALIZED ------------------------------------------ '''
-
-
-        # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
-        # print("Staring decentralized...")
-        # s_time = time.time()
-        # agents, total_messages, drop_counter, cfp = decentralized_main(agents, r, z.flatten(), p, total_messages, drop_counter, cfp)
-        # print("Decentralized ended...\t %s seconds" % str(time.time()-s_time))
-        # ''' ------------------------------ DECENTRALIZED ---------------------------------------- '''
 
         ''' ------------------------------ SPARSE ----------------------------------------------- '''
         agents = decent_sparse_gpr_main(agents, sparse_models, p)
 
-        ''' ------------------------------ SEMI-GPR --------------------------------------------- '''
-        # agents = semi_sparse_main_method(agents, semi_SGPRs, p)
 
         ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
         if p['run_dec_sgpr']:
@@ -329,132 +307,8 @@ def main(p):
             pickle.dump(dist_list, outfile)
             outfile.close()
     
-    # filename = 'runs/saved_data/lawn_mower_LSE_f1'
-    # infile = open(filename, 'rb')
-    # lawn_mower_percent_correct = pickle.load(infile)
-    # infile.close()
-    # 
-    # filename = 'runs/saved_data/greedy_LSE_f1'
-    # infile = open(filename, 'rb')
-    # greedy_percent_correct = pickle.load(infile)
-    # infile.close()
-    # file = 'runs/LSE_plots/test_f1' + '.png'
-    # level_set_errors = [lawn_mower_percent_correct,greedy_percent_correct,level_set_errors[0].f1_score_history]
-    # labels = ['lawn mower', 'greedy','spline']
-# 
-    # plot_level_set_error(level_set_errors,labels,file)
-    # if p['save_tune_data_from_main']:  # saves this run's data to tune data file for use in tuning
-    #     save_tune_data_from_main(alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_data, p)
-    #
-    # a_pos = get_all_agent_positions(all_r, p)  # Gets all agent positions in list of lists
-    #
-    # print("Total Possible Messages: %s" % str(total_messages + drop_counter))
-    # print("Total Messages Sent: %s" % str(total_messages))
-    # print("Total Messages Dropped: %s" % str(drop_counter))
-    #
-    # print(f"Boundary space: {p['boundary']} with radius: {p['sig_radius']} with length scale: {p['length_scale']}")
-    # for sparse_model in sparse_models:
-    #     print(f"Agent: {sparse_model.id} ended with a total number of inducing points: {sparse_model.inducing_points.shape}")
-    #
-    # if p['use_multiplexing']:
-    #     file_title = p['runs_dir'] + p['run_name'] + "/" + str(agents[0].uuid) + "_file_sizes.txt"
-    #     with open(file_title, 'w') as f:
-    #         for item in my_file_size:
-    #             f.write("%s\n" % item)
-    #
-    # total_dist = calculate_total_combined_distance(all_r, p['cov_threshold_counter_'], p)
-    # print("\nTotal_Distance Traveled by all agents combined: %s\tbefore total "
-    #       "Uncertainty Threshold was reached at time step: %s" % (str(total_dist), str(p['cov_threshold_counter_'])))
-    #
-    #
-    # # writes all of agent 0's position to a file
-    # # with open("./pos_meas_05.py", 'wb') as f:
-    # #     pos = agents[0].all_r
-    # #     meas = agents[0].all_z
-    # #     all_them = np.stack( (np.asarray(pos), np.asarray(meas)), axis=1)
-    # #     pickle.dump(all_them, f)
-    #
-    # # --------------------------------------------- ANIMATION ----------------------------------------------------------
-    # if p['save_animations']:
-    #     animation_saving(agents, cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'], cent_results_p['cent_semi_param_err'], p)
-    # # --------------------------------------------- ANIMATION ----------------------------------------------------------
-    #
-    # # --------------------------------------------- VISUALIZE ----------------------------------------------------------
-    # # semi_mean_variance_plots(cent_results_p, agents, p)
-    # # gpr_mean_variance_plots(cent_results_p, agents, p)
-    # if p['nb'] == p['tb']:
-    #     sigma_3_a1(cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'], 'central', p)
-    #     # modded_sigma_3_a1(cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'], 'central', p)
-    #     sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
-    #     # modded_sigma_3_a1(agents[0].p_abs_err, agents[0].p_a, agents[0].id, p)
-    #     # sigma_3_a1(agents, p)
-    #     # modded_sigma_3_a1(agents, p)
-    #
-    # ''' Here we analyze the lists of Lambda matrices for each matrix to determine how much they change over time '''
-    # # pairwise_distances(agents, p)
-    # # analyze_Lambda_matrices(agents, p)
-    # for agent in agents:
-    #     print(f"Agent {agent.id} clustered at timestep(s):\n{agent.clustered_at}")
-    #
-    #
-    # p['show_plots'] = False
-    # if p['show_plots']:
-    #     all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'], cent_results_p['cent_non_param_err'], agents, p)
-    #     param_error_plot_comparisons(cent_results_p['cent_param_err'], agents, p)
-    #     semi_param_error_plot_comparisons(cent_results_p['cent_semi_param_err'], agents, p)
-    #     non_param_error_plot_comparisons(cent_results_p['cent_non_param_err'], agents, p)
-    #     uncertainty_comparisons(cent_results_p['cent_total_cov_sums'], agents, p)
-    #     mean_summed_comparisons(agents, p)
-    #     plot_matlab_errors()
-    #     if p['run_dec_param'] and p['run_dec_semi_exact']:
-    #         overall_run_plot(agents[0].semi_gp_x, agents[0].semi_gp_y, a_pos, p)
-    # p['show_plots'] = False
-    # # overall_run_plot(agents[0].dec_sgpr_r, agents[0].dec_sgpr_i, a_pos, p)
-    # # all_methods_error_comparison(cent_results_p['cent_param_err'], cent_results_p['cent_semi_param_err'],
-    # #                              central_models['exact'].all_errors, cent_results_p['cent_sparse_gpr_err'],
-    # #                              cent_results_p['cent_semi_sgpr_err'], central_models['opt_sgpr'].all_errors,
-    # #                              agents, p)
-    # all_methods_trace_comparison(central_models['exact'].all_traces, central_models['opt_sgpr'].all_traces, agents, p)
-    # temporary_times_comps(central_models['exact'].all_times, central_models['opt_sgpr'].all_times, agents, p)
-    #
-    # p['show_plots'] = True
-    # plot_inducing_points(agents, sparse_models, p['sig_radius'], p)
-    #
-    # p['show_plots'] = False
-    # p['save_plots'] = True
-    # if False:
-    #     sent_messages_visual(agents, p)
-    # agent_message_sending_memory(agents, p)
-    # agent_message_size_per_time_step(agents, p)
-    # if p['super_save']:
-    #     save_off_agent_info_to_file(agents, sparse_models, p)
-    # for agent in agents:
-    #     print(f"Agent: {agent.id} sent an average of {sum(agent.memory_list)/len(agent.memory_list)} KB "
-    #           f"per timestep for {p['counter_']} timesteps and the highest memory timestep was "
-    #           f"{max(agent.memory_list)} KB")
-    #     non_zero = 0
-    #     for step in agent.memory_list:
-    #         if step > 0:
-    #             non_zero += 1
-    #     print(f"Agent: {agent.id} sent {non_zero} messages")
-    # print(f"file times: {p['file_times']}")
-    #
-    # # --------------------------------------------- VISUALIZE ----------------------------------------------------------
-    # print(f"!!!!!!!!!!!!!!!!!!!!! cent_results_p['central_time_step_cluster']: {cent_results_p['central_time_step_cluster']}")
-    # print(f"Total times clustered: {len(cent_results_p['central_time_step_cluster'])}")
-    # if p['num_spatial_dims'] == 3 and False:
-    #     current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[0].path_coordsx, pathsy=agents[0].path_coordsy,
-    #                                       pathsz=agents[0].path_coordsz)
-    #     current_state_fs_agents_non_tuple(r, theta, "test", p, pathsx=agents[1].path_coordsx, pathsy=agents[1].path_coordsy,
-    #                                       pathsz=agents[1].path_coordsz)
-    #
-    # ''' save off the wind into a new file '''
-    # if p['save_the_wind']:
-    #     with open(p['saved_wind_file'], 'wb') as handle:
-    #         pickle.dump(p['saving_wind'], handle, protocol=pickle.HIGHEST_PROTOCOL)
     return
 
-# IMPORTANT: NOTE THAT WE ARE NOT ADDING NOISE TO OUR MEASUREMENTS RIGHT NOW, MAKE SURE YOU CHANGE THAT FOR THE TESTS
 
 if __name__ == '__main__':
     '''

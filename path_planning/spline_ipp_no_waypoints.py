@@ -23,7 +23,7 @@ from time import time
 
 class Spline_Ipp_no_waypoints:
     def __init__(self,P,i):
-        #parameters of decentralize0 spgr
+        #parameters of decentralized spgr
         self.p = P
 
         #index of path planner to know which agent it corresponds to
@@ -821,31 +821,6 @@ class Spline_Ipp_no_waypoints:
                 ind += 1
         else:
             x0 = self.spline.c[2:-1, :].flatten()
-        #
-        # def get_gradient_finite_diff(f, x, h):
-        #     # calculate gradient using finite differencing
-        #     tmp = f(x)
-        #     grad = np.zeros((len(tmp),len(x)))
-        #     x = np.array(x)
-        #     fun_count = 0
-        #     for i in range(len(x)):
-        #         epsilon = np.zeros(len(x))
-        #         epsilon[i] = h
-        #         xi = x + epsilon
-        #         grad[:,i] = (f(xi) - f(x)) / h
-        #         fun_count += 2
-        #     return grad
-        #
-        # def temp(x):
-        #     xdict = {}
-        #     xdict["control points"] = x
-        #     funcs, fail = objfunc(xdict)
-        #     return np.array([funcs['obj']])
-
-        # xdict = {}
-        # xdict["control points"] = x0
-        # funcs,fail = objfunc(xdict)
-        # sens(xdict,funcs)
 
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
         optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 2), varType="c", value=x0, lower=lb,
