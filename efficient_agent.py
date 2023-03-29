@@ -5,7 +5,6 @@ import matplotlib.collections
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
 from metrics.NCI import calc_non_cred_index
-from ode import get_beta, get_estimated_beta
 from matplotlib.collections import EllipseCollection
 from calc_error import non_parametric_error, semi_parametric_error
 from cov_intersection.covariance_intersection import CovarianceIntersection
@@ -16,19 +15,10 @@ from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound, point_wis
 def create_agents(p):
     # Create Agent Objects
     agents = [Efficient_Agent(p, i) for i in range(p['num_part'])]
-    Y_r, Y_i = p['Y_r_dec'], p['Y_i_dec']
-    for agent in agents:
-        agent.local_Y_r = Y_r
-        agent.local_Y_i = Y_i
-        agent.global_Y_r = Y_r
-        agent.global_Y_i = Y_i
-        agent.t_hat_r = p['t_hat_r_dec']
-        agent.t_hat_i = p['t_hat_i_dec']
     return agents
 
 class Efficient_Agent:
     def __init__(self, p, id):
-        nb = p['nb']
         self.p = p              # params initialized in the utils.py file
         self.id = id            # unique id for each agent
         self.my_dir = None      # directory where this agent can write information
@@ -40,7 +30,6 @@ class Efficient_Agent:
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []                               # received info
         self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []                # received info
         self.semi_error, self.param_error, self.non_param_error = "", "", ""  #None, None, None                      # all Errors
-        self.t_hat_r, self.t_hat_i = np.zeros((nb,)), np.zeros((nb,))                         # for filter
         self.wind_field_meas = np.asarray([])                                                           # for GPR
         self.wind_field_meas_res = np.asarray([])                                                       # for GPR
         self.added_wind_field = np.asarray([])

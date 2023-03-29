@@ -1,36 +1,17 @@
 # import os
-import sys
 import time
-import copy
-import json
-import struct
-import socket
-import random
 import pickle
-import signal
 import warnings
-import subprocess
 import numpy as np
-import socketserver
 
 import matplotlib.pyplot as plt
 
-import scipy.stats.qmc
 
-from ode import get_beta
-# from simple_pid import PID
 from termcolor import colored
 warnings.filterwarnings("ignore")
-from threading import Thread, Lock
 from efficient_agent import create_agents
-from torch.utils.tensorboard import SummaryWriter
-from multiplex.multiplex_class import multiplexing
-from multiplex.multi_main import multiplexing_option
-from multiplex.server_of_socketserver import start_stuff
 from utils import get_params, adjust_params, add_agent_dirs
-from semi_sparse.semi_sparse_main import semi_sparse_main_method
 from Messages.message_logic import logic_send_information_between_agents
-from centralized.main_centralized import centralized_main, update_centralized_models
 from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
     decentralized_predictions, SGPR_re_clustering_check
 
@@ -98,7 +79,7 @@ def main(p):
 
 
     ''' Create lists of models for the number of agents we are using, each agent has their own model '''
-    sparse_models, semi_SGPRs, central_models = create_GP_models(agents, p)
+    sparse_models= create_GP_models(agents, p)
 
 
     ''' Perform live plotting if Bool True '''
@@ -329,7 +310,7 @@ if __name__ == '__main__':
     # end_alpha = 1
     # num_alpha = 11
     # alpha_list = np.linspace(start_alpha,end_alpha,num_alpha)
-    alpha_list = [0.9]
+    alpha_list = [0.9, 0.8]
     print(alpha_list)
     
 
@@ -351,13 +332,13 @@ if __name__ == '__main__':
             # p = adjust_params(p)
         
             # main(p)
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'greedy'
-            p['run_directory_name'] = 'monte_carlo/alpha_test_new_4_agents/' + str(alpha_list[k]) 
-            p['alpha'] = alpha_list[k]
-            p = adjust_params(p)
-            main(p)
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'greedy'
+            # p['run_directory_name'] = 'monte_carlo/alpha_test_new_4_agents/' + str(alpha_list[k]) 
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
+            # main(p)
 
             p = get_params()
             p['random_seed'] = random_seed

@@ -5,14 +5,12 @@ import seaborn as sns
 from termcolor import colored
 import matplotlib.pyplot as plt
 from models.Var_SGPR import VSGPR
-from ode import calc_ode45, get_beta
+from ode import calc_ode45
 from models.Exact_GP import Exact_GP
 from sparse.sparse_GPR import sparse_gpr
 import matplotlib.animation as animation
-from semi_sparse.semi_sparseGPR import semi_SGPR
 from utils import pretty_print_params, get_spaced_X_Y
 from path_planning.lawn_mower_control import LawnMowerControl
-from filters.consensus_filter import consensus_initialization
 from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 from plot_code.visualize import animated_error_plots, current_state_fs_agents
@@ -508,19 +506,8 @@ def create_GP_models(agents, p):
     '''
     ''' Create models for each agent '''
     sparse_models = [sparse_gpr(p, i) for i in range(len(agents))]
-    semi_SGPRs = [semi_SGPR(p, i) for i in range(len(agents))]
 
-    ''' Create centralized models '''
-    central_models = {}
-    if p['run_cent_opt_sgpr']:  # IMPORTANT: I think we need to create all the models so they don't throw errors later
-        central_models['opt_sgpr'] = VSGPR("Variational_SGPR", p['kernel'], p)
-    if p['run_cent_sgpr']:
-        central_models['sgpr'] = sparse_gpr(p, len(agents) + 1, title="Central Sparse GPR")
-    if p['run_cent_semi_sgpr']:
-        central_models['semi_sgpr'] = semi_SGPR(p, len(agents) + 1, title="Central Semi SGPR")
-    # if p['run_cent_gpr']:
-    central_models['exact'] = Exact_GP("Exact_GP", p['kernel'], p)
-    return sparse_models, semi_SGPRs, central_models
+    return sparse_models
 
 def determine_sig_rad(p):
     ''' Determine the significance radius given the sig factor and length scale and sigma_f '''
@@ -895,11 +882,8 @@ def position_calculations(p, theta_in,velocity_in,plume):
     #     if p['save_the_wind']:
     #         p['saving_wind'][p['counter_']] = f_field  # save off the wind with key as counter_ and value as np.array
 
-    f_field = get_beta(column_dims, p['boundary'], p)  # this is the normal version of our project
-    z = f_field.flatten().reshape(1, -1)
 
-    if p['measure_plume']:
-        z = plume.get_feild_value(r)
+    z = plume.get_feild_value(r)
     # z = get_beta(r, p['boundary'], p)
 
     if p['add_noise']:

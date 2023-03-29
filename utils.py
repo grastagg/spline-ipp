@@ -7,8 +7,6 @@ import argparse
 import datetime
 from re import I
 import numpy as np
-from ode import get_beta
-from generate_wind.Wind_Gen import Wind_Generator
 from clustering.cluster_positions import compute_inducing_point_bound
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
 from termcolor import colored,cprint
@@ -194,88 +192,18 @@ def adjust_params(p):
     p['y_0'] = [ p['r_0'], p['theta_d'] ] # p['theta_0'] ]
     p['y_0'] = np.asarray( [item for sublist in p['y_0'] for item in sublist] ) # flatten and turn to numpy array
 
-    p['n'] = p['nb']**(2)+p['nb']
-
-    p['Y_r_cen'] = np.eye( p['nb'] ) * 0.01
-    p['Y_r_dec'] = np.eye( p['nb'] ) * 0.01
-    p['F_r'] = np.eye(p['nb'])
-    p['Q_r'] = np.eye(p['nb']) * 0.00
-    p['t_hat_r_cen'] = np.zeros((p['nb'],))
-    p['t_hat_r_dec'] = np.zeros((p['nb'],))
-
-    p['Y_i_cen'] = np.eye( p['nb'] ) * 0.01
-    p['Y_i_dec'] = np.eye( p['nb'] ) * 0.01
-    p['F_i'] = np.eye(p['nb'])
-    p['Q_i'] = np.eye(p['nb']) * 0.00
-    p['t_hat_i_cen'] = np.zeros((p['nb'],))
-    p['t_hat_i_dec'] = np.zeros((p['nb'],))
-
-    t_b = p['tb']  # total number of basis vector coefficients used as ground truth
-    num_zero = 2    # Number of zeros to add into the coefficient vector for simplicity
-    x1 = np.random.rand( t_b )  # choose random index for a_r
-    x2 = np.random.rand( t_b )  # choose another one for a_i
-    for i in range(num_zero):
-        x1[np.random.random_integers(0, t_b - 1)] = 0.0
-        x2[np.random.random_integers(0, t_b - 1)] = 0.0
-
-    p['a_r'] = x1 / (sum(x1) + p['flow_param_float'])
-    p['a_i'] = x2 / (sum(x2) + p['flow_param_float'])
-
-
     p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
     p['dec_wind_field_measures'], p['dec_wind_field_measures_res'] = np.asarray([]), np.asarray([])
-
-    #
-    # if p['more_dims'] and p['num_spatial_dims'] == 3:  # drones work in 3D wind-field:
-    #     p['boundary'] = (p['boundary'].real, p['boundary'].real, p['boundary'].real)  # creates cube
-    #     if p['random_start_goal']:
-    #         # Starting Pose
-    #         # p['r_0'] = [get_rand_3D(0, p['boundary'][0]) for _ in range(p['num_part'])]  # comes out as (x,y,z)
-    #         p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
-    #
-    #         # Starting Pose
-    #         # Test Points
-    #         p['tmp_2'] = np.linspace(0, p['boundary'][0], p['n_2'])
-    #
-    #         p['tmp_size'] = p['tmp_2'].shape[0]
-    #
-    #         [p['flow_x'], p['flow_y'], p['flow_z']] = np.meshgrid(p['tmp_2'], p['tmp_2'], p['tmp_2'])  # outputs list of size 3, all have shape n_2 x n_2 x n_2
-    #
-    #         p['want'] = np.zeros((p['tmp_size'] ** 3, 3))  # this is the test set data
-    #
-    #         for i in range(p['tmp_size']):
-    #             for j in range(p['tmp_size']):
-    #                 for k in range(p['tmp_size']):  # not sure if this works...try graphing it next
-    #                     computed = k + (j * p['tmp_size']) + (i * p['tmp_size']**2)
-    #                     print(f"Computed: {computed}")
-    #                     p['want'][computed][0] = p['tmp_2'][k]
-    #                     p['want'][computed][1] = p['tmp_2'][j]
-    #                     p['want'][computed][2] = p['tmp_2'][i]
-    #
-    #     else:
-    #         raise Exception("Have not implemented non random 3D starting positions for agents")
 
     if len(p['dim_sizes']) == 2:
         p['2D'] = True
     else:
         p['2D'] = False
 
-    # ---------- Create object for generating wind-field ----------
-    vector_lst = [p['want'][:, i] for i in range(p['want'].shape[1])]  # this will get the column dimension that we want
-
-    p['wind_generator'] = Wind_Generator()
-    p['wind_generator'].spatial_random_field(p['wind_function'], p['num_spatial_dims'], p['wind_variance'], p['wind_len_scale'], seed_in=p['random_seed'])
-    p['wind_generator'].sample_field(vector_lst, test_points_bool=True)
-    p['wind_generator'].plot_test_point_field(show=False, save=False)
-    # ---------- Create object for generating wind-field ----------
 
     p['file_mods'], p['file_times'] = {}, {}
     p['cov_threshold_counter_'] = -1
 
-    # p['t_span'] = np.asarray([i * p['time_step_measurment'] for i in range(1 + p['num_samples'])])
-    # p['fixed_step_size'] = p['t_span'][:2]
-
-    # p['t_span'] = np.asarray([i * p['time_step_measurment'] for i in range(1 + p['num_samples'])])
     end_time = p['time_step_measurment'] * p['num_samples']
     num_ode_steps = int(end_time / p['time_step_ode'])
 
@@ -313,59 +241,32 @@ def get_params():
     # PARSE ARGUMENTS
     parser = argparse.ArgumentParser()
 
-    # COMPLEX
-    # parser.add_argument('--boundary', type=complex, help='Size of operating area', default=(50 + 1j*50))#(50 + 1j*50))
-    parser.add_argument('--R_i', type=complex, help='??', default=(0.001 + 0.001j))#(0.001 + 0.001j))
-
     # INTS
     parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=100)
 
 
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=50) #20
+    parser.add_argument('--n_2', type=int, help='??', default=10) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=100) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
-    parser.add_argument('--nb', type=int, help='Number of estimation Basis Vectors', default=5)#5
-    parser.add_argument('--tb', type=int, help='Number of groung truth Basis Vectors', default=7)#7
-    parser.add_argument('--wind_field_meas_max', type=int, help='??', default=500)
-    parser.add_argument('--num_potential_goals', type=int, help='Number of potential goals to find', default=5)
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
-    parser.add_argument('--intersection', type=int, help='Which covariance intersection algorithm to use 0 - 4', default=4) # can be int_trace (0), int_det (1), inv_int_trace (2), inv_int_det (3), fast_improved (4)
-    parser.add_argument('--win_size', type=int, help='How many active data points used in sliding window', default=100)
-    parser.add_argument('--K_points', type=int, help='Number of points to select for path plan', default=45)
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
     parser.add_argument('--num_output_dims', type=int, help='Number of output dimensions', default=1)
-    parser.add_argument('--wind_variance', type=int, help='Variance for wind-field creation', default=2)
-    parser.add_argument('--wind_len_scale', type=int, help='Length scale for wind-field creation', default=10)
+
     # Tune Ints
     parser.add_argument('--tune_samples', type=int, help='Number of samples', default=250)
     parser.add_argument('--num_rand_starts', type=int, help='Number of rand restarts aka num agents', default=3)
     parser.add_argument('--num_coeff_runs', type=int, help='Number of diff coeff runs', default=2) # must be even for test/train split
     # NEES Ints
-    parser.add_argument('--nees_samples', type=int, help='Number of samples to be used for NEES metrics', default=-1)
-    # NCI Ints
-    parser.add_argument('--nci_samples', type=int, help='Number of samples to be used for NCI metrics', default=0)
     # Sparse Ints
     parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=1)
-    # --------- MULTIPLEXING
-    parser.add_argument('--host', type=str, help='Host for connections', default='127.0.0.1')
-    parser.add_argument('--local_host', type=str, help='Host for connections', default='127.0.0.1')
 
-    # Use this one when running on desktop
-    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'192.168.1.130',])#'127.0.0.1', ])
-    
-    # Use this one when running tx2_01
-    parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.169',])#'192.168.1.178',])#'127.0.0.1', ])
 
-    # Use this one when running tx2_02
-    # parser.add_argument('--ips_out', nargs='*', help='sending ips', required=False, default=['192.168.1.127',])#'127.0.0.1', ])
-    
-    parser.add_argument('--port', type=int, help='Send port', default=44445)
 
 
     # FLOATS
@@ -401,7 +302,7 @@ def get_params():
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/wind_estimation/runs/alpha_test/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/spline-ipp/runs/alpha_test/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -424,17 +325,12 @@ def get_params():
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/alpha_test')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
-    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=50)
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=5)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1
     parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
-    parser.add_argument('--flow_param_float', type=float, help='Adds to create a_i and a_r', default=0.3) #0.7 original
-    parser.add_argument('--d_to_0', type=float, help='Added to desired heading to create initial heading', default=0.3)
     parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
-    parser.add_argument('--goal_radius', type=float, help='Distance at which the agent can considered it has reached the goal position', default=3)
-    parser.add_argument('--collision_radius', type=float, help='If agent positions are closer than this radius it is considered a collision', default=2)
-    parser.add_argument('--obs_radius', type=float, help='Default radius for all obstacles', default=1)
     parser.add_argument('--neighbor_radius', type=float, help='Default radius neighborhoods', default=1000)
     parser.add_argument('--greedy_radius', type=float, help='Radius for which greedy agents max distance', default=10)
     parser.add_argument('--cov_trace_threshold', type=float, help='Default radius neighborhoods', default=5.5)
@@ -473,30 +369,30 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                                         default='/home/tannort5/repos/wind_estimation/runs/')
+    #                                         default='/home/tannort5/repos/spline-ipp/runs/')
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/tannort5/repos/wind_estimation/t_board/')
+    #                     default='/home/tannort5/repos/spline-ipp/t_board/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/grant/repos/magiccvs/wind_estimation/runs/')
+                        default='/home/grant/repos/magiccvs/spline-ipp/runs/')
     parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/grant/repos/magiccvs/wind_estimation/t_board/')
+                        default='/home/grant/repos/magiccvs/spline-ipp/t_board/')
 
 
     #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                    default='/home/grant/repos/magiccvs/wind_estimation/runs/')#'/home/tannort5/repos/wind_estimation/runs/')
+    #                    default='/home/grant/repos/magiccvs/spline-ipp/runs/')#'/home/tannort5/repos/spline-ipp/runs/')
     #parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                    default='/home/grant/repos/magiccvs/wind_estimation/t_board/')
+    #                    default='/home/grant/repos/magiccvs/spline-ipp/t_board/')
 
     # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                     default='/home/nvidia/tannort5/wind_estimation/runs/')
+    #                     default='/home/nvidia/tannort5/spline-ipp/runs/')
     # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/nvidia/tannort5/wind_estimation/t_board/')
+    #                     default='/home/nvidia/tannort5/spline-ipp/t_board/')
     parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NEES/')
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/spline-ipp/NEES/')
     parser.add_argument('--nci_dir', type=str, help='Directory where all nci are stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/NCI/')
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/spline-ipp/NCI/')
     parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/tuning_data/third_try/')
+                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/spline-ipp/tuning_data/third_try/')
     parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
     parser.add_argument('--saved_wind_file', type=str, help='File where wind data is stored or is to be stored', default='./Wind_Data/test_02.npy')
     parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')

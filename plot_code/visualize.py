@@ -13,7 +13,6 @@ from scipy.signal import savgol_filter
 import matplotlib.animation as animation
 from matplotlib.patches import Rectangle
 from itertools import product, combinations
-from ode import get_beta, get_estimated_beta, get_beta_wrapper
 from matplotlib.patches import Circle, PathPatch
 from mpl_toolkits.mplot3d import Axes3D
 import mpl_toolkits.mplot3d.art3d as art3d

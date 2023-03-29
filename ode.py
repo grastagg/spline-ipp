@@ -116,16 +116,6 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
     theta = y[ (N*p["num_spatial_dims"]): ]
 
 
-    # ------ REPLACES GET BETA ------
-    # adjust r to come in according to the correct column form [[x1, y1, z1], [x2, y2, z2], ... ]
-    # nsd = p['num_spatial_dims']
-    # column_dims = np.stack( [ r[ i*nsd : ((i*nsd) + nsd)] for i in range( int(r.shape[0]/nsd) )] )
-    # f_field = get_beta(column_dims, boundary, p)
-    # f = f_field.flatten().reshape(1, -1)
-    f = get_beta_wrapper(r, boundary, p)
-    # f = get_beta(r, boundary, p)
-    # ------ REPLACES GET BETA ------
-    # f = get_beta(r, boundary, p)  # OLD GET_BETA
 
     # eith = np.asarray( [ np.exp(t) * complex(np.cos(theta[iter].real), np.sin(theta[iter].real)) for iter in range(theta.shape[0]) ] )
     speed = velocity_in
@@ -188,21 +178,7 @@ def get_beta_wrapper(r, boundary, p, flatten=True):
         f = f.flatten().reshape(-1, 1)
     return f
 
-def get_beta(r, boundary, p):
-    '''
-        r comes in where the number of columns is the number of dimensions
-        example: [ [x1, y1, z1], [x2, y2, z2] ... ]
-    '''
 
-    nsd = p['num_spatial_dims']
-    # stacked_r = np.stack([r[i * nsd:i * nsd + nsd] for i in range(p['num_part'])])
-    # ^^ stacks r such that it is in the form of columns of [[x, y], [x, y], ..., [x,y]]
-    r_vector = [r[:, i] for i in range(r.shape[1])]
-    # ^^ turns the stacks into array of arrays with form [ array[x,y], array[x,y], ..., ] don't ask why
-    f_field = p['wind_generator'].sample_field(r_vector, test_points_bool=False)
-    # this var comes back and shows the wind-field in each corresponding column of input
-
-    return f_field
 # ------ REPLACES GET BETA ------
 
 # def get_beta( r, boundary, p ):

@@ -3,11 +3,9 @@ import gpytorch
 import numpy as np
 import scipy.linalg
 import seaborn as sns
-from ode import get_beta
 import matplotlib.pyplot as plt
 from plot_code.visualize import visualize_cov
 from sklearn.metrics import mean_squared_error
-from semi_sparse.parameter_optimization import opt_main
 import copy
 
 

@@ -1,5 +1,4 @@
 import numpy as np
-from ode import get_beta
 from sklearn.metrics import mean_squared_error
 
 '''
