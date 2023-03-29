@@ -55,7 +55,6 @@ class Efficient_Agent:
         self.known_obstacles = [] # This is (x,y) coords of where the obstacles are
         self.obstacle_radii = [] # floats that describe the radius of each obstacle
         self.K_xy_points = [] # List of the K xy coords we are wanting to visit to reduce total uncertainty
-        self.visited_threshold = self.p['visited_threshold']
         # From Other Agents
         self.rec_paths = {} # this is a dict that has all the received paths from other agents with their id as key
         self.curr_rec_paths = {} # same as above but this one gets reset every time step

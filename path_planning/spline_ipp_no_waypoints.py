@@ -434,11 +434,11 @@ class Spline_Ipp_no_waypoints:
         K_uf = K_fu.T
 
         #calculate future lambda for DSGP model using predicted future measurments and inducing points
-        Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / sparse_model.wind_sensor_error) )
+        Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / sparse_model.sensor_error) )
         self.Lambda = K_uu @ Sigma @ K_uu
         self.path_planning_inducing_points = X_u_comb
 
-        self.path_planning_m = (K_uu @ Sigma @ K_uf @ Y_comb) / sparse_model.wind_sensor_error
+        self.path_planning_m = (K_uu @ Sigma @ K_uf @ Y_comb) / sparse_model.sensor_error
 
         # print(self.path_planning_m)
 
@@ -531,9 +531,9 @@ class Spline_Ipp_no_waypoints:
             K_uu = sparse_model.create_diff_list_and_K(sparse_model.inducing_points, sparse_model.inducing_points)
             K_fu = sparse_model.create_diff_list_and_K(sparse_model.inducing_points, sparse_model.X, jitter=False)
             K_uf = K_fu.T
-            Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / sparse_model.wind_sensor_error))
+            Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / sparse_model.sensor_error))
             sparse_model.Lambda = K_uu @ Sigma @ K_uu
-            sparse_model.all_m = (K_uu @ Sigma @ K_uf @ sparse_model.y) / sparse_model.wind_sensor_error
+            sparse_model.all_m = (K_uu @ Sigma @ K_uf @ sparse_model.y) / sparse_model.sensor_error
         m_comb = sparse_model.combine_dicts_with_self(m_dict, sparse_model.all_m, keys)
         lambda_temp = scipy.linalg.block_diag(sparse_model.Lambda)
         for key in keys:

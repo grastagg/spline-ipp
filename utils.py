@@ -266,9 +266,6 @@ def get_params():
     # Sparse Ints
     parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=1)
 
-
-
-
     # FLOATS
     parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
@@ -328,13 +325,10 @@ def get_params():
     parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=5)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
-    parser.add_argument('--wind_sensor_error', type=float, help='??', default=0.0001)  # 1
-    parser.add_argument('--eith_factor', type=float, help='Increases magnitude of agents velocity vec', default=2.0)
+    parser.add_argument('--sensor_error', type=float, help='??', default=0.0001)  # 1
     parser.add_argument('--message_drop_perc', type=float, help='Percent that messages will be dropped', default=-1)
     parser.add_argument('--neighbor_radius', type=float, help='Default radius neighborhoods', default=1000)
-    parser.add_argument('--greedy_radius', type=float, help='Radius for which greedy agents max distance', default=10)
     parser.add_argument('--cov_trace_threshold', type=float, help='Default radius neighborhoods', default=5.5)
-    parser.add_argument('--visited_threshold', type=float, help='Threshold meaning a point is visted', default=0.04)
     parser.add_argument('--re_cluster_threshold', type=float, help='Threshold for triggering sparse re-clustering', default=0.6)
     # parser.add_argument('--Lambda_change_threshold', type=float, help='Threshold when Lambda can remain unchanged', default=1e-05) # this gets calculated now using low_sig_factor in main support^^
 

@@ -36,7 +36,7 @@ class sparse_gpr:
         # self.X_r, self.X_i, self.y_r, self.y_i = None, None, None, None
         # self.mean_r, self.mean_i, self.cov_r, self.cov_i, self.cov = None, None, None, None, None
 
-        self.wind_sensor_error = p['wind_sensor_error'] #0.2
+        self.sensor_error = p['sensor_error'] #0.2
 
         # if self.p['2D']:  # IMPORTANT switch to vector inducing points if we want to scale 3D and 4D
         #     self.X_ur = np.linspace(0, p['dim_sizes'][0], self.num_inducing_points).reshape(-1, 1)
@@ -230,13 +230,13 @@ class sparse_gpr:
         K_us = self.create_diff_list_and_K(X_test, X_u_comb, jitter=False)
         K_su = K_us.T  # m x s
 
-        Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / self.wind_sensor_error) )
+        Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / self.sensor_error) )
         self.Lambda = K_uu @ Sigma @ K_uu
 
         ''' Loop through each column of y to get the estimate for each column '''
         self.estimates, self.all_m = [], []
         for col_idx in range(self.y.shape[1]):
-            m_i = (K_uu @ Sigma @ K_uf @ self.y[:, col_idx]) / self.wind_sensor_error
+            m_i = (K_uu @ Sigma @ K_uf @ self.y[:, col_idx]) / self.sensor_error
             mean_i = K_su @ inv_K_uu @ m_i
             self.all_m.append(m_i.flatten())
             self.estimates.append(mean_i.flatten())
@@ -294,7 +294,7 @@ class sparse_gpr:
         #     K_uu = self.create_diff_list_and_K(self.inducing_points, self.inducing_points)
         #     K_fu = self.create_diff_list_and_K(self.inducing_points, self.X, jitter=False)
         #     K_uf = K_fu.T
-        #     Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.wind_sensor_error))
+        #     Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.sensor_error))
         #     self.Lambda = K_uu @ Sigma @ K_uu
 
         #
@@ -612,105 +612,3 @@ class sparse_gpr:
 
     def unpack_params(self, params):
         return self.softplus(params[:2]), np.array(params[2:].reshape(-1, 1))
-
-
-
-
-
-
-
-
-
-
-
-
-
-    # def prediction(self, X_test=None):
-    #     '''
-    #         This is the prediction step as outlined in
-    #         https://gpflow.readthedocs.io/en/master/notebooks/theory/SGPR_notes.html#Marginal-likelihood-bound
-    #         We follow their choices for stability and scalability
-    #         Calculates Lambda, m, K_uu, inv_K_uu, K_uf, K_fu, K_su, K_us, A, B, L_B, c, and the mean
-    #     '''
-    #     if X_test is None:
-    #         X_test = self.p['want']
-    #
-    #     Xs = [self.X_r, self.X_i]
-    #     ys = [self.y_r, self.y_i]
-    #     Us = [self.X_ur, self.X_ui]
-    #     thetas = [self.theta_r, self.theta_i]
-    #
-    #     means, covs = [], []
-    #
-    #     for i, (X, y, X_u, theta) in enumerate(zip(Xs, ys, Us, thetas)):
-    #         # theta = [0.1, 1]
-    #
-    #         # ------ Kernel Calculations ------
-    #         K_uu = self.kernel( X_u, X_u, theta ) + self.jitter(X_u.shape[0])  # m x m
-    #         L_u = np.linalg.cholesky(K_uu)
-    #         assert np.allclose( K_uu, (L_u @ L_u.T) )
-    #
-    #         K_uf = self.kernel( X_u, X, theta )  # m x n
-    #         K_fu = K_uf.T
-    #
-    #         x_test_points = X_test[:, i].reshape(-1, 1)
-    #         K_su = self.kernel( x_test_points, X_u, theta )  # s x m
-    #         K_us = K_su.T
-    #
-    #         K_ss = self.kernel( x_test_points, x_test_points, theta )
-    #         # ------ Kernel Calculations ------
-    #
-    #
-    #
-    #
-    #         A = scipy.linalg.solve_triangular(L_u, K_uf, lower=True) / self.wind_sensor_error
-    #         # assert np.allclose( A.T @ A, K_fu @ np.linalg.inv(K_uu) @ K_uf )
-    #         # assert np.allclose( A.T, K_fu @ np.linalg.inv(L_u.T) )
-    #         # assert np.allclose( A, np.linalg.inv(L_u) @ K_uf )
-    #
-    #         AAT = A @ A.T                       # m x m
-    #         B = np.eye(X_u.shape[0]) + AAT     # m x m
-    #         LB = np.linalg.cholesky(B)         # m x m
-    #         c = scipy.linalg.solve_triangular(LB, A.dot(y), lower=True) / self.wind_sensor_error  # m x 1
-    #
-    #         # --------------------------------------------- MEAN -------------------------------------------------------
-    #         curr_mean = K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c))
-    #         # quick_mean = K_su @ (scipy.linalg.solve_triangular(L_u.T, scipy.linalg.solve_triangular(LB.T, c, lower=True), lower=True))
-    #         # iLB = np.linalg.cholesky(LB)
-    #         # tester = scipy.linalg.solve_triangular(iLB.T, scipy.linalg.solve_triangular(iLB, c, lower=True), lower=True)
-    #         ##print(np.allclose(iLB, np.linalg.inv(LB).T.dot(c)))
-    #         means.append( curr_mean )
-    #
-    #         # TESTING
-    #
-    #         # precision = (1.0 / self.wind_sensor_error ** 2)
-    #         # K_mm = kernel(X_u, X_u, theta) + jitter(X_u.shape[0])
-    #         # K_mm_inv = np.linalg.inv(K_mm)
-    #         # K_nm = kernel(X, X_u, theta)
-    #         # K_mn = K_nm.T
-    #         # Sigma = np.linalg.inv(K_mm + precision * K_mn @ K_nm)
-    #         # mu_m = precision * (K_mm @ Sigma @ K_mn).dot(y)
-    #         #
-    #         # assert np.allclose(K_mm_inv.dot(mu_m), np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c)))
-    #         # assert np.allclose( K_su @ K_mm_inv.dot(mu_m), K_su @ np.linalg.inv(L_u).T.dot(np.linalg.inv(LB).T.dot(c)))
-    #
-    #         # TESTING
-    #
-    #         # --------------------------------------------- MEAN -------------------------------------------------------
-    #
-    #
-    #         # --------------------------------------------- COV --------------------------------------------------------
-    #         inner_B = (np.eye(B.shape[0]) - np.linalg.inv(B))
-    #         inv_L = np.linalg.inv(L_u)
-    #         temp_cov = K_su @ inv_L @ inner_B @ inv_L @ K_us
-    #         final_cov = K_ss - temp_cov
-    #         covs.append( final_cov )
-    #         # --------------------------------------------- COV --------------------------------------------------------
-    #
-    #     # self.mean_r = means[0]  # don't flatten for test dataset
-    #     # self.mean_i = means[1]
-    #     self.mean_r = means[0].flatten()
-    #     self.mean_i = means[1].flatten()
-    #     self.cov_r = covs[0]
-    #     self.cov_i = covs[1]
-    #     return self.mean_r, self.mean_i, self.cov_r, self.cov_i
