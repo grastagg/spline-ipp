@@ -17,10 +17,8 @@ from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_betwee
 
 from plot_code.visualize import plot_path_planning_level_sets
 
-from support_methods.main_support import print_details, save_tune_data_from_main, \
-    position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
-    calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
-    ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
+from support_methods.main_support import print_details, \
+    position_calculations, post_centralized_if_and_appends, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
     initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, \
     write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
