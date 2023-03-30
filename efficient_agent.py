@@ -14,12 +14,10 @@ class Efficient_Agent:
     def __init__(self, p, id):
         self.p = p              # params initialized in the utils.py file
         self.id = id            # unique id for each agent
-        self.dec_sgpr_r, self.dec_sgpr_i = None, None
+
         self.message_counter = 0                                                                # counts num messages
         self.last_received = -1
-        # Path Planning
-        # self.local_goal_position = self.p['local_goal_positions'][self.id]
-        # self.final_goal_position = self.p['final_goals'][self.id]#0+1j*0
+
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
         self.path_coordsx = []
@@ -50,13 +48,8 @@ class Efficient_Agent:
         self.temp_other_Z, self.temp_other_m, self.temp_other_Lambda = {}, {}, {}
         self.received_messages, self.message_list_sent = [], []
         self.last_sent_Z, self.last_sent_m, self.last_sent_Lambda, self.last_sent_timestamp = None, None, None, None
-        # ^^ time_map is a map where the agent.id is the key and the value is a list of a timestamp and a bool
-        # ^^ if bool is true then broadcast that agent's info next time, timestamp is the timestamp associated
-        # ^^ with the message's model information
         self.all_global_traces = []
         self.sgpr_mess_counter = 0
-        self.uuid = uuid.uuid1().int
-        print(f"AGENT UUID: {self.uuid}")
 
         # Time
         self.all_sgpr_times = []
