@@ -15,34 +15,16 @@ class Efficient_Agent:
         self.p = p              # params initialized in the utils.py file
         self.id = id            # unique id for each agent
         self.dec_sgpr_r, self.dec_sgpr_i = None, None
-        self.wind_field_meas = np.asarray([])                                                           # for GPR
-        self.wind_field_meas_res = np.asarray([])                                                       # for GPR
-        self.added_wind_field = np.asarray([])
         self.message_counter = 0                                                                # counts num messages
         self.last_received = -1
-        self.param_err_pre, self.param_err_post, self.semi_err_pre, self.semi_err_post = [], [], [], []
-        self.non_param_err_pre, self.non_param_err_post, self.total_cov_sums, self.mean_x_sum_pre = [], [], [], []
-        self.mean_y_sum_pre, self.mean_x_sum_post, self.mean_y_sum_post = [], [], []
-        # dhif init
-        self.rec_Xi_r, self.rec_Xi_i, self.rec_xi_r, self.rec_xi_i, self.rec_S_r = [], [], [], [], []
-        self.rec_S_i, self.rec_y_r, self.rec_y_i = [], [], []
-        self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i, self.my_S_r = None, None, None, None, None
-        self.my_S_i, self.my_y_r, self.my_y_i = None, None, None
         # Path Planning
         # self.local_goal_position = self.p['local_goal_positions'][self.id]
         # self.final_goal_position = self.p['final_goals'][self.id]#0+1j*0
         self.current_position = self.p['r_0'][self.id]
         self.current_heading = self.p['theta_d'][self.id]
-        self.goal_counter = 0
         self.path_coordsx = []
         self.path_coordsy = []
         self.path_coordsz = []
-        self.known_obstacles = [] # This is (x,y) coords of where the obstacles are
-        self.obstacle_radii = [] # floats that describe the radius of each obstacle
-        self.K_xy_points = [] # List of the K xy coords we are wanting to visit to reduce total uncertainty
-        # From Other Agents
-        self.rec_paths = {} # this is a dict that has all the received paths from other agents with their id as key
-        self.curr_rec_paths = {} # same as above but this one gets reset every time step
 
         # Decentralized DHIF Stuff
         self.local_x_hat2_r, self.local_x_hat2_i, self.local_Y_r, self.local_Y_i = None, None, None, None
