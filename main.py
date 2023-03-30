@@ -20,8 +20,8 @@ from plot_code.visualize import plot_path_planning_level_sets
 from support_methods.main_support import print_details, \
     position_calculations, determine_sig_rad, create_GP_models, \
     perform_path_planning, update_agents_path_planning, save_measurements, \
-    write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
-    estimate_Bhatta_distance_threshold, save_off_agent_info_to_file, initialize_path_planners,get_total_dist_traveled
+    special_determine_sig_rad, estimate_Lambda_change_threshold, \
+    estimate_Bhatta_distance_threshold, initialize_path_planners,get_total_dist_traveled
 
 import pickle
 
@@ -69,7 +69,6 @@ def main(p):
     ''' Calculate length scale circle of significance radius '''
     significance_factor, length_scale, sigma_f, p['sig_radius'] = determine_sig_rad(p)
     p['low_sig_rad'] = special_determine_sig_rad(p['low_sig_factor'], p['length_scale'], p['sigma_f'])  #(sig_factor, length_scale, sig_f)
-    print(f"Lower sig rad: {p['low_sig_rad']}")
     p['Lambda_change_threshold'] = estimate_Lambda_change_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
     p['agent_send_trigger'] = estimate_Bhatta_distance_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
 
@@ -78,15 +77,9 @@ def main(p):
     print(f"Loop {p['t_span'].shape[0]} Times")
 
 
-    #create level set estimator for each agent
     level_set_estimators = initialize_level_sets(p)
 
-
     path_planner,theta_in = initialize_path_planners(agents,p)
-    ''' Initialize Path Planning for the LawnMower option '''
-    # if p['lawn_mower']:
-    #     lawn_mowers, theta_in = initialize_lawn_mowers(agents, p)
-    #     path_planner = lawn_mowers
 
 
     theta_in = np.zeros(p["num_part"])
@@ -110,10 +103,6 @@ def main(p):
     for i in range(p['num_iterations']):
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
-
-        ''' Get the correct heading according to our path planning '''
-        # theta_in, agents = perform_path_planning(agents, lawn_mowers, theta_in, p)
-
 
         ''' ------------------------------ Spline IPP --------------------------------------------- '''
         time_steps_since_last_measurment = 0
@@ -139,7 +128,6 @@ def main(p):
                 dist_traveled += get_total_dist_traveled(previous_r,r,p)
                 if np.isnan(p['y_0']).any():
                     p['y_0'] = previous_y0
-                # print(r)
                 previous_r = r
                 previous_y0 = p['y_0']
                 for g,agent in enumerate(agents):
@@ -151,10 +139,8 @@ def main(p):
                 file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".eps"
                 time_steps_since_last_plot = 0
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
-                    # plot_path_planning(sparse_models[0], agents, p, file, i, path_planner)
-                    # plot_path_planning(sparse_models[0], agents, p, file, i, spline_path_planners,plot_plume=True)
-
                 plot_index += 1
+
             ''' Update all agent positions and path planning info '''
             agents = update_agents_path_planning(agents, r, z, theta, p)
 

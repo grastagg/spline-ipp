@@ -42,29 +42,6 @@ def write_to_file(name_, list_):
             file1.write(l)
             file1.write('\n')
 
-def save_off_agent_info_to_file(agents, sparse_models, p):
-    name_front = p['runs_dir'] + p['run_name']
-    for agent in agents:
-        ''' Path points '''
-        name_ = name_front + '/Path_Files/Agent_' + str(agent.id) + '_path_epochs_' + str(p['counter_']) + '.txt'
-        write_to_file(name_, [str(ar) for ar in agent.all_r])
-
-        ''' Dec Sparse MSE errors'''
-        if p['run_dec_sgpr']:
-            name_ = name_front + '/All_Dec_MSE/Agent_' + str(agent.id) + '_mse_epochs_' + str(p['counter_']) + '.txt'
-            write_to_file(name_, [str(ele) for ele in agent.all_sparse_err])
-            name_ = name_front + '/All_DSGPR_Times/Agent_' + str(agent.id) + '_time_epochs_' + str(p['counter_']) + '.txt'
-            write_to_file(name_, [str(ele) for ele in agent.all_sgpr_times])
-
-            ''' Save off most recent calculated inducing points, m values, and Lambda '''
-            s_m = sparse_models[agent.id]
-            name_ = name_front + '/Local_Models/Agent_' + str(agent.id) + '_Z_epochs_' + str(p['counter_']) + '.npy'
-            np.save(name_, s_m.inducing_points)
-            name_ = name_front + '/Local_Models/Agent_' + str(agent.id) + '_m_epochs_' + str(p['counter_']) + '.npy'
-            np.save(name_, s_m.all_m)
-            name_ = name_front + '/Local_Models/Agent_' + str(agent.id) + '_A_epochs_' + str(p['counter_']) + '.npy'
-            np.save(name_, s_m.Lambda)
-
 def laplace_kernel(diffs, sig_f, len_scale):
     k = sig_f * (np.exp(-len_scale * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))))
     return k
@@ -225,26 +202,7 @@ def check_if_mat_psd(mat, places):
     is_psd = np.all(eigs >= 0)
     return is_psd
 
-
 ''' Start of covariance comparisons '''
-def analyze_Lambda_matrices(agents, p):
-    change_threshold = 1e-05
-    for agent in agents:
-        all_below, all_over = [], []
-        # pairwise = [count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, p) for Lambda in agent.all_my_Lambda]
-        for i, Lambda in enumerate(agent.all_my_Lambda):
-            is_psd = check_if_mat_psd(Lambda, 13)
-            if is_psd:
-                pass
-            else:
-                raise Exception("Lambda was NOT PSD!")
-            below, over = count_changed_Lambda_vals(Lambda, agent.all_my_Lambda, change_threshold, i, p)
-            all_below.append(below)
-            all_over.append(over)
-        plot_all_below(all_below, agent.id, change_threshold)
-        # print(f"Agent {agent.id} clustered at timestep(s):\n{agent.clustered_at}")
-
-# from sklearn import covariance
 # # sklearn.covariance.graphical_lasso
 def count_changed_Lambda_vals(Lambda, all_Lambda, change_threshold, iter, p):
     total_below, total_over = [], []
@@ -283,81 +241,6 @@ def plot_all_below(all_below, agent_id, change_threshold):
     sns.heatmap(data=below, cmap='Blues')
     plt.title(title_)
     plt.show()
-
-''' End of covariance comparisons '''
-
-def write_to_tensorboard(writer, agents, cent_results_p, central_models, p):
-    # TENSORBOARD WRITING
-    if p['save_to_t_board']:
-        times_tag_name = p['run_name'] + ' Running Centralized Model Times'
-        mse_tag_name = p['run_name'] + ' Running Centralized MSE'
-
-        p_time = cent_results_p['cent_p_time'][-1] if p['run_cent_param'] else 0
-        gp_time = central_models['exact'].all_times[-1] if p['run_cent_gpr'] else 0
-        sgp_time = cent_results_p['cent_sgp_time'][-1] if p['run_cent_sgpr'] else 0
-        opt_sgp_time = central_models['opt_sgpr'].all_times[-1] if p['run_cent_opt_sgpr'] else 0
-        semi_sgp_time = cent_results_p['cent_semi_sgp_time'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
-
-        writer.add_scalars(times_tag_name, {'Parametric': np.asarray(p_time), 'GPR': np.asarray(gp_time),
-                                            'Semi SGPR': np.asarray(semi_sgp_time), 'SGPR': np.asarray(sgp_time),
-                                            'Opt_SGPR': np.array(opt_sgp_time)},(p['counter_'] - 1))
-
-        cpe = cent_results_p['cent_param_err'][-1] if p['run_cent_param'] else 0
-        csemipe = cent_results_p['cent_semi_param_err'][-1] if p['run_cent_semi_exact'] and p['run_cent_param'] else 0
-        cnpe = central_models['exact'].all_errors[-1] if p['run_cent_gpr'] else 0
-        c_opt_var_e = central_models['opt_sgpr'].all_errors[-1] if p['run_cent_opt_sgpr'] else 0
-        csgpre = cent_results_p['cent_sparse_gpr_err'][-1] if p['run_cent_sgpr'] else 0
-        csemisgpre = cent_results_p['cent_semi_sgpr_err'][-1] if p['run_cent_semi_sgpr'] and p['run_cent_param'] else 0
-
-        a1_sgpr = agents[0].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-        if p['num_part'] == 2:
-            a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-            a3_sgpr = 0
-        elif p['num_part'] == 3:
-            a2_sgpr = agents[1].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-            a3_sgpr = agents[2].all_sparse_err[-1] if p['run_dec_sgpr'] else 0
-        else:
-            a2_sgpr, a3_sgpr = 0, 0
-
-        writer.add_scalars(mse_tag_name, {'C Param MSE': np.asarray(cpe), 'C Semi Exact': np.asarray(csemipe),
-                                          'C GPR Exact': np.asarray(cnpe), 'C SGPR': np.asarray(csgpre),
-                                          'Central_Opt_Var_SGPR': np.asarray(c_opt_var_e),
-                                          'C Semi SGPR': np.asarray(csemisgpre), 'A1 SGPR': np.asarray(a1_sgpr),
-                                          'A2 SGPR': np.asarray(a2_sgpr), 'A3 SGPR': np.asarray(a3_sgpr)},
-                           (p['counter_'] - 1))  # (len(cpe) - 1))
-
-    if p['counter_'] % 50 == 0:
-        writer.flush()
-        # TENSORBOARD WRITING
-        # TIME
-        # print("\n--- ALL TIMES ---")
-        # print(f"Cent Exact GPR Times: {cent_results_p['cent_gp_time']}")
-        # print(f"Cent SGPR Times: {cent_results_p['cent_sgp_time']}")
-        if p['num_part'] == 2:
-            # avg_list = [(x + y) / 2 for x, y in zip(agents[0].all_sgpr_times, agents[1].all_sgpr_times)]
-            avg_list = agents[0].all_sgpr_times
-            # print(f"Average Agent Dec SGPR Times: {avg_list}")
-        else:
-            for i, agent in enumerate(agents):
-                #print(f"Agent {i} Dec SGPR Times: {agent.all_sgpr_times}")
-                pass
-
-        egpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_exact_gpr_times.txt"
-        sgpr_file_title = p['runs_dir'] + p['run_name'] + "/cent_sgpr_times.txt"
-        dsgpr_file_title = p['runs_dir'] + p['run_name'] + "/dec_sgpr_times.txt"
-        if p['num_part'] == 2:
-            with open(egpr_file_title, 'w') as f:
-                for item in cent_results_p['cent_gp_time']:
-                    f.write("%s\n" % item)
-            with open(sgpr_file_title, 'w') as f:
-                for item in cent_results_p['cent_sgp_time']:
-                    f.write("%s\n" % item)
-            with open(dsgpr_file_title, 'w') as f:
-                for item in avg_list:
-                    f.write("%s\n" % item)
-
-        # TIME
-
 
 def save_measurements(r, z, all_r, all_z):
     ''' Save off measurements from calculate positions method '''
@@ -504,31 +387,6 @@ def special_determine_sig_rad(sig_factor, length_scale, sig_f):
     ''' Determine the significance radius given the sig factor and length scale and sigma_f '''
     sig_rad = (np.log(sig_factor) / (sig_f * -length_scale))
     return sig_rad
-
-def set_empty_lists_for_cent_p():
-    '''
-        This method creates all the lists that gather information
-        from the centralized runs that we use for plotting and
-        evaluating tests
-    '''
-    cent_results_p = {}
-    cent_results_p['norm_nees'], cent_results_p['semi_nees'], cent_results_p['coeffs_r'] = [], [], []
-    cent_results_p['coeffs_i'], cent_results_p['coeffs_P'], cent_results_p['gpr_r'] = [], [], []
-    cent_results_p['gpr_i'], cent_results_p['gpr_cov'], cent_results_p['semi_r'] = [], [], []
-    cent_results_p['semi_i'], cent_results_p['semi_cov'] = [], []
-    cent_results_p['cent_param_err'], cent_results_p['cent_non_param_err'] = [], []
-    cent_results_p['cent_semi_param_err'], cent_results_p['cent_total_cov_sums'] = [], []
-    cent_results_p['cent_sparse_gpr_err'], cent_results_p['cent_semi_sgpr_err'] = [], []
-    cent_results_p['semi_cov_mean'], cent_results_p['gpr_cov_mean'], cent_results_p['param_cov_mean'] = [], [], []
-    cent_results_p['coeff_abs_err'], cent_results_p['coeff_diag_P'] = [], []
-    cent_results_p['all_r'], cent_results_p['all_z'] = [], []
-    cent_results_p['cent_gp_time'], cent_results_p['cent_sgp_time'], cent_results_p['cent_semi_sgp_time'] = [], [], []
-    cent_results_p['cent_p_time'] = []
-    cent_results_p['cent_gp_trace'], cent_results_p['cent_sgp_trace'], cent_results_p['cent_semi_sgp_trace'] = [], [], []
-    cent_results_p['bhatta_cent_gp_to_sgp'], cent_results_p['bhatta_cent_semi_to_ssgp'] = [], []
-    cent_results_p['central_time_step_cluster'] = []
-    return cent_results_p
-
 
 def save_stuff(all_r, all_z, cov):
     r_str = ""
