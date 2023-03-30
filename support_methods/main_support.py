@@ -4,9 +4,7 @@ import numpy as np
 import seaborn as sns
 from termcolor import colored
 import matplotlib.pyplot as plt
-from models.Var_SGPR import VSGPR
 from ode import calc_ode45
-from models.Exact_GP import Exact_GP
 from sparse.sparse_GPR import sparse_gpr
 import matplotlib.animation as animation
 from utils import pretty_print_params, get_spaced_X_Y
