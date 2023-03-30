@@ -1,9 +1,3 @@
-import time
-import uuid
-import numpy as np
-import matplotlib.collections
-import matplotlib.pyplot as plt
-from utils import get_spaced_X_Y
 
 def create_agents(p):
     # Create Agent Objects
