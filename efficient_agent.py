@@ -82,15 +82,6 @@ class Efficient_Agent:
     # Resetters
     def reset_received_gp(self):
         self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
-    def reset_received_semi_gp(self):
-        self.semi_rec_gp_x, self.semi_rec_gp_y, self.semi_rec_gp_covariance = [], [], []
-    def reset_dhif_rec(self):
-        self.rec_Xi_r, self.rec_Xi_i, self.rec_xi_r, self.rec_xi_i, self.rec_S_r, self.rec_S_i, self.rec_y_r, self.rec_y_i = [], [], [], [], [], [], [], []
-    def reset_dhif_local(self):
-        self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i = None, None, None, None
-        self.my_S_r, self.my_S_i, self.my_y_r, self.my_y_i = None, None, None, None
-    def reset_obstacles(self):
-        self.known_obstacles, self.obstacle_radii = [], []
     def reset_received_paths(self):
         self.curr_rec_paths = {}
 
@@ -103,14 +94,6 @@ class Efficient_Agent:
         return self.current_heading
     # def get_path_coords(self):
     #     return self.path_coords
-    def get_rec_paths(self):
-        return self.rec_paths
-    def get_rec_path_by_id(self, id):
-        return self.rec_paths[id]
-    def get_known_obstacles(self):
-        return self.known_obstacles
-    def get_obstacle_radii(self):
-        return self.obstacle_radii
 
     def set_my_local_dhif(self, Xi_r, Xi_i, xi_r, xi_i, S_r, S_i, y_r, y_i):
         self.my_Xi_r = Xi_r
