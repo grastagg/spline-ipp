@@ -49,7 +49,6 @@ class Efficient_Agent:
         self.received_messages, self.message_list_sent = [], []
         self.last_sent_Z, self.last_sent_m, self.last_sent_Lambda, self.last_sent_timestamp = None, None, None, None
         self.all_global_traces = []
-        self.sgpr_mess_counter = 0
 
         # Time
         self.all_sgpr_times = []
