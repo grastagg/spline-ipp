@@ -9,16 +9,11 @@ from sparse.sparse_GPR import sparse_gpr
 import matplotlib.animation as animation
 from utils import pretty_print_params, get_spaced_X_Y
 from path_planning.lawn_mower_control import LawnMowerControl
-from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
-
-from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
 
 from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
 
 from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
-
-from path_planning.block_coordinat_accent import BCA
 
 from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
 from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints

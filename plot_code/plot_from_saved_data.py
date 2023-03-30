@@ -332,97 +332,10 @@ def plot_from_file(file_list,labels, out_folder,plot_var = False, colormap = Non
         
 
 if __name__ == '__main__':
-    print("TEST")
-
-    # compute_averages(True,True,True,True,True)
-    # filename = 'runs/monte_carlo/greedy_percent_correct_ave'
-    # infile = open(filename, 'rb')
-    # greedy_f1 = pickle.load(infile)
-    # infile.close()
-    # filename = 'runs/monte_carlo/greedy_dist_ave'
-    # infile = open(filename, 'rb')
-    # greedy_dist = pickle.load(infile)
-    # infile.close()
-    # filename = 'runs/monte_carlo/lawn_mower_percent_correct_ave'
-    # infile = open(filename, 'rb')
-    # lawn_mower_f1 = pickle.load(infile)
-    # infile.close()
-    # filename = 'runs/monte_carlo/lawn_mower_dist_ave'
-    # infile = open(filename, 'rb')
-    # lawn_mower_dist = pickle.load(infile)
-    # infile.close()
-    # filename = 'runs/monte_carlo/spline_percent_correct_ave'
-    # infile = open(filename, 'rb')
-    # spline_f1 = pickle.load(infile)
-    # infile.close()
-    # filename = 'runs/monte_carlo/spline_dist_ave'
-    # infile = open(filename, 'rb')
-    # spline_dist = pickle.load(infile)
-    # infile.close()
-    # file = 'runs/LSE_plots/test'+ '.png'
-    # level_set_errors = [lawn_mower_f1,greedy_f1,spline_f1]
-    # dist_list = [lawn_mower_dist,greedy_dist,spline_dist]
-    # labels = ['lawn mower', 'greedy','spline alpha = 0.7']
-    # plot_level_set_error(level_set_errors,labels,file,"f1_score","iteration","f1_score")
-    # file = 'runs/LSE_plots/test_dist'+ '.png'
-    
-    # plot_level_set_versus_distance(level_set_errors,dist_list,labels,file,"f1 score",xlabel='distance traveled',ylabel='f1_score')
-
-    # file_list = ['runs/monte_carlo/50_samples_alpha1=0.7_alpha2=1_new/spline/','runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/spline/',
-    #                 'runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/greedy/','runs/monte_carlo/50_samples_speed=8.15_alpha=0.7/lawn_mower/',
-    #                 'runs/monte_carlo/50_samples_alpha1=0.7_alpha2=1_new/greedy/']
-    # compute_averages_from_files(file_list,num_mc_runs = 100,num_samples = 50)
-    # plot_from_file(file_list,labels=['spline_diff','spline_same','greedy_same','lawn_mower','greedy_diff'],out_folder='runs/LSE_plots')
-
-
-   # file_list = ['runs/monte_carlo/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/spline/',
-   #                 'runs/monte_carlo/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/greedy/',
-   #                 'runs/monte_carlo/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
-
-   # compute_averages_from_files(file_list,num_samples = 50)
-
-
-   # plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/')
-
-
-    # file_list = ['runs/monte_carlo/alpha_test/0.0/spline/',
-    #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/spline/']#,
-    #                 # 'runs/monte_carlo/50_samples_alpha_0.7_2_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
-
-    # compute_averages_from_files(file_list,num_samples = 50)
-
-
-    # plot_from_file(file_list,labels=['alpha=0.0','alpha=0.7','lawn_mower'],out_folder='runs/LSE_plots/alpha_test/')
-
     file_list = ['runs/monte_carlo/alpha_test_new_4_agents/0.9/spline/',
                     'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
                     'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
 
     compute_averages_from_files(file_list,num_samples = 50)
 
-
     plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/new_path_images_for_paper_4_agents/',plot_var= True)
-    # file_list = []
-    # labels = []
-    # main_dir = 'runs/monte_carlo/alpha_test_new/'
-    # # for file in os.listdir(main_dir):
-    # start_alpha = 0.5
-    # end_alpha = 1
-    # num_alpha = 6
-    # alpha_list = np.linspace(start_alpha,end_alpha,num_alpha)
-    # colormap = plt.cm.gist_rainbow(np.linspace(0,1,num_alpha))
-    # colors = []
-    # for i,alpha in enumerate(alpha_list):
-    #     file = str(alpha)[0:3]
-    #     print(file)
-    #     file_list.append(main_dir + file + '/greedy/')
-    #     labels.append(r'$\alpha$ = ' + file)
-    #     colors.append(colormap[i])
-    #     # file_list.append(main_dir + file + '/greedy/')
-    #     # labels.append('greedy' + file)
-
-
-    # print(file_list)
-    # compute_averages_from_files(file_list,num_samples = 50)
-    # plot_from_file(file_list,labels,out_folder='runs/LSE_plots/new_alpha_test_for_paper/',colormap=colors)
-    

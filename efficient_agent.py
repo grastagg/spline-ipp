@@ -4,9 +4,6 @@ import numpy as np
 import matplotlib.collections
 import matplotlib.pyplot as plt
 from utils import get_spaced_X_Y
-from metrics.NCI import calc_non_cred_index
-from matplotlib.collections import EllipseCollection
-from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound, point_wise_std_and_err
 
 def create_agents(p):
     # Create Agent Objects
