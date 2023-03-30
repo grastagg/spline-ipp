@@ -191,32 +191,8 @@ class sparse_gpr:
         K_fu = self.create_diff_list_and_K(X_u_comb, X_comb, jitter=False)
         K_uf = K_fu.T
 
-        if self.id == 21:
-            visualize_cov(K_uf, "Kernel of inducing points and sampled points") # I need to add all_r here from model's Xi,Xr but change to complex
-
         if self.id > self.p['num_part']:  # THIS MEANS IT IS THE CENTRALIZED, we set id to be 1 + num agents
 
-            # last_vals = [ np.max(K_uf[:, -ii]) for ii in range(1, (1+self.p['num_part'])) ]  # this gets np max of each agent's last measurement
-            # for lv in last_vals:  # add those last measured max values to the re cluster list to check for thresholding
-            #     self.re_cluster_list.append(lv)
-            #    #print(f"\n~~~~~~~~~~~ K_uf max value for most recent measured point: {lv}")
-            #
-            # if self.p['counter_'] >= (self.p['num_inducing_points'] - 1):
-            #     # all_maxes = np.amax(K_uf, axis=0)  # gets all max values for each measured point
-            #     # last_vals = all_maxes[-self.p['num_part']:]
-            #     # the_rest = all_maxes[:-self.p['num_part']]
-            #     # rest_min = np.min(the_rest)
-            #     # if (last_vals < rest_min).any():
-            #     #     self.max_cluster_bool = True
-            #     last_args = [np.argmax(K_uf[:, -ii]) for ii in range(1, (1 + self.p['num_part']))]
-            #     last_points = X_comb[-self.p['num_part']:, :]  # last points sampled
-            #     ind_points = np.flip(X_u_comb[last_args], axis=0)  # gets us the correct order of inducing points for last two data point maxes
-            #
-            #     for lp, ip in zip(last_points, ind_points):
-            #         dist = get_distance( (lp[0], lp[1]), (ip[0], ip[1]) )
-            #         if dist > self.p['sig_radius']:
-            #             self.max_cluster_bool = True
-            #             break
             self.re_cluster_list.append( np.max(K_uf[:, -2]) )  # gets max of second to last column
             self.re_cluster_list.append( np.max(K_uf[:, -1]) )  # gets max of last column
 
@@ -258,61 +234,13 @@ class sparse_gpr:
             Calculates Lambda, m, K_uu, inv_K_uu, K_uf, K_fu, K_su, K_us, A, B, L_B, c, and the mean
         '''
         ''' ---- Build K_ss ---- '''
-        # kss_time = time.time()
-        # print("X_test",X_test.shape)
-        # print(X_test)
         K_ss = self.create_diff_list_and_K(X_test, X_test)
-        ##print(f"Kss time: {time.time() - kss_time} seconds")
-
-        # print("path planner other Z", path_planning_other_Z)
-        # print("agent other Z",agent.other_Z)
-        # for key in agent.other_Lambda:
-        #     # print("key",key)
-        #     # print()
-        #     if not key in path_planning_other_Z:
-        #         path_planning_other_Lambda[key] = copy.deepcopy(agent.other_Lambda[key])
-        #         path_planning_other_Z[key] = copy.deepcopy(agent.other_Z[key])
-        #
-        # # print("path planner other Z", path_planning_other_Z)
-        #
-        #
-        # Lambda_dict = copy.deepcopy(path_planning_other_Lambda)
-        # Z_dict = copy.deepcopy(path_planning_other_Z)
-        # ##print("path planning lambda",Lambda_dict)
-        # ##print("real lambda", agent.other_Lambda)
-        #
-        # keys = list(Z_dict.keys())
-        # Z_comb = self.combine_dicts_with_self(Z_dict, self.inducing_points, keys)
 
         ''' ---- Build K_su ---- '''
         K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False)
 
         K_su = K_us.T  # m x s
 
-        # if self.Lambda.shape[0] != self.inducing_points.shape[0]:
-        #     K_uu = self.create_diff_list_and_K(self.inducing_points, self.inducing_points)
-        #     K_fu = self.create_diff_list_and_K(self.inducing_points, self.X, jitter=False)
-        #     K_uf = K_fu.T
-        #     Sigma = np.linalg.inv(K_uu + ((K_uf @ K_fu) / self.sensor_error))
-        #     self.Lambda = K_uu @ Sigma @ K_uu
-
-        #
-        #
-
-        # try:
-        #     K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu,return_lambda = False)
-        # except:
-        #     for key in Lambda_dict:
-        #         print("agent",key)
-        #         print("other lambda", Lambda_dict[key].shape)
-        #         print("other inducing",Z_dict[key])
-        #     print("my lambda", self.Lambda.shape)
-        #     print("my inducing points", self.inducing_points.shape)
-        #     print("ind", Z_comb)
-        #     print("agent", agent.other_Z)
-
-        # print("inv_K_uu",inv_K_uu)
-        # print("lambda_all",lambda_all)
 
         K_summed = K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ K_su.T
 
@@ -329,14 +257,7 @@ class sparse_gpr:
             print("TEST")
         dec_mean = K_su @ inv_K_uu @ m_all
 
-        # print("kss",K_ss.shape)
-        # print("dec_cov",dec_cov.shape)
         return dec_cov,dec_mean,K_su
-
-
-
-
-
 
     def dec_prediction(self, Z_dict, m_dict, Lambda_dict, X_test=None):
         '''
@@ -357,7 +278,6 @@ class sparse_gpr:
         else:
             ''' When they want K_ss according to the input '''
             K_ss = self.create_diff_list_and_K(X_test, X_test)
-        ##print(f"Kss time: {time.time() - kss_time} seconds")
 
         # Keys refer to which agent sent the information, we will save away one list of keys to maintain order
         keys = list(Z_dict.keys())
@@ -373,86 +293,26 @@ class sparse_gpr:
         K_us = self.create_diff_list_and_K(X_test, Z_comb, jitter=False) #self.create_Ks_matrix(X_test, Z_comb, self.p)
         K_su = K_us.T
 
-       #print("Z_dict",Z_dict)
-       #print("inducing points",self.inducing_points)
-
-       #print("K_su",K_su.shape)
-       #print("inv_kuu",inv_K_uu.shape)
-
         ''' --------------------- COMPUTE MEAN FOR PREDICTIVE POSTERIOR ----------------- '''
         self.dec_means = []
         for col_idx in range(all_m.shape[1]): # loop over all the columns
             mean_i = K_su @ inv_K_uu @ all_m[:, col_idx]
             self.dec_means.append(mean_i)
-            # self.dec_mean_r = K_su @ inv_K_uu @ all_m.real
-            # self.dec_mean_i = K_su @ inv_K_uu @ all_m.imag
 
         K_summed = self.compute_K_summed(keys, Lambda_dict, K_ss, K_su, inv_K_uu)
 
-        # Compute "normal" GP covariance term
         K_su_uu_us = K_su @ inv_K_uu @ K_us
 
-        # Add all final decentralized covariance terms together
-        # pre = K_ss - K_su_uu_us
         self.dec_cov = K_ss - K_su_uu_us + K_summed
-        # if self.id == 10:
-        #     self.visualize_all_3(pre.diagonal().reshape(20,20), K_summed.diagonal().reshape(20,20), self.dec_cov.diagonal().reshape(20,20), ["Nu", "K_summed", "Full Cov"])
-        #    #print(f"------------TRACE PRE:  {np.trace(pre)}")
-        #    #print(f"------------TRACE FULL: {np.trace(self.dec_cov)}")
-        #     # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
-        #     x, y = [], []
-        #     for bx, by in zip(self.X_r, self.X_i):
-        #         x.append(self.scale(bx, 0, 50, 20))
-        #         y.append(self.scale(by, 0, 50, 20))
-        #
-        #     plt.scatter(x, y, label="X_r and X_i")
-        #     x, y = [], []
-        #     for bx, by in zip(self.X_ur, self.X_ui):
-        #         x.append(self.scale(bx, 0, 50, 20))
-        #         y.append(self.scale(by, 0, 50, 20))
-        #     plt.scatter(x, y, label="X_ur and X_ui", color='m')
-        #     plt.xlim(0, 20)
-        #     plt.ylim(0, 20)
-        #     plt.legend()
-        #     plt.show()
-        #     ##print("fin")
 
         return self.dec_means, self.dec_cov
 
     def compute_K_summed(self, keys, Lambda_dict, K_ss, K_su, inv_K_uu, return_lambda = False):
-        # --------------------- COMPUTE COV FOR PREDICTIVE POSTERIOR  -----------------
-        # Compute nested sums i.e. this is where the extra terms come in from the received Lambda's
-        all_lambdas = [self.Lambda]  # Combine all Lambdas together in correct order
         lambda_temp = scipy.linalg.block_diag(self.Lambda)
         for key in keys:
             lambda_temp = scipy.linalg.block_diag(lambda_temp,Lambda_dict[key])
-            # all_lambdas.append(Lambda_dict[key])
 
         K_summed = np.zeros(K_ss.shape)
-        # ui_running = 0
-        # ui_idx_counter = 0
-        # for ii, lambda_ in enumerate(all_lambdas):
-        #    #print("K_su",K_su.shape)
-        #     combined = np.zeros((K_su.shape[0], lambda_.shape[0]))
-        #     uj_idx_counter = 0
-        #     uj_running = 0
-        #     for jj, lamb in enumerate(all_lambdas):
-        #         K_s_uj = K_su[:, uj_idx_counter:uj_idx_counter + lamb.shape[0]]
-        #         B_uj_ui = inv_K_uu[uj_idx_counter:uj_idx_counter + lamb.shape[0],
-        #                   ui_idx_counter:ui_idx_counter + lambda_.shape[0]]
-        #
-        #           combined = np.add(combined, (K_s_uj @ B_uj_ui))
-        #
-        #         uj_running += lamb.shape[0]
-        #         uj_idx_counter = uj_running
-        #
-        #     ui_running += lambda_.shape[0]
-        #     ui_idx_counter = ui_running
-        #    #print("combined",combined.shape)
-        #    #print("lambda_",lambda_.shape)
-        #     inner_sum = combined @ lambda_ @ combined.T
-        #     K_summed = np.add(K_summed, inner_sum)
-        ##print(lambda_temp)
 
         #FIXME: this is a quick fix, does not fix the real issue
         if K_su.shape[1] != lambda_temp.shape[0]:
