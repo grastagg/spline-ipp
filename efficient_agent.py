@@ -70,16 +70,6 @@ class Efficient_Agent:
 
         self.past_path = []
 
-    def calc_shortened_xy(self, base_xy, long_xy, dist_d):
-        ''' base_xy and long_xy are (x,y) tuples and dist_d is an integer '''
-        base_x, base_y = base_xy
-        long_x, long_y = long_xy
-        x_diff = long_x - base_x    # x2 - x1
-        y_diff = long_y - base_y    # y2 - y1
-        dist_between_points = self.get_distance(base_xy, long_xy)
-        short_x = base_x + ( (dist_d / dist_between_points) * x_diff )
-        short_y = base_y + ( (dist_d / dist_between_points) * y_diff )
-        return (short_x, short_y)
     def get_distance(self, p1, p2):
         '''
         p1: comes in as (x,y) tuple
@@ -88,28 +78,6 @@ class Efficient_Agent:
         '''
         return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1.0 / 2.0)
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
-
-    # ------------------------------------------------- ESTIMATION -----------------------------------------------------
-
-    def __str__(self):
-        agent_str = "Agent Summary: "
-        agent_str = agent_str + "\n\tPosition: " + str(self.r)
-        agent_str = agent_str + "\n\tz: " + str(self.z)
-        agent_str = agent_str + "\n\tlocal_x_hat2_r: " + str(self.local_x_hat2_r)
-        agent_str = agent_str + "\n\tlocal_x_hat2_i: " + str(self.local_x_hat2_i)
-        agent_str = agent_str + "\n\tgp_x: " + str(self.gp_x)
-        agent_str = agent_str + "\n\tgp_y: " + str(self.gp_y)
-        agent_str = agent_str + "\n\tnon parametric error: " + str(self.non_param_error)
-        agent_str = agent_str + "\n\tsemi parametric error: " + str(self.semi_error)
-        agent_str = agent_str + "\n\tparametric error: " + str(self.param_error)
-        return agent_str
-
-    def add_rec_path(self, id, path):
-        self.rec_paths[id] = path
-        self.curr_rec_paths[id] = path
-    def add_known_obstacles(self, obs, rad):
-        self.known_obstacles.append(obs)
-        self.obstacle_radii.append(rad)
 
     # Resetters
     def reset_received_gp(self):

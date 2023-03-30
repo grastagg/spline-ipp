@@ -287,18 +287,10 @@ def decentralized_predictions(agents, sparse_models, p):
         # calculate the decentralized posterior here using received messages
         sparse_mod.dec_prediction(agent.other_Z, agent.other_m, agent.other_Lambda)
 
-        # r_est, i_est = sparse_mod.dec_mean_r, sparse_mod.dec_mean_i  # we grab the decentralized mean not the normal one
-        # agent.dec_sgpr_r, agent.dec_sgpr_i = r_est, i_est
 
         agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.dec_means)  #non_parametric_error(r_est, i_est, p)  # calculate the decentralized sgpr error
         agent.all_sparse_err.append(agent.sparse_err)
         agent.all_global_traces.append(np.trace(sparse_mod.dec_cov))
-        # if agent.id > 0 and p['counter_'] > 85 and False:
-        #     p['show_plots'] = True
-        #     p['save_plots'] = False
-        #     wind_var_plot(sparse_mod.dec_cov, p, "Decentralized Sparse Cov",
-        #                     inducing_points=[sparse_mod.X_ur, sparse_mod.X_ui])  # , sampled_points=[sparse_mod.X_r, sparse_mod.X_i])
-        #     p['save_plots'], p['show_plots'] = False, False
 
         agent.running_time += (time.time() - a_start)
     return agents, sparse_models
