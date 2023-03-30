@@ -8,7 +8,7 @@ from re import I
 import numpy as np
 from clustering.cluster_positions import compute_inducing_point_bound
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
-from termcolor import colored,cprint
+from termcolor import colored
 
 def make_directory_and_sub(dir):
     runs_list = ['/spline','/greedy','/lawn_mower']
