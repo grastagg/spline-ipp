@@ -7,9 +7,6 @@ from utils import get_spaced_X_Y
 from metrics.NCI import calc_non_cred_index
 from matplotlib.collections import EllipseCollection
 from calc_error import non_parametric_error, semi_parametric_error
-from cov_intersection.covariance_intersection import CovarianceIntersection
-from cov_intersection.improved_fast_ci import ImprovedCovarianceIntersection
-from cov_intersection.inverse_covariance_intersection import InverseCovarianceIntersection
 from metrics.estimation_metrics import NEES, ANEES, three_sigma_bound, point_wise_std_and_err
 
 def create_agents(p):
@@ -282,64 +279,6 @@ class Efficient_Agent:
         return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1.0 / 2.0)
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
 
-    # ------------------------------------------------- ESTIMATION -----------------------------------------------------
-    def update_global_dhif(self):
-        '''
-        This will turn the dhif dict i.e. memory into the lists of received dhif values to be run on next iteration
-        The dhif_dict contains a tuple of eight values (Xi_r, Xi_i, xi_r, xi_i, S_r, S_i, y_r, y_i)
-        '''
-        self.reset_dhif_rec() # this resets the self.rec_ vars for this agent but does not change the self.dhif_dict var
-        self.dhif_dict[self.id] = (self.my_Xi_r, self.my_Xi_i, self.my_xi_r, self.my_xi_i, self.my_S_r, self.my_S_i, self.my_y_r, self.my_y_i)
-        for key in self.dhif_dict: # populates the self.rec_ vars for any agents we've received messages from at any time not just the previous time-step
-            d_value = self.dhif_dict[key]
-            self.rec_Xi_r.append(d_value[0])
-            self.rec_Xi_i.append(d_value[1])
-            self.rec_xi_r.append(d_value[2])
-            self.rec_xi_i.append(d_value[3])
-            self.rec_S_r.append(d_value[4])
-            self.rec_S_i.append(d_value[5])
-            self.rec_y_r.append(d_value[6])
-            self.rec_y_i.append(d_value[7])
-        self.reset_dhif_local()
-        return
-
-    def get_inter_algs(self):
-        cov_int_tr = CovarianceIntersection(1) # trace
-        cov_int_det = CovarianceIntersection(2) # determinant
-        inv_int_tr = InverseCovarianceIntersection(1) # trace
-        inv_int_det = InverseCovarianceIntersection(2) # determinant
-        return [cov_int_tr, cov_int_det, inv_int_tr, inv_int_det]
-
-    def cov_intersection_update(self):
-        # outer_time = time.time()
-        fast_ci = ImprovedCovarianceIntersection()  # determinant
-
-        self.rec_gp_x.append(self.gp_x)
-        self.rec_gp_y.append(self.gp_y)
-        self.rec_gp_covariance.append(self.gp_covariance)
-        # fuse_time = time.time()
-        fast_x, _ = fast_ci.fuse(self.rec_gp_x, self.rec_gp_covariance)
-        fast_y, fast_cov = fast_ci.fuse(self.rec_gp_y, self.rec_gp_covariance)
-        # print("Both fuses time: %s seconds" % str(time.time()-fuse_time))
-        self.gp_x = fast_x
-        self.gp_y = fast_y
-        self.gp_covariance = fast_cov
-        self.non_param_error = non_parametric_error(self.gp_x, self.gp_y, self.p)
-        return
-
-    def semi_cov_intersection_update(self):
-        fast_ci = ImprovedCovarianceIntersection()  # determinant
-        self.semi_rec_gp_x.append(self.semi_gp_x)
-        self.semi_rec_gp_y.append(self.semi_gp_y)
-        self.semi_rec_gp_covariance.append(self.semi_gp_covariance)
-        fast_x, _ = fast_ci.fuse(self.semi_rec_gp_x, self.semi_rec_gp_covariance)
-        fast_y, fast_cov = fast_ci.fuse(self.semi_rec_gp_y, self.semi_rec_gp_covariance)
-        self.semi_gp_x = fast_x
-        self.semi_gp_y = fast_y
-        self.semi_gp_covariance = fast_cov
-        self.semi_error = semi_parametric_error(self.semi_gp_x, self.semi_gp_y, self.global_x_hat2_r,
-                                                self.global_x_hat2_i, self.p, murphy_check=self.p['murphy_semi'])
-        return
     # ------------------------------------------------- ESTIMATION -----------------------------------------------------
 
     def __str__(self):

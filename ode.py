@@ -58,7 +58,6 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
     theta_d = theta_in
     K = p['K']
     # boundary = p['boundary']
-    boundary = p['dim_sizes'][0]
     t0, t1 = step_size[0], step_size[1]                # start and end
     t = np.linspace(t0, t1, p['point_evaluation'])  # the points of evaluation of solution
 
@@ -71,8 +70,8 @@ def ode45( f, step_size, theta_in,velocity_in, p ):
     # print("y",y)
     # y[0, :] = y0
 
-    case = myfuncs(particle_ode, fargs=[N, theta_d,velocity_in, K, boundary, p])
-    case_jac = myfuncs(particle_jac, fargs=[N, theta_d,velocity_in, K, boundary, p])
+    case = myfuncs(particle_ode, fargs=[N, theta_d,velocity_in, K, p])
+    case_jac = myfuncs(particle_jac, fargs=[N, theta_d,velocity_in, K, p])
 
     return actual_ode(case, case_jac, y0, t0, t)
 
@@ -99,7 +98,7 @@ def actual_ode( case, case_jac, y0, t0, t ):
 
     return t, y
 
-def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
+def particle_ode( t, y, N, theta_d, velocity_in, K, p ):
     '''
         Descr
         :param t: descr
@@ -151,7 +150,7 @@ def particle_ode( t, y, N, theta_d, velocity_in, K, boundary, p ):
         tmp_dot[tmp_dot < -p['max_turn_rate']] = -p['max_turn_rate']
     return y_dot
 
-def particle_jac( t, y, N, theta_d, velocity_in, K, boundary, p ):
+def particle_jac( t, y, N, theta_d, velocity_in, K, p ):
     theta = y[2]
     jac = np.zeros((len(y),len(y)))
     for i in range(N):

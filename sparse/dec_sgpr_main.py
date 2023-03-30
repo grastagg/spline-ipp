@@ -9,24 +9,23 @@ from clustering.cluster_positions import cluster_past_positions
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
 def decent_sparse_gpr_main(agents, sparse_models, p):
-    if p['run_dec_sgpr']:
-        for i, agent in enumerate(agents):
-            agent.running_time = 0
-            a_start = time.time()
+    for i, agent in enumerate(agents):
+        agent.running_time = 0
+        a_start = time.time()
 
-            agent.all_r.append(agent.r)
-            # print("agent.z",agent.z)
-            agent.all_z.append(agent.z)
-            sparse_mod = sparse_models[i]
-            # print("agent.all_z",agent.all_z)
-            sparse_mod.update_data(agent.all_r, agent.all_z)
+        agent.all_r.append(agent.r)
+        # print("agent.z",agent.z)
+        agent.all_z.append(agent.z)
+        sparse_mod = sparse_models[i]
+        # print("agent.all_z",agent.all_z)
+        sparse_mod.update_data(agent.all_r, agent.all_z)
 
-            sparse_mod.prediction()
-            agent.all_my_Lambda.append(sparse_mod.Lambda)
-            agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.estimates)  # computes MSE for each estimate with ground truth
-            # agent.all_sparse_err.append(agent.sparse_err)
+        sparse_mod.prediction()
+        agent.all_my_Lambda.append(sparse_mod.Lambda)
+        agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.estimates)  # computes MSE for each estimate with ground truth
+        # agent.all_sparse_err.append(agent.sparse_err)
 
-            agent.running_time += (time.time() - a_start)
+        agent.running_time += (time.time() - a_start)
     return agents
 
 def compare_models(agent, curr_Z, curr_m, curr_Lambda, last_Z, last_m, last_Lambda, p, method="memory"):
@@ -318,47 +317,46 @@ def decentralized_predictions(agents, sparse_models, p):
 
 def SGPR_re_clustering_check(agents, sparse_models, p):
     # ---- SGPR RE-CLUSTERING CHECK ----
-    if p['run_dec_sgpr']:
-        for agent in agents:
-            # TIME
-            a_start = time.time()
-            # TIME
+    for agent in agents:
+        # TIME
+        a_start = time.time()
+        # TIME
 
-            # update agent variable of if we clustered last time
-            agent.clustered_last_timestep = False
+        # update agent variable of if we clustered last time
+        agent.clustered_last_timestep = False
 
-            if agent.re_cluster_next:
-                agent.re_cluster_next = False
-            else:
-                agent.re_cluster_next = True
+        if agent.re_cluster_next:
+            agent.re_cluster_next = False
+        else:
+            agent.re_cluster_next = True
 
-            # TIME
-            whole_time = time.time() - a_start
-            agent.running_time += whole_time
-            # TIME
+        # TIME
+        whole_time = time.time() - a_start
+        agent.running_time += whole_time
+        # TIME
 
-        for i, agent in enumerate(agents):
-            # TIME
-            a_start = time.time()
-            # TIME
+    for i, agent in enumerate(agents):
+        # TIME
+        a_start = time.time()
+        # TIME
 
-            sparse_mod = sparse_models[i]
-            # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
-            if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
-                cluster_time = time.time()
-                num_cluster, centers, clusters = cluster_past_positions(agent.all_r, p, show_plots=False, ag_id=agent.id)
-                cl_time = time.time() - cluster_time
-                # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
-                # sparse_mod.optimize_params_and_inducing()
-                agent.clustered_at.append(p['counter_'])
-                agent.clustered_last_timestep = True
-                sparse_mod.optimize_params_and_inducing(seeds=centers)
+        sparse_mod = sparse_models[i]
+        # if p['counter_'] % 45 == 0 and p['counter_'] >= p['num_inducing_points']:  # only optimize every 15 timesteps
+        if sparse_mod.re_cluster_list[-1] < p['re_cluster_threshold'] or p['counter_'] == p['num_inducing_points']:
+            cluster_time = time.time()
+            num_cluster, centers, clusters = cluster_past_positions(agent.all_r, p, show_plots=False, ag_id=agent.id)
+            cl_time = time.time() - cluster_time
+            # print(f"Sparse Cluster time for agent {agent.id}: {cl_time} seconds")
+            # sparse_mod.optimize_params_and_inducing()
+            agent.clustered_at.append(p['counter_'])
+            agent.clustered_last_timestep = True
+            sparse_mod.optimize_params_and_inducing(seeds=centers)
 
-            # TIME
-            whole_time = time.time() - a_start
-            agent.running_time += whole_time
-            agent.all_sgpr_times.append(agent.running_time)
-            # TIME
+        # TIME
+        whole_time = time.time() - a_start
+        agent.running_time += whole_time
+        agent.all_sgpr_times.append(agent.running_time)
+        # TIME
 
     # ---- SGPR RE-CLUSTERING CHECK ----
     return agents, sparse_models

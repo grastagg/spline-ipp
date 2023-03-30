@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 from termcolor import colored
 warnings.filterwarnings("ignore")
 from efficient_agent import create_agents
-from utils import get_params, adjust_params, add_agent_dirs
+from utils import get_params, adjust_params
 from Messages.message_logic import logic_send_information_between_agents
 from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
     decentralized_predictions, SGPR_re_clustering_check
@@ -82,9 +82,6 @@ def main(p):
     sparse_models= create_GP_models(agents, p)
 
 
-    ''' Perform live plotting if Bool True '''
-    if p['redraw_plot']:
-        fig, plt_ax, plt_positions, plt_greedy_rad = initialize_interactive_plots(agents, p)
 
 
     ''' Calculate length scale circle of significance radius '''
@@ -129,9 +126,6 @@ def main(p):
 
     path_planning_time_list = []
     for i in range(p['num_iterations']):
-        ''' --- Interactive Plot Details --- '''
-        if p['redraw_plot']: # and i % 2 == 0:  # only replots every even time step
-            plt_positions, plt_greedy_rad, fig = redraw_positions(agents, plt_positions, plt_greedy_rad, fig, p)
 
         print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
 
@@ -198,41 +192,15 @@ def main(p):
 
 
         ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
-        if p['run_dec_sgpr']:
-            # Message Passing
-            if p['use_multiplexing']:
-                agents, sparse_models, my_file_size = multiplexing_option(agents, sparse_models, my_file_size, p)
-            else:
-                # agents, sparse_models = send_information_between_agents(agents, sparse_models, p)
-                agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
-
-            agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
-
-            # This makes the optimized cent version have the same inducing points as the clustered agents
-            # if p['counter_'] > 5:
-            #     all_inds = [s_m.inducing_points for s_m in sparse_models]
-            #     central_models['opt_sgpr'].inducing_pos = np.concatenate(([l for l in all_inds]), axis=0)
-
+        agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
+        agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
         agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
 
-        # print(f"sparse_models[0].Lambda.shape: {sparse_models[0].Lambda.shape}\tsparse_models[0].inducing_points.shape: {sparse_models[0].inducing_points.shape}")
-        # print(f"sparse_models[1].Lambda.shape: {sparse_models[1].Lambda.shape}\tsparse_models[1].inducing_points.shape: {sparse_models[1].inducing_points.shape}")
-        # print(f"sparse_models[2].Lambda.shape: {sparse_models[2].Lambda.shape}\tsparse_models[2].inducing_points.shape: {sparse_models[2].inducing_points.shape}")
-
         agents = video_plot(agents, r, theta, sparse_models, p)
-
-        if p['counter_'] > 120 and p['counter_'] in agents[0].clustered_at and False:
-            plot_inducing_points(agents, sparse_models, p['sig_radius'], p)  # this will plot inducing and data for recent clustering events
-            # IMPORTANT: don't forget to get rid of this if statement, but you still need to figure out the overlap
-            # IMPORTANT: stuff, also don't forget that you changed how the waypoints works for one agent.
-            # IMPORTANT: Next you'll need to implement the actual new message passing system that only does pieces of Lambda
 
         # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
         p['after_first_time_step'] = True
         p['counter_'] += 1
-
-        ''' Write to tensorboard '''
-        # write_to_tensorboard(writer, agents, cent_results_p, central_models, p)
 
         MSE_plot.append(agents[0].sparse_err)
 

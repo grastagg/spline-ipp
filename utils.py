@@ -1,7 +1,6 @@
 import os
 import copy
 import math
-import pickle
 import random
 import argparse
 import datetime
@@ -10,28 +9,6 @@ import numpy as np
 from clustering.cluster_positions import compute_inducing_point_bound
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
 from termcolor import colored,cprint
-
-def get_rand_range_complex(lower, upper):
-    real = random.randrange(lower, upper)
-    imag = random.randrange(lower, upper)
-    return real + 1j * imag
-
-
-# def get_rand_positions(lower, dim_sizes):
-#     return tuple([random.randrange(lower, ds) for ds in dim_sizes])
-
-def get_rand_positions(lower, upper, num_dims):
-    return tuple([random.randrange(lower, upper) for _ in range(num_dims)])
-
-# def get_rand_angle_radians_3D():
-#     return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180),
-#             (random.randrange(0, 360) * math.pi / 180))
-def get_rand_angle_radians_3D():
-    return ((random.randrange(0, 360) * math.pi / 180), (random.randrange(0, 360) * math.pi / 180))
-
-
-def get_rand_angle_radians():
-    return ((random.randrange(0, 360) * math.pi / 180), )
 
 def make_directory_and_sub(dir):
     runs_list = ['/spline','/greedy','/lawn_mower']
@@ -53,7 +30,6 @@ def make_directory_and_sub(dir):
             except:
                 pass
     
-
 def adjust_params(p):
     '''
     This will compute certain values based off of given input params
@@ -75,52 +51,18 @@ def adjust_params(p):
 
     tmp_dir = p['runs_dir'] + p['run_directory_name'] 
     make_directory_and_sub(tmp_dir)
-    #clean out live plotting directory
-    # for filename in os.listdir(p['plot_path_planner_dir']):
-    #     os.remove(p['plot_path_planner_dir'] + filename)
 
 
 
-    # -------------- PATH-PLANNING --------------
-    # -------------- MULTI-THREADING --------------
-    p['my_local_ip'] = '127.0.0.1'  # socket.gethostbyname(socket.gethostname()) # we listen on this ip
-    # -------------- MULTI-THREADING --------------
 
     set_random_seeds(p)
 
-    now = datetime.datetime.now()
-    hrs_mins = str(now.hour) + "_" + str(now.minute)
-    p['run_name'] = p['run_name'] + str(hrs_mins)
 
-    # create_runs_dir(p)
-
-    p['saving_wind'] = {}  # this dict saves the wind for each epoch, key is p['counter_'], value is np.array of wind
-    # p['loaded_wind'] has same format as above, but loads all that data from file at beginning
-    if p['use_saved_wind']:
-        p['loaded_wind'] = load_saved_wind_from_file(p)
-
-    if p['random_start_goal'] or p['all_random_paths']:
-        # Randomize each agents starting positions
-        #p['r_0'] = [get_rand_positions(0, p['dim_sizes']) for _ in range(p['num_part'])]
-
-        p['r_0'] = [get_rand_positions(0, p['boundary'], p['num_spatial_dims']) for _ in range(p['num_part'])]
-        # r_0 is list of tuples describing each agent's position in either 2D or 3D space (x,y) or (x,y,z)
-
-        # Randomize each agents starting headings
-        if len(p['r_0'][0]) == 2:
-            p['theta_d'] = [get_rand_angle_radians() for _ in range(p['num_part'])]
-        elif len(p['r_0'][0]) == 3:
-            p['theta_d'] = [get_rand_angle_radians_3D() for _ in range(p['num_part'])]  # comes out as (alpha, beta)
-        else:
-            raise Exception("Num Spatial Dims is not set to valid value")
-    ##FIXME this is for not random starts
-    else:
-        p['r_0'] = 2 * np.ones(p['num_spatial_dims'] * p['num_part'])
-        # p['r_0'][0] = 4
-        p['theta_d'] = 1*np.ones(p['num_part'])
+    # ----------------INITIAL-POSITION-AND_HEADING------------
+    p['r_0'] = 2 * np.ones(p['num_spatial_dims'] * p['num_part'])
+    p['theta_d'] = 1*np.ones(p['num_part'])
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
-    #p['tmp_dims'] = [np.linspace(0, ds, p['n_2']) for ds in p['dim_sizes']]
 
     p['tmp_size'] = p['tmp_2'].shape[0]
     #p['tmp_sizes'] = [dim.shape[0] for dim in p['tmp_dims']]
@@ -140,8 +82,6 @@ def adjust_params(p):
 
     p['want'] = np.zeros( (p['tmp_size']**p['num_spatial_dims'], p['num_spatial_dims']) )
 
-    # variable dimensions
-    # for i in range(p['tmp_size']**p['num_spatial_dims']):
 
     if p['num_spatial_dims'] == 2:
         for i in range(p['tmp_size']):
@@ -163,29 +103,20 @@ def adjust_params(p):
                     p['want'][computed][1] = p['tmp_2'][j]
                     p['want'][computed][2] = p['tmp_2'][i]
 
-    # p['distances'] = np.linalg.norm(p['want'][:, None, :] - p['want'][None, :, :], axis=-1)
-    # p['k_ss'] = np.exp(-p['lambda'] * np.abs(p['distances']))
-    # Save of Kernel Function
     if p['kernel'] == 'Laplace':
         p['kernel'] = shorter_unbound_vec_laplace_kernel#laplace_kernel
     elif p['kernel'] == 'SE':
         p['kernel'] = SE_kernel
     elif p['kernel'] == 'E':
         p['kernel'] = E_kernel
-    # else:
-    #     raise Warning
 
     # CREATE KSS
     alls = [p['want'][:, i] for i in range(p['want'].shape[1])]
     diffs = [dim[np.newaxis, :] - dim[:, np.newaxis] for dim in alls]
     p['k_ss'] = p['kernel'](diffs,p['sigma_f'],p['length_scale']) #unbound_vec_laplace_kernel(diffs, p)
 
-    # print(type(p['d_to_0']))
-    # for ele in copy.deepcopy(p['theta_d']):
-    #     print(type(ele))
 
 
-    # p['theta_0'] = [ ele + p['d_to_0'] for ele in copy.deepcopy(p['theta_d']) ]
     p['theta_0'] = [ ele  for ele in copy.deepcopy(p['theta_d']) ]
 
 
@@ -195,7 +126,7 @@ def adjust_params(p):
     p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
     p['dec_wind_field_measures'], p['dec_wind_field_measures_res'] = np.asarray([]), np.asarray([])
 
-    if len(p['dim_sizes']) == 2:
+    if p['num_spatial_dims'] == 2:
         p['2D'] = True
     else:
         p['2D'] = False
@@ -317,6 +248,8 @@ def get_params():
 
     parser.add_argument("--greedy", help="whether or not to use the greedy algorithm for path planning",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+    parser.add_argument("--lawn_mower", help="Whether or not to use lawn mower path planner",
+                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -335,173 +268,29 @@ def get_params():
 
 
     # LISTS
-    # parser.add_argument('--theta_d', nargs='*', help='desired heading in radians', required=False,
-    #                     default=[ -30 * math.pi / 180, 45 * math.pi / 180 ]) # original MatLab (-0.5235987, 0.785398) radians, (-30, 45) degrees
-    #                     # default=[135 * math.pi / 180, 45 * math.pi / 180]) # good for bottoms
-    #                     # default=[45 * math.pi / 180, 45 * math.pi / 180])
-    # parser.add_argument('--r_0', nargs='*', help='initial positions for each agent', required=False,
-    #                     default=[ -0.5 + 1j * 40, -0.5 + 1j * 0.5 ]) # original MatLab
-    #                     # default=[-0.5 + 1j * 90, -0.5 + 1j * 0.5]) # for the 100 x 100 boundary
-    #                     # default = [49.5 + 1j * 0.5, -0.5 + 1j * 0.5]) # bottoms
-    #                     # default=[-0.5 + 1j * 0.51, -0.5 + 1j * 0.5])
-    #                     # default=[-0.5 + 1j * 50, -0.5 + 1j * 0])
-    parser.add_argument('--created_dirs', nargs='*', help='names of dirs created', required=False, default=[])
-    # parser.add_argument('--goal_positions', nargs='*', help='goal positions for each agent', required=False,
-    #                     default=[ 85 + 1j * 50, 15 + 1j * 10 ]) # remember that Real is x and Imag is y in 2D # FOR LARGE 100 x 100
-    parser.add_argument('--dim_sizes', nargs='*', help='dims for gps and spatial, first 3 are x,y,z', required=False,
-                        # default=[50, 50, 50])
-                        default = [50, 50])
-    parser.add_argument('--preset_obs', nargs='*', help='Obstacles fed into the system, (x,y) coords', required=False,
-                        default=[])  # [ (25,25) ]
-
     # STRINGS
     parser.add_argument('--ode_function', type=str, help='Which function to use for ode45', default='particle_ode')
-    parser.add_argument('--wind_function', type=str, help='Which function to use for creating wind_field', default='Exponential')#'Gaussian')
-    parser.add_argument('--which_controller', type=str, help='Which controller to use', default='PID') # options are PID
-    parser.add_argument('--which_path', type=str, help='Which path planning alg to use', default='RRT')  # options are RRT
-    parser.add_argument('--decentralized_filter', type=str, help='Which function to use for parametric filter', default='dhif') # can be consensus or dhif or no_filter ## Consensus only working with 2 agents
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
-    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                                         default='/home/tannort5/repos/spline-ipp/runs/')
-    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/tannort5/repos/spline-ipp/t_board/')
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
                         default='/home/grant/repos/magiccvs/spline-ipp/runs/')
-    parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-                        default='/home/grant/repos/magiccvs/spline-ipp/t_board/')
-
-
-    #parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                    default='/home/grant/repos/magiccvs/spline-ipp/runs/')#'/home/tannort5/repos/spline-ipp/runs/')
-    #parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                    default='/home/grant/repos/magiccvs/spline-ipp/t_board/')
-
-    # parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-    #                     default='/home/nvidia/tannort5/spline-ipp/runs/')
-    # parser.add_argument('--t_board_dir', type=str, help='Directory where this tensorboard runs are stored',
-    #                     default='/home/nvidia/tannort5/spline-ipp/t_board/')
-    parser.add_argument('--nees_dir', type=str, help='Directory where all nees are stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/spline-ipp/NEES/')
-    parser.add_argument('--nci_dir', type=str, help='Directory where all nci are stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/spline-ipp/NCI/')
-    parser.add_argument('--tune_data_dir', type=str, help='Directory where tune data is stored',
-                        default='/Users/tannernorton/Documents/byu/masters/thesis/repos/spline-ipp/tuning_data/third_try/')
-    parser.add_argument('--tune_data_file', type=str, help='File where tune data is stored', default='data.py')
-    parser.add_argument('--saved_wind_file', type=str, help='File where wind data is stored or is to be stored', default='./Wind_Data/test_02.npy')
     parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')
 
 
     # BOOLS
     parser.add_argument("--print_whole_arrays", help="Whether or not to print the whole np array for params printing",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--show_plots", help="Whether or not to show plots of the estimations",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--save_plots", help="Whether or not to save plots of the estimations",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--show_central_quiver", help="Whether or not to show central quiver plot only",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--save_animations", help="Whether or not to save error animations",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--add_noise", help="Whether or not to add noise to the measurements",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--distributed", help="Whether or not to use distributed versions of Info_Filter and GP",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--after_first_time_step", help="Whether or not its the first time step",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--after_second_time_step", help="Whether or not its the second time step",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--sliding_data_window", help="Whether or not to use a sliding window for streaming data",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--all_intersection_algs", help="Whether or not to use simulate all intersection algorithms",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--swapped_central", help="Orders wind_measurement matrix by blocks of agent instead of mixed",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--stdout_to_file", help="Whether or not we should write all stdout to a file instead",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--PID", help="Whether or not we should move towards goal states",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--murphy_semi", help="Whether or not to use the semi-param model from murphy text book",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--turn_off_B", help="Whether or not to turn off the B term, murphy_semi must be True",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--use_cholesky", help="Whether or not to do cholesky decomposition instead of inversion",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--asserts", help="Whether or not to have asserts on (more computation)",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--pass_dhif_later", help="Whether or not to pass dhif message after semi calc",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--overwrite_tune_data", help="Whether or not to over-write tune data",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--random_gp_noise", help="Whether or not to use random GPR noise or fixed wind sensor noise",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--random_start_goal", help="Whether or not starting positions & start goals are randomized",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--save_tune_data_from_main", help="Whether or not save main data run for tuning",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--ranked_path_planning", help="Whether or not to use ranked points in the path planning",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--greedy_path_planning", help="Whether or not to use uncertainty greedy path planning alg",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--random_path_planning", help="Whether or not to use random choices",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--K_point_path_planning", help="Whether or not to choose K point method for path planning",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--redraw_plot", help="Whether or not to have the redraw plot on",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--vectorize_kernel", help="Whether or not to use the vectorized kernel",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--torch_opt", help="Whether or not to use the pytorch parameter optimization for semi-SGPR",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--re_cluster_next", help="Whether or not to do sparse re-cluster next time step",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--save_to_t_board", help="Whether or not to save to tensor board",
-                        default=True,  type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--consistency_stuff", help="Whether or not to do consistency calcs",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--lawn_mower", help="Whether or not to do consistency calcs",
                         default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--2D", help="Drones work and estimate in 2D wind-field",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     # -------------- Which models to run:
-    parser.add_argument("--run_cent_param", help="Whether or not to run the centralized parametric model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_cent_gpr", help="Whether or not to run the centralized exact gpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_cent_semi_exact", help="Whether or not to run the centralized semi-param exact model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_cent_sgpr", help="Whether or not to run the centralized sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_cent_opt_sgpr", help="Whether or not to run the centralized optimization sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_cent_semi_sgpr", help="Whether or not to run the centralized semi sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_dec_param", help="Whether or not to run the decentralized parametric model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_dec_gpr", help="Whether or not to run the decentralized exact gpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_dec_semi_exact", help="Whether or not to run the decentralized semi-param exact model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_dec_sgpr", help="Whether or not to run the decentralized sgpr model",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--run_dec_semi_sgpr", help="Whether or not to run the decentralized semi sgpr model",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument("--reduce_Lambdas", help="Whether or not to reduce the lambdas in message passing",
                         default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--super_save", help="turn on for supercomputer saving of figures",
-                        default=True, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--all_random_paths", help="random_starts_random_waypoints",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--save_the_wind", help="save the data for the SRF wind-field (faster)",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument("--use_saved_wind", help="use the saved wind for SRF wind-field (faster)",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
 
-
-    # -------------- MULTIPLEXING:
-    parser.add_argument("--use_multiplexing", help="Whether or not to use multiplexing for testing",
-                        default=False, type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     args = parser.parse_args()
 
@@ -512,10 +301,6 @@ def get_params():
 
     return p
 
-def load_saved_wind_from_file(p):
-    with open(p['saved_wind_file'], 'rb') as handle:
-        loaded_dict = pickle.load(handle)
-    return loaded_dict
 
 def get_spaced_X_Y(p):
     bound = p['boundary']
@@ -523,11 +308,6 @@ def get_spaced_X_Y(p):
     alen_linspace = np.linspace(0, alen, p['n_2'])
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     return X, Y
-
-# def get_generic_XY(p):
-#     bound = p['boundary']
-#     nsd = p['num_spatial_dims']
-
 
 def pretty_print_params(params):
     '''
@@ -564,76 +344,6 @@ def create_dir(dir_name, p):
         os.mkdir(path)
     p['created_dirs'].append(dir_name)
     return p
-
-def add_agent_dirs(p, agents):
-    dirs = []
-    dirs.append('Central')
-    dirs.append('Central/Param')
-    dirs.append('Central/Semi')
-    dirs.append('Central/Non')
-    dirs.append('Central/Param/Quiver')
-    dirs.append('Central/Semi/Quiver')
-    dirs.append('Central/Non/Quiver')
-    dirs.append('Central/Param/Heat')
-    dirs.append('Central/Semi/Heat')
-    dirs.append('Central/Non/Heat')
-    dirs.append('Central/Param/Error')
-    dirs.append('Central/Semi/Error')
-    dirs.append('Central/Non/Error')
-    dirs.append('Central/Non/Simple_Quiver')
-    dirs.append('Central/Sparse')
-    dirs.append('Central/Semi_Sparse')
-    dirs.append('Central/Sparse/Heat')
-    dirs.append('Central/Semi_Sparse/Heat')
-    dirs.append('Video')
-    dirs.append('Paths')
-    dirs.append('Path_Files')
-    dirs.append('All_Dec_MSE')
-    dirs.append('All_DSGPR_Times')
-    dirs.append('Local_Models')
-    dirs.append('Messages')
-    dirs.append('Messages/Motion')
-    dirs.append('Messages/Diagram')
-    for ij in range(len(agents)):
-        name_ = "Agent_" + str(ij)
-        agents[ij].my_dir = name_
-        rrt = name_ + '/RRT'
-        unc = name_ + '/RRT/Uncertainty'
-        param = name_ + '/Param'
-        semi = name_ + '/Semi'
-        non = name_ + '/Non'
-        sparse = name_ + '/Sparse'
-        p_quiv = name_ + '/Param/Quiver'
-        s_quiv = name_ + '/Semi/Quiver'
-        n_quiv = name_ + '/Non/Quiver'
-        p_heat = name_ + '/Param/Heat'
-        s_heat = name_ + '/Semi/Heat'
-        n_heat = name_ + '/Non/Heat'
-        p_err = name_ + '/Param/Error'
-        s_err = name_ + '/Semi/Error'
-        n_err = name_ + '/Non/Error'
-        sp_ind = name_ + '/Sparse/Inducing'
-        dirs.append(name_)
-        dirs.append(rrt)
-        dirs.append(unc)
-        dirs.append(param)
-        dirs.append(semi)
-        dirs.append(non)
-        dirs.append(sparse)
-        dirs.append(p_quiv)
-        dirs.append(s_quiv)
-        dirs.append(n_quiv)
-        dirs.append(p_heat)
-        dirs.append(s_heat)
-        dirs.append(n_heat)
-        dirs.append(p_err)
-        dirs.append(s_err)
-        dirs.append(n_err)
-        dirs.append(sp_ind)
-    for d in dirs:
-        p = create_dir(d, p)
-    return p, agents
-
 
 def set_random_seeds( p ):
     '''

@@ -853,10 +853,6 @@ def position_calculations(p, theta_in,velocity_in,plume):
         the positions of each agent after one time step
         according to the generated wind-field and heading
     '''
-    if p['use_saved_wind']:
-        r, z, theta = p['loaded_wind'][p['counter_']]
-        return p, r, z, theta
-
     ''' Implied Else '''
     t, y = calc_ode45(p['fixed_step_size'], theta_in,velocity_in, p)
     # print("y_ode",y)
@@ -890,8 +886,6 @@ def position_calculations(p, theta_in,velocity_in,plume):
         noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
         z = (z.transpose() + noise).flatten()
 
-    if p['save_the_wind']:
-        p['saving_wind'][p['counter_']] = [r, z, theta]
     return p, r, z, theta
 
 def error_comparison_conditional(cent_non_param_err, cent_param_err, agents):
