@@ -505,27 +505,6 @@ def special_determine_sig_rad(sig_factor, length_scale, sig_f):
     sig_rad = (np.log(sig_factor) / (sig_f * -length_scale))
     return sig_rad
 
-def get_cfp(p):
-    cfp = None
-    if p['decentralized_filter'] == 'consensus':
-        cfp = consensus_initialization(p)  #
-    return cfp
-
-def plot_if_3D(p):
-    ''' Will only plot if it is 3D '''
-    if len(p['dim_sizes']) > 2:  # i.e. not 2D
-        current_state_fs_agents(p['r_0'], p['theta_d'], "Current State", p)
-
-def write_stdout(p):
-    '''
-        Takes in the parameters and if stdout_to_file bool
-        is set to True then it will write all stdout to
-        the specified file
-    '''
-    if p['stdout_to_file']:
-        file_ = p['runs_dir'] + p['run_name'] + "/out.txt"
-        sys.stdout = open(file_, 'w')
-
 def set_empty_lists_for_cent_p():
     '''
         This method creates all the lists that gather information
@@ -569,18 +548,6 @@ def save_stuff(all_r, all_z, cov):
     return
 
 
-def post_centralized_if_and_appends(cent_results_p, param_err_total, non_param_err_total, semi_param_err_total):
-    if len(cent_results_p['gpr_cov']) > 0:
-        if is_pos_def(cent_results_p['gpr_cov'][-1]):
-            pass
-        else:
-            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-        assert np.all(cent_results_p['gpr_cov'][-1]) > 0
-        cent_results_p['cent_total_cov_sums'].append(np.sum(cent_results_p['gpr_cov'][-1]))
-    cent_results_p['cent_param_err'].append(param_err_total)
-    cent_results_p['cent_non_param_err'].append(non_param_err_total)
-    cent_results_p['cent_semi_param_err'].append(semi_param_err_total)
-    return cent_results_p
 
 def post_param_agent_errors(agents):
     param_err = [agent.param_err_post_list for agent in agents]
@@ -594,6 +561,7 @@ def post_semi_agent_errors(agents):
 
 def position_calculations(p, theta_in,velocity_in,plume):
     '''
+    # print("theta",theta)
         Using the ode45 calculator we are able to compute
         the positions of each agent after one time step
         according to the generated wind-field and heading
@@ -606,7 +574,6 @@ def position_calculations(p, theta_in,velocity_in,plume):
     r = y[:, :p["num_spatial_dims"]*p['num_part']]
     # get theta out of y
     theta = y[-1][-p["num_part"]*(p["num_spatial_dims"]-1):]
-    # print("theta",theta)
 
     # get initial starting conditions for next iteration
     p['y_0'] = y[-1]
