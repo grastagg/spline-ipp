@@ -4,7 +4,6 @@ import numpy as np
 import scipy.linalg
 import seaborn as sns
 import matplotlib.pyplot as plt
-from plot_code.visualize import visualize_cov
 from sklearn.metrics import mean_squared_error
 import copy
 

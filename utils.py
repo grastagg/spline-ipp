@@ -123,7 +123,6 @@ def adjust_params(p):
     p['y_0'] = [ p['r_0'], p['theta_d'] ] # p['theta_0'] ]
     p['y_0'] = np.asarray( [item for sublist in p['y_0'] for item in sublist] ) # flatten and turn to numpy array
 
-    p['wind_field_measures'], p['wind_field_measures_res'] = np.asarray([]), np.asarray([])
     p['dec_wind_field_measures'], p['dec_wind_field_measures_res'] = np.asarray([]), np.asarray([])
 
     if p['num_spatial_dims'] == 2:
@@ -131,8 +130,6 @@ def adjust_params(p):
     else:
         p['2D'] = False
 
-
-    p['file_mods'], p['file_times'] = {}, {}
     p['cov_threshold_counter_'] = -1
 
     end_time = p['time_step_measurment'] * p['num_samples']

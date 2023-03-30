@@ -2,7 +2,6 @@ import time
 import copy
 import numpy as np
 from Messages.Message import Message_Package
-from plot_code.visualize import plot_3d_agents_message_passing
 from clustering.cluster_positions import cluster_past_positions
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
@@ -176,13 +175,6 @@ def send_information_between_agents(agents, sparse_models, p):
         agent.running_time += (time.time() - a_start)
 
     agents = update_send_maps(agents)
-    if p['num_spatial_dims'] == 3:
-        p['save_plots'] = False
-        p['show_plots'] = False
-        plot_3d_agents_message_passing(agents, old_maps, p)
-        p['save_plots'] = False
-        p['show_plots'] = False
-    # print("\n")
     for agent in agents:
         ''' Show Kbps '''
         # print(f"Agent: {agent.id}")

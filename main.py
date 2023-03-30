@@ -32,14 +32,6 @@ from level_set_estimation.gaussian_plume import gaussianPlume
 
 from level_set_estimation.level_set_estimation_main import initialize_level_sets,update_level_sets
 
-# # -------------- MULTI-THREADING --------------
-# # GLOBALS
-# global received_dict
-# global listen_bool
-# received_dict = {}
-# listen_bool = True
-# # -------------- MULTI-THREADING --------------
-
 def main(p):
     '''
         def main(p, lock=None) is the method that directs the flow of each

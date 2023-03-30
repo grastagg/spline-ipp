@@ -11,7 +11,6 @@ from utils import pretty_print_params, get_spaced_X_Y
 from path_planning.lawn_mower_control import LawnMowerControl
 from metrics.NCI import prep_for_NCI, print_NCI_results, run_NCI_tests
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
-from plot_code.visualize import animated_error_plots, current_state_fs_agents
 
 from path_planning.spline_ipp import Spline_Ipp, get_vehicle_routes
 
