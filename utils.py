@@ -6,7 +6,6 @@ import argparse
 import datetime
 from re import I
 import numpy as np
-from clustering.cluster_positions import compute_inducing_point_bound
 from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
 from termcolor import colored
 
@@ -138,26 +137,6 @@ def adjust_params(p):
     p['t_span'] = np.asarray([i * p['time_step_ode'] for i in range(1 + num_ode_steps)])
 
     p['fixed_step_size'] = p['t_span'][:2]
-
-
-    ''' Compute the max number of possible inducing points given the current boundary spaces and 2D or 3D space '''
-    bit_rate_reduction_factor = 0.0001
-    p['max_inducing_point_bound'] = compute_inducing_point_bound(p)
-    m = p['max_inducing_point_bound']
-    total_nums = 3*m + 3*m + ((m**2 + m) / 2)
-    total_bits_one_message = 16 * total_nums
-    total_bits_all_agents = (p['num_part'] * total_bits_one_message) * (bit_rate_reduction_factor / 2)
-    p['KB_memory_upper_bound'] = (total_bits_all_agents / 8) / 1024  # turns to bytes then to KB
-    p['MB_memory_upper_bound'] = p['KB_memory_upper_bound'] / 1024
-
-    p['agent_KB_upper_bound'] = (p['KB_memory_upper_bound'] / p['num_part'])
-    p['agent_MB_upper_bound'] = (p['MB_memory_upper_bound'] / p['num_part'])
-
-    print(f"KB memory upper bound: {p['KB_memory_upper_bound']} KB\tMB memory upper bound: {p['MB_memory_upper_bound']} MB")
-    print(f"Agent KB upper bound: {p['agent_KB_upper_bound']} KB\tAgent MB upper bound: {p['agent_MB_upper_bound']} MB")
-
-    # p['test_point_beta'] = get_beta(p['want'], p['boundary'], p)
-
 
     return p
 
