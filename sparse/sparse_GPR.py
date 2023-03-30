@@ -344,42 +344,6 @@ class sparse_gpr:
     def scale(self, val, minn, maxx, scale_val):
         return (((val - minn) / (maxx - minn)) * scale_val)
 
-    def visualize_all_3(self, mat1, mat2, mat3, descr):
-        '''
-        Used code from https://juanitorduz.github.io/gaussian_process_reg/
-        '''
-        sns.set_style(
-            style='darkgrid',
-            rc={'axes.facecolor': '.9', 'grid.color': '.8'})
-        sns.set_palette(palette='deep')
-        fig, ax = plt.subplots(nrows=1, ncols=3, figsize=(16, 4))
-
-        sns.heatmap(data=mat1, cmap='Blues', ax=ax[0])
-        sns.heatmap(data=mat2, cmap='Blues', ax=ax[1])
-        sns.heatmap(data=mat3, cmap='Blues', ax=ax[2])
-        ax[0].set(title=descr[0])
-        ax[1].set(title=descr[1])
-        ax[2].set(title=descr[2])
-        ax[0].invert_yaxis()
-        ax[1].invert_yaxis()
-        ax[2].invert_yaxis()
-        plt.show()
-
-    def visualize(self, input_mat, descr):
-        '''
-        Used code from https://juanitorduz.github.io/gaussian_process_reg/
-        '''
-        sns.set_style(
-            style='darkgrid',
-            rc={'axes.facecolor': '.9', 'grid.color': '.8'})
-        sns.set_palette(palette='deep')
-        fig, ax = plt.subplots(figsize=(10, 8))
-
-        sns.heatmap(data=input_mat, cmap='Blues', ax=ax)
-        ax.set(title=descr)
-        ax.invert_yaxis()
-        plt.show()
-
     def combine_dicts_with_self(self, dict, self_in, keys):
         '''
             Dict comes in with a key value that is an integer representing the agent's ID that
@@ -404,12 +368,6 @@ class sparse_gpr:
         stacked = np.asarray(form).reshape(-1, 1)
         combined = np.concatenate((complex_in, stacked), axis=0)
         return combined
-        # form = []
-        # for key in keys:
-        #     form.append( dict[key] )
-        # stacked = np.stack( form ).reshape(-1, 1)
-        # combined = np.concatenate((complex_in, stacked), axis=0)
-        # return combined
 
     # ------------------------------------------------- KERNELS --------------------------------------------------------
     def create_Ks_matrix(self, wind, want, p):
@@ -444,9 +402,6 @@ class sparse_gpr:
         k = p['sigma_f'] * (np.exp(-p['length_scale'] * np.abs(self.f(reals, imags))))
         # we put a stop gradient around the square root because it's not differentiable, jax treats as identity
         return k
-
-    def f(self, x, y):
-        return np.sqrt((x) ** 2 + (y) ** 2)
 
     def vectorized(self, both, p):
         reals = both[:, 0]
