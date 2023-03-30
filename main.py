@@ -15,21 +15,14 @@ from Messages.message_logic import logic_send_information_between_agents
 from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
     decentralized_predictions, SGPR_re_clustering_check
 
-from plot_code.visualize import param_error_plot_comparisons, non_param_error_plot_comparisons, \
-    uncertainty_comparisons, mean_summed_comparisons, semi_param_error_plot_comparisons, plot_matlab_errors, \
-    all_methods_error_comparison, overall_run_plot, initialize_interactive_plots, plot_NEES, redraw_positions, \
-    semi_mean_variance_plots, gpr_mean_variance_plots, sigma_3_a1, modded_sigma_3_a1, all_times_comparison, \
-    all_traces_comparison, bhatta_comparison, wind_var_plot, avg_times_comparison, video_plot, inducing_vid, \
-    visualize_cov, current_state_fs_agents_non_tuple, sent_messages_visual, agent_message_sending_memory, \
-    agent_message_size_per_time_step, plot_inducing_points, temporary_times_comps, pairwise_distances, \
-    all_methods_trace_comparison,plot_path_planning,plot_level_set_error,plot_path_planning_level_sets
+from plot_code.visualize import plot_path_planning_level_sets
 
 from support_methods.main_support import print_details, save_tune_data_from_main, \
     position_calculations, check_for_collisions, error_decrease_values, NCI_results, \
     calculate_total_combined_distance, get_all_agent_positions, animation_saving, pickle_nees, \
     ANEES_calculation, post_centralized_if_and_appends, pickle_nci, get_all_agent_measurements, \
     plot_if_3D, write_stdout, set_empty_lists_for_cent_p, get_cfp, determine_sig_rad, create_GP_models, \
-    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, video_plot, \
+    initialize_lawn_mowers, perform_path_planning, update_agents_path_planning, save_measurements, \
     write_to_tensorboard, analyze_Lambda_matrices, special_determine_sig_rad, estimate_Lambda_change_threshold, \
     estimate_Bhatta_distance_threshold, save_off_agent_info_to_file, initialize_path_planners,get_total_dist_traveled
 
@@ -195,8 +188,6 @@ def main(p):
         agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
         agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
         agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
-
-        agents = video_plot(agents, r, theta, sparse_models, p)
 
         # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
         p['after_first_time_step'] = True

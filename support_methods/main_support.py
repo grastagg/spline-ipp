@@ -359,21 +359,6 @@ def write_to_tensorboard(writer, agents, cent_results_p, central_models, p):
 
         # TIME
 
-def video_plot(agents, r, theta, sparse_models, p):
-    # VIDEO PLOT
-    p['save_plots'] = False
-    if p['save_plots'] and p['counter_'] > 1:
-        if p['run_dec_sgpr']:
-            video_plot(agents, theta[-1].real, r, sparse_models[0].dec_mean_r, sparse_models[0].dec_mean_i,
-                       sparse_models[0].dec_cov, p)
-            # inducing_vid(agents, theta[-1].real, r, sparse_models[0].X_ur, sparse_models[0].X_ui, clusters, p)  # IMPORTANT only works for one agent
-            # for agent in agents:
-            #     agent.all_positions.append(agent.r)
-    p['save_plots'] = True
-    for agent in agents:
-        agent.all_positions.append(agent.r)
-    return agents
-    # VIDEO PLOT
 
 def save_measurements(r, z, all_r, all_z):
     ''' Save off measurements from calculate positions method '''
