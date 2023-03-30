@@ -1,13 +1,8 @@
-import sys
-import pickle
 import numpy as np
-import seaborn as sns
 from termcolor import colored
-import matplotlib.pyplot as plt
 from ode import calc_ode45
 from sparse.sparse_GPR import sparse_gpr
-import matplotlib.animation as animation
-from utils import pretty_print_params, get_spaced_X_Y
+from utils import pretty_print_params
 from path_planning.lawn_mower_control import LawnMowerControl
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
@@ -33,6 +28,7 @@ def get_total_dist_traveled(r1,r2,p):
 def laplace_kernel(diffs, sig_f, len_scale):
     k = sig_f * (np.exp(-len_scale * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))))
     return k
+
 def SE_kernel(diffs, sig_f, len_scale):
     k = sig_f * (np.exp( -(np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) )))/ (2 * len_scale**2)) )
     return k
@@ -307,6 +303,6 @@ def position_calculations(p, theta_in,velocity_in,plume):
     return p, r, z, theta
 
 def print_details(p):
-    print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
+    print(colored("---Top of the Main Method For Spline IPP for Level Set Estimation---\n", 'green'))
     np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
     pretty_print_params(p)
