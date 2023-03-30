@@ -51,8 +51,7 @@ def main(p):
 
 
     ''' Lists to store various values below '''
-    all_data, alls_r, alls_z, r_s, z_s, r_s_1, z_s_1, all_r, all_z, my_file_size, clusters = [], [], [], [], [], [], \
-                                                                                             [], [], [], [], []
+    all_r, all_z = [],[]
 
 
     ''' Initialize Agents and their Dirs '''
