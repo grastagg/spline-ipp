@@ -2,8 +2,6 @@ import time
 import copy
 import numpy as np
 from Messages.Message import Message_Package
-from calc_error import non_parametric_error
-from plot_code.visualize import wind_var_plot
 from plot_code.visualize import plot_3d_agents_message_passing
 from clustering.cluster_positions import cluster_past_positions
 from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
