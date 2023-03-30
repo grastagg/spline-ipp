@@ -35,13 +35,6 @@ def get_total_dist_traveled(r1,r2,p):
         total_dist += dist
     return total_dist
 
-
-def write_to_file(name_, list_):
-    with open(name_, "w") as file1:
-        for l in list_:
-            file1.write(l)
-            file1.write('\n')
-
 def laplace_kernel(diffs, sig_f, len_scale):
     k = sig_f * (np.exp(-len_scale * np.abs(np.sqrt( np.sum(np.asarray([diff**2 for diff in diffs]), axis=0) ))))
     return k
@@ -100,24 +93,6 @@ def estimate_Bhatta_distance_threshold(low_sf, low_sr, p):
 
     return dist
 
-    # Lower sig rad: 25.58427881104495
-    # all_Lambda: [[0.3730591]]
-    # first_two_Lambda: [[0.37445604]]
-    # Lambda difference: [[0.00139694]] Using low_sf: 0.1
-    # Bhatt distance: 0.00036228469926469323
-    #
-    # Lower sig rad: 33.2859141505999
-    # all_Lambda: [[0.37410583]]
-    # first_two_Lambda: [[0.37445604]]
-    # Lambda difference: [[0.00035022]] Using low_sf: 0.05
-    # Bhatta distance: 9.273678114432708e-05
-    #
-    # Lower sig rad: 51.1685576220899
-    # all_Lambda: [[0.37444202]]
-    # first_two_Lambda: [[0.37445604]]
-    # Lambda difference: [[1.40212078e-05]] Using low_sf: 0.01
-    # Bhatta distance: 3.775401159893473e-06
-
 def estimate_Lambda_change_threshold(low_sf, low_sr, p):
     '''
         This method will determine the Lambda change threshold for determining
@@ -136,24 +111,6 @@ def estimate_Lambda_change_threshold(low_sf, low_sr, p):
     first_f_point = np.array([[0,0,0]])
     second_f_point = np.array([[2,0,0]])
     first_i_point = np.array([[1,0,0]])  # position of first toy inducing point
-
-    # third_f_point = np.array([[4,0,0]])
-    # fourth_f_point = np.array([[6,0,0]])
-    # second_i_point = np.array([[5, 0, 0]])
-    # first_two_f_points = np.concatenate((first_f_point, second_f_point, third_f_point, fourth_f_point), axis=0)
-    # all_f_points = np.concatenate((first_f_point, second_f_point, third_f_point, fourth_f_point, last_f_point), axis=0)
-    # last_f_point = np.array([[(low_sr + 5), 0, 0]])
-    # all_inds = np.concatenate((first_i_point, second_i_point), axis=0)
-    # K_uu = create_K_matrix(all_inds, all_inds, p['sigma_f'], p['length_scale'])
-    # first_two_K_fu = create_K_matrix(all_inds, first_two_f_points, p['sigma_f'], p['length_scale'])
-    # all_K_fu = create_K_matrix(all_inds, all_f_points, p['sigma_f'], p['length_scale'])
-    ''' 
-        ^^ these commented out pieces were used to show that if we add more f points with another inducing
-        point that the resulting difference would show that the inducing point further away would have 
-        a lower Lambda change threshold than the one that is closer, it is more of a sanity check than
-        anything that our assumptions about significance factors and distances regarding how Lambdas are 
-        formulated are correct, this code does show the aforementioned assumption is true
-    '''
 
     last_f_point = np.array([[(low_sr + 1),0,0]])  # position of the distant measured point that has distance low_sr
     first_two_f_points = np.concatenate((first_f_point, second_f_point), axis=0)
@@ -180,67 +137,6 @@ def estimate_Lambda_change_threshold(low_sf, low_sr, p):
 
     return Lambda_diff[0][0]
 
-    # Lower sig rad: 25.58427881104495
-    # all_Lambda: [[0.3730591]]
-    # first_two_Lambda: [[0.37445604]]
-    # Lambda difference: [[0.00139694]] Using low_sf: 0.1
-    #
-    # Lower sig rad: 33.2859141505999
-    # all_Lambda: [[0.37410583]]
-    # first_two_Lambda: [[0.37445604]]
-    # Lambda difference: [[0.00035022]] Using low_sf: 0.05
-    #
-    # Lower sig rad: 51.1685576220899
-    # all_Lambda: [[0.37444202]]
-    # first_two_Lambda: [[0.37445604]]
-    # Lambda difference: [[1.40212078e-05]] Using low_sf: 0.01
-
-
-
-def check_if_mat_psd(mat, places):
-    eigs = np.linalg.eigvals(mat).round(places)  # rounding for those eigs that are negatively small
-    is_psd = np.all(eigs >= 0)
-    return is_psd
-
-''' Start of covariance comparisons '''
-# # sklearn.covariance.graphical_lasso
-def count_changed_Lambda_vals(Lambda, all_Lambda, change_threshold, iter, p):
-    total_below, total_over = [], []
-    # cov, precision = covariance.graphical_lasso(Lambda, 0.1)
-    # print(f'dang')
-
-    for jk, L in enumerate(all_Lambda):
-        counter = 0
-        smaller, larger = determine_Lambda_size(Lambda, L)
-        sub_matrix = larger[0:smaller.shape[0], 0:smaller.shape[0]]
-        diff = np.abs(sub_matrix - smaller)
-        below = np.count_nonzero(diff <= change_threshold)
-        over = np.count_nonzero(diff > change_threshold)
-        total_below.append(below)
-        total_over.append(over)
-    if iter == (len(all_Lambda) - 1):  # last one
-        diff = np.abs(all_Lambda[-1] - all_Lambda[-2])
-        plot_all_below(diff, 23, "Diff of last two matrices")
-    return total_below, total_over
-
-def determine_Lambda_size(Lambda, L):
-    if Lambda.shape[0] > L.shape[0]:  # this means that L is from an EARLIER timestep than Lambda
-        return np.copy(L), np.copy(Lambda)
-    elif Lambda.shape[0] < L.shape[0]:  # this means that L is from an LATER timestep than Lambda
-        return np.copy(Lambda), np.copy(L)
-    else:  # this means that Lambda and L are same shape, but hot necessarily from same timestep
-        return np.copy(L), np.copy(Lambda)
-
-def plot_all_below(all_below, agent_id, change_threshold):
-    ''' all_below comes in as list of lists '''
-    below = np.array(all_below)
-    title_ = "Agent " + str(agent_id) + " Lambda comparisons with diff threshold: " + str(change_threshold)
-    sns.set_style(style='darkgrid', rc={'axes.facecolor': '.9', 'grid.color': '.8'})
-    sns.set_palette(palette='deep')
-    fig, ax = plt.subplots()
-    sns.heatmap(data=below, cmap='Blues')
-    plt.title(title_)
-    plt.show()
 
 def save_measurements(r, z, all_r, all_z):
     ''' Save off measurements from calculate positions method '''
@@ -388,35 +284,6 @@ def special_determine_sig_rad(sig_factor, length_scale, sig_f):
     sig_rad = (np.log(sig_factor) / (sig_f * -length_scale))
     return sig_rad
 
-def save_stuff(all_r, all_z, cov):
-    r_str = ""
-    z_str = ""
-    c_str = ""
-    for r, z, c in zip(all_r, all_z, cov):
-        r_str += (str(r) + "\n")
-        z_str += (str(z) + "\n")
-        c_str += (str(c) + "\n")
-    with open('/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/real_data.txt', 'w') as reader:
-        reader.write("\nR\n")
-        reader.write(r_str)
-        reader.write("\nZ\n")
-        reader.write(z_str)
-        reader.write("\nC\n")
-        reader.write(c_str)
-    return
-
-
-
-def post_param_agent_errors(agents):
-    param_err = [agent.param_err_post_list for agent in agents]
-    return param_err
-def post_non_agent_errors(agents):
-    non_param_err = [agent.non_param_err_post_list for agent in agents]
-    return non_param_err
-def post_semi_agent_errors(agents):
-    semi_param_err = [agent.semi_param_err_post_list for agent in agents]
-    return semi_param_err
-
 def position_calculations(p, theta_in,velocity_in,plume):
     '''
     # print("theta",theta)
@@ -426,11 +293,7 @@ def position_calculations(p, theta_in,velocity_in,plume):
     '''
     ''' Implied Else '''
     t, y = calc_ode45(p['fixed_step_size'], theta_in,velocity_in, p)
-    # print("y_ode",y)
-    # write_y(i, y)
-    # get r out of y
     r = y[:, :p["num_spatial_dims"]*p['num_part']]
-    # get theta out of y
     theta = y[-1][-p["num_part"]*(p["num_spatial_dims"]-1):]
 
     # get initial starting conditions for next iteration
@@ -440,17 +303,7 @@ def position_calculations(p, theta_in,velocity_in,plume):
     nsd = p['num_spatial_dims']
     column_dims = np.stack([r[i * nsd: ((i * nsd) + nsd)] for i in range(int(r.shape[0] / nsd))])
 
-    # ''' We can quicken our computation time by using saved wind that's loaded from a file, or we can save new wind '''
-    # if p['use_saved_wind']:  # pull the wind from the loaded dictionary object (key is agent.id, value is list of winds)
-    #     f_field = p['loaded_wind'][p['counter_']]
-    # else:
-    #     f_field = get_beta(column_dims, p['boundary'], p)  # this is the normal version of our project
-    #     if p['save_the_wind']:
-    #         p['saving_wind'][p['counter_']] = f_field  # save off the wind with key as counter_ and value as np.array
-
-
     z = plume.get_feild_value(r)
-    # z = get_beta(r, p['boundary'], p)
 
     if p['add_noise']:
         noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
@@ -458,33 +311,7 @@ def position_calculations(p, theta_in,velocity_in,plume):
 
     return p, r, z, theta
 
-def error_comparison_conditional(cent_non_param_err, cent_param_err, agents):
-    if cent_non_param_err[-1] > agents[0].non_param_err_post[-1] or cent_non_param_err[-1] > agents[1].non_param_err_post[-1]:
-        print("Non Post is better than Central!")
-    if cent_non_param_err[-1] > agents[0].non_param_err_pre[-1] or cent_non_param_err[-1] > agents[1].non_param_err_pre[-1]:
-        print("Non Pre was better than Central!")
-    if cent_param_err[-1] > agents[0].param_err_post[-1] or cent_param_err[-1] > agents[1].param_err_post[-1]:
-        print("Param Post is better than Central!")
-    if cent_param_err[-1] > agents[0].param_err_pre[-1] or cent_param_err[-1] > agents[1].param_err_pre[-1]:
-        print("Param Pre was better than Central!")
-
-def write_y(i, y):
-    name = '/Users/tannernorton/Documents/byu/masters/thesis/repos/wind_estimation/images/text_files/two/' + str(i) + '.txt'
-    with open(name, "w") as file1:
-        file1.write(str(y))
-
 def print_details(p):
     print(colored("---Top of the Main Method For Wind Estimation---\n", 'green'))
     np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
     pretty_print_params(p)
-
-def is_pos_def(x):
-    return np.all(np.linalg.eigvals(x) > 0)
-
-def get_distance(p1, p2):
-    '''
-    p1: comes in as (x,y) tuple
-    p2: comes in as (x,y) tuple
-    return dist: returns the Euclidean distance between the two points
-    '''
-    return ((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)**(1 / 2)
