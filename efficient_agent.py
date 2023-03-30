@@ -80,10 +80,6 @@ class Efficient_Agent:
     # ------------------------------------------------- PATH PLANNING --------------------------------------------------
 
     # Resetters
-    def reset_received_gp(self):
-        self.rec_gp_x, self.rec_gp_y, self.rec_gp_covariance = [], [], []
-    def reset_received_paths(self):
-        self.curr_rec_paths = {}
 
     # Getters
     def get_current_position(self):
@@ -92,26 +88,7 @@ class Efficient_Agent:
         return (self.current_position.real, self.current_position.imag)
     def get_current_heading(self):
         return self.current_heading
-    # def get_path_coords(self):
-    #     return self.path_coords
 
-    def set_my_local_dhif(self, Xi_r, Xi_i, xi_r, xi_i, S_r, S_i, y_r, y_i):
-        self.my_Xi_r = Xi_r
-        self.my_Xi_i = Xi_i
-        self.my_xi_r = xi_r
-        self.my_xi_i = xi_i
-        self.my_S_r = S_r
-        self.my_S_i = S_i
-        self.my_y_r = y_r
-        self.my_y_i = y_i
-    def set_all_gp(self, x, y, cov):
-        self.gp_x = x
-        self.gp_y = y
-        self.gp_covariance = cov
-    def set_all_semi_gp(self, x, y, cov):
-        self.semi_gp_x = x
-        self.semi_gp_y = y
-        self.semi_gp_covariance = cov
     def set_current_position(self, pos):
         self.current_position = pos
     def set_current_heading(self, heading):
