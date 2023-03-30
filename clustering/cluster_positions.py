@@ -1,12 +1,6 @@
-import copy
-import math
-import time
-import random
 import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('seaborn-whitegrid')
-from itertools import product, combinations
-from upper_bound.main_upper_bound import main_upper, two_D_main
 
 def centroidnp(arr):
     length = arr.shape[0]
