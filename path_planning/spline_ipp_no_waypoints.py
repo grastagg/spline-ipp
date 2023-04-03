@@ -1,4 +1,4 @@
-# from cvxpy import upper_tri
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate
@@ -96,6 +96,9 @@ class Spline_Ipp_no_waypoints:
 
         self.threshold = 0
 
+
+        self.spline_start_time = time.time()
+
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points,other_m=None):
         """
         agent_id: id of agent whos path is to be saved
@@ -109,7 +112,7 @@ class Spline_Ipp_no_waypoints:
         self.other_m[agent_id] = other_m
 
 
-    def get_u(self,agent):
+    def get_u(self,agent, time_since_last_update = 0):
         """
         This function returns the commanded velocity and turn rate to follow the spline path at the current time
 
@@ -192,6 +195,8 @@ class Spline_Ipp_no_waypoints:
         #compute path planning lambda
         self.compute_path_planning_lamda(sparse_model)
 
+        self.spline_start_time = time.time()
+
         return self.spline
 
     def spline_seg(self,control_points,t0,tf):
@@ -220,6 +225,7 @@ class Spline_Ipp_no_waypoints:
         spline = interpolate.BSpline(t, control_points, 3)
 
         return spline
+
     def get_ambiguity(self, mean, var, beta, threshold = 0):
         upper = threshold - mean - beta * var
         lower = mean  + beta * var - threshold

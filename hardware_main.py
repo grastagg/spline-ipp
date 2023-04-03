@@ -1,0 +1,213 @@
+import time
+import pickle
+import warnings
+import numpy as np
+
+import matplotlib.pyplot as plt
+
+
+from termcolor import colored
+warnings.filterwarnings("ignore")
+from efficient_agent import create_agents
+from utils import get_params, adjust_params
+from Messages.message_logic import logic_send_information_between_agents
+from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
+    decentralized_predictions, SGPR_re_clustering_check
+
+from plot_code.visualize import plot_path_planning_level_sets
+
+from support_methods.main_support import print_details, \
+    position_calculations, determine_sig_rad, create_GP_models, \
+    perform_path_planning, update_agents_path_planning, save_measurements, \
+    special_determine_sig_rad, estimate_Lambda_change_threshold, \
+    estimate_Bhatta_distance_threshold, initialize_path_planners,get_total_dist_traveled
+
+import pickle
+
+from level_set_estimation.gaussian_plume import gaussianPlume
+
+from level_set_estimation.level_set_estimation_main import initialize_level_sets,update_level_sets
+
+
+
+
+def main(p):
+    print_details(p)
+
+
+    ''' Lists to store various values below '''
+    all_r, all_z = [],[]
+
+
+    ''' Initialize Agents and their Dirs '''
+    agents = create_agents(p)
+    # p, agents = add_agent_dirs(p, agents)
+
+
+    ''' Create lists of models for the number of agents we are using, each agent has their own model '''
+    sparse_models= create_GP_models(agents, p)
+
+
+
+
+    ''' Calculate length scale circle of significance radius '''
+    significance_factor, length_scale, sigma_f, p['sig_radius'] = determine_sig_rad(p)
+    p['low_sig_rad'] = special_determine_sig_rad(p['low_sig_factor'], p['length_scale'], p['sigma_f'])  #(sig_factor, length_scale, sig_f)
+    p['Lambda_change_threshold'] = estimate_Lambda_change_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
+    p['agent_send_trigger'] = estimate_Bhatta_distance_threshold(p['low_sig_factor'], p['low_sig_rad'], p)
+
+
+
+    print(f"Loop {p['t_span'].shape[0]} Times")
+
+
+    #create level set estimators
+    level_set_estimators = initialize_level_sets(p)
+
+    #initialize path planners
+    path_planner,theta_in = initialize_path_planners(agents,p)
+
+
+    theta_in = np.zeros(p["num_part"])
+    velocity_in = np.zeros(p["num_part"])#spline_path_planner.v_lower_limit*np.ones(p["num_part"])
+    plot_index = 0
+
+    MSE_plot = []
+    previous_r = []
+   
+    dist_list = []
+    dist_traveled = 0
+
+    path_planning_time_list = []
+
+
+    
+
+
+    for i in range(p['num_iterations']):
+
+        print(colored('\n---Iteration value: {0} ---'.format(i), 'cyan', attrs=['bold']))
+
+
+        ''' ------------------------------ Spline IPP --------------------------------------------- '''
+        time_since_last_measurement = time.time()
+        time_since_last_plot = time.time()
+        
+        while time.time() - time_since_last_measurement < p['time_step_measurement']:
+
+            if i == 0:
+
+                #TODO replace with ROS
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
+
+                previous_r = r
+            else:
+                
+                start = time.time()
+                #TODO figure out how to get current spline time (whether that is a message from the controller or keeping a timer in the class)
+                theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
+                path_planning_time = time.time() - start
+                
+                #TODO replace with ROS
+                p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
+                path_planning_time_list.append(path_planning_time)
+                dist_traveled += get_total_dist_traveled(previous_r,r,p)
+                previous_r = r
+                for g,agent in enumerate(agents):
+                    agent.past_path.append(r[2*g:2*g+2])
+
+
+            # if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
+            if p['plot_path_planner_live'] and time.time () - time_since_last_plot > p['time_step_plot']:
+                time_since_last_plot = time.time()
+                file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".eps"
+                plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
+                plot_index += 1
+
+            ''' Update all agent positions and path planning info '''
+            agents = update_agents_path_planning(agents, r, z, theta, p)
+
+
+        dist_list.append(dist_traveled)
+
+        ''' Update all agent positions and path planning info '''
+        agents = update_agents_path_planning(agents, r, z, theta, p)
+
+
+        ''' Save off measurements/calculations '''
+        all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
+
+
+        ''' ------------------------------ SPARSE ----------------------------------------------- '''
+        agents = decent_sparse_gpr_main(agents, sparse_models, p)
+
+
+        ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
+        agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
+        agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
+        agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
+
+        # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
+        p['after_first_time_step'] = True
+        p['counter_'] += 1
+
+        MSE_plot.append(agents[0].sparse_err)
+
+        level_set_estimators = update_level_sets(sparse_models,level_set_estimators)
+
+
+        ''' END OF FOR LOOP FOR TIME STEPS '''
+
+
+    # print(dist_list)
+    "Grant's MSE plotting"
+    # tmp = np.linspace(0,len(path_planning_time_list),len(path_planning_time_list))
+    # plt.plot(tmp,path_planning_time_list)
+    # plt.show()
+    if p['save_LSE_hist']:
+        if p['lawn_mower']:
+            filename = p['runs_dir'] + p['run_directory_name'] + '/lawn_mower/f1/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].f1_score_history, outfile)
+            outfile.close()
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/lawn_mower/percent_correct/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
+            outfile.close()
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/lawn_mower/dist/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(dist_list, outfile)
+            outfile.close()
+        elif p['greedy']:   
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/greedy/f1/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].f1_score_history, outfile)
+            outfile.close()
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/greedy/percent_correct/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
+            outfile.close()
+            filename = p['runs_dir'] +  p['run_directory_name'] + '/greedy/dist/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(dist_list, outfile)
+            outfile.close()
+        elif p['spline_ipp']:
+            filename = p['runs_dir'] + p['run_directory_name'] + '/spline/f1/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].f1_score_history, outfile)
+            outfile.close()
+            filename = p['runs_dir'] + p['run_directory_name'] + '/spline/percent_correct/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(level_set_estimators[0].percent_correct_history, outfile)
+            outfile.close()
+            filename = p['runs_dir'] + p['run_directory_name'] + '/spline/dist/' + str(p['random_seed'])
+            outfile = open(filename, 'wb')
+            pickle.dump(dist_list, outfile)
+            outfile.close()
+    
+    return
+
+
+if __name__ == '__main__':
+    p = get_params()
+    p = adjust_params(p)
