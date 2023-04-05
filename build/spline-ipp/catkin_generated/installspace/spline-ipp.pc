@@ -1,0 +1,8 @@
+prefix=/home/wderekb/March2023/spline-ipp/install
+
+Name: spline-ipp
+Description: Description of spline-ipp
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

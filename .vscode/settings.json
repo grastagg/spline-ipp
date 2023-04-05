@@ -1,0 +1,14 @@
+{
+    "python.autoComplete.extraPaths": [
+        "/home/wderekb/March2023/spline-ipp/devel/lib/python3/dist-packages",
+        "/home/wderekb/March2023/catkin_ws/devel/lib/python3/dist-packages",
+        "/home/wderekb/MAGICC_TB_LEVELSET/control_testing/devel/lib/python3/dist-packages",
+        "/opt/ros/noetic/lib/python3/dist-packages"
+    ],
+    "python.analysis.extraPaths": [
+        "/home/wderekb/March2023/spline-ipp/devel/lib/python3/dist-packages",
+        "/home/wderekb/March2023/catkin_ws/devel/lib/python3/dist-packages",
+        "/home/wderekb/MAGICC_TB_LEVELSET/control_testing/devel/lib/python3/dist-packages",
+        "/opt/ros/noetic/lib/python3/dist-packages"
+    ]
+}

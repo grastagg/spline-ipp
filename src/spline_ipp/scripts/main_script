@@ -1,0 +1,4 @@
+from spline_ipp.ROS_simulator import do_run
+
+if __name__ == '__main__':
+    do_run()

@@ -1,0 +1,8 @@
+prefix=/home/wderekb/March2023/spline-ipp/devel
+
+Name: spline_ipp
+Description: Description of spline_ipp
+Version: 0.0.0
+Cflags: -I/home/wderekb/March2023/spline-ipp/devel/include
+Libs: -L${prefix}/lib 
+Requires: message_runtime
