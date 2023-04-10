@@ -1,0 +1,4 @@
+import spline_ipp.ROS_cp_sender
+
+if __name__ == '__main__':
+    spline_ipp.ROS_cp_sender.do_test(1)

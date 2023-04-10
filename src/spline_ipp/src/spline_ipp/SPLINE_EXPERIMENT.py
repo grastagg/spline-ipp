@@ -89,5 +89,3 @@ def generate_multiple(num):
             spline_list.clear()
             cp_x_list.clear()
             cp_y_list.clear()
-
-generate_multiple(3)

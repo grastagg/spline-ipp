@@ -7,7 +7,7 @@ def callback(data):
     print("====================================")
 
 def listener():
-    rospy.init_node('python_readings_receiver', anonymous=True)
+    rospy.init_node('python_readings_receiver')
     rospy.Subscriber("light_readings", LRM, callback)
     rospy.spin()
 

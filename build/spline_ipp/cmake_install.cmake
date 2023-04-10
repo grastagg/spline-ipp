@@ -123,3 +123,11 @@ if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_
   file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/spline_ipp" TYPE PROGRAM FILES "/home/wderekb/March2023/spline-ipp/build/spline_ipp/catkin_generated/installspace/test_receive_spline")
 endif()
 
+if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/spline_ipp" TYPE PROGRAM FILES "/home/wderekb/March2023/spline-ipp/build/spline_ipp/catkin_generated/installspace/run_controller")
+endif()
+
+if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/spline_ipp" TYPE PROGRAM FILES "/home/wderekb/March2023/spline-ipp/build/spline_ipp/catkin_generated/installspace/test_stitched_splines")
+endif()
+

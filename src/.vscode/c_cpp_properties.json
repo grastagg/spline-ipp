@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "browse": {
+        "databaseFilename": "${default}",
+        "limitSymbolsToIncludedHeaders": false
+      },
+      "includePath": [
+        "/home/wderekb/March2023/spline-ipp/devel/include/**",
+        "/home/wderekb/March2023/catkin_ws/devel/include/**",
+        "/home/wderekb/MAGICC_TB_LEVELSET/control_testing/devel/include/**",
+        "/opt/ros/noetic/include/**",
+        "/home/wderekb/March2023/spline-ipp/src/spline_ipp/include/**",
+        "/usr/include/**"
+      ],
+      "name": "ROS",
+      "intelliSenseMode": "gcc-x64",
+      "compilerPath": "/usr/bin/gcc",
+      "cStandard": "gnu11",
+      "cppStandard": "c++14"
+    }
+  ],
+  "version": 4
+}

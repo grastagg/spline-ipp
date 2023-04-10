@@ -40,12 +40,13 @@ def callback(data):
     print("\torientation (degrees) from east: ", euler_from_quaternion(x, y, z, w)[2]*180/math.pi, end='\n\n')
 
 def listener():
-    rospy.init_node('optitrack_msg_receiver', anonymous=True)
+    rospy.init_node('optitrack_msg_receiver')
     rospy.Subscriber('raph_enu', PoseStamped, callback)
     rospy.spin()
 
 def do_test():
-    try:
-        listener()
-    except rospy.ROSInterruptException:
-        pass
+    while not rospy.is_shutdown():
+        try:
+            listener()
+        except rospy.ROSInterruptException:
+            pass

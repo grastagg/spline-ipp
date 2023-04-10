@@ -5,7 +5,7 @@ from spline_ipp.msg import SPL
 def do_test():
 
     pub = rospy.Publisher('spline_control_points', SPL, queue_size=1)
-    rospy.init_node('spline_publisher_tester', anonymous=True)
+    rospy.init_node('spline_publisher_tester')
     msg = SPL()
 
     while True:

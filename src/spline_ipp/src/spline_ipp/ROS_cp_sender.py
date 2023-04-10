@@ -1,39 +1,36 @@
 import math
 import rospy
-import SPLINE_EXPERIMENT
+from spline_ipp import SPLINE_EXPERIMENT
 from geometry_msgs.msg import PoseStamped
 from spline_ipp.msg import SPL
 
-num_splines = 3
-next_spline_index = 1
-
+curr_spline_index = 0
 x = 0
 y = 0
 
-def do_test():
-    global next_spline_index
-    global x
-    global y
+def do_test(num_splines):
+     while not rospy.is_shutdown():
+          global curr_spline_index
+          global x
+          global y
 
-    cp_x_list, cp_y_list, spline_list = SPLINE_EXPERIMENT.generate_multiple(num_splines)
-    pub = rospy.Publisher('spline_control_points', SPL, queue_size=1)
-    msg = SPL()
-    rospy.Subscriber('optitrack_msg_receiver', PoseStamped, callback)
-    rospy.init_node('ros_cp_sender', anonymous=True)
+          cp_x_list, cp_y_list, spline_list = SPLINE_EXPERIMENT.generate_multiple(num_splines)
+          pub = rospy.Publisher('spline_control_points', SPL, queue_size=1)
+          msg = SPL()
+          rospy.Subscriber('optitrack_msg_receiver', PoseStamped, callback)
+          rospy.init_node('ros_cp_sender')
 
-    input = ("press enter to begin: ")
+          msg.spline_x = cp_x_list[0]
+          msg.spline_y = cp_y_list[0]
 
-    msg.spline_x = cp_x_list[0]
-    msg.spline_y = cp_y_list[0]
-    pub.publish(msg)
+          input("tell me when... ")
+          pub.publish(msg)
 
-    while next_spline_index <= num_splines:
-         if ((x - spline_list[next_spline_index](0)) < 0.2) and ((y - spline_list[next_spline_index](0))):
-              msg.spline_x = cp_x_list[next_spline_index]
-              msg.spline_y = cp_y_list[next_spline_index]
-              next_spline_index += 1
-
-    
+     #     while curr_spline_index < (num_splines - 1):
+          #     if ((x - cp_x_list[curr_spline_index][-1]) < 0.2) and ((y - cp_y_list[curr_spline_index][0])):
+               #     msg.spline_x = cp_x_list[curr_spline_index + 1]
+               #     msg.spline_y = cp_y_list[next_spline_index + 1]
+               #     next_spline_index += 1
 
 def callback(data):
     print("Incoming Data:")

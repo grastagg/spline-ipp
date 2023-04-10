@@ -3,7 +3,7 @@ from std_msgs.msg import Int8
 
 def change_st():
     pub = rospy.Publisher('change_st', Int8, queue_size=10)
-    rospy.init_node("python_state_changer", anonymous=True)
+    rospy.init_node("python_state_changer")
     
     while not rospy.is_shutdown():
         num = int(input("What State Should I Enter (5 to exit): "))

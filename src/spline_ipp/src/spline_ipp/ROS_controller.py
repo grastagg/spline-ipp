@@ -19,9 +19,6 @@ class controller():
     '''
     def __init__(self):
 
-        # ROS node
-        rospy.init_node('optitrack_msg_receiver', anonymous=True)
-
         # a queue size of 1 ensures that we never buffer the input to the turtlebot in case of a slow connection... I'm not sure how that would mess
         # with the controller, so it's better in my mind to play it safe and set a queue_size for publishing to 1... this means that if we try to re-publish a new command,
         # the turtlebot will forget about the old one and replace the old broadcasted values with the new ones.
@@ -33,6 +30,8 @@ class controller():
 
         self.spline_control_pts = SPL()
         self.spline_subscriber = rospy.Subscriber('spline_control_points', SPL, self.ros_spline_callback)
+
+        rospy.init_node('controller')
 
         # will hold the spline the controller calculates for itself based on incoming control_points from the main computer.
         self.spline = None
@@ -62,7 +61,7 @@ class controller():
 
     def loop(self):
         currentState = self.get_pose()
-        while True:
+        while not rospy.is_shutdown():
             if self.spline == None:
                 continue
             elif self.time_current_spline < self.spline_tf:
@@ -71,7 +70,7 @@ class controller():
                     self.time_current_spline = 0
                     self.changedSplineFlag = False
                 
-                input = self.get_control(currentState)
+                input = self.get_control(currentState, self.time_current_spline)
                 self.send_turtlebot_msg(input)
                 currentState = self.get_pose()
                 self.states.append(currentState)
@@ -200,12 +199,16 @@ class controller():
         '''
 
         #the number of control points
-        l = len(self.control_points)
+        l = len(self.spline_control_pts)
 
         # lets use a safety protocol to disable the robot's movement: if we send empty lists of control points to the controller via ros, they'll come in as [[], []]
         # at which point we'll get a length of 0... if this happens, set the spline to None... the controller LOOP code will stall as long as spline=None. This way, we can
         # idle the robot and not move unnessesarily.
         if l == 0:
+            plot_spline(self.spline, 100)
+            post_spline_plot_error(self)
+            post_spline_plot_states(self)
+            post_spline_plot_turn_rate(self)
             self.spline = None
         else:
             #create evenly spaced knot points
@@ -216,7 +219,7 @@ class controller():
             t = np.append(t, [self.spline_tf, self.spline_tf, self.spline_tf])
 
             #create scipy bpline object
-            self.spline = interpolate.BSpline(t, self.control_points, 3)
+            self.spline = interpolate.BSpline(t, self.spline_control_pts, 3)
 
     def compute_velocity_and_turn_rate_references(self, t):
         #find the first derivative of the spline for the differentailly flat model
@@ -264,6 +267,7 @@ class controller():
         x and y coordinates come in as separate arrays and must be interpreted pairrwise.
         zip() returns an interable of tuples, but fromiter() can break them apart since it knows the dimensions
         """
+        print("incoming spline!")
         self.spline_control_pts = np.fromiter(zip(data.spline_x, data.spline_y), dtype=np.dtype(('float', 2)))
         self.compute_spline_seg()
         self.changedSplineFlag = True
