@@ -3,6 +3,7 @@ import math
 import rospy
 import numpy as np
 from scipy import interpolate
+from datetime import datetime
 from geometry_msgs.msg import Twist
 from geometry_msgs.msg import PoseStamped
 from spline_ipp.msg import SPL
@@ -32,36 +33,42 @@ class controller():
         self.spline_subscriber = rospy.Subscriber('spline_control_points', SPL, self.ros_spline_callback)
 
         rospy.init_node('controller')
+        # this next line of code (rospy.is_shutdown()) helps gracefully close our program when the terminal that ran "rosrun" is killed... I added this line here, but if this causes errors with shutdown you might be able to
+        # place it in the loop() code's while loop instead!
+        while not rospy.is_shutdown():
 
-        # will hold the spline the controller calculates for itself based on incoming control_points from the main computer.
-        self.spline = None
-        self.spline_t0 = 0
-        self.spline_tf = 40
-        self.changedSplineFlag = False
+            # will hold the spline the controller calculates for itself based on incoming control_points from the main computer.
+            self.spline = None
+            self.spline_t0 = 0
+            self.spline_tf = 40
+            self.changedSplineFlag = False
 
-        # controller initializations
-        self.MAX_SAFE_LIN_VELOCITY = 0.25
-        self.MAX_SAFE_ANG_VELOCITY = 2
-        self.MIN_SAFE_LIN_VELOCITY = .2
-        self.gains = [1, 60, 1] # tuned manually
-        self.error = []
-        self.turnRateHistory = []
-        self.velocityHistory = []
-        self.states = []
-        self.time = time.time_ns()
-        self.timestep = 0
-        self.time_current_spline = 0
+            # controller initializations
+            self.MAX_SAFE_LIN_VELOCITY = 0.25
+            self.MAX_SAFE_ANG_VELOCITY = 2
+            self.MIN_SAFE_LIN_VELOCITY = .2
+            self.gains = [1, 60, 1] # tuned manually
+            self.error = []
+            self.turnRateHistory = []
+            self.velocityHistory = []
+            self.states = []
+            self.time = time.time_ns()
+            self.timestep = 0
+            self.time_current_spline = 0
 
-        # wait for the first spline to be sent before entering the continuous controller mode
-        while True:
-            if self.spline != None:
-                break 
-        self.loop()
+            # wait for the first spline to be sent before entering the continuous controller mode
+            while True:
+                if self.spline != None:
+                    break
+                else:
+                    print("waiting for the first spline to come through: " + datetime.now().strftime("%H:%M:%S"))
+                    time.sleep(1)
+            self.loop()
     
 
     def loop(self):
         currentState = self.get_pose()
-        while not rospy.is_shutdown():
+        while True: # TODO maybe replace True with rospy.is_shutdown()?
             if self.spline == None:
                 continue
             elif self.time_current_spline < self.spline_tf:
