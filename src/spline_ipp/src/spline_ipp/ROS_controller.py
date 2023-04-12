@@ -9,8 +9,6 @@ from geometry_msgs.msg import PoseStamped
 from spline_ipp.msg import SPL
 import matplotlib.pyplot as plt
 
-
-
 class controller():
     '''
     Controller to unicycle model vehicle, takes as input a reference trajectory in the form of a b-spline, the time reference for the trajectory and 
@@ -68,15 +66,21 @@ class controller():
 
     def loop(self):
         currentState = self.get_pose()
-        while True: # TODO maybe replace True with rospy.is_shutdown()?
+        while True:
             if self.spline == None:
+                print("waiting for next spline: " + datetime.now().strftime("%H:%M:%S"))
+                post_spline_plot_states(self)
+                post_spline_plot_error(self)
+                time.sleep(15)
                 continue
             elif self.time_current_spline < self.spline_tf:
                 if self.changedSplineFlag:
+                    print("main loop saw a changed spline...")
                     # we didn't run out of time. Reset current spline time to 0
                     self.time_current_spline = 0
                     self.changedSplineFlag = False
                 
+                print('sending controls to turtlebot ' + datetime.now().strftime("%H:%M:%S"))
                 input = self.get_control(currentState, self.time_current_spline)
                 self.send_turtlebot_msg(input)
                 currentState = self.get_pose()
@@ -84,6 +88,7 @@ class controller():
                 self.time_current_spline += self.timestep / 1000000000
             else:
                 # set the spline to None so we just loop, and reset any necesary variables
+                print("We got here because we ran out of time on the spline..." + datetime.now().strftime("%H:%M:%S"))
                 self.spline = None
                 self.time_current_spline = 0
 
@@ -178,7 +183,7 @@ class controller():
 
         turnRateReference, velocityReference = self.compute_velocity_and_turn_rate_references(t)
         stateReference = self.compute_reference_state(t)
-        print(turnRateReference)
+        #print(turnRateReference)
         stateError = self.compute_state_error(state, stateReference, t)
         xError = stateError[0]
         yError = stateError[1]
@@ -260,7 +265,7 @@ class controller():
         x2_dot = out_d1[1]
 
         thetaRef = np.arctan2(x2_dot, x1_dot)
-        return [xRef, yRef, thetaRef]
+        return np.array([xRef, yRef, thetaRef])
 
     # should never be called publically
     def ros_optitrack_callback(self, data):
