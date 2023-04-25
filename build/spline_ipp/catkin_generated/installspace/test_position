@@ -1,4 +1,0 @@
-from spline_ipp.ROS_optitrack_receive_test import do_test
-
-if __name__ == '__main__':
-    do_test()

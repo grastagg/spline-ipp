@@ -1,2 +1,0 @@
-spline_ipp
--DCATKIN_DEVEL_PREFIX=/home/wderekb/March2023/spline-ipp/devel -DCMAKE_INSTALL_PREFIX=/home/wderekb/March2023/spline-ipp/install -G Unix Makefiles
