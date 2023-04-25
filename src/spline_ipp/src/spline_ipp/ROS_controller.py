@@ -18,6 +18,8 @@ class controller():
     '''
     def __init__(self):
 
+        self.printing_flag = True
+
         # a queue size of 1 ensures that we never buffer the input to the turtlebot in case of a slow connection... I'm not sure how that would mess
         # with the controller, so it's better in my mind to play it safe and set a queue_size for publishing to 1... this means that if we try to re-publish a new command,
         # the turtlebot will forget about the old one and replace the old broadcasted values with the new ones.
@@ -37,8 +39,9 @@ class controller():
 
             # will hold the spline the controller calculates for itself based on incoming control_points from the main computer.
             self.spline = None
+            self.old_spline = None
             self.spline_t0 = 0
-            self.spline_tf = 40
+            self.spline_tf = 30
             self.changedSplineFlag = False
 
             # controller initializations
@@ -66,29 +69,38 @@ class controller():
 
     def loop(self):
         currentState = self.get_pose()
+        debug_previous_time = 0
         while True:
             if self.spline == None:
-                print("waiting for next spline: " + datetime.now().strftime("%H:%M:%S"))
+                if self.printing_flag:
+                    print("spline is none waiting for next spline: " + datetime.now().strftime("%H:%M:%S"))
+                    self.printing_flag = False;
                 post_spline_plot_states(self)
                 post_spline_plot_error(self)
                 time.sleep(15)
                 continue
-            elif self.time_current_spline < self.spline_tf:
+            elif self.time_current_spline < self.spline_tf: # this loop is intented to run when the robot is in the middle of completing a given spline
                 if self.changedSplineFlag:
                     print("main loop saw a changed spline...")
                     # we didn't run out of time. Reset current spline time to 0
                     self.time_current_spline = 0
                     self.changedSplineFlag = False
-                
-                print('sending controls to turtlebot ' + datetime.now().strftime("%H:%M:%S"))
+
+                if self.printing_flag == True:
+                    print('sending controls to turtlebot ' + datetime.now().strftime("%H:%M:%S"))
+                    self.printing_flag = False
                 input = self.get_control(currentState, self.time_current_spline)
                 self.send_turtlebot_msg(input)
                 currentState = self.get_pose()
                 self.states.append(currentState)
                 self.time_current_spline += self.timestep / 1000000000
+                if (self.time_current_spline - debug_previous_time) > 1:
+                    print(self.time_current_spline)
+                    debug_previous_time = self.time_current_spline
             else:
                 # set the spline to None so we just loop, and reset any necesary variables
                 print("We got here because we ran out of time on the spline..." + datetime.now().strftime("%H:%M:%S"))
+                self.old_spline = self.spline
                 self.spline = None
                 self.time_current_spline = 0
 
@@ -150,7 +162,7 @@ class controller():
         the controller. This "x" velocity moves the turtlebot forward in the direction it faces. Only the turtlebot's angular "z" is updated (for the turtlebot this is
         the only component that matters).
         """
-        # velocity constraints
+        # linear velocity constraints
         self.turtlebot_msg.linear.y = 0
         self.turtlebot_msg.linear.z = 0
         if components_dot[1] > self.MAX_SAFE_LIN_VELOCITY:
@@ -160,7 +172,7 @@ class controller():
         else:
             self.turtlebot_msg.linear.x = components_dot[1]
 
-        # angular constraints
+        # angular velocity constraints
         self.turtlebot_msg.angular.x = 0
         self.turtlebot_msg.angular.y = 0
         if components_dot[0] > self.MAX_SAFE_ANG_VELOCITY:
@@ -211,16 +223,18 @@ class controller():
         '''
 
         #the number of control points
+        print(self.spline_control_pts)
         l = len(self.spline_control_pts)
 
         # lets use a safety protocol to disable the robot's movement: if we send empty lists of control points to the controller via ros, they'll come in as [[], []]
         # at which point we'll get a length of 0... if this happens, set the spline to None... the controller LOOP code will stall as long as spline=None. This way, we can
         # idle the robot and not move unnessesarily.
         if l == 0:
-            plot_spline(self.spline, 100)
+            plot_spline(self.spline, 100) # 100 is the number of points we use for plotting (this just makes the graph look smooth)
             post_spline_plot_error(self)
             post_spline_plot_states(self)
             post_spline_plot_turn_rate(self)
+            self.printing_flag = True
             self.spline = None
         else:
             #create evenly spaced knot points
@@ -280,7 +294,7 @@ class controller():
         zip() returns an interable of tuples, but fromiter() can break them apart since it knows the dimensions
         """
         print("incoming spline!")
-        self.spline_control_pts = np.fromiter(zip(data.spline_x, data.spline_y), dtype=np.dtype(('float', 2)))
+        self.spline_control_pts = np.fromiter(zip(data.spline_x, data.spline_y), dtype=np.dtype(('float', 2))) 
         self.compute_spline_seg()
         self.changedSplineFlag = True
 
@@ -321,8 +335,10 @@ def post_spline_plot_velocity(ros_controller):
 
 def post_spline_plot_states(ros_controller):
     plt.figure()
-    plot_spline(ros_controller.spline, 31) # TODO this needs to be fixed: by the time this will be plotted, ros_controller.spline will be == None!
-    plt.plot(ros_controller.states[:,0], ros_controller.states[:,1])
+    plot_spline(ros_controller.old_spline, 31) # TODO this needs to be fixed: by the time this will be plotted, ros_controller.spline will be == None!
+    print(np.asarray(ros_controller.states)[:, 0])
+    print(np.asarray(ros_controller.states)[:, 1])
+    plt.plot(np.asarray(ros_controller.states)[:,0], np.asarray(ros_controller.states)[:,1])
     plt.xlim(-2, 2)
     plt.ylim(-2, 2)
     ax = plt.gca()

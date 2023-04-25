@@ -6,7 +6,7 @@ from scipy import interpolate
 
 np.random.seed(time.time_ns() % 100)
 
-def generate_first_spline_cp(num_points, start_x=0, start_y=0, noise=2):
+def generate_first_spline_cp(num_points, start_x, start_y, noise=2):
     xi = [random.uniform(-1, 1) for x in range(num_points)]
     yi = [random.uniform(-1, 1) for x in range(num_points)]
     xi[0] = start_x
@@ -51,7 +51,7 @@ def plot_spline(spl,num_points, color):
     # print(control_points)
     # plt.plot(control_points[:, 0], control_points[:, 1], color + '--', label='Control polygon', marker='o')
 
-def generate_multiple(num):
+def generate_multiple(num, start_x=1, start_y=-1):
     if num < 1:
         num = 1
 
@@ -62,7 +62,7 @@ def generate_multiple(num):
     colors = ['g', 'b', 'r']
 
     while (True):
-        cp_prev = generate_first_spline_cp(4)
+        cp_prev = generate_first_spline_cp(4, start_x, start_y)
         spl_prev = generate_spline(cp_prev, 0, 20)
         spline_list.append(spl_prev)
         cp_x_list.append(cp_prev[0])
@@ -89,3 +89,6 @@ def generate_multiple(num):
             spline_list.clear()
             cp_x_list.clear()
             cp_y_list.clear()
+
+if __name__ == "__main__":
+    generate_multiple(3)
