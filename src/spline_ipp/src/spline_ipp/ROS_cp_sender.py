@@ -1,19 +1,28 @@
 import time
 import math
 import rospy
+import numpy as np
 from spline_ipp import SPLINE_EXPERIMENT
 from geometry_msgs.msg import PoseStamped
 from spline_ipp.msg import SPL
 
 curr_spline_index = 0
 x = 0
+x_orient = 0
 y = 0
+y_orient = 0
+z = 0
+w = 0
 
 def do_test(num_splines):
      while not rospy.is_shutdown():
           global curr_spline_index
           global x
           global y
+          global z
+          global w
+          global x_orient
+          global y_orient
 
           rospy.init_node('ros_cp_sender')
           rospy.Subscriber('raph_enu', PoseStamped, callback)
@@ -21,8 +30,11 @@ def do_test(num_splines):
 
           print("x: ", x)
           print("y: ", y)
+          print("z: ", z)
+          print("w:", w)
+          print(euler_from_quaternion(x, y, z, w)[2]*180.0/np.pi)
 
-          cp_x_list, cp_y_list, spline_list = SPLINE_EXPERIMENT.generate_multiple(num_splines, x, y);
+          cp_x_list, cp_y_list, spline_list = SPLINE_EXPERIMENT.generate_multiple(num_splines, x, y, x_orient, y_orient, z, w);
           pub = rospy.Publisher('spline_control_points', SPL, queue_size=1)
           msg = SPL()
 
@@ -50,14 +62,20 @@ def callback(data):
     # calculate orientation:
     global x
     global y
+    global z
+    global w
+    global x_orient
+    global y_orient
     x = data.pose.position.x
+    x_orient = data.pose.orientation.x
     y = data.pose.position.y
+    y_orient = data.pose.orientation.y
     z = data.pose.orientation.z
     w = data.pose.orientation.w
 
 #     print("x: ", x)
 #     print("y: ", y)
-#     print("\torientation (degrees) from east: ", euler_from_quaternion(x, y, z, w)[2]*180/math.pi, end='\n\n')
+#     print("\notglobal: torientation (degrees) from east: ", euler_from_quaternion(x_orient, y_orient, z, w)[2]*180/math.pi, end='\n\n')
 
 def euler_from_quaternion(x, y, z, w):
         """

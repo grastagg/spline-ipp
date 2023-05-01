@@ -37,6 +37,8 @@ def callback(data):
     y = data.pose.orientation.y
     z = data.pose.orientation.z
     w = data.pose.orientation.w
+    print("z: ", z)
+    print('w:', w)
     print("\torientation (degrees) from east: ", euler_from_quaternion(x, y, z, w)[2]*180/math.pi, end='\n\n')
 
 def listener():

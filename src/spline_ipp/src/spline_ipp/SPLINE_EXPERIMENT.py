@@ -1,29 +1,72 @@
 import time
 import random
+import math
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate
 
 np.random.seed(time.time_ns() % 100)
 
-def generate_first_spline_cp(num_points, start_x, start_y, noise=2):
-    xi = [random.uniform(-1, 1) for x in range(num_points)]
-    yi = [random.uniform(-1, 1) for x in range(num_points)]
-    xi[0] = start_x
-    yi[0] = start_y
+max_north = 1.5
+min_north = -1.5
+max_east = 1.5
+min_east = -1.5
+
+spline_time = 40
+
+def test_spline_max_speed(control_points):
+        spline = generate_spline(control_points, 0, spline_time)
+        x_derivative = spline.derivative(1)(np.linspace(0, spline_time))
+        y_derivative = spline.derivative(2)(np.linspace(0, spline_time))
+        max_velocity = np.sqrt(np.square(x_derivative) + np.square(y_derivative))
+        max_velocity_compare = np.amax(max_velocity)
+
+        if (max_velocity_compare > 0.25):
+            return False
+        else:
+            print("Max Velocity: ", max_velocity_compare)
+            return True
+
+def generate_first_spline_cp(num_points, start_x, start_y, x_orient, y_orient, z, w, noise=2):
+    
+    satisfactory_spline_cp = False
+    xi = None
+    yi = None
+
+    while not satisfactory_spline_cp:
+        xi = [random.uniform(min_east, max_east) for x in range(num_points)]
+        yi = [random.uniform(min_north, max_north) for x in range(num_points)]
+        xi[0] = start_x
+        yi[0] = start_y
+
+        yaw = euler_from_quaternion(x_orient, y_orient, z, w)[2]
+        print("yaw:, ", yaw*180.0/np.pi)
+        xi[1] = start_x + 0.2*np.cos(yaw)
+        yi[1] = start_y + 0.2*np.sin(yaw)
+
+        satisfactory_spline_cp = test_spline_max_speed([xi, yi])
 
     return [xi, yi]
 
 def add_spline_cp(first_spline, num_points, noise=2):
-    first_spline_x, first_spline_y = first_spline
-    xi = [random.uniform(-1, 1) for x in range(num_points)]
-    yi = [random.uniform(-1, 1) for x in range(num_points)]
 
-    xi[0] = first_spline_x[-1]
-    xi[1] = 2*xi[0] - first_spline_x[-2]
+    satisfactory_spline_cp = False
+    xi = None
+    yi = None
 
-    yi[0] = first_spline_y[-1]
-    yi[1] = 2*yi[0] - first_spline_y[-2]
+    while not satisfactory_spline_cp:
+
+        first_spline_x, first_spline_y = first_spline
+        xi = [random.uniform(min_east, max_east) for x in range(num_points)]
+        yi = [random.uniform(min_north, max_north) for x in range(num_points)]
+
+        xi[0] = first_spline_x[-1]
+        xi[1] = 2*xi[0] - first_spline_x[-2]
+
+        yi[0] = first_spline_y[-1]
+        yi[1] = 2*yi[0] - first_spline_y[-2]
+
+        satisfactory_spline_cp = test_spline_max_speed([xi, yi])
 
     return [xi, yi]
 
@@ -47,11 +90,12 @@ def plot_spline(spl,num_points, color):
     y = spl(t)[:,1]
     plt.plot(x,y, color)
     # plt.scatter(x,y,)
-    # control_points = spl.c
-    # print(control_points)
-    # plt.plot(control_points[:, 0], control_points[:, 1], color + '--', label='Control polygon', marker='o')
+    control_points = spl.c
+    print(control_points)
+    plt.plot(control_points[:, 0], control_points[:, 1], color + '--', label='Control polygon', marker='o')
+    plt.plot(control_points[0,0], control_points[0, 1], color='red', marker='*')
 
-def generate_multiple(num, start_x=1, start_y=-1):
+def generate_multiple(num, start_x=1, start_y=-1, x_orient=0, y_orient=0, z=0, w=0):
     if num < 1:
         num = 1
 
@@ -62,15 +106,15 @@ def generate_multiple(num, start_x=1, start_y=-1):
     colors = ['g', 'b', 'r']
 
     while (True):
-        cp_prev = generate_first_spline_cp(4, start_x, start_y)
-        spl_prev = generate_spline(cp_prev, 0, 20)
+        cp_prev = generate_first_spline_cp(6, start_x, start_y, x_orient, y_orient, z, w)
+        spl_prev = generate_spline(cp_prev, 0, spline_time)
         spline_list.append(spl_prev)
         cp_x_list.append(cp_prev[0])
         cp_y_list.append(cp_prev[1])
 
         for i in range(num - 1):
             cp_current = add_spline_cp(cp_prev, 4)
-            spl_current = generate_spline(cp_current, 0, 20)
+            spl_current = generate_spline(cp_current, 0, spline_time)
             spline_list.append(spl_current)
             cp_x_list.append(cp_current[0])
             cp_y_list.append(cp_current[1])
@@ -90,5 +134,27 @@ def generate_multiple(num, start_x=1, start_y=-1):
             cp_x_list.clear()
             cp_y_list.clear()
 
+def euler_from_quaternion(x, y, z, w):
+        """
+        Convert a quaternion into euler angles (roll, pitch, yaw)
+        roll is rotation around x in radians (counterclockwise)
+        pitch is rotation around y in radians (counterclockwise)
+        yaw is rotation around z in radians (counterclockwise)
+        """
+        t0 = +2.0 * (w * x + y * z)
+        t1 = +1.0 - 2.0 * (x * x + y * y)
+        roll_x = math.atan2(t0, t1)
+     
+        t2 = +2.0 * (w * y - z * x)
+        t2 = +1.0 if t2 > +1.0 else t2
+        t2 = -1.0 if t2 < -1.0 else t2
+        pitch_y = math.asin(t2)
+     
+        t3 = +2.0 * (w * z + x * y)
+        t4 = +1.0 - 2.0 * (y * y + z * z)
+        yaw_z = math.atan2(t3, t4)
+     
+        return roll_x, pitch_y, yaw_z # in radians
+
 if __name__ == "__main__":
-    generate_multiple(3)
+    generate_multiple(1)

@@ -41,7 +41,7 @@ class controller():
             self.spline = None
             self.old_spline = None
             self.spline_t0 = 0
-            self.spline_tf = 30
+            self.spline_tf = 40
             self.changedSplineFlag = False
 
             # controller initializations
@@ -229,7 +229,7 @@ class controller():
         # lets use a safety protocol to disable the robot's movement: if we send empty lists of control points to the controller via ros, they'll come in as [[], []]
         # at which point we'll get a length of 0... if this happens, set the spline to None... the controller LOOP code will stall as long as spline=None. This way, we can
         # idle the robot and not move unnessesarily.
-        if l == 0:
+        if l == 0 and not self.printing_flag:
             plot_spline(self.spline, 100) # 100 is the number of points we use for plotting (this just makes the graph look smooth)
             post_spline_plot_error(self)
             post_spline_plot_states(self)
