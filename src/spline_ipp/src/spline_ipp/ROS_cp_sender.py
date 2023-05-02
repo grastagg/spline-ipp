@@ -46,13 +46,13 @@ def do_test(num_splines):
 
           input("tell me when... ")
           pub.publish(msg)
-          break;
 
-     #     while curr_spline_index < (num_splines - 1):
-          #     if ((x - cp_x_list[curr_spline_index][-1]) < 0.2) and ((y - cp_y_list[curr_spline_index][0])):
-               #     msg.spline_x = cp_x_list[curr_spline_index + 1]
-               #     msg.spline_y = cp_y_list[next_spline_index + 1]
-               #     next_spline_index += 1
+          while curr_spline_index < (num_splines - 1):
+               if ((x - cp_x_list[curr_spline_index][-1]) < 0.2) and ((y - cp_y_list[curr_spline_index][0])):
+                    msg.spline_x = cp_x_list[curr_spline_index + 1]
+                    msg.spline_y = cp_y_list[curr_spline_index + 1]
+                    pub.publish(msg)
+                    curr_spline_index += 1
 
 def callback(data):
 #     print("Incoming Data:")
