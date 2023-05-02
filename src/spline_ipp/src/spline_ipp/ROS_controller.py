@@ -204,6 +204,8 @@ class controller():
         xError = stateError[0]
         yError = stateError[1]
         thetaError = stateError[2]
+        thetaError = self.map_angle_error(thetaError, -np.pi, np.pi, np.pi)
+        stateError[2] = thetaError
 
         self.error.append(stateError)
 
@@ -270,29 +272,38 @@ class controller():
     
     def compute_state_error(self, state, referenceState, t):
         theta = state[2]
-        self.angles_history.append(theta)
-        # if (len(self.angles_history) > 80):j
-            # self.angles_history.pop(0)
-
-        reference_theta = referenceState[2]
-        self.reference_angle_history.append(reference_theta)
-        # if (len(self.reference_angle_history) > 80):
-        #     self.reference_angle_history.pop(0)
-
-        difference = referenceState - state
-        self.differenceHistory.append(difference[2])
-        if (len(self.differenceHistory) > 80):
-            self.differenceHistory.pop(0)
-
-        theta = np.unwrap(self.angles_history)[-1]
-        reference_theta = np.unwrap(self.reference_angle_history)[-1]
-        difference = np.unwrap(self.differenceHistory)[-1]
-        state[2] = theta
-        referenceState[2] = reference_theta
-        differenceAll = referenceState - state
-        differenceAll[2] = difference
         transformMatrix = np.array([[np.cos(theta), np.sin(theta), 0],[-np.sin(theta), np.cos(theta), 0], [0, 0, 1]])
-        return transformMatrix @ (differenceAll)
+        return transformMatrix @ (referenceState - state)
+        # theta = state[2]
+        # self.angles_history.append(theta)
+        # # if (len(self.angles_history) > 80):j
+        #     # self.angles_history.pop(0)
+
+        # reference_theta = referenceState[2]
+        # self.reference_angle_history.append(reference_theta)
+        # # if (len(self.reference_angle_history) > 80):
+        # #     self.reference_angle_history.pop(0)
+
+        # difference = referenceState - state
+        # self.differenceHistory.append(difference[2])
+        # if (len(self.differenceHistory) > 80):
+        #     self.differenceHistory.pop(0)
+
+        # theta = np.unwrap(self.angles_history)[-1]
+        # reference_theta = np.unwrap(self.reference_angle_history)[-1]
+        # difference = np.unwrap(self.differenceHistory)[-1]
+        # state[2] = theta
+        # referenceState[2] = reference_theta
+        # differenceAll = referenceState - state
+        # differenceAll[2] = difference
+        # transformMatrix = np.array([[np.cos(theta), np.sin(theta), 0],[-np.sin(theta), np.cos(theta), 0], [0, 0, 1]])
+        # return transformMatrix @ (differenceAll)
+    def map_angle_error(self, angle, min, max, period):
+        if angle < min:
+            angle += 2*period
+        elif angle > max:
+            angle -= 2*period
+        return angle
 
     def compute_reference_state(self, t):
         [xRef, yRef] = self.spline(t)
