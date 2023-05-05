@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-from utils import get_spaced_X_Y
+from spline_ipp.utils import get_spaced_X_Y
 
 class level_sets:
     def __init__(self,P,agent_id):
@@ -13,7 +13,9 @@ class level_sets:
         self.beta = self.p['lse_beta']
         self.epsilon = self.p['lse_epsilon']
 
-        self.ground_truth = self.get_ground_truth_level_sets()
+        if not self.p['is_hardware_test']:
+            self.ground_truth = self.get_ground_truth_level_sets()
+
         self.level_set = None
 
         # self.plot_level_sets(self.ground_truth)
@@ -46,14 +48,16 @@ class level_sets:
         self.level_set = level_set
 
         # self.get_f1_score()
-        per_correct,per_incorrect = self.get_percent_correctly_classified()
-        self.percent_correct_history.append(per_correct)
-        self.percent_incorrect_history.append(per_incorrect)
+        
+        if not self.p['is_hardware_test']:
+            per_correct,per_incorrect = self.get_percent_correctly_classified()
+            self.percent_correct_history.append(per_correct)
+            self.percent_incorrect_history.append(per_incorrect)
 
-        f1_score = self.get_f1_score()
-        self.f1_score_history.append(f1_score)
-        recall = self.get_recall()
-        self.recall_history.append(recall)
+            f1_score = self.get_f1_score()
+            self.f1_score_history.append(f1_score)
+            recall = self.get_recall()
+            self.recall_history.append(recall)
 
 
 

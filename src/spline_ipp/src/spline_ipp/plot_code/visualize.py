@@ -7,7 +7,7 @@ import seaborn as sns
 import matplotlib as mpl
 import matplotlib.collections
 import matplotlib.pyplot as plt
-from utils import get_spaced_X_Y
+from spline_ipp.utils import get_spaced_X_Y
 from matplotlib.lines import Line2D
 from scipy.signal import savgol_filter
 import matplotlib.animation as animation

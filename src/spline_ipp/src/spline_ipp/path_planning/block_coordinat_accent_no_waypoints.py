@@ -11,7 +11,7 @@ class BCA_no_waypoints:
 
 
     def update_replan_trigger(self):
-        if self.p['run_hardware']:
+        if self.p['is_hardware_test']:
             for g, spline_path_plan in enumerate(self.path_planners):
                 if time.time() - spline_path_plan.spline_start_time >= spline_path_plan.replan_time:
                     self.replan_trigger = True
@@ -55,10 +55,22 @@ class BCA_no_waypoints:
                         self.path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
                                                                       spline_path_plan.path_planning_inducing_points,spline_path_plan.path_planning_m)
 
+        if (self.p['is_hardware_test']):
+            for path, agent in zip(self.path_planners, agents):
+                #publish each spline control points to correct agent... we must test this to ensure we know that these are indeed the spline points
+                agent.spline_msg.spline_x = path.spline.c[:, 0]
+                agent.spline_msg.spline_y = path.spline.c[:, 1]
+                agent.spline_publisher.publish(agent.spline_msg)
+                # write code in the Spline_IPP_No_Waypoint planners that makes them a NODE for hardware... that way we can update THEIR path planners for each agent...
+                # this brings up the issue: we will need a robust node for each agent we want to make
+
     def get_control(self,sparse_models,agents):
 
         if self.replan_trigger:
             self.update_spline_paths(sparse_models,agents)
+            
+
+
             theta_in, velocity_in = self.compute_control_from_splines(agents)
             # reset agents future lambdas
             self.reset_future_lambdas()

@@ -1,4 +1,4 @@
-import time
+from time import time
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate
@@ -8,7 +8,8 @@ from scipy import interpolate
 
 from pyoptsparse import Optimization, OPT, IPOPT
 import copy
-
+import rospy
+from spline_ipp.msg import SPL
 from ortools.constraint_solver import routing_enums_pb2
 from ortools.constraint_solver import pywrapcp
 from scipy.spatial import distance_matrix
@@ -18,8 +19,6 @@ import scipy
 import os
 
 import numpy as np
-
-from time import time
 
 class Spline_Ipp_no_waypoints:
     def __init__(self,P,i):
@@ -80,7 +79,7 @@ class Spline_Ipp_no_waypoints:
         #future predicted inducing points given
         self.path_planning_inducing_points = None
 
-        self.sampling_frequency = self.p['time_step_measurment']
+        self.sampling_frequency = self.p['time_step_measurement']
 
         #number of discrete samples for integral and other calculations
         self.num_samples = self.p['num_samples_spline']
@@ -96,8 +95,7 @@ class Spline_Ipp_no_waypoints:
 
         self.threshold = 0
 
-
-        self.spline_start_time = time.time()
+        self.spline_start_time = time()
 
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points,other_m=None):
         """
@@ -195,7 +193,8 @@ class Spline_Ipp_no_waypoints:
         #compute path planning lambda
         self.compute_path_planning_lamda(sparse_model)
 
-        self.spline_start_time = time.time()
+        self.spline_start_time = time()
+        print(self.spline.c)
 
         return self.spline
 
@@ -401,7 +400,7 @@ class Spline_Ipp_no_waypoints:
         '''
 
         #compute future points that agent will sample (this is just the planned path sampled at the sampling frequency of the agent)
-        num_samples = int(self.spline.t[-1] / self.p['time_step_measurment'])
+        num_samples = int(self.spline.t[-1] / self.p['time_step_measurement'])
 
         #assume that there is half as many inducing points as sampling points
         num_inducing_points = int(num_samples/3)

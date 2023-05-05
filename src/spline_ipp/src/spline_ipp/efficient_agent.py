@@ -1,8 +1,35 @@
+import rospy
+import math
+from spline_ipp.msg import SPL
+from geometry_msgs.msg import PoseStamped
+from spline_ipp.msg import LRM
 
 def create_agents(p):
     # Create Agent Objects
     agents = [Efficient_Agent(p, i) for i in range(p['num_part'])]
     return agents
+
+def euler_from_quaternion(x, y, z, w):
+        """
+        Convert a quaternion into euler angles (roll, pitch, yaw)
+        roll is rotation around x in radians (counterclockwise)
+        pitch is rotation around y in radians (counterclockwise)
+        yaw is rotation around z in radians (counterclockwise)
+        """
+        t0 = +2.0 * (w * x + y * z)
+        t1 = +1.0 - 2.0 * (x * x + y * y)
+        roll_x = math.atan2(t0, t1)
+     
+        t2 = +2.0 * (w * y - z * x)
+        t2 = +1.0 if t2 > +1.0 else t2
+        t2 = -1.0 if t2 < -1.0 else t2
+        pitch_y = math.asin(t2)
+     
+        t3 = +2.0 * (w * z + x * y)
+        t4 = +1.0 - 2.0 * (y * y + z * z)
+        yaw_z = math.atan2(t3, t4)
+     
+        return roll_x, pitch_y, yaw_z # in radians
 
 class Efficient_Agent:
     def __init__(self, p, id):
@@ -55,6 +82,31 @@ class Efficient_Agent:
         self.ode_heading = []
 
         self.past_path = []
+
+
+        # for hardware testing:
+        if p["is_hardware_test"]:
+            self.hardware_xpos = None
+            self.hardware_ypos = None
+            self.hardware_theta = None
+            self.hardware_light_reading = None
+
+            rospy.init_node('agent_' + str(self.id) + "_node")
+            rospy.Subscriber('raph_enu', PoseStamped, self.ros_callback_position)
+            rospy.Subscriber('light_readings', LRM, self.ros_callback_light)
+            self.spline_publisher = rospy.Publisher("spline_cp_" + str(self.id), SPL, queue_size=1)
+            self.spline_msg = SPL()
+
+    def ros_callback_position(self, data):
+        self.hardware_xpos = data.pose.position.x
+        self.hardware_ypos = data.pose.position.y
+        #TODO verify that Grant's code works with radians not degrees
+        self.hardware_theta = euler_from_quaternion(data.pose.orientation.x, data.pose.orientation.y, data.pose.orientation.z, data.pose.orientation.w)[2]
+
+    def ros_callback_light(self, data):
+        #TODO Grant may want a way to measure light readings in a more permanent fashion!
+        self.hardware_light_reading = data.light_reading
+
 
     def get_distance(self, p1, p2):
         '''

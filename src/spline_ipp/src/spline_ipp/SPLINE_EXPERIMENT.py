@@ -11,7 +11,7 @@ np.random.seed(time.time_ns() % 100)
 max_north = 1.5
 min_north = -1.5
 max_east = 1.5
-min_east = 0.25
+min_east = -1.5
 
 spline_time = 40
 
@@ -23,15 +23,16 @@ def test_spline_max_speed(control_points):
         y_2derivative = spline.derivative(2)(np.linspace(0, spline_time, 40))[:,1]
         max_velocity = np.sqrt(np.square(x_derivative) + np.square(y_derivative))
         max_velocity_compare = np.amax(max_velocity)
+        min_velocity_compare = np.amin(max_velocity)
 
-        if (max_velocity_compare > 0.25):
+        if (max_velocity_compare > 0.2) and (min_velocity_compare < 0.05):
             print("random spline does not match linear constraints...", datetime.datetime.now().strftime("%H:%M:%S"))
             return False
         else:
             f_num = (np.multiply(x_derivative, y_2derivative) - np.multiply(y_derivative, x_2derivative))
             g_den = (np.square(x_derivative) + np.square(y_derivative))
             u = f_num / g_den
-            if (abs(np.amax(u)) > 0.001):
+            if (np.amax(np.abs(u))) > 0.25:
                 print("random spline does not match angular constraints...", datetime.datetime.now().strftime("%H:%M:%S"))
                 return False
             else:
@@ -50,10 +51,12 @@ def generate_first_spline_cp(num_points, start_x, start_y, x_orient, y_orient, z
         yi = [random.uniform(min_north, max_north) for x in range(num_points)]
         xi[0] = start_x
         yi[0] = start_y
+        xi[1] = start_x
+        yi[1] = start_y
 
         yaw = euler_from_quaternion(x_orient, y_orient, z, w)[2]
-        xi[1] = start_x + 0.2*np.cos(yaw)
-        yi[1] = start_y + 0.2*np.sin(yaw)
+        xi[2] = start_x + 0.2*np.cos(yaw)
+        yi[2] = start_y + 0.2*np.sin(yaw)
 
         satisfactory_spline_cp = test_spline_max_speed([xi, yi])
 
@@ -118,7 +121,7 @@ def generate_multiple(num, start_x=1, start_y=-1, x_orient=0, y_orient=0, z=0, w
     colors = ['g', 'b', 'r']
 
     while (True):
-        cp_prev = generate_first_spline_cp(6, start_x, start_y, x_orient, y_orient, z, w)
+        cp_prev = generate_first_spline_cp(8, start_x, start_y, x_orient, y_orient, z, w)
         spl_prev = generate_spline(cp_prev, 0, spline_time)
         spline_list.append(spl_prev)
         cp_x_list.append(cp_prev[0])
@@ -169,4 +172,4 @@ def euler_from_quaternion(x, y, z, w):
         return roll_x, pitch_y, yaw_z # in radians
 
 if __name__ == "__main__":
-    generate_multiple(1)
+    generate_multiple(2)

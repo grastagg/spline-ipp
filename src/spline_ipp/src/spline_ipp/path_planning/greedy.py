@@ -1,4 +1,4 @@
-from utils import get_params, adjust_params
+from spline_ipp.utils import get_params, adjust_params
 from matplotlib import  pyplot as plt
 import numpy as np
 import math

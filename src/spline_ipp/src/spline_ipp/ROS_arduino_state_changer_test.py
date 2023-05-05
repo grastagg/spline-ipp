@@ -1,9 +1,9 @@
 import rospy
 from std_msgs.msg import Int8
 
-def change_st():
-    pub = rospy.Publisher('change_st', Int8, queue_size=10)
-    rospy.init_node("python_state_changer")
+def change_st(arduino_index):
+    pub = rospy.Publisher('change_st_' + str(arduino_index), Int8, queue_size=10)
+    rospy.init_node("python_state_changer_" + str(arduino_index))
     
     while not rospy.is_shutdown():
         num = int(input("What State Should I Enter (5 to exit): "))
@@ -21,8 +21,8 @@ def change_st():
             print("NOT A STATE...")
             continue
 
-def do_test():
+def do_test(arduino_index):
     try:
-        change_st()
+        change_st(arduino_index)
     except rospy.ROSInterruptException:
         pass

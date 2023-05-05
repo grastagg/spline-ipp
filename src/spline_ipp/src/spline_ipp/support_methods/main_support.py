@@ -1,18 +1,18 @@
 import numpy as np
 from termcolor import colored
-from ode import calc_ode45
-from sparse.sparse_GPR import sparse_gpr
-from utils import pretty_print_params
-from path_planning.lawn_mower_control import LawnMowerControl
-from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+from spline_ipp.ode import calc_ode45
+from spline_ipp.sparse.sparse_GPR import sparse_gpr
+from spline_ipp.utils import pretty_print_params
+from spline_ipp.path_planning.lawn_mower_control import LawnMowerControl
+from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
-from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+from spline_ipp.path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
 
-from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
+from spline_ipp.path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
 
-from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
-from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
-from path_planning.greedy import greedy
+from spline_ipp.path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
+from spline_ipp.path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
+from spline_ipp.path_planning.greedy import greedy
 
 np.set_printoptions(threshold=100000)
 
@@ -204,15 +204,14 @@ def initialize_spline_path_planner(p):
             if p['spline_waypoints']:
                 spline_path_planners.append(Spline_Ipp_with_waypoints(p, i))
             else:
+                # TODO make Spline_Ipp_no_waypoints work with our software!
                 spline_path_planners.append(Spline_Ipp_no_waypoints(p, i))
             
-            # spline_path_planners.append(Spline_Ipp(waypoints[i], p, i))
-        bca_iterations= p['BCA_iterations']
-        # BCA_planner = BCA(spline_path_planners,p,bca_iterations)
+            # splinn of a Python package using Pip by running the pip install <package_name>==<version> command. For example, to install version 1.3. 4 of Pandas, execute the ner = BCA(spline_path_planners,p,bca_iterations)
         if p['spline_waypoints']:
-            BCA_planner = BCA_with_waypoints(spline_path_planners,p,bca_iterations)
+            BCA_planner = BCA_with_waypoints(spline_path_planners,p,p['BCA_iterations'])
         else:
-            BCA_planner = BCA_no_waypoints(spline_path_planners,p,bca_iterations)
+            BCA_planner = BCA_no_waypoints(spline_path_planners,p,p['BCA_iterations'])
         path_planner = BCA_planner
         theta_in = np.zeros(p['num_part'])
     return path_planner, theta_in
@@ -275,34 +274,64 @@ def special_determine_sig_rad(sig_factor, length_scale, sig_f):
     sig_rad = (np.log(sig_factor) / (sig_f * -length_scale))
     return sig_rad
 
-def position_calculations(p, theta_in,velocity_in,plume):
+def position_calculations(p, theta_in,velocity_in,plume = None, agents = None):
     '''
     # print("theta",theta)
         Using the ode45 calculator we are able to compute
         the positions of each agent after one time step
         according to the generated wind-field and heading
+
+    # ignore ALL ODE solving if we use hardware... the TURTLEBOT publishes it's position and pose
     '''
     ''' Implied Else '''
-    t, y = calc_ode45(p['fixed_step_size'], theta_in,velocity_in, p)
-    r = y[:, :p["num_spatial_dims"]*p['num_part']]
-    theta = y[-1][-p["num_part"]*(p["num_spatial_dims"]-1):]
 
-    # get initial starting conditions for next iteration
-    p['y_0'] = y[-1]
-    r = r[-1]
 
-    nsd = p['num_spatial_dims']
-    column_dims = np.stack([r[i * nsd: ((i * nsd) + nsd)] for i in range(int(r.shape[0] / nsd))])
+    if (p['is_hardware_test']):
+        # on the hardware tests, we pass in agents, so we know that agents != None...
+        r = []
+        theta = []
+        z = []
+        y_0 = []
+        for agent in agents:
+            # update their r, z, and theta and add them to the stack...
+            # TODO ensure that these aren't None... (probably won't be)
+            r.append(agent.hardware_xpos)
+            r.append(agent.hardware_ypos)
+            theta.append(agent.hardware_theta)
+            z.append(agent.hardware_light_reading)
+            y_0.append(agent.hardware_xpos)
+            y_0.append(agent.hardware_ypos)
+            y_0.append(agent.hardware_theta)
 
-    z = plume.get_feild_value(r)
+        r = np.array(r)
+        theta = np.array(theta)
+        z = np.array(z)
+        p['y_0'] = np.array(y_0)
 
-    if p['add_noise']:
-        noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
-        z = (z.transpose() + noise).flatten()
+        return p, r, z, theta
 
-    return p, r, z, theta
+    else:
+        t, y = calc_ode45(p['fixed_step_size'], theta_in,velocity_in, p)
+        r = y[:, :p["num_spatial_dims"]*p['num_part']] # x, y position (numpy array) (with multiple agents: x1, y1, x2, y2)
+        theta = y[-1][-p["num_part"]*(p["num_spatial_dims"]-1):] # heading (theta1, theta2, theta3)
+
+        # get initial starting conditions for next iteration
+        #TODO update p["y_0"] in the hardware section above
+        p['y_0'] = y[-1] # update this value with position of ROBOT in ROS... full state (x, y, theta)
+        r = r[-1]
+
+        nsd = p['num_spatial_dims']
+        column_dims = np.stack([r[i * nsd: ((i * nsd) + nsd)] for i in range(int(r.shape[0] / nsd))])
+
+        z = plume.get_feild_value(r)
+
+        if p['add_noise']:
+            noise = np.random.randn(p['num_part'], 1) * np.sqrt(p['R_i'].real) + np.random.randn(p['num_part'],1) * np.sqrt(p['R_i'].imag * 1j)
+            z = (z.transpose() + noise).flatten()
+
+        return p, r, z, theta
 
 def print_details(p):
-    print(colored("---Top of the Main Method For Spline IPP for Level Set Estimation---\n", 'green'))
-    np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
+    # print(colored("---Top of the Main Method For Spline IPP for Level Set Estimation---\n", 'green'))
+    # np.warnings.filterwarnings('ignore', category=np.VisibleDeprecationWarning)
     pretty_print_params(p)

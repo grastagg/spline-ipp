@@ -1,5 +1,5 @@
 
-from level_set_estimation.level_set_estimation import level_sets
+from spline_ipp.level_set_estimation.level_set_estimation import level_sets
 
 
 
