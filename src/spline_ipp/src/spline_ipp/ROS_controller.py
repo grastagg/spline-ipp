@@ -24,7 +24,7 @@ class controller():
         # with the controller, so it's better in my mind to play it safe and set a queue_size for publishing to 1... this means that if we try to re-publish a new command,
         # the turtlebot will forget about the old one and replace the old broadcasted values with the new ones.
         self.turtlebot_msg = Twist()
-        self.turtlebot_publisher = rospy.Publisher('/mobile_base/commands/velocity', Twist, queue_size=1)
+        self.turtlebot_publisher = rospy.Publisher('/mobile_base/commands/velocity_' + str(drone_index), Twist, queue_size=1)
 
         self.optitrack_msg = PoseStamped()
         if drone_index == 0:
