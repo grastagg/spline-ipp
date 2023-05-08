@@ -8,15 +8,15 @@ import matplotlib.pyplot as plt
 
 from termcolor import colored
 warnings.filterwarnings("ignore")
-from efficient_agent import create_agents
-from utils import get_params, adjust_params
-from Messages.message_logic import logic_send_information_between_agents
-from sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
+from spline_ipp.efficient_agent import create_agents
+from spline_ipp.utils import get_params, adjust_params
+from spline_ipp.Messages.message_logic import logic_send_information_between_agents
+from spline_ipp.sparse.dec_sgpr_main import decent_sparse_gpr_main, send_information_between_agents, \
     decentralized_predictions, SGPR_re_clustering_check
 
-from plot_code.visualize import plot_path_planning_level_sets
+from spline_ipp.plot_code.visualize import plot_path_planning_level_sets
 
-from support_methods.main_support import print_details, \
+from spline_ipp.support_methods.main_support import print_details, \
     position_calculations, determine_sig_rad, create_GP_models, \
     perform_path_planning, update_agents_path_planning, save_measurements, \
     special_determine_sig_rad, estimate_Lambda_change_threshold, \
@@ -24,9 +24,9 @@ from support_methods.main_support import print_details, \
 
 import pickle
 
-from level_set_estimation.gaussian_plume import gaussianPlume
+from spline_ipp.level_set_estimation.gaussian_plume import gaussianPlume
 
-from level_set_estimation.level_set_estimation_main import initialize_level_sets,update_level_sets
+from spline_ipp.level_set_estimation.level_set_estimation_main import initialize_level_sets,update_level_sets
 
 
 
@@ -65,7 +65,7 @@ def main(p):
     level_set_estimators = initialize_level_sets(p)
 
     #initialize path planners
-    path_planner,theta_in = initialize_path_planners(agents,p)
+    path_planner,theta_in = initialize_path_planners(agents,p) #TODO change the path planners to all have instances of the controller so we can talk to the robots...
 
 
     theta_in = np.zeros(p["num_part"])
@@ -98,18 +98,26 @@ def main(p):
             if i == 0:
 
                 #TODO replace with ROS
-                p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
+                if (p['is_hardware_test']):
+                    p, r, z, theta = position_calculations(p, theta_in, velocity_in, agents=agents)
+                else:
+                    p, r, z, theta = position_calculations(p, theta_in, velocity_in)
 
                 previous_r = r
             else:
                 
                 start = time.time()
                 #TODO figure out how to get current spline time (whether that is a message from the controller or keeping a timer in the class)
+                #TODO maybe we can store that in the agents... they'll be getting constant feedback with position measurements and we can just
+                #     give them the spline's passed time too...
                 theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
                 path_planning_time = time.time() - start
                 
                 #TODO replace with ROS
-                p, r, z, theta = position_calculations(p, theta_in, velocity_in,plume)
+                if (p['is_hardware_test']):
+                    p, r, z, theta = position_calculations(p, theta_in, velocity_in, agents=agents)
+                else:
+                    p, r, z, theta = position_calculations(p, theta_in, velocity_in)
                 path_planning_time_list.append(path_planning_time)
                 dist_traveled += get_total_dist_traveled(previous_r,r,p)
                 previous_r = r
@@ -127,6 +135,7 @@ def main(p):
             ''' Update all agent positions and path planning info '''
             agents = update_agents_path_planning(agents, r, z, theta, p)
 
+        print("light: ", z)
 
         dist_list.append(dist_traveled)
 
@@ -151,7 +160,6 @@ def main(p):
         p['after_first_time_step'] = True
         p['counter_'] += 1
 
-        MSE_plot.append(agents[0].sparse_err)
 
         level_set_estimators = update_level_sets(sparse_models,level_set_estimators)
 
@@ -206,7 +214,6 @@ def main(p):
             outfile.close()
     
     return
-
 
 if __name__ == '__main__':
     p = get_params()

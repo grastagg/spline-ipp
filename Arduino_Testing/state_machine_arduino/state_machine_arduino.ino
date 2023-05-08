@@ -89,8 +89,8 @@ void statesCallback(const std_msgs::Int8& input_st) {
   }
 }
 
-ros::Publisher light_reading_publisher("light_readings", &light_reading_msg);
-ros::Subscriber<std_msgs::Int8> sm_tran_cmds("change_st", &statesCallback);
+ros::Publisher light_reading_publisher("light_readings_1", &light_reading_msg);
+ros::Subscriber<std_msgs::Int8> sm_tran_cmds("change_st_1", &statesCallback);
 
 void setup() {
   current_st = IDLE_ST;

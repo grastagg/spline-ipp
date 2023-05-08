@@ -163,12 +163,16 @@ include_directories(
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
   scripts/main_script
-  scripts/test_arduino_change
-  scripts/test_arduino_receive
+  scripts/test_arduino_change_0
+  scripts/test_arduino_change_1
+  scripts/test_arduino_receive_0
+  scripts/test_arduino_receive_1
   scripts/test_position
   scripts/test_send_spline
   scripts/test_receive_spline
-  scripts/run_controller
+  scripts/run_controller_0
+  scripts/run_controller_1
+  scripts/complete_code
   scripts/test_stitched_splines
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

@@ -1,0 +1,4 @@
+from spline_ipp.ROS_arduino_topic_listener_test import do_test
+
+if __name__ == '__main__':
+    do_test(0)

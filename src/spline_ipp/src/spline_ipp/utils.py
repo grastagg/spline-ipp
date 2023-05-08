@@ -6,7 +6,7 @@ import argparse
 import datetime
 from re import I
 import numpy as np
-from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
+from spline_ipp.gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
 from termcolor import colored
 
 def make_directory_and_sub(dir):
@@ -131,12 +131,15 @@ def adjust_params(p):
 
     p['cov_threshold_counter_'] = -1
 
-    end_time = p['time_step_measurment'] * p['num_samples']
+    end_time = p['time_step_measurement'] * p['num_samples']
     num_ode_steps = int(end_time / p['time_step_ode'])
 
     p['t_span'] = np.asarray([i * p['time_step_ode'] for i in range(1 + num_ode_steps)])
 
     p['fixed_step_size'] = p['t_span'][:2]
+
+
+
 
     return p
 
@@ -149,7 +152,7 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # INTS
-    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=100)
+    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=1.5)
 
 
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
@@ -159,7 +162,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=1) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
@@ -184,7 +187,7 @@ def get_params():
 
     ##Grant Added these to make the ode solver run more frequenctly than when measurments are taken
     parser.add_argument('--time_step_ode', type=float, help='how frequently to run ode', default=0.01)
-    parser.add_argument('--time_step_measurment', type=float, help='how freqeuntly to take a measurment', default=1.0)
+    parser.add_argument('--time_step_measurement', type=float, help='how freqeuntly to take a measurment', default=1.0)
     parser.add_argument('--time_step_plot', type=float, help='how frequently to plot', default=0.1)
 
     ##plume parameters
@@ -193,15 +196,16 @@ def get_params():
     parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=6)
 
     #spline path planning parameters
-    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5.0)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=5.0)
-    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10.0)
+    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=0.2)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.05)
+    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
+    parser.add_argument('--is_hardware_test', type=float, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.7)
-    parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=10.0)
-    parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=2.0)
+    parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=20.0)
+    parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=10.0)
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
+    parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=1)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -214,8 +218,8 @@ def get_params():
 
     parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.6)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
-    parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=9)
-    parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=20)
+    parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=8)
+    parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=40)
     
     #path planning 
     parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
@@ -230,8 +234,8 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/monte_carlo/alpha_test')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
-    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=5)
+    parser.add_argument('--run_directory_name', type=str, help='', default='/hardware_runs')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=60)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--sensor_error', type=float, help='??', default=0.0001)  # 1
@@ -249,7 +253,7 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/grant/repos/magiccvs/spline-ipp/runs/')
+                        default='/home/wderekb/March2023/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')
 
 

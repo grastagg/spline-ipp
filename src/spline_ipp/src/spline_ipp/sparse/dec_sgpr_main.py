@@ -1,9 +1,9 @@
 import time
 import copy
 import numpy as np
-from Messages.Message import Message_Package
-from clustering.cluster_positions import cluster_past_positions
-from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+from spline_ipp.Messages.Message import Message_Package
+from spline_ipp.clustering.cluster_positions import cluster_past_positions
+from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
 def decent_sparse_gpr_main(agents, sparse_models, p):
     for i, agent in enumerate(agents):
@@ -19,7 +19,8 @@ def decent_sparse_gpr_main(agents, sparse_models, p):
 
         sparse_mod.prediction()
         agent.all_my_Lambda.append(sparse_mod.Lambda)
-        agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.estimates)  # computes MSE for each estimate with ground truth
+        if not p['is_hardware_test']:
+            agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.estimates)  # computes MSE for each estimate with ground truth
         # agent.all_sparse_err.append(agent.sparse_err)
 
         agent.running_time += (time.time() - a_start)
@@ -287,10 +288,11 @@ def decentralized_predictions(agents, sparse_models, p):
         # calculate the decentralized posterior here using received messages
         sparse_mod.dec_prediction(agent.other_Z, agent.other_m, agent.other_Lambda)
 
-
-        agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.dec_means)  #non_parametric_error(r_est, i_est, p)  # calculate the decentralized sgpr error
-        agent.all_sparse_err.append(agent.sparse_err)
-        agent.all_global_traces.append(np.trace(sparse_mod.dec_cov))
+        
+        if not p['is_hardware_test']:
+            agent.sparse_err = sparse_mod.non_param_MSE_error(sparse_mod.dec_means)  #non_parametric_error(r_est, i_est, p)  # calculate the decentralized sgpr error
+            agent.all_sparse_err.append(agent.sparse_err)
+            agent.all_global_traces.append(np.trace(sparse_mod.dec_cov))
 
         agent.running_time += (time.time() - a_start)
     return agents, sparse_models

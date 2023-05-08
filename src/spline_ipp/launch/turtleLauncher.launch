@@ -1,0 +1,16 @@
+<launch>
+
+    <arg name="drone_index" value="$(arg drone_index)" />
+
+    <!-- for starting up the turtlebot -->
+    <include file="$(find turtlebot_bringup)/launch/minimal.launch.xml" />
+
+    <!-- controller code -->
+    <node pkg="spline_ipp" type="run_controller" output="screen" />
+
+    <!-- arduino code -->
+    <node pkg="rosserial_python" type="serial_node.py" output="screen">
+        <param name="droid_index" value="$(arg drone_index)" />
+    </node>
+
+</launch>
