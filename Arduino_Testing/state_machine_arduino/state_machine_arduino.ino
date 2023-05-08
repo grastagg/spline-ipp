@@ -11,7 +11,7 @@ int bright_offset = 0; // higher bound
 int measurements[ROLLING_AVG_LEN] = {};
 
 ros::NodeHandle nh;
-keys::LRM light_reading_msg;
+spline_ipp::LRM light_reading_msg;
 
 enum States {
   IDLE_ST           = 1,
