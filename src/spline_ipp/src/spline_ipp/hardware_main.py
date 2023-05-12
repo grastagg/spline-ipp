@@ -125,17 +125,17 @@ def main(p):
                     agent.past_path.append(r[2*g:2*g+2])
 
 
-            # if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
-            if p['plot_path_planner_live'] and time.time () - time_since_last_plot > p['time_step_plot']:
+            if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
+            # if p['plot_path_planner_live'] and time.time () - time_since_last_plot > p['time_step_plot']:
                 time_since_last_plot = time.time()
-                file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".eps"
+                file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".png"
+                print("saving image to " + file)
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
                 plot_index += 1
 
             ''' Update all agent positions and path planning info '''
             agents = update_agents_path_planning(agents, r, z, theta, p)
 
-        print("light: ", z)
 
         dist_list.append(dist_traveled)
 

@@ -399,6 +399,7 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
 
     for i,agent in enumerate(agents):
         arr = np.array(agent.all_r)
+        print(agent.all_r)
         if i ==0:
             plt.scatter(arr[:,0],arr[:,1], color = 'green' , marker = '+', zorder = 3,label = 'measurments')
         else:

@@ -1,3 +1,6 @@
+#!/home/grant/environments/spline_ipp/bin/python
+
+
 from spline_ipp.hardware_main import main
 from spline_ipp.utils import adjust_params, get_params
 

@@ -152,11 +152,12 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # INTS
-    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=1.5)
+    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=3)
+    parser.add_argument('--hardware_origin', type=list, help='the locaiton of the 0,0 point in hardward', default=[-2.4,-1.3])
 
 
     parser.add_argument('--counter_', type=int, help='Counter for number of sample timesteps', default=0)
-    parser.add_argument('--n_2', type=int, help='??', default=10) #20
+    parser.add_argument('--n_2', type=int, help='??', default=20) #20
     parser.add_argument('--K', type=int, help='Gain Value', default=100) #2
     parser.add_argument('--num_samples', type=int, help='Number of samples', default=10)
 
@@ -177,7 +178,8 @@ def get_params():
     parser.add_argument('--num_inducing_points', type=int, help='Number of inducing points for SGPR', default=1)
 
     # FLOATS
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
+    # parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05 * 200)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
@@ -197,7 +199,7 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=0.2)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.05)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.1)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
     parser.add_argument('--is_hardware_test', type=float, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.7)
@@ -208,9 +210,9 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=1)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/spline-ipp/runs/alpha_test/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -253,7 +255,7 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/wderekb/March2023/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
+                        default='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')
 
 

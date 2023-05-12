@@ -2,12 +2,14 @@ import rospy
 from std_msgs.msg import Int8
 
 def change_st(arduino_index):
+    print('change_st_' + str(arduino_index))
     pub = rospy.Publisher('change_st_' + str(arduino_index), Int8, queue_size=10)
     rospy.init_node("python_state_changer_" + str(arduino_index))
     
     while not rospy.is_shutdown():
         num = int(input("What State Should I Enter (5 to exit): "))
         if num == 1:
+            print("TEST")
             pub.publish(1)
         elif num == 2:
             pub.publish(2)

@@ -16,7 +16,8 @@ class level_sets:
         if not self.p['is_hardware_test']:
             self.ground_truth = self.get_ground_truth_level_sets()
 
-        self.level_set = None
+        # self.level_set = np.zeros
+        self.level_set = 0.5 * np.ones((self.p['n_2'],self.p['n_2']))
 
         # self.plot_level_sets(self.ground_truth)
 

@@ -295,8 +295,13 @@ def position_calculations(p, theta_in,velocity_in,plume = None, agents = None):
         for agent in agents:
             # update their r, z, and theta and add them to the stack...
             # TODO ensure that these aren't None... (probably won't be)
+            # if agent.hardware_xpos is not None:
+            #     r.append(agent.hardware_xpos - p['hardware_origin'][0])
+            #     r.append(agent.hardware_ypos - p['hardware_origin'][1])
+            # else:
             r.append(agent.hardware_xpos)
             r.append(agent.hardware_ypos)
+                
             theta.append(agent.hardware_theta)
             z.append(agent.hardware_light_reading)
             y_0.append(agent.hardware_xpos)

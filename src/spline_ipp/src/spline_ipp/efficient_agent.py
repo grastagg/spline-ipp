@@ -93,13 +93,13 @@ class Efficient_Agent:
 
             rospy.init_node('agent_' + str(self.id) + "_node")
             rospy.Subscriber('raph_enu', PoseStamped, self.ros_callback_position)
-            rospy.Subscriber('light_readings', LRM, self.ros_callback_light)
+            rospy.Subscriber('light_readings_'+str(self.id), LRM, self.ros_callback_light)
             self.spline_publisher = rospy.Publisher("spline_cp_" + str(self.id), SPL, queue_size=1)
             self.spline_msg = SPL()
 
     def ros_callback_position(self, data):
-        self.hardware_xpos = data.pose.position.x
-        self.hardware_ypos = data.pose.position.y
+        self.hardware_xpos = data.pose.position.x- self.p['hardware_origin'][0]
+        self.hardware_ypos = data.pose.position.y- self.p['hardware_origin'][1]
         #TODO verify that Grant's code works with radians not degrees
         self.hardware_theta = euler_from_quaternion(data.pose.orientation.x, data.pose.orientation.y, data.pose.orientation.z, data.pose.orientation.w)[2]
 
