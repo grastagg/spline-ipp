@@ -198,7 +198,7 @@ def get_params():
     parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=6)
 
     #spline path planning parameters
-    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=0.4)
+    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=1)
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.2)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
