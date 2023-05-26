@@ -131,8 +131,8 @@ void loop() {
     reading = constrain(reading, 0, 1000);
     break;
   }
-  light_reading_msg.dark_offset = dark_offset;
-  light_reading_msg.bright_offset = bright_offset;
+//  light_reading_msg.dark_offset = dark_offset;
+//  light_reading_msg.bright_offset = bright_offset;
   
 
   light_reading_msg.light_reading = reading;
