@@ -303,7 +303,8 @@ def position_calculations(p, theta_in,velocity_in,plume = None, agents = None):
             r.append(agent.hardware_ypos)
                 
             theta.append(agent.hardware_theta)
-            z.append(agent.hardware_light_reading)
+            if agent.hardware_light_reading is not None:
+                z.append(agent.hardware_light_reading - p['hardware_LSE_threshold'])
             y_0.append(agent.hardware_xpos)
             y_0.append(agent.hardware_ypos)
             y_0.append(agent.hardware_theta)

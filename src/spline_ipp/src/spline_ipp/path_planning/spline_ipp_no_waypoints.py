@@ -32,7 +32,7 @@ class Spline_Ipp_no_waypoints:
         self.num_cont_points = self.p['num_control_points']
 
         #lower and upper bounds for position of control points
-        boundary_buffer = 10
+        boundary_buffer = 1
         self.lb = -boundary_buffer
         self.ub = self.p['boundary'] + boundary_buffer
 
@@ -851,19 +851,19 @@ class Spline_Ipp_no_waypoints:
         opt = OPT("ipopt")
  
         # opt = OPT("ALPSO")
-        opt.options['tol'] = 1e-8
-        opt.options['print_level'] = 0
+        opt.options['tol'] = 1e-3
+        opt.options['print_level'] = 5
         opt.options['max_iter'] = 200
 
         # opt.options['maxGen'] = 50
-        # opt.options['derivative_test'] = 'first-order'
+        opt.options['derivative_test'] = 'first-order'
 
         # opt.options['maxOuterIter'] = 100
         # opt.options['printOuterIters'] = 0
         # opt.options['stopCriteria'] = 0
 
         sol = opt(optProb, sens=sens)
-        # print(sol)
+        print(sol)
 
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
 

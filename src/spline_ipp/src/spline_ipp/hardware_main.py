@@ -150,6 +150,7 @@ def main(p):
         ''' ------------------------------ SPARSE ----------------------------------------------- '''
         agents = decent_sparse_gpr_main(agents, sparse_models, p)
 
+        print("measurments:", sparse_models[0].y)
 
         ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
         agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
