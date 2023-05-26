@@ -183,7 +183,7 @@ def get_params():
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
-    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.05)
+    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.02)
     parser.add_argument('--low_sig_factor', type=float, help='The lower sig factor set by user', default=0.05)  # low_sf, we compare with 0.1 and 0.05 and 0.01, lower val = more and larger messages
 
 
@@ -199,7 +199,7 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=0.4)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.05)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.2)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.7)
@@ -223,7 +223,7 @@ def get_params():
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=8)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=40)
 
-    parser.add_argument('--hardware_LSE_threshold', type=float, help='LSE threshold for hardware tests', default=30)
+    parser.add_argument('--hardware_LSE_threshold', type=float, help='LSE threshold for hardware tests', default=180)
     
     #path planning 
     parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
