@@ -89,8 +89,8 @@ void statesCallback(const std_msgs::Int8& input_st) {
   }
 }
 
-ros::Publisher light_reading_publisher("light_readings_1", &light_reading_msg);
-ros::Subscriber<std_msgs::Int8> sm_tran_cmds("change_st_1", &statesCallback);
+ros::Publisher light_reading_publisher("light_reading_0", &light_reading_msg);
+ros::Subscriber<std_msgs::Int8> sm_tran_cmds("change_st_0", &statesCallback);
 
 void setup() {
   current_st = IDLE_ST;
@@ -131,6 +131,9 @@ void loop() {
     reading = constrain(reading, 0, 1000);
     break;
   }
+  light_reading_msg.dark_offset = dark_offset;
+  light_reading_msg.bright_offset = bright_offset;
+  
 
   light_reading_msg.light_reading = reading;
   
