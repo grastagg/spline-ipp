@@ -10,7 +10,7 @@ from spline_ipp.msg import SPL
 import matplotlib.pyplot as plt
 
 class controller():
-    '''
+   '''
     Controller to unicycle model vehicle, takes as input a reference trajectory in the form of a b-spline, the time reference for the trajectory and 
     outputs the turnrate and velocity needed to track the b-spline trajectory using: 
     https://reader.elsevier.com/reader/sd/pii/S2405896315013890?token=9B03AF1B0F56C7100C25C958EAFD5552C8BFB7761C7B4B011F9EEA0F9EDE40359DA75A48F757D256F655E4CA13E7009A&originRegion=us-east-1&originCreation=20230102192314
