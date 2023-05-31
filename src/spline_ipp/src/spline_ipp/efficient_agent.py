@@ -93,7 +93,7 @@ class Efficient_Agent:
 
             rospy.init_node('agent_' + str(self.id) + "_node")
             rospy.Subscriber('raph_enu', PoseStamped, self.ros_callback_position)
-            rospy.Subscriber('light_reading_'+str(self.id), LRM, self.ros_callback_light)
+            rospy.Subscriber('turtlebot_'+str(self.id) + '/light_reading', LRM, self.ros_callback_light)
             self.spline_publisher = rospy.Publisher("spline_cp_" + str(self.id), SPL, queue_size=1)
             self.spline_msg = SPL()
 
