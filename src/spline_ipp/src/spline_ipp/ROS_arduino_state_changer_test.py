@@ -3,7 +3,7 @@ from std_msgs.msg import Int8
 
 def change_st(arduino_index):
     print('change_st_' + str(arduino_index))
-    pub = rospy.Publisher('change_st_' + str(arduino_index), Int8, queue_size=10)
+    pub = rospy.Publisher('turtlebot_'+str(arduino_index)+ '/change_st', Int8, queue_size=10)
     rospy.init_node("python_state_changer_" + str(arduino_index))
     
     while not rospy.is_shutdown():
