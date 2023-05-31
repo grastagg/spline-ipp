@@ -199,8 +199,8 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=1)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.2)
-    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.1)
+    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.15)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.7)
     parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=20.0)
