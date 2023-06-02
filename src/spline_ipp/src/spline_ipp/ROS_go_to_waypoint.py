@@ -8,7 +8,7 @@ from geometry_msgs.msg import PoseStamped
 import matplotlib.pyplot as plt
 
 class WaypointController():
-    def __init__(self, robot_index, use_lawn_mower_waypoints = True):
+    def __init__(self, robot_index, use_lawn_mower_waypoints = False):
         self.turtlebot_msg = Twist()
 
         self.turtlebot_publisher = rospy.Publisher('turtlebot_' + str(robot_index)+ '/mobile_base/commands/velocity', Twist, queue_size=1)
@@ -158,9 +158,10 @@ class WaypointController():
         if components_dot[0] > self.MAX_SAFE_ANG_VELOCITY:
             self.turtlebot_msg.angular.z = self.MAX_SAFE_ANG_VELOCITY
         elif components_dot[0] < -self.MAX_SAFE_ANG_VELOCITY:
-            self.turtlebot_msg.linear.z = -self.MAX_SAFE_ANG_VELOCITY
+            self.turtlebot_msg.angular.z = -self.MAX_SAFE_ANG_VELOCITY
         else:
             self.turtlebot_msg.angular.z = components_dot[0]
+        print("turnrate",self.turtlebot_msg.linear.z)
 
     def get_distance(self, p1, p2):
         return math.sqrt((p1[0]-p2[0])**2+(p1[1]-p2[1])**2)
@@ -188,7 +189,6 @@ class WaypointController():
         latest = unwrapped[-1]
         velocityControl = .25
         turnRateControl = 2 * (theta_desired - current_position[2])
-        print("turnrate", turnRateControl)
 
         return [turnRateControl, velocityControl]
 
@@ -200,16 +200,3 @@ class WaypointController():
         """
         self.optitrack_msg = data
 
-    def ros_spline_callback(self, data):
-        """
-        x and y coordinates come in as separate arrays and must be interpreted pairrwise.
-        zip() returns an interable of tuples, but fromiter() can break them apart since it knows the dimensions
-        """
-        print("incoming spline!")
-        print("received spline_x: ", data.spline_x)
-        print("received_spline_y: ", data.spline_y)
-        if self.spline != None:
-            self.old_splines.append(self.spline)
-        self.spline_control_pts = np.fromiter(zip(np.array(data.spline_x), np.array(data.spline_y)), dtype=np.dtype(('float', 2))) 
-        self.compute_spline_seg()
-        self.changedSplineFlag = True

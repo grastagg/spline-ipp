@@ -8,14 +8,13 @@ from geometry_msgs.msg import Twist
 from geometry_msgs.msg import PoseStamped
 from spline_ipp.msg import SPL
 import matplotlib.pyplot as plt
-
+'''
+Controller to unicycle model vehicle, takes as input a reference trajectory in the form of a b-spline, the time reference for the trajectory and 
+outputs the turnrate and velocity needed to track the b-spline trajectory using: 
+https://reader.elsevier.com/reader/sd/pii/S2405896315013890?token=9B03AF1B0F56C7100C25C958EAFD5552C8BFB7761C7B4B011F9EEA0F9EDE40359DA75A48F757D256F655E4CA13E7009A&originRegion=us-east-1&originCreation=20230102192314
+The gains can be tuned to enforce min/max velocity and turn rate constraints
+'''
 class controller():
-   '''
-    Controller to unicycle model vehicle, takes as input a reference trajectory in the form of a b-spline, the time reference for the trajectory and 
-    outputs the turnrate and velocity needed to track the b-spline trajectory using: 
-    https://reader.elsevier.com/reader/sd/pii/S2405896315013890?token=9B03AF1B0F56C7100C25C958EAFD5552C8BFB7761C7B4B011F9EEA0F9EDE40359DA75A48F757D256F655E4CA13E7009A&originRegion=us-east-1&originCreation=20230102192314
-    The gains can be tuned to enforce min/max velocity and turn rate constraints
-    '''
     def __init__(self, drone_index):
 
         self.printing_flag = True
@@ -47,6 +46,7 @@ class controller():
             self.old_splines = []
             self.spline_t0 = 0
             self.spline_tf = 20
+            self.spline_replan_time = 5
             self.changedSplineFlag = False
 
             # controller initializations
@@ -75,7 +75,7 @@ class controller():
                     time.sleep(1)
             self.loop()
             input("finished?")
-    
+
 
     def loop(self):
         currentState = self.get_pose()
@@ -85,7 +85,8 @@ class controller():
                 print("spline is none waiting for next spline: " + datetime.now().strftime("%H:%M:%S"))
                 time.sleep(1)
                 continue
-            elif self.time_current_spline < self.spline_tf: # this loop is intented to run when the robot is in the middle of completing a given spline
+            # elif self.time_current_spline < self.spline_tf: # this loop is intented to run when the robot is in the middle of completing a given spline
+            elif self.time_current_spline < self.spline_replan_time: # this loop is intented to run when the robot is in the middle of completing a given spline
                 if self.changedSplineFlag:
                     print("main loop saw a changed spline...")
                     # we didn't run out of time. Reset current spline time to 0
@@ -187,7 +188,7 @@ class controller():
         if components_dot[0] > self.MAX_SAFE_ANG_VELOCITY:
             self.turtlebot_msg.angular.z = self.MAX_SAFE_ANG_VELOCITY
         elif components_dot[0] < -self.MAX_SAFE_ANG_VELOCITY:
-            self.turtlebot_msg.linear.z = -self.MAX_SAFE_ANG_VELOCITY
+            self.turtlebot_msg.angular.z = -self.MAX_SAFE_ANG_VELOCITY
         else:
             self.turtlebot_msg.angular.z = components_dot[0]
 
@@ -275,7 +276,7 @@ class controller():
         u = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot)) / (np.square(x1_dot) + np.square(x2_dot))
         v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
         return [u,v]
-    
+
     def compute_state_error(self, state, referenceState, t):
         theta = state[2]
         transformMatrix = np.array([[np.cos(theta), np.sin(theta), 0],[-np.sin(theta), np.cos(theta), 0], [0, 0, 1]])
