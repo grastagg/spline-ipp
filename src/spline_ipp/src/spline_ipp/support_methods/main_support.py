@@ -162,10 +162,14 @@ def perform_path_planning(agents, path_planners, sparse_models, theta_in, p):
     # print(path_planners)
     ''' Find the correct heading for each agent for this time step '''
     if p['lawn_mower']:
-        for k, age in enumerate(agents):
-            theta_in[k] = path_planners[k].get_u(age.current_position, age.current_heading)
-            age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
-            velocity_in = p['nominal_speed'] * np.ones(p['num_part'])
+        if p['is_hardware_test']:
+           velocity_in = []
+           theta_in = [] 
+        else:
+            for k, age in enumerate(agents):
+                theta_in[k] = path_planners[k].get_u(age.current_position, age.current_heading)
+                age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
+                velocity_in = p['nominal_speed'] * np.ones(p['num_part'])
     elif p["spline_ipp"]:
         theta_in,velocity_in = path_planners.get_control(sparse_models,agents)
 

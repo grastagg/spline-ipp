@@ -1,26 +1,3 @@
-<<<<<<< HEAD
-import rospy
-import numpy as np
-from geometry_msgs.msg import Twist
-from geometry_msgs.msg import PoseStamped
-
-
-class WaypointController():
-    def __init__(self, robot_index):
-        self.turtlebot_msg = Twist()
-
-        self.turtlebot_publisher =
-        rospy.Publisher('turtlebot_'+str(robot_index)+'mobile_base/commands/velocity',
-                Twist, queue_size = 1)
-        
-
-        self.optitrack_msg = PoseSamped()
-        if robot_index == 0:
-            robot_name = 'raph_enu'
-        
-        self.optitrack_subscriber
-        
-=======
 import time
 import math
 import rospy
@@ -31,7 +8,7 @@ from geometry_msgs.msg import PoseStamped
 import matplotlib.pyplot as plt
 
 class WaypointController():
-    def __init__(self, robot_index, use_lawn_mower_waypoints = False):
+    def __init__(self, robot_index, use_lawn_mower_waypoints = True):
         self.turtlebot_msg = Twist()
 
         self.turtlebot_publisher = rospy.Publisher('turtlebot_' + str(robot_index)+ '/mobile_base/commands/velocity', Twist, queue_size=1)
@@ -45,6 +22,7 @@ class WaypointController():
 
 
         rospy.init_node('waypoint_controller_' + str(robot_index))
+        print("TEST")
         self.waypoints = None
         self.waypoint_index = 0
         self.past_angles = []
@@ -56,9 +34,11 @@ class WaypointController():
             waypoint_y = float(input("waypoint y"))
             self.waypoints = [[waypoint_x,waypoint_y]]
         else:
+            print("TEST")
             bound_x = 3
             bound_y = 3
-            self.waypoints = self.get_lawn_mower_waypoints(6,0,2,0,2)
+            num_waypoints = 20
+            self.waypoints = self.get_lawn_mower_waypoints(num_waypoints,0,bound_x,0,bound_y)
             print(self.waypoints)
 
         # controller initializations
@@ -70,16 +50,35 @@ class WaypointController():
     
     def get_lawn_mower_waypoints(sefl, num_waypoints, low_x_bound, up_x_bound, low_y_bound, up_y_bound):
         x_step = (up_x_bound - low_x_bound)/ (num_waypoints/2)
-        curr_wp = 0
+        y_step = up_y_bound - low_y_bound
+        y_step_multiplier = 1
+        curr_wp = 1
         waypoints = []
         curr_x = low_x_bound
+        curr_y  = low_y_bound
+
+        change_y = True
+        change_x = False
+        
+        waypoints.append([curr_x, low_y_bound])
+        
+        
         
         while curr_wp < num_waypoints:
-            if curr_wp % 2 == 0:
-                waypoints.append([curr_x, low_y_bound])
+            print(curr_wp)
+            if change_y:
+                curr_y += y_step_multiplier * y_step
+                print("adding", [curr_x,curr_y])
+                waypoints.append([curr_x, curr_y])
+                change_y = False
+                change_x = True
+                y_step_multiplier *= -1
             else:
-                waypoints.append([curr_x, up_y_bound])
                 curr_x += x_step
+                print("adding", [curr_x,curr_y])
+                waypoints.append([curr_x, curr_y])
+                change_y = True
+                change_x = False 
             curr_wp += 1
         return waypoints
             
@@ -93,7 +92,7 @@ class WaypointController():
                 time.sleep(1)
                 continue
             elif self.waypoint_index < len(self.waypoints): 
-                print("Proceeding to point", self.waypoints[self.waypoint_index])
+                # print("Proceeding to point", self.waypoints[self.waypoint_index])
                 control_input = self.get_control(currentState,self.waypoints[self.waypoint_index])
                 self.send_turtlebot_msg(control_input)
                 currentState = self.get_pose()
@@ -184,7 +183,6 @@ class WaypointController():
             self.turtlebot_msg.angular.z = -self.MAX_SAFE_ANG_VELOCITY
         else:
             self.turtlebot_msg.angular.z = components_dot[0]
-        print("turnrate",self.turtlebot_msg.linear.z)
 
     def get_distance(self, p1, p2):
         return math.sqrt((p1[0]-p2[0])**2+(p1[1]-p2[1])**2)
