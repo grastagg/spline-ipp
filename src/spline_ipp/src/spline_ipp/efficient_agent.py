@@ -91,8 +91,13 @@ class Efficient_Agent:
             self.hardware_theta = None
             self.hardware_light_reading = None
 
-            rospy.init_node('agent_' + str(self.id) + "_node")
-            rospy.Subscriber('raph_enu', PoseStamped, self.ros_callback_position)
+
+            if self.id == 0:
+                rospy.Subscriber('raph_enu', PoseStamped, self.ros_callback_position)
+                rospy.init_node('agent_' + str(self.id) + "_node")
+            else:
+                rospy.Subscriber('Don_enu', PoseStamped, self.ros_callback_position)
+
             rospy.Subscriber('turtlebot_'+str(self.id) + '/light_reading', LRM, self.ros_callback_light)
             self.spline_publisher = rospy.Publisher("spline_cp_" + str(self.id), SPL, queue_size=1)
             self.spline_msg = SPL()
