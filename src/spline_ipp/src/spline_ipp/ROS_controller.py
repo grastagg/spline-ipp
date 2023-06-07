@@ -30,7 +30,7 @@ class controller():
         if drone_index == 0:
             drone_name = 'raph_enu'
         elif drone_index == 1:
-            drone_name = "other???"
+            drone_name = "Don_enu"
         self.optitrack_subscriber = rospy.Subscriber(drone_name, PoseStamped, self.ros_optitrack_callback)
 
         self.spline_control_pts = SPL()
@@ -46,7 +46,7 @@ class controller():
             self.old_splines = []
             self.spline_t0 = 0
             self.spline_tf = 20
-            self.spline_replan_time = 5
+            self.spline_replan_time = 20
             self.changedSplineFlag = False
 
             # controller initializations
@@ -110,8 +110,8 @@ class controller():
                 print("We got here because we ran out of time on the spline..." + datetime.now().strftime("%H:%M:%S"))
                 self.old_splines.append(self.spline)
                 self.spline = None
-                # post_spline_plot_states(self)
-                # post_spline_plot_error(self)
+                post_spline_plot_states(self)
+                post_spline_plot_error(self)
                 self.time_current_spline = 0
 
     # should be called publicly

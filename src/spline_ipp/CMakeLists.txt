@@ -173,6 +173,9 @@ catkin_install_python(PROGRAMS
   scripts/run_controller_0
   scripts/run_controller_1
   scripts/run_waypoint_controller_0
+  scripts/run_waypoint_controller_1
+  scripts/run_heading_controller_0
+  scripts/run_heading_controller_1
   scripts/complete_code
   scripts/test_stitched_splines
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}

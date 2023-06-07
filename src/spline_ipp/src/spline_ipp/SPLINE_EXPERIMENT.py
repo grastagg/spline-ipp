@@ -27,6 +27,8 @@ def test_spline_max_speed(control_points):
 
         if (max_velocity_compare > 0.2) and (min_velocity_compare < 0.05):
             print("random spline does not match linear constraints...", datetime.datetime.now().strftime("%H:%M:%S"))
+            print("max velocity", max_velocity_compare)
+            print("min velocity", min_velocity_compare)
             return False
         else:
             f_num = (np.multiply(x_derivative, y_2derivative) - np.multiply(y_derivative, x_2derivative))
@@ -34,6 +36,7 @@ def test_spline_max_speed(control_points):
             u = f_num / g_den
             if (np.amax(np.abs(u))) > 0.25:
                 print("random spline does not match angular constraints...", datetime.datetime.now().strftime("%H:%M:%S"))
+                print("Max Turn Rate:", np.amax(u))
                 return False
             else:
                 print("Max Velocity: ", max_velocity_compare)
@@ -51,12 +54,14 @@ def generate_first_spline_cp(num_points, start_x, start_y, x_orient, y_orient, z
         yi = [random.uniform(min_north, max_north) for x in range(num_points)]
         xi[0] = start_x
         yi[0] = start_y
-        xi[1] = start_x
-        yi[1] = start_y
+        # xi[1] = start_x
+        # yi[1] = start_y
 
         yaw = euler_from_quaternion(x_orient, y_orient, z, w)[2]
-        xi[2] = start_x + 0.2*np.cos(yaw)
-        yi[2] = start_y + 0.2*np.sin(yaw)
+        xi[1] = start_x + 0.2*np.cos(yaw)
+        yi[1] = start_y + 0.2*np.sin(yaw)
+        # xi[2] = start_x + 0.2*np.cos(yaw)
+        # yi[2] = start_y + 0.2*np.sin(yaw)
 
         satisfactory_spline_cp = test_spline_max_speed([xi, yi])
 

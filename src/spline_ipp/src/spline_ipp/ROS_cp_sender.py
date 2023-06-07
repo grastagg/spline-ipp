@@ -25,8 +25,8 @@ def do_test(num_splines):
           global y_orient
 
           rospy.init_node('ros_cp_sender')
-          rospy.Subscriber('raph_enu', PoseStamped, callback)
-          time.sleep(0.1)
+          rospy.Subscriber('Don_enu', PoseStamped, callback)
+          time.sleep(1)
 
           print("x: ", x)
           print("y: ", y)
@@ -35,7 +35,7 @@ def do_test(num_splines):
           print(euler_from_quaternion(x, y, z, w)[2]*180.0/np.pi)
 
           cp_x_list, cp_y_list, spline_list = SPLINE_EXPERIMENT.generate_multiple(num_splines, x, y, x_orient, y_orient, z, w);
-          pub = rospy.Publisher('spline_cp_0', SPL, queue_size=1)
+          pub = rospy.Publisher('spline_cp_1', SPL, queue_size=1)
           msg = SPL()
 
           msg.spline_x = cp_x_list[0]
@@ -66,9 +66,9 @@ def callback(data):
     global w
     global x_orient
     global y_orient
-    x = data.pose.position.x
+    x = data.pose.position.x + 2.4
     x_orient = data.pose.orientation.x
-    y = data.pose.position.y
+    y = data.pose.position.y + 1.3
     y_orient = data.pose.orientation.y
     z = data.pose.orientation.z
     w = data.pose.orientation.w

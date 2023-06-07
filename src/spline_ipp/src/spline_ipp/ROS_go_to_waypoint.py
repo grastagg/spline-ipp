@@ -8,7 +8,7 @@ from geometry_msgs.msg import PoseStamped
 import matplotlib.pyplot as plt
 
 class WaypointController():
-    def __init__(self, robot_index, use_lawn_mower_waypoints = True):
+    def __init__(self, robot_index, use_lawn_mower_waypoints = False):
         self.turtlebot_msg = Twist()
 
         self.turtlebot_publisher = rospy.Publisher('turtlebot_' + str(robot_index)+ '/mobile_base/commands/velocity', Twist, queue_size=1)
@@ -17,12 +17,13 @@ class WaypointController():
         self.optitrack_msg = PoseStamped()
         if robot_index == 0:
             robot_name = 'raph_enu'
+        else:
+            robot_name = 'Don_enu'
         
         self.optitrack_subscriber = rospy.Subscriber(robot_name, PoseStamped, self.ros_optitrack_callback)
 
 
         rospy.init_node('waypoint_controller_' + str(robot_index))
-        print("TEST")
         self.waypoints = None
         self.waypoint_index = 0
         self.past_angles = []
@@ -34,7 +35,6 @@ class WaypointController():
             waypoint_y = float(input("waypoint y"))
             self.waypoints = [[waypoint_x,waypoint_y]]
         else:
-            print("TEST")
             bound_x = 3
             bound_y = 3
             num_waypoints = 20
@@ -65,17 +65,14 @@ class WaypointController():
         
         
         while curr_wp < num_waypoints:
-            print(curr_wp)
             if change_y:
                 curr_y += y_step_multiplier * y_step
-                print("adding", [curr_x,curr_y])
                 waypoints.append([curr_x, curr_y])
                 change_y = False
                 change_x = True
                 y_step_multiplier *= -1
             else:
                 curr_x += x_step
-                print("adding", [curr_x,curr_y])
                 waypoints.append([curr_x, curr_y])
                 change_y = True
                 change_x = False 
@@ -190,7 +187,7 @@ class WaypointController():
     def check_reached_targ(self, current_pos, waypoint):
         #print("current position",current_pos)
         #print(self.waypoints[self.current_waypoint])
-        if self.get_distance(waypoint, current_pos) < .5:
+        if self.get_distance(waypoint, current_pos) < .05:
             print(self.waypoint_index)
             self.waypoint_index += 1
 
@@ -201,6 +198,7 @@ class WaypointController():
 
         # print("path",self.waypoints[self.current_waypoint])
         self.check_reached_targ(current_position, waypoint)
+        
 
         theta_desired = self.calculate_desired_heading(current_position, waypoint)
         if len(self.past_angles) > 30:
