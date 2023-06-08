@@ -163,7 +163,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=1) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
@@ -199,15 +199,15 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=1)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.2)
-    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.05)
+    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.1)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.7)
     parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=20.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=5.0)
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=1)
+    parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
@@ -226,7 +226,7 @@ def get_params():
     parser.add_argument('--hardware_LSE_threshold', type=float, help='LSE threshold for hardware tests', default=20)
     
     #path planning 
-    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='lawn_mower')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument("--spline_ipp", help="whether or not to use a spline ipp path planner",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
