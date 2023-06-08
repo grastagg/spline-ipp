@@ -3,7 +3,7 @@
 
     <!-- for starting up the turtlebot -->
     <include file="$(find turtlebot_bringup)/launch/minimal.launch" />
-    <node pkg="rosserial_python" type="serial_node.py" name="light_sensor_$(env TURTLEBOT_INDEX)" output="screen" />
+    <node pkg="rosserial_python" type="serial_node.py" name="light_sensor_$(env TURTLEBOT_INDEX)" output="screen" args="/dev/ttyUSB$(env ARDUINO_PORT)" />
 
   </group>
 
