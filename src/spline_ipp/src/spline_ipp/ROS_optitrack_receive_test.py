@@ -29,8 +29,8 @@ def euler_from_quaternion(x, y, z, w):
 def callback(data):
 
     print("Incoming Data:")
-    print("\tposition relative to east:       ", data.pose.position.x)
-    print("\tposition relative to north:      ", data.pose.position.y)
+    print("\tposition relative to east:       ", data.pose.position.x + 2.5)
+    print("\tposition relative to north:      ", data.pose.position.y + 2.3)
     
     # calculate orientation:
     x = data.pose.orientation.x

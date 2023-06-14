@@ -1,0 +1,5 @@
+from spline_ipp.ROS_go_to_waypoint import WaypointController 
+
+if __name__ == '__main__':
+    WaypointController(0,True)
+    WaypointController(1,True)

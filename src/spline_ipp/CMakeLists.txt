@@ -178,6 +178,7 @@ catkin_install_python(PROGRAMS
   scripts/run_heading_controller_1
   scripts/complete_code
   scripts/test_stitched_splines
+  scripts/go_to_start
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

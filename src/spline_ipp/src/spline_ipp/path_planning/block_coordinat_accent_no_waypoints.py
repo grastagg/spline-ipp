@@ -8,13 +8,12 @@ class BCA_no_waypoints:
         self.p = P
         self.iterations = iterations
         self.replan_trigger = True
+        
 
 
     def update_replan_trigger(self):
         if self.p['is_hardware_test']:
-            for g, spline_path_plan in enumerate(self.path_planners):
-                if time.time() - spline_path_plan.spline_start_time >= spline_path_plan.replan_time:
-                    self.replan_trigger = True
+            self.replan_trigger = True
         else:
             for g, spline_path_plan in enumerate(self.path_planners):
                 if spline_path_plan.path_planner_t0 >= spline_path_plan.replan_time:
@@ -46,6 +45,9 @@ class BCA_no_waypoints:
                 bca_bool = bca_i > 1
                 spl = spline_path_plan.spline
                 # print(agents[g])
+                # print("TEST initial position", self.p['y_0'][2 * g:2 * g + self.p["num_spatial_dims"]])
+                # print("TEST initial heading", self.p['y_0'][len(self.p['y_0']) - self.p["num_part"] + g])
+                # print("Test initial position", self.p['y_0'][2 * g:2 * g + self.p["num_spatial_dims"]])
                 spl = spline_path_plan.get_current_trajectory(self.p['y_0'][2 * g:2 * g + self.p["num_spatial_dims"]],
                                                                   self.p['y_0'][len(self.p['y_0']) - self.p["num_part"] + g],
                                                                   sparse_models[g], agents[g], bca_bool)

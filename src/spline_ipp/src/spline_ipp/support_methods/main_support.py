@@ -303,15 +303,24 @@ def position_calculations(p, theta_in,velocity_in,plume = None, agents = None):
             #     r.append(agent.hardware_xpos - p['hardware_origin'][0])
             #     r.append(agent.hardware_ypos - p['hardware_origin'][1])
             # else:
-            r.append(agent.hardware_xpos)
-            r.append(agent.hardware_ypos)
+            while True:
+                if agent.hardware_xpos is not None:
+                    r.append(agent.hardware_xpos)
+                    r.append(agent.hardware_ypos)
+                    y_0.append(agent.hardware_xpos)
+                    y_0.append(agent.hardware_ypos)
+                    break
                 
             theta.append(agent.hardware_theta)
             # print("agent.hardware_light_reading",agent.hardware_light_reading)
-            if agent.hardware_light_reading is not None:
-                z.append(agent.hardware_light_reading - p['hardware_LSE_threshold'])
-            y_0.append(agent.hardware_xpos)
-            y_0.append(agent.hardware_ypos)
+            # while agent.hardware_light_reading is None:
+            while True:
+                if agent.hardware_light_reading is not None:
+                    z.append(agent.hardware_light_reading - p['hardware_LSE_threshold'])
+                    break
+        for agent in agents:
+            # print("agent", agent.id)
+            # print("agent.hardware_theta",agent.hardware_theta)
             y_0.append(agent.hardware_theta)
 
         r = np.array(r)

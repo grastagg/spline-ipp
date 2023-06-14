@@ -86,7 +86,7 @@ def main(p):
     plot_index = 0
 
 
-    num_steps_between_measurments = int(p['time_step_measurment']/p['time_step_ode'])
+    num_steps_between_measurments = int(p['time_step_measurement']/p['time_step_ode'])
 
     num_steps_between_plots = int(p['time_step_plot']/p['time_step_ode'])
     time_steps_since_last_plot = 0

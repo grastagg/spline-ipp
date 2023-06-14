@@ -28,8 +28,21 @@ from spline_ipp.level_set_estimation.gaussian_plume import gaussianPlume
 
 from spline_ipp.level_set_estimation.level_set_estimation_main import initialize_level_sets,update_level_sets
 
+import rospy
+from std_msgs.msg import String
 
+global take_measurement
+take_measurement = False
+global replan_splines
+replan_splines = True
 
+def measurement_callback(data):
+    global take_measurement
+    take_measurement = True
+
+def replan_spline_callback(data):
+    global replan_splines
+    replan_splines = True
 
 def main(p):
     print_details(p)
@@ -79,6 +92,13 @@ def main(p):
     dist_traveled = 0
 
     path_planning_time_list = []
+    
+    global take_measurement
+    global replan_splines
+
+    measurement_subscriber = rospy.Subscriber("turtlebot_0/measurement_timer", String, measurement_callback)
+    spline_subscriber = rospy.Subscriber("turtlebot_0/spline_timer", String, replan_spline_callback)
+    
 
 
     
@@ -92,11 +112,19 @@ def main(p):
         ''' ------------------------------ Spline IPP --------------------------------------------- '''
         time_since_last_measurement = time.time()
         time_since_last_plot = time.time()
+        path_planning_time = 0
+        measurment_timer = 0
         
-        while time.time() - time_since_last_measurement < p['time_step_measurement']:
+        # while (time.time() - time_since_last_measurement) - path_planning_time < p['time_step_measurement']:
+        # while measurment_timer < p['time_step_measurement']:
+            # print("MEASUREMENT TIME", time.time() - time_since_last_measurement)
+            # print("MEASUREMENT TIME", (time.time() - time_since_last_measurement) - path_planning_time)
 
+            # print("MEASUREMENT TIME", measurment_timer)
+        while not take_measurement:
+
+            measurment_timer_start = time.time()
             if i == 0:
-
                 #TODO replace with ROS
                 if (p['is_hardware_test']):
                     p, r, z, theta = position_calculations(p, theta_in, velocity_in, agents=agents)
@@ -104,14 +132,23 @@ def main(p):
                     p, r, z, theta = position_calculations(p, theta_in, velocity_in)
 
                 previous_r = r
+            
+                measurment_timer += time.time() - measurment_timer_start
+                # print("p['y_0']", p['y_0'])
+                take_measurement = True
             else:
-                
+                measurment_timer += time.time() - measurment_timer_start
                 start = time.time()
                 #TODO figure out how to get current spline time (whether that is a message from the controller or keeping a timer in the class)
                 #TODO maybe we can store that in the agents... they'll be getting constant feedback with position measurements and we can just
                 #     give them the spline's passed time too...
-                theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
+                if replan_splines:
+                    print("test position", p['y_0'])
+                    theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
+                    replan_splines = False
                 path_planning_time = time.time() - start
+                # print("PATH PLANNING TIME", path_planning_time)
+                measurment_timer_start = time.time()
                 
                 #TODO replace with ROS
                 if (p['is_hardware_test']):
@@ -123,8 +160,11 @@ def main(p):
                 previous_r = r
                 for g,agent in enumerate(agents):
                     agent.past_path.append(r[2*g:2*g+2])
+                measurment_timer += time.time() - measurment_timer_start
+                # print("measurement timer:",measurment_timer)
 
 
+            measurment_timer_start = time.time()
             if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
             # if p['plot_path_planner_live'] and time.time () - time_since_last_plot > p['time_step_plot']:
                 time_since_last_plot = time.time()
@@ -135,8 +175,10 @@ def main(p):
 
             ''' Update all agent positions and path planning info '''
             agents = update_agents_path_planning(agents, r, z, theta, p)
+            measurment_timer += time.time() - measurment_timer_start
 
 
+        take_measurement = False
         dist_list.append(dist_traveled)
 
         ''' Update all agent positions and path planning info '''
@@ -150,7 +192,8 @@ def main(p):
         ''' ------------------------------ SPARSE ----------------------------------------------- '''
         agents = decent_sparse_gpr_main(agents, sparse_models, p)
 
-        print("measurments:", sparse_models[0].y)
+        # print("measurments 0:", sparse_models[0].X)
+        # print("measurments 1:", sparse_models[1].y)
 
         ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
         agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)

@@ -1,4 +1,5 @@
-from time import time
+# from time import time
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate
@@ -32,7 +33,7 @@ class Spline_Ipp_no_waypoints:
         self.num_cont_points = self.p['num_control_points']
 
         #lower and upper bounds for position of control points
-        boundary_buffer = 1
+        boundary_buffer = .1
         self.lb = -boundary_buffer
         self.ub = self.p['boundary'] + boundary_buffer
 
@@ -95,7 +96,7 @@ class Spline_Ipp_no_waypoints:
 
         self.threshold = 0
 
-        self.spline_start_time = time()
+        self.spline_start_time = time.time()
 
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points,other_m=None):
         """
@@ -177,11 +178,13 @@ class Spline_Ipp_no_waypoints:
         if self.spline == None:
             #if there is no current planned path that means the vehicle is just starting
             v0 = self.v_lower_limit
+            # print("TEST1 v0",v0)
 
         #if this is not the first spline path then there is a predfined initial velocity from the previous spline segment
         else:
             tf = self.spline.t[-1]
-            v0 = np.linalg.norm(self.spline.derivative(1)(tf))
+            # v0 = np.linalg.norm(self.spline.derivative(1)(tf))
+            v0 = self.v_lower_limit
 
         #find the optimal spline path
         self.spline = self.mini_func_w_in_sat_py_opt(p0, self.num_cont_points, self.lb, self.ub, self.u_lower_limit, self.u_upper_limit, self.v_lower_limit,
@@ -193,8 +196,8 @@ class Spline_Ipp_no_waypoints:
         #compute path planning lambda
         self.compute_path_planning_lamda(sparse_model)
 
-        self.spline_start_time = time()
-        print(self.spline.c)
+        self.spline_start_time = time.time()
+        # print(self.spline.c)
 
         return self.spline
 
@@ -594,6 +597,7 @@ class Spline_Ipp_no_waypoints:
         # print("other inducing points",self.other_agent_ind_points)
 
         inv_K_uu,z_comb,lambda_all,m_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda,self.other_m)
+        # print("initial velocity", v0)
 
 
         count = 0
@@ -653,6 +657,7 @@ class Spline_Ipp_no_waypoints:
             x2_ddot = out_d2[:,1]
             f_num = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot))
             g_den = (np.square(x1_dot) + np.square(x2_dot))
+            # print("g_den",g_den)
             u = f_num / g_den
 
             v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
@@ -696,7 +701,7 @@ class Spline_Ipp_no_waypoints:
             return funcs, fail
 
         def sens(xdict, funcs):
-            start = time()
+            start = time.time()
             # nonlocal inducing_points_all,inv_K_uu
             nonlocal num_samples,t0,num_cont_points
             #from objfun:
@@ -796,9 +801,12 @@ class Spline_Ipp_no_waypoints:
 
 
         if not bca_bool:
+            x0 = np.random.uniform(lb,ub,2 * (num_cont_points - 2))
             p1_x = v_lower_limit * np.cos(initial_heading) * look_ahead_time + p0[0]
-            p1_y = v_lower_limit * np.sin(initial_heading) * look_ahead_time + p0[0]
+            p1_y = v_lower_limit * np.sin(initial_heading) * look_ahead_time + p0[1]
+            print("TEST",np.sin(initial_heading))
             p1 = np.array([p1_x,p1_y])
+            print("p1",p1)
             x0 = np.zeros(2 * (num_cont_points - 2))
 
 
@@ -811,22 +819,47 @@ class Spline_Ipp_no_waypoints:
             y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
 
             ind = 0
+            previous_x = -11111
+            previous_y = -11111
+            y_step = .01
             for i in range(len(x_0)):
-                if x0[i] > ub:
-                    x0[i] = ub
-                if x0[i] < lb:
-                    x0[i] = lb
+                if x_0[i] > ub:
+                    x_0[i] = ub
+                if x_0[i] < lb:
+                    x_0[i] = lb
                 if y0[i] > ub:
                     y0[i] = ub
                 if y0[i] < lb:
                     y0[i] = lb
+                if previous_x == x_0[i] and previous_y == y0[i]:
+                    previous_x = x_0[i]
+                    previous_y = y0[i]
+                    if x_0[i] == lb:
+                        if y0[i] == ub:
+                            y0[i] -= y_step
+                        else:
+                            y0[i] += y_step
+                        y_step += 0.01
+                    elif x_0[i] == ub:
+                        if y0[i] == ub:
+                            y0[i] -= y_step
+                        else:
+                            y0[i] += y_step
+                        y_step += 0.01
+                else:
+                    previous_x = x_0[i]
+                    previous_y = y0[i]
+                    
                 x0[ind] = x_0[i]
                 ind += 1
                 x0[ind] = y0[i]
                 ind += 1
+            print("x_0",x_0)
+            print("y0",y0)
+            
         else:
             x0 = self.spline.c[2:-1, :].flatten()
-
+        print("initial spline", x0)
         optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
         optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 2), varType="c", value=x0, lower=lb,
                             upper=ub)
@@ -852,11 +885,13 @@ class Spline_Ipp_no_waypoints:
  
         # opt = OPT("ALPSO")
         opt.options['tol'] = 1e-3
-        opt.options['print_level'] = 5
+        opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
+        opt.options['linear_solver'] = 'ma97'
+        # opt.options['hsllib'] = 'libcoinhsl.so'
 
         # opt.options['maxGen'] = 50
-        opt.options['derivative_test'] = 'first-order'
+        # opt.options['derivative_test'] = 'first-order'
 
         # opt.options['maxOuterIter'] = 100
         # opt.options['printOuterIters'] = 0
@@ -864,7 +899,8 @@ class Spline_Ipp_no_waypoints:
 
         sol = opt(optProb, sens=sens)
         print(sol)
-
+        print(sol.optInform)
+        print("optimized control points", sol.xStar)
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
 
         control_points = np.zeros((len(x_2) + 2, 2))
