@@ -6,7 +6,8 @@ import argparse
 import datetime
 from re import I
 import numpy as np
-from spline_ipp.gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
+# from spline_ipp.gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
+from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
 from termcolor import colored
 
 def make_directory_and_sub(dir):
@@ -58,8 +59,9 @@ def adjust_params(p):
 
 
     # ----------------INITIAL-POSITION-AND_HEADING------------
-    p['r_0'] = 2 * np.ones(p['num_spatial_dims'] * p['num_part'])
-    p['theta_d'] = 1*np.ones(p['num_part'])
+    p['r_0'] = 3.3 * np.ones(p['num_spatial_dims'] * p['num_part'])
+    # p['r_0'][0] = 3.6 
+    p['theta_d'] = (45 * np.pi / 180.0)*np.ones(p['num_part'])
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
 
@@ -201,7 +203,7 @@ def get_params():
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=.75)
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.1)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
-    parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
+    parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=False)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.9)
     parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=20.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=5.0)
@@ -238,8 +240,8 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/hardware_runs')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
-    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
+    parser.add_argument('--run_directory_name', type=str, help='', default='/test_runs')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=15)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--sensor_error', type=float, help='??', default=0.0001)  # 1

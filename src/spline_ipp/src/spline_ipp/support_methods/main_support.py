@@ -1,18 +1,27 @@
 import numpy as np
 from termcolor import colored
-from spline_ipp.ode import calc_ode45
-from spline_ipp.sparse.sparse_GPR import sparse_gpr
-from spline_ipp.utils import pretty_print_params
-from spline_ipp.path_planning.lawn_mower_control import LawnMowerControl
-from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
-from spline_ipp.path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+from ode import calc_ode45
+from sparse.sparse_GPR import sparse_gpr
+from utils import pretty_print_params
+from path_planning.lawn_mower_control import LawnMowerControl
+from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
+from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
+from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
+from path_planning.greedy import greedy
 
-from spline_ipp.path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
-
-from spline_ipp.path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
-from spline_ipp.path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
-from spline_ipp.path_planning.greedy import greedy
+# from spline_ipp.ode import calc_ode45
+# from spline_ipp.sparse.sparse_GPR import sparse_gpr
+# from spline_ipp.utils import pretty_print_params
+# from spline_ipp.path_planning.lawn_mower_control import LawnMowerControl
+# from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+# from spline_ipp.path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+# from spline_ipp.path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
+# from spline_ipp.path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
+# from spline_ipp.path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
+# from spline_ipp.path_planning.greedy import greedy
 
 np.set_printoptions(threshold=100000)
 

@@ -47,6 +47,7 @@ def main(p):
         # print(p['test_point_beta'].shape)
 
     ''' Print parameters of the run to record what was set for these results '''
+    print("run dir",p['run_directory_name'])
     print_details(p)
 
 
@@ -243,12 +244,12 @@ if __name__ == '__main__':
     # end_alpha = 1
     # num_alpha = 11
     # alpha_list = np.linspace(start_alpha,end_alpha,num_alpha)
-    alpha_list = [0.9, 0.8]
+    alpha_list = [0.9]
     print(alpha_list)
     
 
-    random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
-    # random_seed_list = [103]
+    # random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
+    random_seed_list = [103]
     print(random_seed_list)
 
 
@@ -276,7 +277,7 @@ if __name__ == '__main__':
             p = get_params()
             p['random_seed'] = random_seed
             p['path_planner'] = 'spline_no_waypoints'
-            p['run_directory_name'] = 'monte_carlo/alpha_test_new_4_agents/' + str(alpha_list[k]) 
+            # p['run_directory_name'] = 'monte_carlo/alpha_test_new_4_agents/' + str(alpha_list[k]) 
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
             print("alpha",p['alpha'])

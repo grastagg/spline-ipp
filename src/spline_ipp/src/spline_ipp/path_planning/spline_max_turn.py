@@ -16,41 +16,42 @@ def f(state,t,omega):
     theta_dot = omega
     return [x_dot,y_dot,theta_dot]
 
+def compute_curved_spline():
+    t0 = 0
+    tf = 20
+    num_cont_points = 20 
 
-t0 = 0
-tf = 20
-num_cont_points = 20 
-
-t = np.linspace(0,20,100)
-x_initial = [0,0,0]
-
-
-#create knot points for the spline
-knot_points = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
-knot_points = np.append([t0, t0, t0], knot_points)
-knot_points = np.append(knot_points, [tf, tf, tf])
-# print("knot points",knot_points)
+    t = np.linspace(0,20,100)
+    x_initial = [0,0,0]
 
 
-fp = 1000
-tolerance = 1e-9
-omega = 2
-omega_decrament = 0.01
-while fp > tolerance:
-    x_out = odeint(f, x_initial, t,args = (omega,))
-    tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-    print("fp",fp)
-    print("omega", omega)
-    omega -= omega_decrament
-# t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-# print(out)
+    #create knot points for the spline
+    knot_points = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
+    knot_points = np.append([t0, t0, t0], knot_points)
+    knot_points = np.append(knot_points, [tf, tf, tf])
+    # print("knot points",knot_points)
 
-# print(tck)
-tck,u = tck_u
-t_knot,c,k = tck
-c = np.array(c).T
-# print("control poitns",c)
-# print(t_knot)
+
+    fp = 1000
+    tolerance = 1e-9
+    omega = 2
+    omega_decrament = 0.01
+    while fp > tolerance:
+        x_out = odeint(f, x_initial, t,args = (omega,))
+        tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+        print("fp",fp)
+        print("omega", omega)
+        omega -= omega_decrament
+    # t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+    # print(out)
+
+    # print(tck)
+    tck,u = tck_u
+    t_knot,c,k = tck
+    c = np.array(c).T
+    print("NUM CONTROL POINTS", c.shape)
+    # print("control poitns",c)
+    # print(t_knot)
 
 
 

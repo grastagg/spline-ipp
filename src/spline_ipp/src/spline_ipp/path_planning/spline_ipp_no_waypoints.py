@@ -3,14 +3,15 @@ import time
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate
+from scipy.integrate import odeint
 
 # from autograd import grad
 
 
 from pyoptsparse import Optimization, OPT, IPOPT
 import copy
-import rospy
-from spline_ipp.msg import SPL
+# import rospy
+# from spline_ipp.msg import SPL
 from ortools.constraint_solver import routing_enums_pb2
 from ortools.constraint_solver import pywrapcp
 from scipy.spatial import distance_matrix
@@ -97,6 +98,11 @@ class Spline_Ipp_no_waypoints:
         self.threshold = 0
 
         self.spline_start_time = time.time()
+
+        self.max_turn_control_points_right = self.compute_curved_spline_right()
+        self.max_turn_control_points_left = self.compute_curved_spline_left()
+        print("max turn right", self.max_turn_control_points_right)
+        print("max turn left", self.max_turn_control_points_left)
 
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points,other_m=None):
         """
@@ -799,12 +805,11 @@ class Spline_Ipp_no_waypoints:
             }
             return funcsSens
 
-
+        check_both_directions_in_corner = False
         if not bca_bool:
             x0 = np.random.uniform(lb,ub,2 * (num_cont_points - 2))
             p1_x = v_lower_limit * np.cos(initial_heading) * look_ahead_time + p0[0]
             p1_y = v_lower_limit * np.sin(initial_heading) * look_ahead_time + p0[1]
-            print("TEST",np.sin(initial_heading))
             p1 = np.array([p1_x,p1_y])
             print("p1",p1)
             x0 = np.zeros(2 * (num_cont_points - 2))
@@ -832,20 +837,23 @@ class Spline_Ipp_no_waypoints:
                 if y0[i] < lb:
                     y0[i] = lb
                 if previous_x == x_0[i] and previous_y == y0[i]:
-                    previous_x = x_0[i]
-                    previous_y = y0[i]
-                    if x_0[i] == lb:
-                        if y0[i] == ub:
-                            y0[i] -= y_step
-                        else:
-                            y0[i] += y_step
-                        y_step += 0.01
-                    elif x_0[i] == ub:
-                        if y0[i] == ub:
-                            y0[i] -= y_step
-                        else:
-                            y0[i] += y_step
-                        y_step += 0.01
+                    check_both_directions_in_corner = True
+                    print("Using curved initial spline")
+                    break
+                    # previous_x = x_0[i]
+                    # previous_y = y0[i]
+                #     if x_0[i] == lb:
+                #         if y0[i] == ub:
+                #             y0[i] -= y_step
+                #         else:
+                #             y0[i] += y_step
+                #         y_step += 0.01
+                #     elif x_0[i] == ub:
+                #         if y0[i] == ub:
+                #             y0[i] -= y_step
+                #         else:
+                #             y0[i] += y_step
+                #         y_step += 0.01
                 else:
                     previous_x = x_0[i]
                     previous_y = y0[i]
@@ -854,51 +862,30 @@ class Spline_Ipp_no_waypoints:
                 ind += 1
                 x0[ind] = y0[i]
                 ind += 1
-            print("x_0",x_0)
-            print("y0",y0)
+            # print("x_0",x_0)
+            # print("y0",y0)
             
         else:
             x0 = self.spline.c[2:-1, :].flatten()
-        print("initial spline", x0)
-        optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
-        optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 2), varType="c", value=x0, lower=lb,
-                            upper=ub)
-        # optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=max_dist/5,upper=max_dist/v_lower_limit)
-
-        # optProb.addVarGroup(name="tf", nVars=1, varType="c", value=tf_initial, lower=.5,
-        #                     upper=100)
-
-        # optProb.addConGroup("dist", 1, lower=None, upper=max_dist, scale=1.0 / max_dist)
-        optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
-        optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
-        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=self.p["boundary"], scale= 1.0/self.p['boundary'])
-
-        # optProb.addConGroup("final_angle", 1, lower=-max_angle, upper=max_angle)
-
-
-        optProb.addObj("obj",scale = 3.0)#,scale = 1.0/1000.0)
-        # optProb.addObj("tf")  # ,scale = 1.0/1000.0)
-        # optProb.addObj("tf")
-
-
-        opt = OPT("ipopt")
- 
-        # opt = OPT("ALPSO")
-        opt.options['tol'] = 1e-3
-        opt.options['print_level'] = 0
-        opt.options['max_iter'] = 200
-        opt.options['linear_solver'] = 'ma97'
-        # opt.options['hsllib'] = 'libcoinhsl.so'
-
-        # opt.options['maxGen'] = 50
-        # opt.options['derivative_test'] = 'first-order'
-
-        # opt.options['maxOuterIter'] = 100
-        # opt.options['printOuterIters'] = 0
-        # opt.options['stopCriteria'] = 0
-
-        sol = opt(optProb, sens=sens)
-        print(sol)
+        
+        print("p0",p0)
+        print("initial heading", initial_heading)
+        print("initial spline", x0.shape)
+        if not check_both_directions_in_corner:
+            sol = self.run_optimization(objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
+        else:
+            sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
+            print("left optimal val:", sol_left.fStar)
+            sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
+            print("right optimal val:", sol_right.fStar)
+            if sol_left.fStar > sol_right.fStar:
+                print("using the right solution")
+                sol = sol_right
+            else:
+                print("using the left solution")
+                sol = sol_left
+        # print(sol)
+        print(sol.fStar)
         print(sol.optInform)
         print("optimized control points", sol.xStar)
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
@@ -937,7 +924,22 @@ class Spline_Ipp_no_waypoints:
         # self.other_agent_ind_points = {}
 
         return spl
-
+    def run_optimization(self, objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit):
+        optProb = Optimization("mini_func_w_fixed_control_and_in_sat", objfunc)
+        optProb.addVarGroup(name="control points", nVars=2 * (num_cont_points - 2), varType="c", value=x0, lower=lb,
+                            upper=ub)
+        optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
+        optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
+        optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=self.p["boundary"], scale= 1.0/self.p['boundary'])
+        optProb.addObj("obj",scale = 3.0)#,scale = 1.0/1000.0)
+        opt = OPT("ipopt")
+        opt.options['tol'] = 1e-3
+        opt.options['print_level'] = 0
+        opt.options['max_iter'] = 200
+        # opt.options['linear_solver'] = 'ma97'
+        # opt.options['derivative_test'] = 'first-order'
+        sol = opt(optProb, sens=sens)
+        return sol
     def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):
         t0 = spl.t[0]
         tf = spl.t[-1]
@@ -969,83 +971,96 @@ class Spline_Ipp_no_waypoints:
 
         return
 
+    def f(self,state,t,omega):
+        v = self.p['min_velocity']
+        # omega = .1
+        theta = state[2]
+        x_dot = v * np.cos(theta)
+        y_dot = v * np.sin(theta)
+        theta_dot = omega
+        return [x_dot,y_dot,theta_dot]
+
+    def compute_curved_spline_right(self):
+        t0 = 0
+        tf = self.p['look_ahead_time']
+        num_cont_points = self.p['num_control_points'] 
+
+        t = np.linspace(0,20,100)
+        x_initial = [0,0,0]
 
 
+        #create knot points for the spline
+        knot_points = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
+        knot_points = np.append([t0, t0, t0], knot_points)
+        knot_points = np.append(knot_points, [tf, tf, tf])
+        # print("knot points",knot_points)
 
 
+        fp = 1000
+        tolerance = 1e-9
+        omega = self.p['max_turn_rate']
+        omega_decrament = 0.01
+        while fp > tolerance:
+            x_out = odeint(self.f, x_initial, t,args = (omega,))
+            tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+            print("fp",fp)
+            print("omega", omega)
+            omega -= omega_decrament
+        # t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+        # print(out)
 
-###The next three functions are for the vehichle routing problem
-def create_data_model(sampling_locations, num_vehicles, depot_indx, dist_mat_in=False, dist_matrix=None):
-    data = {}
-    if dist_mat_in:
-        data['distance_matrix'] = dist_matrix
+        # print(tck)
+        tck,u = tck_u
+        t_knot,c,k = tck
+        c = np.array(c).T
+        print("control points",c.shape)
+        # print(t_knot)
+        return c
 
-    else:
-        data['distance_matrix'] = distance_matrix(sampling_locations, sampling_locations)
-    #     data['distance_matrix'] = distance_matrix(sampling_locations.real, sampling_locations.imag)
-    #     ##print"sampling_locations",sampling_locations)
-    #     ##print"distance matrix",data['distance_matrix'])
-    data['num_vehicles'] = num_vehicles
-    data['depot'] = depot_indx
-    return data
+    def compute_curved_spline_left(self):
+        t0 = 0
+        tf = self.p['look_ahead_time']
+        num_cont_points = self.p['num_control_points'] 
 
-def get_routes(data, manager, routing, solution):
-    routes = []
-    for vehicle_id in range(data['num_vehicles']):
-        tmp = []
-        index = routing.Start(vehicle_id)
-        while not routing.IsEnd(index):
-            tmp.append(index)
-            index = solution.Value(routing.NextVar(index))
-        routes.append(tmp)
-    return routes
-
-def get_vehicle_routes(sampling_locations, num_vehicles, depot_index, dist_mat_in=False, dist_matrix=None):
-
-    data = create_data_model(sampling_locations, num_vehicles, depot_index, dist_mat_in, dist_matrix)
-    manager = pywrapcp.RoutingIndexManager(len(data['distance_matrix']), data['num_vehicles'], data['depot'])
-    routing = pywrapcp.RoutingModel(manager)
-
-    def distance_callback(from_index, to_index):
-        """Returns the distance between the two nodes."""
-        # Convert from routing variable Index to distance matrix NodeIndex.
-        from_node = manager.IndexToNode(from_index)
-        to_node = manager.IndexToNode(to_index)
-        #         ##printdata['distance_matrix'][from_node][to_node])
-        return data['distance_matrix'][from_node][to_node]
-
-    transit_callback_index = routing.RegisterTransitCallback(distance_callback)
-    routing.SetArcCostEvaluatorOfAllVehicles(transit_callback_index)
-
-    dimension_name = 'Distance'
-    routing.AddDimension(
-        transit_callback_index,
-        0,  # no slack
-        3000000,  # vehicle maximum travel distance
-        True,  # start cumul to zero
-        dimension_name)
-    distance_dimension = routing.GetDimensionOrDie(dimension_name)
-    distance_dimension.SetGlobalSpanCostCoefficient(100)
-
-    # Setting first solution heuristic.
-    search_parameters = pywrapcp.DefaultRoutingSearchParameters()
-    search_parameters.first_solution_strategy = (
-        routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC)
-
-    # Solve the problem.
-    solution = routing.SolveWithParameters(search_parameters)
-    # print(routing.Start(0))
-
-    return get_routes(data, manager, routing, solution)
+        t = np.linspace(0,20,100)
+        x_initial = [0,0,0]
 
 
-if __name__ == '__main__':
-    waypoints = np.array([[5, 5], [45, 45], [45, 15],
-                          [15, 45], [20, 40], [40, 10], [8, 40], [12, 2]])
-    # locations = np.array([[10 + 10j], [85 + 85j], [85 + 15j],
-    #                       [15 + 85j], [20 + 60j], [90 + 40j]], dtype=complex)
-    #
+        #create knot points for the spline
+        knot_points = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
+        knot_points = np.append([t0, t0, t0], knot_points)
+        knot_points = np.append(knot_points, [tf, tf, tf])
+        # print("knot points",knot_points)
 
-    #
-    routes = get_vehicle_routes(waypoints, 2, 0)
-    # print(routes)
+
+        fp = 1000
+        tolerance = 1e-9
+        omega = -self.p['max_turn_rate']
+        omega_decrament = 0.01
+        while fp > tolerance:
+            x_out = odeint(self.f, x_initial, t,args = (omega,))
+            tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+            print("fp",fp)
+            print("omega", omega)
+            omega += omega_decrament
+        # t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+        # print(out)
+
+        # print(tck)
+        tck,u = tck_u
+        t_knot,c,k = tck
+        c = np.array(c).T
+        print("control poitns",c.shape)
+        # print(t_knot)
+        return c
+
+    def rotate_translate_spline(self, control_points, p0, theta):
+        homogenous_tranform = np.array([[np.cos(theta), -np.sin(theta), p0[0]],[np.sin(theta), np.cos(theta), p0[1]],[0,0,1]])
+
+        new_control_points = np.zeros_like(control_points)
+        for i,point in enumerate(control_points):
+            homgenous_point = np.ones((3,1))
+            homgenous_point[0:2,0] = point
+            transformed_control_point = homogenous_tranform @ homgenous_point
+            new_control_points[i,:] = transformed_control_point[0:2,0]
+        return new_control_points
