@@ -55,6 +55,7 @@ class BCA_no_waypoints:
 
                 for k, spline_path_plan_2 in enumerate(self.path_planners):
                     if g != k:
+                        print("sending spline in BCA", spline_path_plan.path_planning_inducing_points)
                         self.path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
                                                                       spline_path_plan.path_planning_inducing_points,spline_path_plan.path_planning_m)
 

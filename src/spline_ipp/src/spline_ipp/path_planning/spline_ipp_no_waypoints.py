@@ -806,76 +806,77 @@ class Spline_Ipp_no_waypoints:
             return funcsSens
 
         check_both_directions_in_corner = False
-        if not bca_bool:
-            x0 = np.random.uniform(lb,ub,2 * (num_cont_points - 2))
-            p1_x = v_lower_limit * np.cos(initial_heading) * look_ahead_time + p0[0]
-            p1_y = v_lower_limit * np.sin(initial_heading) * look_ahead_time + p0[1]
-            p1 = np.array([p1_x,p1_y])
-            print("p1",p1)
-            x0 = np.zeros(2 * (num_cont_points - 2))
+        # if not bca_bool:
+        x0 = np.random.uniform(lb,ub,2 * (num_cont_points - 2))
+        p1_x = v_lower_limit * np.cos(initial_heading) * look_ahead_time + p0[0]
+        p1_y = v_lower_limit * np.sin(initial_heading) * look_ahead_time + p0[1]
+        p1 = np.array([p1_x,p1_y])
+        x0 = np.zeros(2 * (num_cont_points - 2))
 
 
 
-            dx = (p1[0] - p0[0]) / (num_cont_points - 1)
-            dy = (p1[1] - p0[1]) / (num_cont_points - 1)
+        dx = (p1[0] - p0[0]) / (num_cont_points - 1)
+        dy = (p1[1] - p0[1]) / (num_cont_points - 1)
 
 
-            x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 2))
-            y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
+        x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 2))
+        y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
 
-            ind = 0
-            previous_x = -11111
-            previous_y = -11111
-            y_step = .01
-            for i in range(len(x_0)):
-                if x_0[i] > ub:
-                    x_0[i] = ub
-                if x_0[i] < lb:
-                    x_0[i] = lb
-                if y0[i] > ub:
-                    y0[i] = ub
-                if y0[i] < lb:
-                    y0[i] = lb
-                if previous_x == x_0[i] and previous_y == y0[i]:
-                    check_both_directions_in_corner = True
-                    print("Using curved initial spline")
-                    break
-                    # previous_x = x_0[i]
-                    # previous_y = y0[i]
-                #     if x_0[i] == lb:
-                #         if y0[i] == ub:
-                #             y0[i] -= y_step
-                #         else:
-                #             y0[i] += y_step
-                #         y_step += 0.01
-                #     elif x_0[i] == ub:
-                #         if y0[i] == ub:
-                #             y0[i] -= y_step
-                #         else:
-                #             y0[i] += y_step
-                #         y_step += 0.01
-                else:
-                    previous_x = x_0[i]
-                    previous_y = y0[i]
-                    
-                x0[ind] = x_0[i]
-                ind += 1
-                x0[ind] = y0[i]
-                ind += 1
-            # print("x_0",x_0)
-            # print("y0",y0)
+        ind = 0
+        previous_x = -11111
+        previous_y = -11111
+        y_step = .01
+        for i in range(len(x_0)):
+            if x_0[i] > ub:
+                x_0[i] = ub
+            if x_0[i] < lb:
+                x_0[i] = lb
+            if y0[i] > ub:
+                y0[i] = ub
+            if y0[i] < lb:
+                y0[i] = lb
+            if previous_x == x_0[i] and previous_y == y0[i]:
+                check_both_directions_in_corner = True
+                print("Using curved initial spline")
+                break
+                # previous_x = x_0[i]
+                # previous_y = y0[i]
+            #     if x_0[i] == lb:
+            #         if y0[i] == ub:
+            #             y0[i] -= y_step
+            #         else:
+            #             y0[i] += y_step
+            #         y_step += 0.01
+            #     elif x_0[i] == ub:
+            #         if y0[i] == ub:
+            #             y0[i] -= y_step
+            #         else:
+            #             y0[i] += y_step
+            #         y_step += 0.01
+            else:
+                previous_x = x_0[i]
+                previous_y = y0[i]
+                
+            x0[ind] = x_0[i]
+            ind += 1
+            x0[ind] = y0[i]
+            ind += 1
+        # print("x_0",x_0)
+        # print("y0",y0)
             
-        else:
-            x0 = self.spline.c[2:, :].flatten()
+        # else:
+        #     x0 = self.spline.c[2:, :].flatten()
         
-        # print("p0",p0)
+        print("p0",p0)
         # print("initial heading", initial_heading)
         if not check_both_directions_in_corner:
             print("initial spline", x0)
             sol = self.run_optimization(objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
         else:
+            print("left initial spline", self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:])
             sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             print("left optimal val:", sol_left.fStar)
+            print("right initial spline", self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:])
             sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             print("right optimal val:", sol_right.fStar)
             if sol_left.optInform['value'] == 0 and sol_right.optInform['value'] == 0:
@@ -888,9 +889,13 @@ class Spline_Ipp_no_waypoints:
             elif sol_left.optInform['value'] == 0 and sol_right.optInform['value'] != 0:
                 print("right solution not feasible, choosing left")
                 sol = sol_left
-            else:
+            elif sol_right.optInform['value'] == 0:
                 print("left solution not feasible, choosing right")
                 sol = sol_right
+            else:
+                print("niether solution feasible")
+                print("left",sol_left.optInform )
+                print("right",sol_right.optInform )
         # print(sol)
         print(sol.fStar)
         print(sol.optInform)

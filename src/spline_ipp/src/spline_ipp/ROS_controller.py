@@ -57,7 +57,7 @@ class controller():
             self.MAX_SAFE_ANG_VELOCITY = 2
             self.MIN_SAFE_LIN_VELOCITY = 0
             # self.MIN_SAFE_LIN_VELOCITY = 0.0
-            self.gains = [2, 60, 10] # tuned manually
+            self.gains = [1, 30, 5] # tuned manually
             self.error = []
             self.angles_history = []
             self.reference_angle_history = []
@@ -65,6 +65,7 @@ class controller():
             self.velocityHistory = []
             self.differenceHistory = []
             self.states = []
+            self.x_history_test = []
             self.time = 0 # must be changed
             self.timestep = 0
             self.time_current_spline = 0
@@ -140,6 +141,8 @@ class controller():
         ori_y = self.optitrack_msg.pose.orientation.y
         ori_z = self.optitrack_msg.pose.orientation.z
         ori_w = self.optitrack_msg.pose.orientation.w
+        self.x_history_test.append(pos_x)
+        # print("angel from get_pose:",self.euler_from_quaternion(ori_x, ori_y, ori_z, ori_w)[2])
 
         return [pos_x, pos_y, self.euler_from_quaternion(ori_x, ori_y, ori_z, ori_w)[2]]
 
@@ -209,6 +212,7 @@ class controller():
 
     def get_control(self, state, t):
 
+        # print(state[2])
         """
         input to the controller is called "state" but as an input we always passed in an "np.array(controller.get_pose())" before... not sure if this is needed now but as is it works.
         """
@@ -218,8 +222,19 @@ class controller():
         self.timestep = time.time_ns() - self.time
         self.time = time.time_ns()
 
+
         turnRateReference, velocityReference = self.compute_velocity_and_turn_rate_references(t)
         stateReference = self.compute_reference_state(t)
+
+        self.angles_history.append(state[2])
+        self.reference_angle_history.append(stateReference[2])
+
+        # self.angles_history = np.unwrap(self.angles_history)
+        # self.reference_angle_history = np.unwrap(self.reference_angle_history)
+        
+        state[2] = np.unwrap(self.angles_history)[-1]
+        stateReference[2] = np.unwrap(self.reference_angle_history)[-1]
+        
         #print(turnRateReference)
         stateError = self.compute_state_error(state, stateReference, t)
         xError = stateError[0]
@@ -345,6 +360,13 @@ class controller():
         stores positional data published to the server for access through agent_node class.
         """
         self.optitrack_msg = data
+        # pos_x = self.optitrack_msg.pose.position.x + 2.5
+        # pos_y = self.optitrack_msg.pose.position.y + 2.3
+        # ori_x = self.optitrack_msg.pose.orientation.x
+        # ori_y = self.optitrack_msg.pose.orientation.y
+        # ori_z = self.optitrack_msg.pose.orientation.z
+        # ori_w = self.optitrack_msg.pose.orientation.w
+        # print("angel from callback:",self.euler_from_quaternion(ori_x, ori_y, ori_z, ori_w)[2])
 
     def ros_spline_callback(self, data):
         """
@@ -378,13 +400,16 @@ def plot_spline(spl,num_points, stop_plotting_time, color):
     # plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o')
 
 def post_spline_plot_error(ros_controller):
+    # with open('test.txt', 'wb') as f:
+    #     np.savetxt(f,np.unwrap(ros_controller.angles_history))
     plt.figure()
     error = np.array(ros_controller.error)
     plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(error[:,0])),error[:,0], label = 'X error')
     plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(error[:,0])),error[:,1], label = 'Y error')
     plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(error[:,0])),error[:,2], label = 'Theta error')
-    plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(ros_controller.angles_history)), ros_controller.angles_history, label = 'angles_history')
-    plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(ros_controller.reference_angle_history)), ros_controller.reference_angle_history, label = 'reference_angle_history')
+    plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(ros_controller.angles_history)), np.unwrap(ros_controller.angles_history), label = 'angles_history')
+    plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(ros_controller.reference_angle_history)), np.unwrap(ros_controller.reference_angle_history), label = 'reference_angle_history')
+    plt.plot(np.linspace(ros_controller.spline_t0, ros_controller.spline_tf, len(np.asarray(ros_controller.states)[:,0])), np.asarray(ros_controller.states)[:,0], label = 'x history test')
 
     plt.legend()
     plt.show()
@@ -412,8 +437,8 @@ def post_spline_plot_states(ros_controller):
     print(np.asarray(ros_controller.states)[:, 0])
     print(np.asarray(ros_controller.states)[:, 1])
     plt.plot(np.asarray(ros_controller.states)[:,0], np.asarray(ros_controller.states)[:,1])
-    plt.xlim(0, 3)
-    plt.ylim(0, 3)
+    plt.xlim(0, 4)
+    plt.ylim(0, 4)
     ax = plt.gca()
     ax.set_aspect('equal', adjustable='box')
     plt.show()

@@ -192,7 +192,7 @@ def main(p):
         ''' ------------------------------ SPARSE ----------------------------------------------- '''
         agents = decent_sparse_gpr_main(agents, sparse_models, p)
 
-        # print("measurments 0:", sparse_models[0].X)
+        print("measurments 0:", len(sparse_models[0].X))
         # print("measurments 1:", sparse_models[1].y)
 
         ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
