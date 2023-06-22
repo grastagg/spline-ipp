@@ -60,7 +60,6 @@ def adjust_params(p):
 
     # ----------------INITIAL-POSITION-AND_HEADING------------
     p['r_0'] = 3.3 * np.ones(p['num_spatial_dims'] * p['num_part'])
-    # p['r_0'][0] = 3.6 
     p['theta_d'] = (45 * np.pi / 180.0)*np.ones(p['num_part'])
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
@@ -165,7 +164,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=1) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
@@ -209,7 +208,7 @@ def get_params():
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=5.0)
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
-    parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=1)
+    parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))

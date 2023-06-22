@@ -866,24 +866,31 @@ class Spline_Ipp_no_waypoints:
             # print("y0",y0)
             
         else:
-            x0 = self.spline.c[2:-1, :].flatten()
+            x0 = self.spline.c[2:, :].flatten()
         
-        print("p0",p0)
-        print("initial heading", initial_heading)
-        print("initial spline", x0.shape)
+        # print("p0",p0)
+        # print("initial heading", initial_heading)
         if not check_both_directions_in_corner:
+            print("initial spline", x0)
             sol = self.run_optimization(objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
         else:
             sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             print("left optimal val:", sol_left.fStar)
             sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             print("right optimal val:", sol_right.fStar)
-            if sol_left.fStar > sol_right.fStar:
-                print("using the right solution")
-                sol = sol_right
-            else:
-                print("using the left solution")
+            if sol_left.optInform['value'] == 0 and sol_right.optInform['value'] == 0:
+                if sol_left.fStar > sol_right.fStar:
+                    print("using the right solution")
+                    sol = sol_right
+                else:
+                    print("using the left solution")
+                    sol = sol_left
+            elif sol_left.optInform['value'] == 0 and sol_right.optInform['value'] != 0:
+                print("right solution not feasible, choosing left")
                 sol = sol_left
+            else:
+                print("left solution not feasible, choosing right")
+                sol = sol_right
         # print(sol)
         print(sol.fStar)
         print(sol.optInform)

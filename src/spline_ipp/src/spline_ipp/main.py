@@ -47,7 +47,6 @@ def main(p):
         # print(p['test_point_beta'].shape)
 
     ''' Print parameters of the run to record what was set for these results '''
-    print("run dir",p['run_directory_name'])
     print_details(p)
 
 
