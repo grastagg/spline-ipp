@@ -1,13 +1,13 @@
 import time
 import copy
 import numpy as np
-# from Messages.Message import Message_Package
-# from clustering.cluster_positions import cluster_past_positions
-# from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+from Messages.Message import Message_Package
+from clustering.cluster_positions import cluster_past_positions
+from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
-from spline_ipp.Messages.Message import Message_Package
-from spline_ipp.clustering.cluster_positions import cluster_past_positions
-from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+# from spline_ipp.Messages.Message import Message_Package
+# from spline_ipp.clustering.cluster_positions import cluster_past_positions
+# from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
 
 def decent_sparse_gpr_main(agents, sparse_models, p):
     for i, agent in enumerate(agents):

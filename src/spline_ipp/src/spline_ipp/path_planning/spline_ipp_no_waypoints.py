@@ -362,7 +362,7 @@ class Spline_Ipp_no_waypoints:
 
 
 
-    def plot_uncertainty(self,lb,ub,n_2,fig,ax):
+    def plot_uncertainty(self,lb,ub,n_2,fig,ax,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent):
         '''
         function to plot heatmap of uncertainty at test locations
 
@@ -381,24 +381,23 @@ class Spline_Ipp_no_waypoints:
         mean = np.zeros(X.shape)
         for i in range(len(x)):
             for j in range(len(y)):
-                uncertainty[i][j],mean[i][j] = self.get_uncertainty(X[i][j], Y[i][j])
+                uncertainty[i][j],mean[i][j],_ =  self.get_uncertainty(np.array([X[i][j],Y[i][j]]).reshape((1,2)),sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
         ax.set_aspect('equal', adjustable='box')
-        c = plt.pcolor(X, Y, uncertainty)
+        c = plt.pcolor(X, Y, uncertainty,cmap='plasma')
         plt.colorbar(c)
 
 
-    def plot_spline(self,spl,num_points,spline_color,control_color):
-        plt.figure()
+    def plot_spline(self,fig,ax,spl,num_points,spline_color,control_color):
         t0 = spl.t[0]
         tf = spl.t[-1]
         t = np.linspace(t0, tf, num_points, endpoint=True)
         x = spl(t)[:,0]
         y = spl(t)[:,1]
-        plt.plot(x,y,c = spline_color)
-        plt.scatter(x,y,c = spline_color)
+        ax.plot(x,y,c = spline_color)
+        # plt.scatter(x,y,c = spline_color)
         control_points = spl.c
-        plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
-                 markerfacecolor=control_color)
+        # ax.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
+        #          markerfacecolor=control_color)
         plt.show()
 
     def  compute_path_planning_lamda(self,sparse_model):
@@ -414,7 +413,7 @@ class Spline_Ipp_no_waypoints:
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurement'])
 
         #assume that there is half as many inducing points as sampling points
-        num_inducing_points = int(num_samples/3)
+        num_inducing_points = int(num_samples)
 
         tf = self.spline.t[-1]
 
@@ -897,10 +896,14 @@ class Spline_Ipp_no_waypoints:
             else:
                 print("niether solution feasible")
                 print("left",sol_left.optInform )
-                print("right",sol_right.optInform )
+                print("right",sol_right.optInform)
+                if sol_left.optInform['value'] != 13:
+                    sol = sol_left
+                else:
+                    sol = sol_right
+
         # print(sol)
-        print(sol.fStar)
-        print(sol.optInform)
+        print(sol)
         print("optimized control points", sol.xStar)
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
 
@@ -929,7 +932,9 @@ class Spline_Ipp_no_waypoints:
 
         # tf = sol.xStar["tf"][0]
         spl = self.spline_seg(control_points, t0, tf)
-        self.plot_spline(spl,40,'red','green')
+        fig,ax = plt.subplots()
+        # self.plot_uncertainty(0,4,100,fig,ax,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
+        # self.plot_spline(fig,ax,spl,40,'red','green')
 
        ###print)
        ###print"new control points", spl.c)

@@ -1,8 +1,5 @@
-import rospy
+# import rospy
 import math
-from spline_ipp.msg import SPL
-from geometry_msgs.msg import PoseStamped
-from spline_ipp.msg import LRM
 
 def create_agents(p):
     # Create Agent Objects
@@ -35,6 +32,13 @@ class Efficient_Agent:
     def __init__(self, p, id):
         self.p = p              # params initialized in the utils.py file
         self.id = id            # unique id for each agent
+
+        if self.p['is_hardware_test']:
+            from spline_ipp.msg import SPL
+            from geometry_msgs.msg import PoseStamped
+            from spline_ipp.msg import LRM
+
+            
 
         self.message_counter = 0                                                                # counts num messages
         self.last_received = -1
