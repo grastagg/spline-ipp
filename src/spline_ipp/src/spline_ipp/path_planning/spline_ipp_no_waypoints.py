@@ -388,6 +388,7 @@ class Spline_Ipp_no_waypoints:
 
 
     def plot_spline(self,spl,num_points,spline_color,control_color):
+        plt.figure()
         t0 = spl.t[0]
         tf = spl.t[-1]
         t = np.linspace(t0, tf, num_points, endpoint=True)
@@ -398,6 +399,7 @@ class Spline_Ipp_no_waypoints:
         control_points = spl.c
         plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
                  markerfacecolor=control_color)
+        plt.show()
 
     def  compute_path_planning_lamda(self,sparse_model):
         '''
@@ -806,66 +808,66 @@ class Spline_Ipp_no_waypoints:
             return funcsSens
 
         check_both_directions_in_corner = False
-        # if not bca_bool:
-        x0 = np.random.uniform(lb,ub,2 * (num_cont_points - 2))
-        p1_x = v_lower_limit * np.cos(initial_heading) * look_ahead_time + p0[0]
-        p1_y = v_lower_limit * np.sin(initial_heading) * look_ahead_time + p0[1]
-        p1 = np.array([p1_x,p1_y])
-        x0 = np.zeros(2 * (num_cont_points - 2))
+        if not bca_bool:
+            x0 = np.random.uniform(lb,ub,2 * (num_cont_points - 2))
+            p1_x = v_lower_limit * np.cos(initial_heading) * look_ahead_time + p0[0]
+            p1_y = v_lower_limit * np.sin(initial_heading) * look_ahead_time + p0[1]
+            p1 = np.array([p1_x,p1_y])
+            x0 = np.zeros(2 * (num_cont_points - 2))
 
 
 
-        dx = (p1[0] - p0[0]) / (num_cont_points - 1)
-        dy = (p1[1] - p0[1]) / (num_cont_points - 1)
+            dx = (p1[0] - p0[0]) / (num_cont_points - 1)
+            dy = (p1[1] - p0[1]) / (num_cont_points - 1)
 
 
-        x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 2))
-        y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
+            x_0 = np.linspace(p0[0] + dx, p1[0] - dx, (num_cont_points - 2))
+            y0 = np.linspace(p0[1] + dy, p1[1] - dy, (num_cont_points - 2))
 
-        ind = 0
-        previous_x = -11111
-        previous_y = -11111
-        y_step = .01
-        for i in range(len(x_0)):
-            if x_0[i] > ub:
-                x_0[i] = ub
-            if x_0[i] < lb:
-                x_0[i] = lb
-            if y0[i] > ub:
-                y0[i] = ub
-            if y0[i] < lb:
-                y0[i] = lb
-            if previous_x == x_0[i] and previous_y == y0[i]:
-                check_both_directions_in_corner = True
-                print("Using curved initial spline")
-                break
-                # previous_x = x_0[i]
-                # previous_y = y0[i]
-            #     if x_0[i] == lb:
-            #         if y0[i] == ub:
-            #             y0[i] -= y_step
-            #         else:
-            #             y0[i] += y_step
-            #         y_step += 0.01
-            #     elif x_0[i] == ub:
-            #         if y0[i] == ub:
-            #             y0[i] -= y_step
-            #         else:
-            #             y0[i] += y_step
-            #         y_step += 0.01
-            else:
-                previous_x = x_0[i]
-                previous_y = y0[i]
-                
-            x0[ind] = x_0[i]
-            ind += 1
-            x0[ind] = y0[i]
-            ind += 1
+            ind = 0
+            previous_x = -11111
+            previous_y = -11111
+            y_step = .01
+            for i in range(len(x_0)):
+                if x_0[i] > ub:
+                    x_0[i] = ub
+                if x_0[i] < lb:
+                    x_0[i] = lb
+                if y0[i] > ub:
+                    y0[i] = ub
+                if y0[i] < lb:
+                    y0[i] = lb
+                if previous_x == x_0[i] and previous_y == y0[i]:
+                    check_both_directions_in_corner = True
+                    print("Using curved initial spline")
+                    break
+                    # previous_x = x_0[i]
+                    # previous_y = y0[i]
+                #     if x_0[i] == lb:
+                #         if y0[i] == ub:
+                #             y0[i] -= y_step
+                #         else:
+                #             y0[i] += y_step
+                #         y_step += 0.01
+                #     elif x_0[i] == ub:
+                #         if y0[i] == ub:
+                #             y0[i] -= y_step
+                #         else:
+                #             y0[i] += y_step
+                #         y_step += 0.01
+                else:
+                    previous_x = x_0[i]
+                    previous_y = y0[i]
+                    
+                x0[ind] = x_0[i]
+                ind += 1
+                x0[ind] = y0[i]
+                ind += 1
         # print("x_0",x_0)
         # print("y0",y0)
             
-        # else:
-        #     x0 = self.spline.c[2:, :].flatten()
+        else:
+            x0 = self.spline.c[2:, :].flatten()
         
         print("p0",p0)
         # print("initial heading", initial_heading)
@@ -927,6 +929,7 @@ class Spline_Ipp_no_waypoints:
 
         # tf = sol.xStar["tf"][0]
         spl = self.spline_seg(control_points, t0, tf)
+        self.plot_spline(spl,40,'red','green')
 
        ###print)
        ###print"new control points", spl.c)
