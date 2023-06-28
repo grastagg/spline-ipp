@@ -1,6 +1,7 @@
 from matplotlib import  pyplot as plt
 import numpy as np
 import math
+import time
 
 
 class LawnMowerControl:
@@ -9,7 +10,7 @@ class LawnMowerControl:
         self.agent_id = agent_id
         self.test_points = self.get_test_points(p['n_2'], p['n_2'])
 
-        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
+        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
         # # self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
         # self.waypoints = np.concatenate((self.waypoints.real.reshape(self.waypoints.shape[0],1),
         #                                  self.waypoints.imag.reshape(self.waypoints.shape[0],1)), axis=1)
@@ -28,12 +29,12 @@ class LawnMowerControl:
         #         self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
         ''' I think I comment this out for now because it only handles the 2D case '''
-        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 6)
-        left_col = self.waypoints.real.reshape(-1, 1)
-        right_col = self.waypoints.imag.reshape(-1, 1)
-        right_col = np.append(right_col,[p['boundary'],p['boundary']]).reshape(-1,1)
-        left_col = np.append(left_col,[left_col[-1],left_col[-2]]).reshape(-1,1)
-        self.waypoints = np.concatenate((left_col, right_col), axis=1)
+        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 6)
+        # left_col = self.waypoints.real.reshape(-1, 1)
+        # right_col = self.waypoints.imag.reshape(-1, 1)
+        # right_col = np.append(right_col,[p['boundary'],p['boundary']]).reshape(-1,1)
+        # left_col = np.append(left_col,[left_col[-1],left_col[-2]]).reshape(-1,1)
+        # self.waypoints = np.concatenate((left_col, right_col), axis=1)
 
         if not waypoints is None:
             self.waypoints = waypoints
@@ -50,6 +51,21 @@ class LawnMowerControl:
         self.past_beta_angles = []
         self.past_angles = []
         self.waypoint = None
+
+        
+        if self.p['is_hardware_test']:
+            import rospy
+            from spline_ipp.msg import WAY
+            self.waypoint_publisher = rospy.Publisher("waypoint_robot_" + str(self.agent_id ), WAY, queue_size=1)
+            self.waypoint_msg = WAY()
+            
+            self.waypoint_msg.waypoint_x = self.waypoints[self.current_waypoint].real
+            self.waypoint_msg.waypoint_y = self.waypoints[self.current_waypoint].imag
+            print("Publishing waypoint",self.waypoint_msg)
+            self.waypoint_publisher.publish(self.waypoint_msg)
+
+        print(self.waypoints)
+        self.first = True
 
     def get_test_points(self, num_points_real, num_points_imag):
         temp = np.zeros((num_points_real, num_points_imag), dtype=complex)
@@ -195,6 +211,14 @@ class LawnMowerControl:
         return math.sqrt((p1[0]-p2[0])**2+(p1[1]-p2[1])**2)
 
     def get_distance(self, p1, p2):
+        temp = []
+        if self.p['is_hardware_test']:
+            temp.append(p1.real)
+            temp.append(p1.imag)
+            p1 = temp
+        
+        # print("P1",p1)
+        # print("P2",p2)
         temp = 0
         for i in range(len(p1)):
             temp += (p1[i]-p2[i])**2
@@ -202,11 +226,17 @@ class LawnMowerControl:
 
     def check_reached_targ(self, current_pos):
         #print("current position",current_pos)
-        #print(self.waypoints[self.current_waypoint])
-        if self.get_distance(self.waypoints[self.current_waypoint], current_pos) < 4:
+        # print(self.waypoints[self.current_waypoint])
+        if self.get_distance(self.waypoints[self.current_waypoint], current_pos) < .2:
             self.current_waypoint += 1
             if self.current_waypoint >= self.waypoints.shape[0]:
                 self.current_waypoint = 0
+            if self.p['is_hardware_test']:
+                self.waypoint_msg.waypoint_x = self.waypoints[self.current_waypoint].real
+                self.waypoint_msg.waypoint_y = self.waypoints[self.current_waypoint].imag
+                print("Publishing waypoint",self.waypoint_msg)
+                self.waypoint_publisher.publish(self.waypoint_msg)
+                
         self.waypoint = self.waypoints[self.current_waypoint]
 
     def calculate_desired_heading_coords(self, current_pos):
@@ -225,7 +255,10 @@ class LawnMowerControl:
         # return math.atan2((self.waypoints[self.current_waypoint].real - current_pos.real), (self.waypoints[self.current_waypoint].imag - current_pos.imag))
 
     def get_u(self, current_position, theta):  # TODO Maybe delete some parts of the list self.past_angles if too big
+        # print(self.waypoints)
         # print("path",self.waypoints[self.current_waypoint])
+        # print("Publishing waypoint",self.waypoint_msg)
+        self.waypoint_publisher.publish(self.waypoint_msg)
         self.check_reached_targ(current_position)
 
         # # theta_desired = self.calculate_desired_heading(current_position)
@@ -233,19 +266,21 @@ class LawnMowerControl:
         # self.past_angles.append(theta_desired)
         # unwrapped = np.unwrap( self.past_angles )
         # latest = unwrapped[-1]
-
-        if self.p['num_spatial_dims'] == 3:
-            alpha_desired,beta_desired = self.calculate_desired_heading3d(current_position)
-            self.past_alpha_angles.append(alpha_desired)
-            self.past_beta_angles.append(beta_desired)
-            unwrapped_alpha = np.unwrap( self.past_alpha_angles )
-            unwrapped_beta = np.unwrap(self.past_beta_angles)
-            latest = [unwrapped_alpha[-1],unwrapped_beta[-1]]
-        elif self.p['num_spatial_dims'] == 2:
-            theta_desired = self.calculate_desired_heading(current_position)
-            self.past_angles.append(theta_desired)
-            unwrapped = np.unwrap( self.past_angles )
-            latest = unwrapped[-1]
+        if self.p['is_hardware_test']:
+            latest = 0
+        else:
+            if self.p['num_spatial_dims'] == 3:
+                alpha_desired,beta_desired = self.calculate_desired_heading3d(current_position)
+                self.past_alpha_angles.append(alpha_desired)
+                self.past_beta_angles.append(beta_desired)
+                unwrapped_alpha = np.unwrap( self.past_alpha_angles )
+                unwrapped_beta = np.unwrap(self.past_beta_angles)
+                latest = [unwrapped_alpha[-1],unwrapped_beta[-1]]
+            elif self.p['num_spatial_dims'] == 2:
+                theta_desired = self.calculate_desired_heading(current_position)
+                self.past_angles.append(theta_desired)
+                unwrapped = np.unwrap( self.past_angles )
+                latest = unwrapped[-1]
         return latest
         # error = theta_desired - theta
         # derivative = (error - self.prev_error) * .5

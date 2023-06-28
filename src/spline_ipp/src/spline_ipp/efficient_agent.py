@@ -1,4 +1,3 @@
-# import rospy
 import math
 
 def create_agents(p):
@@ -34,6 +33,7 @@ class Efficient_Agent:
         self.id = id            # unique id for each agent
 
         if self.p['is_hardware_test']:
+            import rospy
             from spline_ipp.msg import SPL
             from geometry_msgs.msg import PoseStamped
             from spline_ipp.msg import LRM

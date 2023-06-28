@@ -1,27 +1,27 @@
 import numpy as np
 from termcolor import colored
 
-from ode import calc_ode45
-from sparse.sparse_GPR import sparse_gpr
-from utils import pretty_print_params
-from path_planning.lawn_mower_control import LawnMowerControl
-from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
-from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
-from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
-from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
-from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
-from path_planning.greedy import greedy
+# from ode import calc_ode45
+# from sparse.sparse_GPR import sparse_gpr
+# from utils import pretty_print_params
+# from path_planning.lawn_mower_control import LawnMowerControl
+# from metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+# from path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+# from path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
+# from path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
+# from path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
+# from path_planning.greedy import greedy
 
-# from spline_ipp.ode import calc_ode45
-# from spline_ipp.sparse.sparse_GPR import sparse_gpr
-# from spline_ipp.utils import pretty_print_params
-# from spline_ipp.path_planning.lawn_mower_control import LawnMowerControl
-# from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
-# from spline_ipp.path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
-# from spline_ipp.path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
-# from spline_ipp.path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
-# from spline_ipp.path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
-# from spline_ipp.path_planning.greedy import greedy
+from spline_ipp.ode import calc_ode45
+from spline_ipp.sparse.sparse_GPR import sparse_gpr
+from spline_ipp.utils import pretty_print_params
+from spline_ipp.path_planning.lawn_mower_control import LawnMowerControl
+from spline_ipp.metrics.bhatta import multivariate_bhattacharyya_gaussian_distance
+from spline_ipp.path_planning.spline_ipp_no_waypoints import Spline_Ipp_no_waypoints
+from spline_ipp.path_planning.spline_ipp_with_waypoints import Spline_Ipp_with_waypoints
+from spline_ipp.path_planning.block_coordinat_accent_no_waypoints import BCA_no_waypoints
+from spline_ipp.path_planning.block_coordinat_accent_with_waypoints import BCA_with_waypoints
+from spline_ipp.path_planning.greedy import greedy
 
 np.set_printoptions(threshold=100000)
 
@@ -171,14 +171,10 @@ def perform_path_planning(agents, path_planners, sparse_models, theta_in, p):
     # print(path_planners)
     ''' Find the correct heading for each agent for this time step '''
     if p['lawn_mower']:
-        if p['is_hardware_test']:
-           velocity_in = []
-           theta_in = [] 
-        else:
-            for k, age in enumerate(agents):
-                theta_in[k] = path_planners[k].get_u(age.current_position, age.current_heading)
-                age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
-                velocity_in = p['nominal_speed'] * np.ones(p['num_part'])
+        for k, age in enumerate(agents):
+            theta_in[k] = path_planners[k].get_u(age.current_position, age.current_heading)
+            age.current_target = path_planners[k].waypoints[path_planners[k].current_waypoint]
+            velocity_in = p['nominal_speed'] * np.ones(p['num_part'])
     elif p["spline_ipp"]:
         theta_in,velocity_in = path_planners.get_control(sparse_models,agents)
 
@@ -256,9 +252,9 @@ def initialize_lawn_mowers(agents, p,routes = None,waypoints = None):
         else:
             lawn_mowers = [LawnMowerControl(p, a_id,waypoints[routes[a_id][1:]]) for a_id, agent in enumerate(agents)]
 
-    if p['num_part'] == 1:
+    # if p['num_part'] == 1:
         # lawn_mowers[0].waypoints = np.array([ [0,0,0], [25,25,50], [25,25,0], [0,0,25], [25,50,25], [50,0,0] ])
-        lawn_mowers[0].waypoints = np.array([[0, 0, 25], [25, 25, 25], [25, 15, 25], [25, 50, 25], [25, 50, 50], [50, 50, 50]])
+        # lawn_mowers[0].waypoints = np.array([[0, 0, 25], [25, 25, 25], [25, 15, 25], [25, 50, 25], [25, 50, 50], [50, 50, 50]])
     return lawn_mowers, theta_in
 
 def create_GP_models(agents, p):

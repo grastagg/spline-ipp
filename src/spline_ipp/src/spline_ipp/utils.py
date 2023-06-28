@@ -29,6 +29,38 @@ def make_directory_and_sub(dir):
                 os.mkdir(dir+run+sav)
             except:
                 pass
+
+            
+def make_hardware_directory(dir):
+    con_list = ['pos','v','u']
+    meas_save_list = ['/measurements/', '/inducing_points']
+    print("MAKING HARDWARE DIRECTORY")
+    print(dir)
+    try:
+        os.mkdir(dir + '/hardware/')
+    except:
+        pass
+    for i in range(2):
+        try:
+            os.mkdir(dir + '/hardware/agent_'+str(i)+'/')
+        except:
+            pass
+        try:
+            os.mkdir(dir + '/hardware/agent_'+str(i)+'/constraints/')
+        except:
+            pass
+        for con in con_list:
+            try:
+                os.mkdir(dir + '/hardware/agent_'+str(i)+'/constraints/' + con + '/')
+            except:
+                pass
+        for sav in meas_save_list:
+            try:
+                os.mkdir(dir + '/hardware/agent_'+str(i)+sav)
+            except:
+                pass
+            
+
     
 def adjust_params(p):
     if p['is_hardware_test']:
@@ -55,6 +87,9 @@ def adjust_params(p):
 
     tmp_dir = p['runs_dir'] + p['run_directory_name'] 
     make_directory_and_sub(tmp_dir)
+
+    if p['is_hardware_test']:
+        make_hardware_directory(tmp_dir)
 
 
 
@@ -168,7 +203,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=1) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
@@ -184,7 +219,7 @@ def get_params():
 
     # FLOATS
     # parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
-    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05 * 200)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
+    parser.add_argument('--length_scale', type=float, help='GPR Kernel Length Scale Hyper-Parameter', default=0.05* 200)#0.00037065)#0.09 #0.018416450812058067) # may 07: 0.016782218505352706
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
@@ -203,11 +238,11 @@ def get_params():
     parser.add_argument('--num_plume_centers', type=int, help='how many hotspots for plume', default=6)
 
     #spline path planning parameters
-    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=1)
+    parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=.5)
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.2)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
-    parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=False)
-    parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.0)
+    parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
+    parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.9)
     parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=20.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=5.0)
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
@@ -221,17 +256,15 @@ def get_params():
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
-
-
     parser.add_argument('--lse_epsilon', type=float, help='accuracy parameter to relax level set detection', default=0.3)
     parser.add_argument('--lse_threshold', type=float, help='cutoff for level set estimation', default=0.0)
-    parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=10)
+    parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=12)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=40)
 
     parser.add_argument('--hardware_LSE_threshold', type=float, help='LSE threshold for hardware tests', default=20)
     
     #path planning 
-    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='lawn_mower')#spline_no_waypoints, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument("--spline_ipp", help="whether or not to use a spline ipp path planner",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 

@@ -55,7 +55,7 @@ class BCA_no_waypoints:
 
                 for k, spline_path_plan_2 in enumerate(self.path_planners):
                     if g != k:
-                        print("sending spline in BCA", spline_path_plan.path_planning_m)
+                        # print("sending spline in BCA", spline_path_plan.path_planning_m)
                         self.path_planners[k].update_other_agent_path(g, spl, spline_path_plan.Lambda,
                                                                       spline_path_plan.path_planning_inducing_points,spline_path_plan.path_planning_m)
 
@@ -65,6 +65,7 @@ class BCA_no_waypoints:
                 agent.spline_msg.spline_x = path.spline.c[:, 0]
                 agent.spline_msg.spline_y = path.spline.c[:, 1]
                 agent.spline_publisher.publish(agent.spline_msg)
+                path.save_constraints_to_file()
                 # write code in the Spline_IPP_No_Waypoint planners that makes them a NODE for hardware... that way we can update THEIR path planners for each agent...
                 # this brings up the issue: we will need a robust node for each agent we want to make
 

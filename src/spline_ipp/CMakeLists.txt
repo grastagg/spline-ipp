@@ -52,6 +52,7 @@ add_message_files(
   FILES
   LRM.msg
   SPL.msg
+  WAY.msg
 )
 
 ## Generate services in the 'srv' folder
@@ -179,6 +180,7 @@ catkin_install_python(PROGRAMS
   scripts/complete_code
   scripts/test_stitched_splines
   scripts/go_to_start
+  scripts/measurement_timer
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

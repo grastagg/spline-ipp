@@ -1,4 +1,5 @@
 import time
+import os
 import pickle
 import warnings
 import numpy as np
@@ -142,6 +143,8 @@ def main(p):
                 #TODO figure out how to get current spline time (whether that is a message from the controller or keeping a timer in the class)
                 #TODO maybe we can store that in the agents... they'll be getting constant feedback with position measurements and we can just
                 #     give them the spline's passed time too...
+                if p['path_planner'] == 'lawn_mower':
+                    theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
                 if replan_splines:
                     print("test position", p['y_0'])
                     theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
@@ -211,6 +214,17 @@ def main(p):
         ''' END OF FOR LOOP FOR TIME STEPS '''
 
 
+    #Save measurements, inducing points FIGURE THIS OUT!!!!
+    for agent,sparse in zip(agents,sparse_models):
+        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/measurements/'  'X.txt'
+        np.savetxt(fileName, sparse.X)
+        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/measurements/'  'z.txt'
+        np.savetxt(fileName, sparse.y)
+        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/inducing_points/'  'X.txt'
+        np.savetxt(fileName, sparse.inducing_points)
+        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/inducing_points/'  'm.txt'
+        np.savetxt(fileName, sparse.all_m)
+        
     # print(dist_list)
     "Grant's MSE plotting"
     # tmp = np.linspace(0,len(path_planning_time_list),len(path_planning_time_list))

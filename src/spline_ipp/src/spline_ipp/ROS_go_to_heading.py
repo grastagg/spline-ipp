@@ -16,7 +16,7 @@ class HeadingController():
 
         self.optitrack_msg = PoseStamped()
         if robot_index == 0:
-            robot_name = 'Don_enu'
+            robot_name = 'raph_enu'
         else:
             robot_name = 'Don_enu'
         

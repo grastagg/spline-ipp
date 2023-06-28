@@ -2,8 +2,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-from utils import get_spaced_X_Y
-# from spline_ipp.utils import get_spaced_X_Y
+# from utils import get_spaced_X_Y
+from spline_ipp.utils import get_spaced_X_Y
 
 class level_sets:
     def __init__(self,P,agent_id):

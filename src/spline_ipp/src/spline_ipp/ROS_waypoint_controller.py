@@ -5,14 +5,15 @@ import numpy as np
 from datetime import datetime
 from geometry_msgs.msg import Twist
 from geometry_msgs.msg import PoseStamped
+from spline_ipp.msg import WAY
 import matplotlib.pyplot as plt
 
 class WaypointController():
     def __init__(self, robot_index, go_to_start = False, use_lawn_mower_waypoints = False):
-        print("TEST")
         self.turtlebot_msg = Twist()
 
         self.turtlebot_publisher = rospy.Publisher('turtlebot_' + str(robot_index)+ '/mobile_base/commands/velocity', Twist, queue_size=1)
+        
         
 
         self.optitrack_msg = PoseStamped()
@@ -23,6 +24,9 @@ class WaypointController():
         
         self.optitrack_subscriber = rospy.Subscriber(robot_name, PoseStamped, self.ros_optitrack_callback)
 
+        print("waypoint sub", "waypoint_robot_"+str(robot_index))
+        self.waypoint_subscriber = rospy.Subscriber("waypoint_robot_"+str(robot_index), WAY, self.ros_waypoint_callback)
+
 
         rospy.init_node('waypoint_controller_' + str(robot_index))
         self.waypoints = None
@@ -30,85 +34,87 @@ class WaypointController():
         self.past_angles = []
         self.past_desired_angles = []
         self.past_anlge_size = 3000
-        self.lawn_mower = use_lawn_mower_waypoints
+        # self.lawn_mower = use_lawn_mower_waypoints
 
-        if self.lawn_mower:
-            bound_x = 3
-            bound_y = 3
-            num_waypoints = 20
-            self.waypoints = self.get_lawn_mower_waypoints(num_waypoints,0,bound_x,0,bound_y)
-            print(self.waypoints)
-        elif go_to_start:
-            if robot_index == 0:
-                self.waypoints = [[0,0],[.5,.5]]
-            else:
-                self.waypoints = [[3,3],[2.5,2.5]]
-        else:
-            waypoint_x = float(input("Waypoint x"))
-            waypoint_y = float(input("waypoint y"))
-            self.waypoints = [[waypoint_x,waypoint_y]]
+        # if self.lawn_mower: 
+        #     bound_x = 3
+        #     bound_y = 3
+        #     num_waypoints = 20
+        #     self.waypoints = self.get_lawn_mower_waypoints(num_waypoints,0,bound_x,0,bound_y)
+        #     print(self.waypoints)
+        # elif go_to_start:
+        #     if robot_index == 0:
+        #         self.waypoints = [[0,0],[.5,.5]]
+        #     else:
+        #         self.waypoints = [[3,3],[2.5,2.5]]
+        # else:
+        #     waypoint_x = float(input("Waypoint x"))
+        #     waypoint_y = float(input("waypoint y"))
+        #     self.waypoints = [[waypoint_x,waypoint_y]]
 
         # controller initializations
         self.MAX_SAFE_LIN_VELOCITY = 0.4
         self.MAX_SAFE_ANG_VELOCITY = 2
         self.MIN_SAFE_LIN_VELOCITY = 0
 
+        self.waypoint = None
+
         self.loop()
     
-    def get_lawn_mower_waypoints(sefl, num_waypoints, low_x_bound, up_x_bound, low_y_bound, up_y_bound):
-        x_step = (up_x_bound - low_x_bound)/ (num_waypoints/2)
-        y_step = up_y_bound - low_y_bound
-        y_step_multiplier = 1
-        curr_wp = 1
-        waypoints = []
-        curr_x = low_x_bound
-        curr_y  = low_y_bound
+    # def get_lawn_mower_waypoints(sefl, num_waypoints, low_x_bound, up_x_bound, low_y_bound, up_y_bound):
+    #     x_step = (up_x_bound - low_x_bound)/ (num_waypoints/2)
+    #     y_step = up_y_bound - low_y_bound
+    #     y_step_multiplier = 1
+    #     curr_wp = 1
+    #     waypoints = []
+    #     curr_x = low_x_bound
+    #     curr_y  = low_y_bound
 
-        change_y = True
-        change_x = False
+    #     change_y = True
+    #     change_x = False
         
-        waypoints.append([curr_x, low_y_bound])
+    #     waypoints.append([curr_x, low_y_bound])
         
         
         
-        while curr_wp < num_waypoints:
-            if change_y:
-                curr_y += y_step_multiplier * y_step
-                waypoints.append([curr_x, curr_y])
-                change_y = False
-                change_x = True
-                y_step_multiplier *= -1
-            else:
-                curr_x += x_step
-                waypoints.append([curr_x, curr_y])
-                change_y = True
-                change_x = False 
-            curr_wp += 1
-        return waypoints
+        # while curr_wp < num_waypoints:
+        #     if change_y:
+        #         curr_y += y_step_multiplier * y_step
+        #         waypoints.append([curr_x, curr_y])
+        #         change_y = False
+        #         change_x = True
+        #         y_step_multiplier *= -1
+        #     else:
+        #         curr_x += x_step
+        #         waypoints.append([curr_x, curr_y])
+        #         change_y = True
+        #         change_x = False 
+        #     curr_wp += 1
+        # return waypoints
             
 
     def loop(self):
         currentState = self.get_pose()
         debug_previous_time = 0
         while True:
-            if self.waypoints is None:
-                print("waypoints is none waiting for next waypoints: " + datetime.now().strftime("%H:%M:%S"))
+            if self.waypoint is None:
+                print("waypoint is none waiting for next waypoint: " + datetime.now().strftime("%H:%M:%S"))
                 time.sleep(1)
                 continue
-            elif self.waypoint_index < len(self.waypoints): 
-                # print("Proceeding to point", self.waypoints[self.waypoint_index])
-                control_input = self.get_control(currentState,self.waypoints[self.waypoint_index])
+            else:
+                print("Proceeding to point", self.waypoint)
+                control_input = self.get_control(currentState,self.waypoint)
                 self.send_turtlebot_msg(control_input)
                 currentState = self.get_pose()
-            else:
-                # set the spline to None so we just loop, and reset any necesary variables
-                print("We got here because we ran out of waypointd..." + datetime.now().strftime("%H:%M:%S"))
-                self.waypoints = None
-                if not self.lawn_mower:
-                    waypoint_x = float(input("Waypoint x"))
-                    waypoint_y = float(input("waypoint y"))
-                    self.waypoints = [[waypoint_x,waypoint_y]]
-                self.waypoint_index = 0
+            # else:
+            #     # set the spline to None so we just loop, and reset any necesary variables
+            #     print("We got here because we ran out of waypointd..." + datetime.now().strftime("%H:%M:%S"))
+            #     self.waypoints = None
+            #     if not self.lawn_mower:
+            #         waypoint_x = float(input("Waypoint x"))
+            #         waypoint_y = float(input("waypoint y"))
+            #         self.waypoints = [[waypoint_x,waypoint_y]]
+            #     self.waypoint_index = 0
                 # post_spline_plot_states(self)
                 # post_spline_plot_error(self)
 
@@ -195,8 +201,7 @@ class WaypointController():
         # print("current position",current_pos)
         #print(self.waypoints[self.current_waypoint])
         if self.get_distance(waypoint, current_pos) < .1:
-            print(self.waypoint_index)
-            self.waypoint_index += 1
+            self.waypoint = None
 
     def calculate_desired_heading(self, current_pos, waypoint):
         print("Desired heading",math.atan2((waypoint[1] - current_pos[1]), (waypoint[0] - current_pos[0])))
@@ -216,7 +221,7 @@ class WaypointController():
         self.past_angles.append(current_position[2])
         unwrapped_angles = np.unwrap(self.past_angles)
         unwrapped_des_angles = np.unwrap(self.past_desired_angles)
-        velocityControl = 1
+        velocityControl = .2
         # turnRateControl = .5 * (latest - current_position[2])
         turnRateControl = .5 * (unwrapped_des_angles[-1] - unwrapped_angles[-1])
 
@@ -229,4 +234,10 @@ class WaypointController():
         stores positional data published to the server for access through agent_node class.
         """
         self.optitrack_msg = data
+    
+    def ros_waypoint_callback(self, data):
+        waypoint = []
+        waypoint.append(data.waypoint_x)
+        waypoint.append(data.waypoint_y)
+        self.waypoint = waypoint
 
