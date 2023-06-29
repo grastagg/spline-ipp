@@ -13,7 +13,7 @@ class timer():
 
         rospy.init_node('measurement_timer')
         
-        rospy.Timer(rospy.Duration(1.0),self.publish_message)
+        rospy.Timer(rospy.Duration(3.0/10.0),self.publish_message)
         
         # self.time_since_measurment = 0
         # self.previous_time = time.time_ns()

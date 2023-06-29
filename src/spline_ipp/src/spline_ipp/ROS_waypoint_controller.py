@@ -1,4 +1,4 @@
-import time
+# import time
 import math
 import rospy
 import numpy as np
@@ -99,7 +99,7 @@ class WaypointController():
         while True:
             if self.waypoint is None:
                 print("waypoint is none waiting for next waypoint: " + datetime.now().strftime("%H:%M:%S"))
-                time.sleep(1)
+                rospy.sleep(1)
                 continue
             else:
                 print("Proceeding to point", self.waypoint)
@@ -221,7 +221,7 @@ class WaypointController():
         self.past_angles.append(current_position[2])
         unwrapped_angles = np.unwrap(self.past_angles)
         unwrapped_des_angles = np.unwrap(self.past_desired_angles)
-        velocityControl = .2
+        velocityControl = .4
         # turnRateControl = .5 * (latest - current_position[2])
         turnRateControl = 10 * (unwrapped_des_angles[-1] - unwrapped_angles[-1])
 
