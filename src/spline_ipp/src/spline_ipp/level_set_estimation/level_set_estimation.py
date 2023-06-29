@@ -5,7 +5,7 @@ from sklearn.gaussian_process.kernels import WhiteKernel, DotProduct, RBF
 
 
 # from utils import get_spaced_X_Y
-from spline_ipp.utils import get_spaced_X_Y
+# from spline_ipp.utils import get_spaced_X_Y
 
 class level_sets:
     def __init__(self,P,agent_id):
@@ -203,3 +203,53 @@ class level_sets:
                 if ground_truth[i,j] == 0 and self.level_set[i,j] == 0:
                     sum_correct += 1
         return sum_correct / self.p['n_2'] ** 2,sum_incorrect / self.p['n_2'] ** 2
+
+def plot_level_sets(level_sets,x,z):
+    [X, Y] = get_spaced_X_Y()
+    fig, ax = plt.subplots()
+    ax.set_aspect('equal', adjustable='box')
+    plt_level_sets = np.array(level_sets).reshape((100,100))
+    c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
+    plt.colorbar(c)
+    plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
+    # plt.scatter(x[:,0],x[:,1],c=(z>0),cmap='PiYG',s=1)
+    plt.show(block = True)
+def get_spaced_X_Y():
+    bound = 4 
+    alen_linspace = np.linspace(0, bound, 100)
+    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    return X, Y
+def compute_ground_truth_from_saved_data(load_from_file=False):
+    if not load_from_file:
+        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_X.txt'
+        x = np.loadtxt(filename)[0:1500,:]
+        print(x.shape)
+        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_z.txt'
+        z = np.loadtxt(filename)[0:1500]
+        print(z.shape)
+        print("loaded data")
+        [X_test, Y_test] = get_spaced_X_Y()
+
+        # Create kernel and define GPR
+        kernel = RBF()
+        gpr = GaussianProcessRegressor(kernel=kernel)
+
+        # Fit GPR model
+        print(z)
+        gpr.fit(x, z)
+        print("gp fit")
+
+        ground_truth = np.zeros_like(X_test)
+        for i in range(len(X_test)):
+            for j in range(len(Y_test)):
+                print([X_test[i][j],Y_test[i][j]])
+                print("TEST",gpr.predict(np.array([[X_test[i][j],Y_test[i][j]]])))
+                ground_truth[i][j] = gpr.predict(np.array([[X_test[i][j],Y_test[i][j]]]))
+        ground_truth = ground_truth > 0
+
+        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_level_set.txt'
+        np.savetxt(filename, ground_truth)
+        plot_level_sets(ground_truth,x,z)
+
+if __name__ == '__main__':
+    compute_ground_truth_from_saved_data(load_from_file=False)
