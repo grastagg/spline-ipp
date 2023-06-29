@@ -222,10 +222,10 @@ def get_spaced_X_Y():
 def compute_ground_truth_from_saved_data(load_from_file=False):
     if not load_from_file:
         filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_X.txt'
-        x = np.loadtxt(filename)[0:1500,:]
+        x = np.loadtxt(filename)[0:1400,:]
         print(x.shape)
         filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_z.txt'
-        z = np.loadtxt(filename)[0:1500]
+        z = np.loadtxt(filename)[0:1400]
         print(z.shape)
         print("loaded data")
         [X_test, Y_test] = get_spaced_X_Y()
@@ -242,8 +242,6 @@ def compute_ground_truth_from_saved_data(load_from_file=False):
         ground_truth = np.zeros_like(X_test)
         for i in range(len(X_test)):
             for j in range(len(Y_test)):
-                print([X_test[i][j],Y_test[i][j]])
-                print("TEST",gpr.predict(np.array([[X_test[i][j],Y_test[i][j]]])))
                 ground_truth[i][j] = gpr.predict(np.array([[X_test[i][j],Y_test[i][j]]]))
         ground_truth = ground_truth > 0
 
