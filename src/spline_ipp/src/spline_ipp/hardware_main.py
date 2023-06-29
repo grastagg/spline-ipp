@@ -102,7 +102,7 @@ def main(p):
     
 
 
-    
+    ground_truth_run = False
 
 
     for i in range(p['num_iterations']):
@@ -122,6 +122,7 @@ def main(p):
             # print("MEASUREMENT TIME", (time.time() - time_since_last_measurement) - path_planning_time)
 
             # print("MEASUREMENT TIME", measurment_timer)
+        take_measurement = False
         while not take_measurement:
 
             measurment_timer_start = time.time()
@@ -144,6 +145,7 @@ def main(p):
                 #TODO maybe we can store that in the agents... they'll be getting constant feedback with position measurements and we can just
                 #     give them the spline's passed time too...
                 if p['path_planner'] == 'lawn_mower':
+                    # print("doing path planning")
                     theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
                 if replan_splines:
                     print("test position", p['y_0'])
@@ -168,7 +170,7 @@ def main(p):
 
 
             measurment_timer_start = time.time()
-            if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
+            if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0 and not ground_truth_run:
             # if p['plot_path_planner_live'] and time.time () - time_since_last_plot > p['time_step_plot']:
                 time_since_last_plot = time.time()
                 file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".png"
@@ -180,50 +182,60 @@ def main(p):
             agents = update_agents_path_planning(agents, r, z, theta, p)
             measurment_timer += time.time() - measurment_timer_start
 
+        if ground_truth_run:
+            ''' Save off measurements/calculations '''
+            all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
+        else:
 
-        take_measurement = False
-        dist_list.append(dist_traveled)
+            dist_list.append(dist_traveled)
 
-        ''' Update all agent positions and path planning info '''
-        agents = update_agents_path_planning(agents, r, z, theta, p)
-
-
-        ''' Save off measurements/calculations '''
-        all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
-
-
-        ''' ------------------------------ SPARSE ----------------------------------------------- '''
-        agents = decent_sparse_gpr_main(agents, sparse_models, p)
-
-        print("measurments 0:", len(sparse_models[0].X))
-        # print("measurments 1:", sparse_models[1].y)
-
-        ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
-        agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
-        agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
-        agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
-
-        # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
-        p['after_first_time_step'] = True
-        p['counter_'] += 1
+            ''' Update all agent positions and path planning info '''
+            agents = update_agents_path_planning(agents, r, z, theta, p)
 
 
-        level_set_estimators = update_level_sets(sparse_models,level_set_estimators)
+
+
+            ''' ------------------------------ SPARSE ----------------------------------------------- '''
+            agents = decent_sparse_gpr_main(agents, sparse_models, p)
+
+            print("measurments 0:", len(sparse_models[0].X))
+            # print("measurments 1:", sparse_models[1].y)
+
+            ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
+            agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
+            agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
+            agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
+
+            # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
+            p['after_first_time_step'] = True
+            p['counter_'] += 1
+
+
+            level_set_estimators = update_level_sets(sparse_models,level_set_estimators)
 
 
         ''' END OF FOR LOOP FOR TIME STEPS '''
+    if ground_truth_run:
+        all_r = np.array(all_r)
+        print(all_r)
+        all_z = np.array(all_z)
+        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/ground_truth_X.txt'
+        np.savetxt(fileName, all_r)
+        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/ground_truth_z.txt'
+        np.savetxt(fileName, all_z)
 
 
     #Save measurements, inducing points FIGURE THIS OUT!!!!
-    for agent,sparse in zip(agents,sparse_models):
-        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/measurements/'  'X.txt'
-        np.savetxt(fileName, sparse.X)
-        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/measurements/'  'z.txt'
-        np.savetxt(fileName, sparse.y)
-        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/inducing_points/'  'X.txt'
-        np.savetxt(fileName, sparse.inducing_points)
-        fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/inducing_points/'  'm.txt'
-        np.savetxt(fileName, sparse.all_m)
+    else:
+        for agent,sparse in zip(agents,sparse_models):
+            fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/measurements/'  'X.txt'
+            np.savetxt(fileName, sparse.X)
+            fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/measurements/'  'z.txt'
+            np.savetxt(fileName, sparse.y)
+            fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/inducing_points/'  'X.txt'
+            np.savetxt(fileName, sparse.inducing_points)
+            fileName = p['runs_dir'] + p['run_directory_name'] + '/hardware/agent_' + str(agent.id) + '/inducing_points/'  'm.txt'
+            np.savetxt(fileName, sparse.all_m)
         
     # print(dist_list)
     "Grant's MSE plotting"

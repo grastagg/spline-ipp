@@ -7,7 +7,7 @@ class timer():
     def __init__(self):
 
         self.measurement_publisher = rospy.Publisher('turtlebot_0/measurement_timer', String, queue_size=1)
-        self.measurement_period = 1
+        self.measurement_period = .1
 
 
 

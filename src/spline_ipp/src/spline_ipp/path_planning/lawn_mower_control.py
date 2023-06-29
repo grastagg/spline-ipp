@@ -10,7 +10,10 @@ class LawnMowerControl:
         self.agent_id = agent_id
         self.test_points = self.get_test_points(p['n_2'], p['n_2'])
 
-        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 1)  # num_agents, agent_id, step_size
+        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 10 )  # num_agents, agent_id, step_size
+
+        #Step of 1 will cover space in 5000 measurements with a measruement period of .1
+        self.waypoints = self.get_waypoints_ladder(self.p['num_part'], agent_id, 1 )  # num_agents, agent_id, step_size
         # # self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
         # self.waypoints = np.concatenate((self.waypoints.real.reshape(self.waypoints.shape[0],1),
         #                                  self.waypoints.imag.reshape(self.waypoints.shape[0],1)), axis=1)
@@ -96,12 +99,14 @@ class LawnMowerControl:
 
     def get_waypoints_ladder_horizontal(self, num_agents, agent_id, step_size):
         sub_section = self.get_sub_section(num_agents, agent_id)
+        # print("subsection", sub_section)
         temp_count = 0
         temp = 0
         while temp < sub_section.shape[1]:
             temp_count += 1
             temp += step_size
         num_waypoints =  2 * temp_count
+        # print("num_waypoints",num_waypoints)
         waypoints = np.zeros(num_waypoints,dtype=complex)
         r_list = [0, sub_section.shape[0]-1]
         # print(sub_section)
@@ -222,6 +227,7 @@ class LawnMowerControl:
         temp = 0
         for i in range(len(p1)):
             temp += (p1[i]-p2[i])**2
+        # print(math.sqrt(temp))
         return math.sqrt(temp)
 
     def check_reached_targ(self, current_pos):

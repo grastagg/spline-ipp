@@ -223,7 +223,7 @@ class WaypointController():
         unwrapped_des_angles = np.unwrap(self.past_desired_angles)
         velocityControl = .2
         # turnRateControl = .5 * (latest - current_position[2])
-        turnRateControl = .5 * (unwrapped_des_angles[-1] - unwrapped_angles[-1])
+        turnRateControl = 10 * (unwrapped_des_angles[-1] - unwrapped_angles[-1])
 
         return [turnRateControl, velocityControl]
 

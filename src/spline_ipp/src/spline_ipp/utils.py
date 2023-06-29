@@ -277,7 +277,7 @@ def get_params():
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument('--run_directory_name', type=str, help='', default='/test_runs')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
-    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=7000)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--sensor_error', type=float, help='??', default=0.0001)  # 1

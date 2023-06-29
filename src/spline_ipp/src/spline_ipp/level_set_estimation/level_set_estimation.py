@@ -1,5 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from sklearn.gaussian_process import GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import WhiteKernel, DotProduct, RBF
 
 
 # from utils import get_spaced_X_Y
@@ -14,8 +16,11 @@ class level_sets:
         self.beta = self.p['lse_beta']
         self.epsilon = self.p['lse_epsilon']
 
+
         if not self.p['is_hardware_test']:
             self.ground_truth = self.get_ground_truth_level_sets()
+        else:
+            self.ground_truth = self.compute_ground_truth_from_saved_data()
 
         # self.level_set = np.zeros
         self.level_set = 0.5 * np.ones((self.p['n_2'],self.p['n_2']))
@@ -27,6 +32,68 @@ class level_sets:
         self.percent_incorrect_history = []
         self.recall_history = []
 
+    def compute_ground_truth_from_saved_data(self,load_from_file=False):
+        if not load_from_file:
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_X.txt'
+            x = np.loadtxt(filename)
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_z.txt'
+            z = np.loadtxt(filename)
+            print("loaded data")
+            [X_test, Y_test] = get_spaced_X_Y(self.p)
+
+            # Create kernel and define GPR
+            kernel = RBF()
+            gpr = GaussianProcessRegressor(kernel=kernel)
+
+            # Fit GPR model
+            print(z)
+            gpr.fit(x, z)
+            print("gp fit")
+
+            ground_truth = np.zeros_like(X_test)
+            for i in range(len(X_test)):
+                for j in range(len(Y_test)):
+                    print("TEST",gpr.predict(np.array([[X_test[i][j],Y_test[i][j]]])))
+                    ground_truth[i][j] = gpr.predict(np.array([[X_test[i][j],Y_test[i][j]]]))
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_level_set.txt'
+            np.savetxt(filename, ground_truth)
+            self.plot_level_sets(ground_truth)
+        
+        else:
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_level_set.txt'
+            ground_truth = np.loadtxt(filename)
+            print(ground_truth)
+            self.plot_level_sets(ground_truth)
+
+        # # Create test data
+        # x_test = np.random.normal(loc=0, scale=1, size=(50, 1))
+        # y_test = np.sin(x_test)
+        
+        # # Predict mean
+        # y_hat, y_sigma = gpr.predict(x_test, return_std=True)
+
+        # # Initialize plot
+        # f, ax = plt.subplots(1, 1, figsize=(4, 3))
+
+        # # Squeeze data
+        # x = np.squeeze(x)
+        # y = np.squeeze(y)
+        # x_test = np.squeeze(x_test)
+        # y_test = np.squeeze(y_test)
+
+        # # Plot the training data
+        # ax.scatter(x, y)
+
+        # # Plot predictive means as blue line
+        # ax.plot(x_test, y_hat, 'b')
+
+        # # Shade between the lower and upper confidence bounds
+        # lower = x_test - y_sigma
+        # upper = x_test + y_sigma
+        # ax.fill_between(x_test, lower, upper, alpha=0.5)
+        # ax.set_ylim([-3, 3])
+        # plt.title("GPR Model Predictions")
+        # plt.show()
     def get_ground_truth_level_sets(self):
         return self.p['test_point_beta']>self.threshold
 
@@ -73,7 +140,7 @@ class level_sets:
         c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
         plt.colorbar(c)
         if file is None:
-            plt.show(block = False)
+            plt.show(block = True)
         else:
             plt.savefig(file)
     def get_recall(self):
