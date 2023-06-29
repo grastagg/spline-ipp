@@ -7,15 +7,25 @@ class timer():
     def __init__(self):
 
         self.measurement_publisher = rospy.Publisher('turtlebot_0/measurement_timer', String, queue_size=1)
-        self.measurement_period = .1
+        self.measurement_period = 1
 
 
 
         rospy.init_node('measurement_timer')
-        self.time_since_measurment = 0
-        self.previous_time = time.time_ns()
+        
+        rospy.Timer(rospy.Duration(1.0),self.publish_message)
+        
+        # self.time_since_measurment = 0
+        # self.previous_time = time.time_ns()
         self.measurement_num = 0
-        self.loop()
+
+        rospy.spin()
+        # self.loop()
+    
+    def publish_message(self,event=None):
+        self.measurement_publisher.publish("measurement: "+str(self.measurement_num))
+        self.time_since_measurment = 0
+        self.measurement_num += 1
 
 
 

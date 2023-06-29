@@ -239,9 +239,10 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=.5)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.2)
-    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.1)
+    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.15)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
+    parser.add_argument('--ground_truth_run', type=bool, help='used to measure ground truth data for hardware tests', default=False)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.9)
     parser.add_argument('--look_ahead_time', type=float, help='how far to plan path into future', default=20.0)
     parser.add_argument('--replan_time', type=float, help='how far to travel down planned path before replanning', default=5.0)
@@ -264,7 +265,7 @@ def get_params():
     parser.add_argument('--hardware_LSE_threshold', type=float, help='LSE threshold for hardware tests', default=20)
     
     #path planning 
-    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='lawn_mower')#spline_no_waypoints, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='spline_no_waypoints')#,lawn_mower spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument("--spline_ipp", help="whether or not to use a spline ipp path planner",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
@@ -277,7 +278,7 @@ def get_params():
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument('--run_directory_name', type=str, help='', default='/test_runs')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
-    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=7000)
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=20)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--sensor_error', type=float, help='??', default=0.0001)  # 1

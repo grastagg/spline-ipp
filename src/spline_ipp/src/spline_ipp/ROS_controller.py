@@ -49,7 +49,7 @@ class controller():
             self.old_splines = []
             self.spline_t0 = 0
             self.spline_tf = 20
-            self.spline_replan_time = 5 
+            self.spline_replan_time = 4.8
             self.changedSplineFlag = False
 
             # controller initializations
@@ -79,7 +79,7 @@ class controller():
                     break
                 else:
                     print("waiting for the first spline to come through: " + datetime.now().strftime("%H:%M:%S"))
-                    time.sleep(1)
+                    rospy.sleep(1)
             self.loop()
             input("finished?")
 
@@ -90,7 +90,7 @@ class controller():
         while True:
             if self.spline is None:
                 print("spline is none waiting for next spline: " + datetime.now().strftime("%H:%M:%S"))
-                time.sleep(1)
+                rospy.sleep(1)
                 continue
             # elif self.time_current_spline < self.spline_tf: # this loop is intented to run when the robot is in the middle of completing a given spline
             elif self.time_current_spline < self.spline_replan_time: # this loop is intented to run when the robot is in the middle of completing a given spline
@@ -98,7 +98,8 @@ class controller():
                     print("main loop saw a changed spline...")
                     # we didn't run out of time. Reset current spline time to 0
                     self.time_current_spline = 0
-                    self.time = time.time_ns()
+                    # self.time = time.time_ns()
+                    self.time = rospy.Time.now()
                     self.changedSplineFlag = False
 
                 if self.printing_flag == True:
@@ -108,8 +109,10 @@ class controller():
                 self.send_turtlebot_msg(input)
                 currentState = self.get_pose()
                 self.states.append(currentState)
-                self.time_current_spline += self.timestep / 1000000000
-                self.time_since_measurment += self.timestep / 1000000000
+                # self.time_current_spline += self.timestep / 1000000000
+                # self.time_since_measurment += self.timestep / 1000000000
+                self.time_current_spline += self.timestep 
+                self.time_since_measurment += self.timestep 
                 
                 if (self.time_current_spline - debug_previous_time) > 1:
                     print(self.time_current_spline)
@@ -219,8 +222,13 @@ class controller():
 
         # updated to keep track of timesteps. The timestep is associated with the lapse in time between calls to this function in order to track
         # the time the turtlebot has been allowed to move
-        self.timestep = time.time_ns() - self.time
-        self.time = time.time_ns()
+        # self.timestep = time.time_ns() - self.time
+        # self.time = time.time_ns()
+        self.timestep = (rospy.Time.now() - self.time).to_sec()
+        # print("overall time",self.time)
+        # print("timestep",self.timestep)
+        self.time = rospy.Time.now()
+        # print("time", t)
 
 
         turnRateReference, velocityReference = self.compute_velocity_and_turn_rate_references(t)
@@ -250,6 +258,7 @@ class controller():
 
         self.turnRateHistory.append(turnRateControl)
         self.velocityHistory.append(velocityControl)
+        # print("turn rate:", turnRateControl)
         # print("velocity:", velocityControl)
         return [turnRateControl, velocityControl]
 

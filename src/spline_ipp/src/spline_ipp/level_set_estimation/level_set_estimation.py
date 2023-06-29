@@ -17,10 +17,10 @@ class level_sets:
         self.epsilon = self.p['lse_epsilon']
 
 
-        if not self.p['is_hardware_test']:
-            self.ground_truth = self.get_ground_truth_level_sets()
-        else:
-            self.ground_truth = self.compute_ground_truth_from_saved_data()
+        # if not self.p['is_hardware_test']:
+        #     self.ground_truth = self.get_ground_truth_level_sets()
+        # else:
+        #     self.ground_truth = self.compute_ground_truth_from_saved_data()
 
         # self.level_set = np.zeros
         self.level_set = 0.5 * np.ones((self.p['n_2'],self.p['n_2']))

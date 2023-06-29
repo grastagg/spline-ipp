@@ -102,7 +102,6 @@ def main(p):
     
 
 
-    ground_truth_run = False
 
 
     for i in range(p['num_iterations']):
@@ -170,7 +169,7 @@ def main(p):
 
 
             measurment_timer_start = time.time()
-            if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0 and not ground_truth_run:
+            if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0 and not p['ground_truth_run']:
             # if p['plot_path_planner_live'] and time.time () - time_since_last_plot > p['time_step_plot']:
                 time_since_last_plot = time.time()
                 file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".png"
@@ -182,7 +181,7 @@ def main(p):
             agents = update_agents_path_planning(agents, r, z, theta, p)
             measurment_timer += time.time() - measurment_timer_start
 
-        if ground_truth_run:
+        if p['ground_truth_run']:
             ''' Save off measurements/calculations '''
             all_r, all_z, p['measurements'] = save_measurements(r, z, all_r, all_z)
         else:
@@ -215,7 +214,7 @@ def main(p):
 
 
         ''' END OF FOR LOOP FOR TIME STEPS '''
-    if ground_truth_run:
+    if p['ground_truth_run']:
         all_r = np.array(all_r)
         print(all_r)
         all_z = np.array(all_z)

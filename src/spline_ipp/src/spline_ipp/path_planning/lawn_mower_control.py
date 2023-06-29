@@ -13,8 +13,9 @@ class LawnMowerControl:
         # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 10 )  # num_agents, agent_id, step_size
 
         #Step of 1 will cover space in 5000 measurements with a measruement period of .1
-        self.waypoints = self.get_waypoints_ladder(self.p['num_part'], agent_id, 1 )  # num_agents, agent_id, step_size
-        # # self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
+        # self.waypoints = self.get_waypoints_ladder(self.p['num_part'], agent_id, 1 )  # num_agents, agent_id, step_size
+
+        self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
         # self.waypoints = np.concatenate((self.waypoints.real.reshape(self.waypoints.shape[0],1),
         #                                  self.waypoints.imag.reshape(self.waypoints.shape[0],1)), axis=1)
 
