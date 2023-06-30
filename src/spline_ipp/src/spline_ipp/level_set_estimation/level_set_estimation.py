@@ -1,11 +1,13 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.gaussian_process import GaussianProcessRegressor
-from sklearn.gaussian_process.kernels import WhiteKernel, DotProduct, RBF
-
+from sklearn.gaussian_process.kernels import WhiteKernel, DotProduct, RBF, Matern
+from pyoptsparse import Optimization, OPT, IPOPT
 
 # from utils import get_spaced_X_Y
 # from spline_ipp.utils import get_spaced_X_Y
+import gpflow
+import tensorflow as tf
 
 class level_sets:
     def __init__(self,P,agent_id):
@@ -204,50 +206,80 @@ class level_sets:
                     sum_correct += 1
         return sum_correct / self.p['n_2'] ** 2,sum_incorrect / self.p['n_2'] ** 2
 
-def plot_level_sets(level_sets,x,z):
-    [X, Y] = get_spaced_X_Y()
+def plot_level_sets(level_sets,x,z,test_size):
+    [X, Y] = get_spaced_X_Y(test_size)
     fig, ax = plt.subplots()
     ax.set_aspect('equal', adjustable='box')
-    plt_level_sets = np.array(level_sets).reshape((100,100))
-    c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
+    plt_level_sets = np.array(level_sets).reshape((test_size,test_size))
+    # c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
+    c = plt.pcolormesh(X, Y, plt_level_sets)
     plt.colorbar(c)
-    plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
-    # plt.scatter(x[:,0],x[:,1],c=(z>0),cmap='PiYG',s=1)
+    # plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
+    plt.scatter(x[:,0],x[:,1],c=z,s=1)
+    # plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
     plt.show(block = True)
-def get_spaced_X_Y():
+def get_spaced_X_Y(test_size):
     bound = 4 
-    alen_linspace = np.linspace(0, bound, 100)
+    alen_linspace = np.linspace(0, bound, test_size)
     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
     return X, Y
+
 def compute_ground_truth_from_saved_data(load_from_file=False):
     if not load_from_file:
+        measurements_to_keep = 2000
         filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_X.txt'
-        x = np.loadtxt(filename)[0:1400,:]
-        print(x.shape)
+        x = np.loadtxt(filename)[0:measurements_to_keep,:]
         filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_z.txt'
-        z = np.loadtxt(filename)[0:1400]
-        print(z.shape)
+        z = np.loadtxt(filename)[0:measurements_to_keep].reshape((measurements_to_keep,1))
         print("loaded data")
-        [X_test, Y_test] = get_spaced_X_Y()
+        test_size = 200
+        [X_test, Y_test] = get_spaced_X_Y(test_size)
 
-        # Create kernel and define GPR
-        kernel = RBF()
-        gpr = GaussianProcessRegressor(kernel=kernel)
+        model = gpflow.models.GPR(
+            (x, z),
+            kernel=gpflow.kernels.SquaredExponential(),
+        )
+        # opt = gpflow.optimizers.Scipy()
+        # opt.minimize(model.training_loss, model.trainable_variables)
 
-        # Fit GPR model
-        print(z)
-        gpr.fit(x, z)
-        print("gp fit")
+        opt = tf.keras.optimizers.Adam()
 
-        ground_truth = np.zeros_like(X_test)
-        for i in range(len(X_test)):
-            for j in range(len(Y_test)):
-                ground_truth[i][j] = gpr.predict(np.array([[X_test[i][j],Y_test[i][j]]]))
-        ground_truth = ground_truth > 0
+
+        @tf.function
+        def step() -> tf.Tensor:
+            opt.minimize(model.training_loss, model.trainable_variables)
+
+
+        maxiter = 2_000
+        for i in range(maxiter):
+            step()
+            if i % 100 == 0:
+                print(i, model.training_loss().numpy())
+
+
+
+
+
+        print("GP fit")
+        X_test = X_test.reshape((test_size*test_size,1))
+        Y_test = Y_test.reshape((test_size*test_size,1))
+        test_points = np.hstack((X_test,Y_test))
+        gp_output_mean,gp_output_cov = model.predict_y(test_points)
+        print("TEST",gp_output_mean[1][0])
+
+
+        ground_truth = np.zeros((test_size,test_size))
+        ind = 0
+        for i in range(test_size):
+            print(i)
+            for j in range(test_size):
+                ground_truth[i][j] = gp_output_mean[ind][0] 
+                ind += 1
+        # ground_truth = ground_truth > 0
 
         filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_level_set.txt'
         np.savetxt(filename, ground_truth)
-        plot_level_sets(ground_truth,x,z)
+        plot_level_sets(ground_truth,x,z,test_size)
 
 if __name__ == '__main__':
     compute_ground_truth_from_saved_data(load_from_file=False)
