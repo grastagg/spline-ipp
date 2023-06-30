@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # from utils import get_spaced_X_Y
-# from spline_ipp.utils import get_spaced_X_Y
+from spline_ipp.utils import get_spaced_X_Y
 import gpflow
 import tensorflow as tf
 
@@ -16,10 +16,10 @@ class level_sets:
         self.epsilon = self.p['lse_epsilon']
 
 
-        # if not self.p['is_hardware_test']:
-        #     self.ground_truth = self.get_ground_truth_level_sets()
-        # else:
-        #     self.ground_truth = self.compute_ground_truth_from_saved_data()
+        if not self.p['is_hardware_test']:
+            self.ground_truth = self.get_ground_truth_level_sets()
+        else:
+            self.ground_truth = self.get_ground_truth_from_saved_data()
 
         # self.level_set = np.zeros
         self.level_set = 0.5 * np.ones((self.p['n_2'],self.p['n_2']))
@@ -33,6 +33,13 @@ class level_sets:
 
     def get_ground_truth_level_sets(self):
         return self.p['test_point_beta']>self.threshold
+
+    def get_ground_truth_from_saved_data(self):
+        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_level_set.txt'
+        ground_truth = np.loadtxt(filename)
+        self.plot_level_sets(ground_truth)
+
+        return ground_truth
 
     def get_level_sets(self,sparse_model):
         mean = np.array(sparse_model.dec_means).reshape((self.p['n_2'],self.p['n_2']))
@@ -55,15 +62,14 @@ class level_sets:
 
         # self.get_f1_score()
         
-        if not self.p['is_hardware_test']:
-            per_correct,per_incorrect = self.get_percent_correctly_classified()
-            self.percent_correct_history.append(per_correct)
-            self.percent_incorrect_history.append(per_incorrect)
+        per_correct,per_incorrect = self.get_percent_correctly_classified()
+        self.percent_correct_history.append(per_correct)
+        self.percent_incorrect_history.append(per_incorrect)
 
-            f1_score = self.get_f1_score()
-            self.f1_score_history.append(f1_score)
-            recall = self.get_recall()
-            self.recall_history.append(recall)
+        f1_score = self.get_f1_score()
+        self.f1_score_history.append(f1_score)
+        recall = self.get_recall()
+        self.recall_history.append(recall)
 
 
 
@@ -76,6 +82,7 @@ class level_sets:
         plt_level_sets = np.array(level_sets).reshape((self.p['n_2'],self.p['n_2']))
         c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
         plt.colorbar(c)
+        print("TEST")
         if file is None:
             plt.show(block = True)
         else:
@@ -153,11 +160,11 @@ def plot_level_sets(level_sets,x,z,test_size):
     # plt.scatter(x[:,0],x[:,1],c=z,s=1)
     # plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
     plt.show(block = True)
-def get_spaced_X_Y(test_size):
-    bound = 4 
-    alen_linspace = np.linspace(0, bound, test_size)
-    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
-    return X, Y
+# def get_spaced_X_Y(test_size):
+#     bound = 4 
+#     alen_linspace = np.linspace(0, bound, test_size)
+#     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+#     return X, Y
 
 def compute_ground_truth_from_saved_data(load_from_file=False):
     if not load_from_file:
@@ -167,7 +174,7 @@ def compute_ground_truth_from_saved_data(load_from_file=False):
         filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_z.txt'
         z = np.loadtxt(filename)[0:measurements_to_keep].reshape((measurements_to_keep,1))
         print("loaded data")
-        test_size = 200
+        test_size = 55
         [X_test, Y_test] = get_spaced_X_Y(test_size)
 
         model = gpflow.models.GPR(

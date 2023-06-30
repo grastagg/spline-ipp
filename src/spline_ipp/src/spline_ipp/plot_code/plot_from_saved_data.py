@@ -332,9 +332,9 @@ def plot_from_file(file_list,labels, out_folder,plot_var = False, colormap = Non
         
 
 if __name__ == '__main__':
-    file_list = ['runs/monte_carlo/alpha_test_new_4_agents/0.9/spline/',
-                    'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
-                    'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
+    file_list = ['runs/test_runs/lawn_mower/']
+    # , 'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
+    #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
 
     compute_averages_from_files(file_list,num_samples = 50)
 
