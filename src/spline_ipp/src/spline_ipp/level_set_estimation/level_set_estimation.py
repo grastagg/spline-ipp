@@ -1,8 +1,5 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from sklearn.gaussian_process import GaussianProcessRegressor
-from sklearn.gaussian_process.kernels import WhiteKernel, DotProduct, RBF, Matern
-from pyoptsparse import Optimization, OPT, IPOPT
 
 # from utils import get_spaced_X_Y
 # from spline_ipp.utils import get_spaced_X_Y
