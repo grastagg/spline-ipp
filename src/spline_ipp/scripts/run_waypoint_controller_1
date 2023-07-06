@@ -1,4 +1,6 @@
 from spline_ipp.ROS_waypoint_controller import WaypointController 
+from spline_ipp.utils import get_params
 
 if __name__ == '__main__':
-    WaypointController(1)
+    p = get_params()
+    WaypointController(1,p)

@@ -100,6 +100,7 @@ def main(p):
     measurement_subscriber = rospy.Subscriber("turtlebot_0/measurement_timer", String, measurement_callback)
     spline_subscriber = rospy.Subscriber("turtlebot_0/spline_timer", String, replan_spline_callback)
     
+    print("!!!!!!!!!!!PATH PLANNER", p['path_planner'])
 
 
 
@@ -143,7 +144,7 @@ def main(p):
                 #TODO figure out how to get current spline time (whether that is a message from the controller or keeping a timer in the class)
                 #TODO maybe we can store that in the agents... they'll be getting constant feedback with position measurements and we can just
                 #     give them the spline's passed time too...
-                if p['path_planner'] == 'lawn_mower':
+                if p['path_planner'] == 'lawn_mower' or p['path_planner'] == 'greedy':
                     # print("doing path planning")
                     theta_in, velocity_in, agents = perform_path_planning(agents, path_planner, sparse_models, theta_in, p) 
                 if replan_splines:
@@ -189,28 +190,36 @@ def main(p):
             dist_list.append(dist_traveled)
 
             ''' Update all agent positions and path planning info '''
+            tmp_time = time.time()
             agents = update_agents_path_planning(agents, r, z, theta, p)
+            print("update_agents_path_planning time:", time.time() - tmp_time)
 
 
 
 
             ''' ------------------------------ SPARSE ----------------------------------------------- '''
+            tmp_time = time.time()
             agents = decent_sparse_gpr_main(agents, sparse_models, p)
+            print("decent_sparse_gpr_main time:", time.time() - tmp_time)
 
-            print("measurments 0:", len(sparse_models[0].X))
+            # print("measurments 0:", len(sparse_models[0].X))
             # print("measurments 1:", sparse_models[1].y)
 
             ''' ---- Send Inducing Point Distribution and Dec Predictions for SPARSE ONLY ---- '''
+            tmp_time = time.time()
             agents, sparse_models = logic_send_information_between_agents(agents, sparse_models, p)
             agents, sparse_models = decentralized_predictions(agents, sparse_models, p)
             agents, sparse_models = SGPR_re_clustering_check(agents, sparse_models, p)
+            print("message passing time:", time.time() - tmp_time)
 
             # print("Elapse Time for ALL Estimations: %s" % str(time.time() - start))
             p['after_first_time_step'] = True
             p['counter_'] += 1
 
 
+            tmp_time = time.time()
             level_set_estimators = update_level_sets(sparse_models,level_set_estimators)
+            print("update_level_sets time:", time.time() - tmp_time)
 
 
         ''' END OF FOR LOOP FOR TIME STEPS '''
@@ -245,6 +254,7 @@ def main(p):
         if p['lawn_mower']:
             filename = p['runs_dir'] + p['run_directory_name'] + '/lawn_mower/f1/' + str(p['random_seed'])
             outfile = open(filename, 'wb')
+            print("level_set_estimators[0].f1_score_history",len(level_set_estimators[0].f1_score_history))
             pickle.dump(level_set_estimators[0].f1_score_history, outfile)
             outfile.close()
             filename = p['runs_dir'] +  p['run_directory_name'] + '/lawn_mower/percent_correct/' + str(p['random_seed'])

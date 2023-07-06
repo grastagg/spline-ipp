@@ -1,4 +1,6 @@
 from spline_ipp.ROS_measurement_timer import timer 
+from spline_ipp.utils import get_params
 
 if __name__ == '__main__':
-    timer()
+    p = get_params()
+    timer(p)

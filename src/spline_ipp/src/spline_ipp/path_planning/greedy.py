@@ -19,6 +19,11 @@ class greedy:
         self.alpha = p['alpha']
 
         self.waypoint = None
+        if self.p['is_hardware_test']:
+            import rospy
+            from spline_ipp.msg import WAY
+            self.waypoint_publisher = rospy.Publisher("waypoint_robot_" + str(self.agent_id ), WAY, queue_size=1)
+            self.waypoint_msg = WAY()
 
 
     def get_distance_coords(self, p1, p2):
@@ -31,23 +36,25 @@ class greedy:
         return math.sqrt(temp)
 
     def check_reached_targ(self, current_pos,sparse_model,p, other_waypoints):
-        #print("current position",current_pos)
-        #print(self.waypoints[self.current_waypoint])
+        # print(self.waypoint)
         if self.waypoint is None:
             self.waypoint = self.get_waypoint(sparse_model,p, other_waypoints)
 
-        elif self.get_distance(self.waypoint, current_pos) < 4:
+        elif self.get_distance(self.waypoint, current_pos) < .2:
             # print("reached waypoint")
             self.waypoint = self.get_waypoint(sparse_model,p, other_waypoints)
     
     def get_waypoint(self, sparse_model,p,other_waypoints):
-        radius = 20
+        radius = 2
         X = p['want']
         len_x = len(X) 
         mask = np.ones(len(X), dtype=bool)
+        buffer = .2
         # print(other_waypoints)
         for i in range(len(X)):
-            # print(X[i])
+            # print(X[i])l
+            if X[i][0] > p['boundary'] - buffer or X[i][0] < buffer or X[i][1] > p['boundary'] - buffer or X[i][1] < buffer:
+                mask[i] = False
             for j in range(len(other_waypoints)):
                 if other_waypoints[j] is not None:
                     if self.get_distance(X[i],other_waypoints[j]) < radius:
@@ -71,6 +78,13 @@ class greedy:
         y_opt = X[index,1]
         
         # print(x_opt,y_opt)
+
+        if self.p['is_hardware_test']:
+            self.waypoint_msg.waypoint_x = x_opt
+            self.waypoint_msg.waypoint_y = y_opt
+            print("Publishing waypoint",self.waypoint_msg)
+            self.waypoint_publisher.publish(self.waypoint_msg)
+        
         return [x_opt,y_opt]
 
     def get_ambiguity(self, mean, var, beta, threshold = 0):

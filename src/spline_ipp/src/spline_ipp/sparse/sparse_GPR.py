@@ -164,17 +164,17 @@ class sparse_gpr:
         '''
         ''' ---- Build K_ss ---- '''
         # kss_time = time.time()
-        if X_test is None and self.K_ss is None:
-            X_test = self.p['want']
-            K_ss = self.create_diff_list_and_K(X_test, X_test)
-            self.K_ss = K_ss
-        elif X_test is None:
-            ''' when X_test is None but Kss isn't '''
-            X_test = self.p['want']
-            K_ss = self.K_ss
-        else:
-            ''' When they want K_ss according to the input '''
-            K_ss = self.create_diff_list_and_K(X_test, X_test)
+        # if X_test is None and self.K_ss is None:
+        #     X_test = self.p['want']
+        #     K_ss = self.create_diff_list_and_K(X_test, X_test)
+        #     self.K_ss = K_ss
+        # elif X_test is None:
+        #     ''' when X_test is None but Kss isn't '''
+        #     X_test = self.p['want']
+        #     K_ss = self.K_ss
+        # else:
+        #     ''' When they want K_ss according to the input '''
+        #     K_ss = self.create_diff_list_and_K(X_test, X_test)
         ##print(f"Kss time: {time.time() - kss_time} seconds")
 
         # ---- Combine x and y ----
@@ -199,11 +199,11 @@ class sparse_gpr:
         else:
             self.re_cluster_list.append(np.max(K_uf[:, -1]))  # gets max of last column
 
-        inv_K_uu = np.linalg.inv( K_uu )
+        # inv_K_uu = np.linalg.inv( K_uu )
 
         ''' ---- Build K_su ---- '''
-        K_us = self.create_diff_list_and_K(X_test, X_u_comb, jitter=False)
-        K_su = K_us.T  # m x s
+        # K_us = self.create_diff_list_and_K(X_test, X_u_comb, jitter=False)
+        # K_su = K_us.T  # m x s
 
         Sigma = np.linalg.inv( K_uu + ((K_uf @ K_fu) / self.sensor_error) )
         self.Lambda = K_uu @ Sigma @ K_uu
@@ -212,15 +212,15 @@ class sparse_gpr:
         self.estimates, self.all_m = [], []
         for col_idx in range(self.y.shape[1]):
             m_i = (K_uu @ Sigma @ K_uf @ self.y[:, col_idx]) / self.sensor_error
-            mean_i = K_su @ inv_K_uu @ m_i
+            # mean_i = K_su @ inv_K_uu @ m_i
             self.all_m.append(m_i.flatten())
-            self.estimates.append(mean_i.flatten())
+            # self.estimates.append(mean_i.flatten())
         # print("test",self.y)
         # print("allm",self.all_m)
         self.all_m = [m_col.reshape(-1, 1) for m_col in self.all_m]
         self.all_m = np.concatenate(self.all_m, axis=1)
 
-        self.cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
+        # self.cov = K_ss - K_su @ inv_K_uu @ K_us + K_su @ inv_K_uu @ self.Lambda @ inv_K_uu @ K_us
 
         return self.estimates, self.cov
 

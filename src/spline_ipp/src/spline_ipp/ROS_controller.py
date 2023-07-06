@@ -16,7 +16,8 @@ https://reader.elsevier.com/reader/sd/pii/S2405896315013890?token=9B03AF1B0F56C7
 The gains can be tuned to enforce min/max velocity and turn rate constraints
 '''
 class controller():
-    def __init__(self, drone_index):
+    def __init__(self, drone_index, p):
+        print(p)
 
         self.printing_flag = True
 
@@ -48,8 +49,8 @@ class controller():
             self.spline = None
             self.old_splines = []
             self.spline_t0 = 0
-            self.spline_tf = 20
-            self.spline_replan_time = 4.8
+            self.spline_tf = p['look_ahead_time']
+            self.spline_replan_time = p['replan_time']
             self.changedSplineFlag = False
 
             # controller initializations
@@ -70,7 +71,7 @@ class controller():
             self.timestep = 0
             self.time_current_spline = 0
             self.time_since_measurment = 0
-            self.measurement_period = 1
+            self.measurement_period = p['time_step_measurement']
             self.measurement_num = 0
 
             # wait for the first spline to be sent before entering the continuous controller mode

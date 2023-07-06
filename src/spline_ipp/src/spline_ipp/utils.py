@@ -63,6 +63,13 @@ def make_hardware_directory(dir):
 
     
 def adjust_params(p):
+    if p['ground_truth_run']:
+        p['path_planner'] = 'lawn_mower'
+        p['time_step_measurement'] = 0.3
+        p['num_part'] = 1
+        p['max_turn_rate'] = 3
+        p['num_iterations'] = 2000
+
     if p['is_hardware_test']:
         from spline_ipp.gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
     else:
@@ -203,7 +210,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=1) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
@@ -239,8 +246,8 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=.5)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.1)
-    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.15)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=.2)
+    parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=.25)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=True)
     parser.add_argument('--ground_truth_run', type=bool, help='used to measure ground truth data for hardware tests', default=True)
     parser.add_argument('--alpha', type=float, help='how much to favor uncertainty or mean value', default=0.9)
@@ -262,10 +269,10 @@ def get_params():
     parser.add_argument('--num_control_points', type=int, help='number of control points for the spline', default=12)
     parser.add_argument('--num_samples_spline', type=int, help='number of discrete samples for integral and other calculations', default=40)
 
-    parser.add_argument('--hardware_LSE_threshold', type=float, help='LSE threshold for hardware tests', default=20)
+    parser.add_argument('--hardware_LSE_threshold', type=float, help='LSE threshold for hardware tests', default=3)
     
     #path planning 
-    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='lawn_mower')#,spline_no_waypoints spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--path_planner', type=str, help='which path planner to use', default='lawn_mower')#,spline_no_waypointsgreedy spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument("--spline_ipp", help="whether or not to use a spline ipp path planner",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
@@ -277,7 +284,7 @@ def get_params():
     parser.add_argument("--save_LSE_hist", help="whether or not to save the percent correct data",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument('--run_directory_name', type=str, help='', default='/test_runs')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
+    parser.add_argument('--run_directory_name', type=str, help='', default='/ground_truth_run_0')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
     parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01

@@ -13,9 +13,11 @@ class LawnMowerControl:
         # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 10 )  # num_agents, agent_id, step_size
 
         #Step of 1 will cover space in 5000 measurements with a measruement period of .1
-        # self.waypoints = self.get_waypoints_ladder(self.p['num_part'], agent_id, 1 )  # num_agents, agent_id, step_size
+        if self.p['ground_truth_run']:
+            self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
+        else:
+            self.waypoints = self.get_waypoints_ladder(self.p['num_part'], agent_id, 6)  # num_agents, agent_id, step_size
 
-        self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
         # self.waypoints = np.concatenate((self.waypoints.real.reshape(self.waypoints.shape[0],1),
         #                                  self.waypoints.imag.reshape(self.waypoints.shape[0],1)), axis=1)
 
@@ -234,7 +236,7 @@ class LawnMowerControl:
     def check_reached_targ(self, current_pos):
         #print("current position",current_pos)
         # print(self.waypoints[self.current_waypoint])
-        if self.get_distance(self.waypoints[self.current_waypoint], current_pos) < .2:
+        if self.get_distance(self.waypoints[self.current_waypoint], current_pos) < .5:
             self.current_waypoint += 1
             if self.current_waypoint >= self.waypoints.shape[0]:
                 self.current_waypoint = 0
@@ -265,7 +267,10 @@ class LawnMowerControl:
         # print(self.waypoints)
         # print("path",self.waypoints[self.current_waypoint])
         # print("Publishing waypoint",self.waypoint_msg)
-        self.waypoint_publisher.publish(self.waypoint_msg)
+        if self.first:
+            print("publishing waypoint")
+            self.waypoint_publisher.publish(self.waypoint_msg)
+            self.first = False
         self.check_reached_targ(current_position)
 
         # # theta_desired = self.calculate_desired_heading(current_position)

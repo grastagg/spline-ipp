@@ -4,7 +4,7 @@ from datetime import datetime
 from std_msgs.msg import String
 
 class timer():
-    def __init__(self):
+    def __init__(self,p):
 
         self.measurement_publisher = rospy.Publisher('turtlebot_0/measurement_timer', String, queue_size=1)
         self.measurement_period = 1
@@ -13,7 +13,12 @@ class timer():
 
         rospy.init_node('measurement_timer')
         
-        rospy.Timer(rospy.Duration(3.0/10.0),self.publish_message)
+        # rospy.Timer(rospy.Duration(3.0/10.0),self.publish_message)
+        measurement_period = p['time_step_measurement']
+        if p['ground_truth_run']:
+            measurement_period = 3.0/10.0
+            
+        rospy.Timer(rospy.Duration(measurement_period),self.publish_message)
         
         # self.time_since_measurment = 0
         # self.previous_time = time.time_ns()

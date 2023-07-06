@@ -1,4 +1,6 @@
 from spline_ipp.ROS_controller import controller
+from spline_ipp.utils import get_params
 
 if __name__ == '__main__':
-    controller(1)
+    p = get_params()
+    controller(1,p)

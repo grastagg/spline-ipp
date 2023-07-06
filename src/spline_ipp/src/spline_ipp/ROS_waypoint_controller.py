@@ -9,7 +9,7 @@ from spline_ipp.msg import WAY
 import matplotlib.pyplot as plt
 
 class WaypointController():
-    def __init__(self, robot_index, go_to_start = False, use_lawn_mower_waypoints = False):
+    def __init__(self, robot_index,p, go_to_start = False, use_lawn_mower_waypoints = False):
         self.turtlebot_msg = Twist()
 
         self.turtlebot_publisher = rospy.Publisher('turtlebot_' + str(robot_index)+ '/mobile_base/commands/velocity', Twist, queue_size=1)
@@ -54,12 +54,20 @@ class WaypointController():
 
         # controller initializations
         self.MAX_SAFE_LIN_VELOCITY = 0.4
-        self.MAX_SAFE_ANG_VELOCITY = 2
+        self.MAX_SAFE_ANG_VELOCITY = p['max_turn_rate']
         self.MIN_SAFE_LIN_VELOCITY = 0
+        if p['ground_truth_run']:
+            self.speed = 0.4 
+            self.MAX_SAFE_ANG_VELOCITY = 5
+        else:
+            self.speed = p['min_velocity']
 
         self.waypoint = None
+        self.iter = 0
+        rospy.Timer(rospy.Duration(0.001),self.loop)
+        rospy.spin()
 
-        self.loop()
+        # self.loop()
     
     # def get_lawn_mower_waypoints(sefl, num_waypoints, low_x_bound, up_x_bound, low_y_bound, up_y_bound):
     #     x_step = (up_x_bound - low_x_bound)/ (num_waypoints/2)
@@ -93,19 +101,19 @@ class WaypointController():
         # return waypoints
             
 
-    def loop(self):
+    def loop(self,event=None):
         currentState = self.get_pose()
         debug_previous_time = 0
-        while True:
-            if self.waypoint is None:
-                print("waypoint is none waiting for next waypoint: " + datetime.now().strftime("%H:%M:%S"))
-                rospy.sleep(1)
-                continue
-            else:
-                print("Proceeding to point", self.waypoint)
-                control_input = self.get_control(currentState,self.waypoint)
-                self.send_turtlebot_msg(control_input)
-                currentState = self.get_pose()
+        if self.waypoint is None:
+            print("waypoint is none waiting for next waypoint: " + datetime.now().strftime("%H:%M:%S"))
+        else:
+            # print("Test iter", self.iter)
+            self.iter+=1
+            # print("Proceeding to point", self.waypoint)
+            control_input = self.get_control(currentState,self.waypoint)
+            # print(control_input)
+            self.send_turtlebot_msg(control_input)
+            currentState = self.get_pose()
             # else:
             #     # set the spline to None so we just loop, and reset any necesary variables
             #     print("We got here because we ran out of waypointd..." + datetime.now().strftime("%H:%M:%S"))
@@ -204,7 +212,7 @@ class WaypointController():
             self.waypoint = None
 
     def calculate_desired_heading(self, current_pos, waypoint):
-        print("Desired heading",math.atan2((waypoint[1] - current_pos[1]), (waypoint[0] - current_pos[0])))
+        # print("Desired heading",math.atan2((waypoint[1] - current_pos[1]), (waypoint[0] - current_pos[0])))
         return math.atan2((waypoint[1] - current_pos[1]), (waypoint[0] - current_pos[0]))
 
     def get_control(self, current_position, waypoint):
@@ -221,7 +229,8 @@ class WaypointController():
         self.past_angles.append(current_position[2])
         unwrapped_angles = np.unwrap(self.past_angles)
         unwrapped_des_angles = np.unwrap(self.past_desired_angles)
-        velocityControl = .4
+        velocityControl = self.speed
+        # velocityControl = .4
         # turnRateControl = .5 * (latest - current_position[2])
         turnRateControl = 10 * (unwrapped_des_angles[-1] - unwrapped_angles[-1])
 
@@ -239,5 +248,6 @@ class WaypointController():
         waypoint = []
         waypoint.append(data.waypoint_x)
         waypoint.append(data.waypoint_y)
+        print("test waypoint",waypoint)
         self.waypoint = waypoint
 

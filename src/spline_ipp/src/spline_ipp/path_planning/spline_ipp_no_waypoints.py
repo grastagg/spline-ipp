@@ -1064,7 +1064,7 @@ class Spline_Ipp_no_waypoints:
         tf = self.p['look_ahead_time']
         num_cont_points = self.p['num_control_points'] 
 
-        t = np.linspace(0,20,100)
+        t = np.linspace(0,tf,100)
         x_initial = [0,0,0]
 
 
@@ -1101,7 +1101,7 @@ class Spline_Ipp_no_waypoints:
         tf = self.p['look_ahead_time']
         num_cont_points = self.p['num_control_points'] 
 
-        t = np.linspace(0,20,100)
+        t = np.linspace(0,tf,100)
         x_initial = [0,0,0]
 
 
