@@ -294,10 +294,10 @@ def plot_from_file(file_list,labels, out_folder,plot_var = False, colormap = Non
             ax3.fill_between(dist,pc + sigma * pc_var, pc- sigma * pc_var,color = var_colors[i],alpha = 0.5)
             ax4.fill_between(iter,pc + sigma * pc_var, pc- sigma * pc_var,color = var_colors[i],alpha = 0.5)
         else:
-            ax1.plot(dist,f1,label = labels[i],color = colormap[i])
-            ax2.plot(iter,f1,label = labels[i],color = colormap[i])
-            ax3.plot(dist,pc,label = labels[i],color = colormap[i])
-            ax4.plot(iter,pc,label = labels[i],color = colormap[i])
+            ax1.plot(dist,f1,label = labels[i],color = colors[i])
+            ax2.plot(iter,f1,label = labels[i],color = colors[i])
+            ax3.plot(dist,pc,label = labels[i],color = colors[i])
+            ax4.plot(iter,pc,label = labels[i],color = colors[i])
 
     
     ax1.legend()
@@ -329,13 +329,52 @@ def plot_from_file(file_list,labels, out_folder,plot_var = False, colormap = Non
     plt_pc_v_dist.savefig(out_folder + '/pc_v_dist.pdf')
     plt_pc_v_iter.savefig(out_folder + '/pc_v_iter.pdf')
     
-        
+
+def plot_hardware_constraints(dir):
+    pos_con = [0,4]     
+    v_con = [.2,.25]     
+    u_con = [-.5,.5]     
+
+    con_bounds_list = [pos_con,v_con,u_con]
+    
+
+    num_agents = 2
+    con_list = ['pos', 'v','u']
+
+    for ind,con in enumerate(con_list):
+        plt.figure()
+        plt.title(con)
+        for i in range(num_agents):
+            con_x = np.array([])
+            if con == 'pos':
+                con_y = np.array([])
+            con_dir = dir + 'agent_' + str(i) + '/constraints/' + con + '/'
+            t = 0
+            for filename in os.listdir(con_dir):
+                data = np.loadtxt(con_dir + filename)
+                if con == 'pos':
+                    con_x = np.append(con_x,data[:,0])
+                    con_y = np.append(con_y,data[:,1])
+                else:
+                    con_x = np.append(con_x,data)
+                t += 5
+            
+            time_plot = np.linspace(0,t,len(con_x))
+            plt.plot(time_plot,con_x, label = 'agent '+ str(i))
+            plt.plot(time_plot, con_bounds_list[ind][0] * np.ones(len(time_plot)), c = 'r')
+            plt.plot(time_plot, con_bounds_list[ind][1] * np.ones(len(time_plot)), c = 'r')
+            plt.legend()
+        plt.show()
 
 if __name__ == '__main__':
-    file_list = ['runs/test_runs/lawn_mower/']
+    # file_list = ['runs/new_test_runs/lawn_mower/']
+    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/dry_run_spline_test_2/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/dry_run_greedy/greedy/']
     # , 'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
     #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
 
-    compute_averages_from_files(file_list,num_samples = 50)
+    compute_averages_from_files(file_list,num_samples = 100)
 
-    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='runs/LSE_plots/new_path_images_for_paper_4_agents/',plot_var= True)
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/new_test_run/plots',plot_var= False)
+
+    dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/dry_run_spline_test_2/hardware/'
+    plot_hardware_constraints(dir)
