@@ -6,9 +6,11 @@ import numpy as np
 import pickle
 
 import matplotlib.pyplot as plt
+import matplotlib
+matplotlib.rcParams.update({'font.size': 22})
 
 import os
-
+# plt.rcParams['text.usetex'] = True
 # from ..main import main
 
 
@@ -333,17 +335,20 @@ def plot_from_file(file_list,labels, out_folder,plot_var = False, colormap = Non
 def plot_hardware_constraints(dir):
     pos_con = [0,4]     
     v_con = [.2,.25]     
-    u_con = [-.5,.5]     
+    u_con = [-1.,1.]     
 
-    con_bounds_list = [pos_con,v_con,u_con]
+    # con_bounds_list = [pos_con,v_con,u_con]
+    con_bounds_list = [v_con,u_con]
     
 
     num_agents = 2
-    con_list = ['pos', 'v','u']
+    # con_list = ['pos', 'v','u']
+    con_list = ['Velocity','Turn Rate']
+    # y_labels = [,'t']
 
+    fig, axs = plt.subplots(2)
     for ind,con in enumerate(con_list):
-        plt.figure()
-        plt.title(con)
+        axs[ind].set_title(con)
         for i in range(num_agents):
             con_x = np.array([])
             if con == 'pos':
@@ -359,22 +364,29 @@ def plot_hardware_constraints(dir):
                     con_x = np.append(con_x,data)
                 t += 5
             
-            time_plot = np.linspace(0,t,len(con_x))
-            plt.plot(time_plot,con_x, label = 'agent '+ str(i))
-            plt.plot(time_plot, con_bounds_list[ind][0] * np.ones(len(time_plot)), c = 'r')
-            plt.plot(time_plot, con_bounds_list[ind][1] * np.ones(len(time_plot)), c = 'r')
-            plt.legend()
-        plt.show()
+            time_plot = np.linspace(0,100,len(con_x))
+            axs[ind].plot(time_plot,con_x, label = 'agent '+ str(i))
+            axs[ind].plot(time_plot, con_bounds_list[ind][0] * np.ones(len(time_plot)), c = 'r')
+            axs[ind].plot(time_plot, con_bounds_list[ind][1] * np.ones(len(time_plot)), c = 'r')
+            if ind == 1:
+                axs[ind].set(xlabel='Seconds')
+                axs[ind].legend()
+                axs[ind].set(ylabel=r"$rad/sec$")
+            else:
+                axs[ind].set(ylabel=r"$m/sec$")
+    plt.show()
 
 if __name__ == '__main__':
     # file_list = ['runs/new_test_runs/lawn_mower/']
-    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/dry_run_spline_test_2/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/dry_run_greedy/greedy/']
-    # , 'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
-    #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
+    # file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/spline/',
+    #              '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/greedy/greedy/',
+    #              '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/lawn_mower/lawn_mower/']
+    # # , 'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
+    # #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
 
-    compute_averages_from_files(file_list,num_samples = 100)
+    # compute_averages_from_files(file_list,num_samples = 100)
 
-    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/new_test_run/plots',plot_var= False)
+    # plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/new_test_run/plots',plot_var= False)
 
-    dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/dry_run_spline_test_2/hardware/'
+    dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/'
     plot_hardware_constraints(dir)

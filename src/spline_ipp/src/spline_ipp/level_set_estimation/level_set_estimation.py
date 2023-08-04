@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # from utils import get_spaced_X_Y
-from spline_ipp.utils import get_spaced_X_Y
+# from spline_ipp.utils import get_spaced_X_Y
 import gpflow
 import tensorflow as tf
 
@@ -153,28 +153,51 @@ def plot_level_sets(level_sets,x,z,test_size):
     fig, ax = plt.subplots()
     ax.set_aspect('equal', adjustable='box')
     plt_level_sets = np.array(level_sets).reshape((test_size,test_size))
-    c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'PiYG')
-    # c = plt.pcolormesh(X, Y, plt_level_sets)
+    # c = plt.pcolormesh(X, Y, plt_level_sets,vmin = 0, vmax= 1, cmap= 'bwr')
+    c = plt.pcolormesh(X, Y, plt_level_sets)
     plt.colorbar(c)
-    plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
+    # plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
     # plt.scatter(x[:,0],x[:,1],c=z,s=1)
+    plt.scatter(x[:,0],x[:,1],s=1)
     # plt.scatter(x[:,0],x[:,1],c=(z>0),s=1)
     plt.show(block = True)
-# def get_spaced_X_Y(test_size):
-#     bound = 4 
-#     alen_linspace = np.linspace(0, bound, test_size)
-#     [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
-#     return X, Y
+def get_spaced_X_Y(test_size):
+    bound = 4 
+    alen_linspace = np.linspace(0, bound, test_size)
+    [X, Y] = np.meshgrid(alen_linspace, alen_linspace)
+    return X, Y
 
 def compute_ground_truth_from_saved_data(load_from_file=False):
     if not load_from_file:
-        measurements_to_keep = 2000
-        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_X.txt'
-        x = np.loadtxt(filename)[0:measurements_to_keep,:]
-        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_z.txt'
-        z = np.loadtxt(filename)[0:measurements_to_keep].reshape((measurements_to_keep,1))
-        print("loaded data")
-        test_size = 55
+        
+        use_multi_agent_data =True 
+        if use_multi_agent_data:
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/agent_0/measurements/X.txt'
+            x1 = np.loadtxt(filename)
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/agent_1/measurements/X.txt'
+            x2 = np.loadtxt(filename)
+            x = np.concatenate((x1,x2))
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/agent_0/measurements/z.txt'
+            z1 = np.loadtxt(filename)
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/agent_1/measurements/z.txt'
+            z2 = np.loadtxt(filename)
+            z = np.concatenate((z1,z2)).reshape((200,1))
+            print("loaded data")
+        else:
+            measurements_to_keep = 2400
+            # measurements_to_keep =100
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/ground_truth/hardware/ground_truth_X.txt'
+            # filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/agent_0/measurements/X.txt'
+            x = np.loadtxt(filename)[0:measurements_to_keep,:]
+            filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/ground_truth/hardware/ground_truth_z.txt'
+            # filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/agent_0/measurements/z.txt'
+            z = np.loadtxt(filename)[0:measurements_to_keep].reshape((measurements_to_keep,1))
+            print("loaded data")
+
+        test_size = 100
+            
+        
+
         [X_test, Y_test] = get_spaced_X_Y(test_size)
 
         model = gpflow.models.GPR(
@@ -184,6 +207,7 @@ def compute_ground_truth_from_saved_data(load_from_file=False):
 
         opt = gpflow.optimizers.Scipy()
         opt.minimize(model.training_loss, model.trainable_variables)
+        print(model.kernel.lengthscales)
 
 
 
@@ -192,7 +216,6 @@ def compute_ground_truth_from_saved_data(load_from_file=False):
         Y_test = Y_test.reshape((test_size*test_size,1))
         test_points = np.hstack((X_test,Y_test))
         gp_output_mean,gp_output_cov = model.predict_y(test_points)
-        print("TEST",gp_output_mean[1][0])
 
 
         ground_truth = np.zeros((test_size,test_size))
@@ -202,11 +225,19 @@ def compute_ground_truth_from_saved_data(load_from_file=False):
             for j in range(test_size):
                 ground_truth[i][j] = gp_output_mean[ind][0] 
                 ind += 1
-        ground_truth = ground_truth > 0
+        # ground_truth = ground_truth > 0
 
-        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_runs/hardware/ground_truth_level_set.txt'
-        np.savetxt(filename, ground_truth)
-        plot_level_sets(ground_truth,x,z,test_size)
+        # filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/ground_truth_run_1/hardware/ground_truth_level_set.txt'
+        # filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/ground_truth/hardware/ground_truth_level_set.txt'
+        # filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/test_gt.txt'
+        # np.savetxt(filename, ground_truth)
+        filename = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/test_gt.txt'
+        gt = np.loadtxt(filename)
+
+        ground_truth_rmse = np.sqrt(np.square(gt - ground_truth))
+        
+        plot_level_sets(ground_truth_rmse,x,z,test_size)
+        # plot_level_sets(ground_truth,x,z,test_size)
 
 if __name__ == '__main__':
     compute_ground_truth_from_saved_data(load_from_file=False)
