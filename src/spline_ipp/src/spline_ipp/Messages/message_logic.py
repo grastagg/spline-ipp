@@ -1,17 +1,17 @@
 import time
 import random
 import numpy as np
-# from Messages.Ping import Ping
-# from Messages.Query import Query
-# from Messages.Message import Message_Package
-# from sparse.dec_sgpr_main import compare_models
-# from sparse.dec_sgpr_main import check_if_agents_in_neighborhood
+from Messages.Ping import Ping
+from Messages.Query import Query
+from Messages.Message import Message_Package
+from sparse.dec_sgpr_main import compare_models
+from sparse.dec_sgpr_main import check_if_agents_in_neighborhood
 
-from spline_ipp.Messages.Ping import Ping
-from spline_ipp.Messages.Query import Query
-from spline_ipp.Messages.Message import Message_Package
-from spline_ipp.sparse.dec_sgpr_main import compare_models
-from spline_ipp.sparse.dec_sgpr_main import check_if_agents_in_neighborhood
+# from spline_ipp.Messages.Ping import Ping
+# from spline_ipp.Messages.Query import Query
+# from spline_ipp.Messages.Message import Message_Package
+# from spline_ipp.sparse.dec_sgpr_main import compare_models
+# from spline_ipp.sparse.dec_sgpr_main import check_if_agents_in_neighborhood
 
 # def get_known_models(agent):
 #     ''' Create known models dictionary for query feature '''

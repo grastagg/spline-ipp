@@ -133,10 +133,11 @@ def main(p):
                     agent.past_path.append(r[2*g:2*g+2])
 
 
-            # if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
-            if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
-                file = p['plot_path_planner_dir'] + str(p['random_seed']) + ".eps"
+            if time_steps_since_last_plot > num_steps_between_plots and p['plot_path_planner_live']:
+            # if i == p['num_iterations'] - 1 and p['plot_path_planner_live'] and plot_index == 0:
+                file = p['plot_path_planner_dir'] + str(plot_index) + ".png"
                 time_steps_since_last_plot = 0
+                # print("PLOTTING TO", file)
                 plot_path_planning_level_sets(level_set_estimators[0], path_planner, agents, p, file)
                 plot_index += 1
 

@@ -7,8 +7,8 @@ import seaborn as sns
 import matplotlib as mpl
 import matplotlib.collections
 import matplotlib.pyplot as plt
-from spline_ipp.utils import get_spaced_X_Y
-# from utils import get_spaced_X_Y
+# from spline_ipp.utils import get_spaced_X_Y
+from utils import get_spaced_X_Y
 from matplotlib.lines import Line2D
 from scipy.signal import savgol_filter
 import matplotlib.animation as animation
@@ -368,30 +368,38 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = F
 
 
 def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
-    num_points = 20
+    num_points = 1000
     
     [X, Y] = get_spaced_X_Y(p)
     fig,ax = plt.subplots()
+    plt.xlim(-5,p['boundary']+5)
+    plt.ylim(-5,p['boundary']+5)
     ax.set_aspect('equal', adjustable='box')
     plt.scatter(0,0,color = 'blue' , label = 'L',marker='s')
     plt.scatter(0,0,color = 'red',label = 'H',marker='s')
     plt_level_sets = np.array(level_set.level_set).reshape((p['n_2'], p['n_2']))
-    c = plt.pcolormesh(X, Y, plt_level_sets,vmin=0,vmax=1,cmap="bwr")
-    colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    c = plt.pcolormesh(X, Y, plt_level_sets,vmin=-.5,vmax=1.5,cmap="bwr")
+    # past_path_colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    # agent_colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    # spline_colors = ['lightblue','lightgreen', 'lightcoral', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    past_path_colors = ['darkmagenta','green', 'gold', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    agent_colors = ['darkmagenta','green', 'gold', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    spline_colors = ['plum','lightgreen', 'palegoldenrod', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
     ##plot spline
-    if False:#p['spline_ipp']:
+    if p['spline_ipp']:
         for k in range(len(path_planners.path_planners)):
             t0 = path_planners.path_planners[k].spline.t[0]
             tf = path_planners.path_planners[k].spline.t[-1]
             t = np.linspace(t0, tf, num_points, endpoint=True)
             x = path_planners.path_planners[k].spline(t)[:, 0]
             y = path_planners.path_planners[k].spline(t)[:, 1]
-            plt.plot(x, y, c=colors[k])
+            plt.plot(x, y, c=spline_colors[k])
             # plt.scatter(x, y, c=colors[k])
             control_points = path_planners.path_planners[k].spline.c
-            plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
-                     markerfacecolor='r')
+            # plt.plot(control_points[:, 0], control_points[:, 1], 'k--', label='Control polygon', marker='o',
+            #          markerfacecolor='r')
+            plt.plot(control_points[:, 0], control_points[:, 1], marker='o',linestyle = 'dashed',c = 'tab:gray')
             plt.xlabel("East(m)")
             plt.ylabel("North(m)")
             plt.title("B-Spline Path Planning")
@@ -400,15 +408,41 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
 
     for i,agent in enumerate(agents):
         arr = np.array(agent.all_r)
-        print(agent.all_r)
-        if i ==0:
-            plt.scatter(arr[:,0],arr[:,1], color = 'green' , marker = '+', zorder = 3,label = 'measurments')
+        # print(agent.all_r)
+        past_measurement = 10
+        past_path = int(p['time_step_measurement']/p['time_step_ode'] * past_measurement)
+        if len(arr) > past_measurement:
+            if i ==0:
+                plt.scatter(arr[-past_measurement:,0],arr[-past_measurement:,1], color = agent_colors[i] , marker = '+', zorder = 3,label = 'measurments')
+            else:
+                plt.scatter(arr[-past_measurement:,0],arr[-past_measurement:,1], color = agent_colors[i] , marker = '+', zorder = 3)
+            path_arr = np.array(agent.past_path)
+            plt.plot(path_arr[-past_path:,0],path_arr[-past_path:,1], c = past_path_colors[i])
         else:
-            plt.scatter(arr[:,0],arr[:,1], color = 'green' , marker = '+', zorder = 3)
-        path_arr = np.array(agent.past_path)
-        plt.plot(path_arr[:,0],path_arr[:,1])
+            if i ==0:
+                plt.scatter(arr[:,0],arr[:,1], color = agent_colors[i] , marker = '+', zorder = 3,label = 'measurments')
+            else:
+                plt.scatter(arr[:,0],arr[:,1], color = agent_colors[i] , marker = '+', zorder = 3)
+            path_arr = np.array(agent.past_path)
+            plt.plot(path_arr[:,0],path_arr[:,1], c = past_path_colors[i])
+            
 
-    plt.legend(facecolor='white', framealpha=1,frameon=True)
+    handle = []
+    for j in range(len(agents)):
+        x = p['y_0'][2*j]
+        y = p['y_0'][2*j + 1]
+        circle = Circle((x,y),radius = 1,fill = False,color = agent_colors[j])
+        handle.append(circle)
+        ax.add_patch(circle)
+
+        h = p['y_0'][len(p['y_0']) - p['num_part'] + j]
+        x_end = x + 2 * np.cos(h)
+        y_end = y + 2 * np.sin(h)
+        line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=agent_colors[j])
+        ax.add_patch(line)
+        handle.append(line)
+
+    # plt.legend(facecolor='white', framealpha=1,frameon=True)
     plt.xlabel("East (m)")
     plt.ylabel("North (m)")
     plt.title("Level Set Estimation")

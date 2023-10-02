@@ -35,7 +35,7 @@ class Spline_Ipp_no_waypoints:
         self.num_cont_points = self.p['num_control_points']
 
         #lower and upper bounds for position of control points
-        boundary_buffer = .1
+        boundary_buffer = 10
         self.lb = -boundary_buffer
         self.ub = self.p['boundary'] + boundary_buffer
 
@@ -128,19 +128,20 @@ class Spline_Ipp_no_waypoints:
         self.path_planner_t0: Keeps track of the time since the trajectory was planned to know where the vehicle is on the spline
         self.spline: The planned trajectory
         """
-        if np.any(agent.current_position < 0):
-            K = 100
-            theta_d = np.arctan2(self.p['boundary']/2 - agent.current_position[1] ,self.p['boundary']/2 - agent.current_position[0] )
-            u = K * (theta_d - agent.current_heading)
-            v = self.p['nominal_speed']
-        elif np.any(agent.current_position > self.p['boundary']):
-            K = 10
-            # theta_d = np.arctan2(agent.current_position[1] - self.p['boundary'] ,agent.current_position[0] - self.p['boundary'] )
-            theta_d = np.arctan2(self.p['boundary']/2 - agent.current_position[1] ,self.p['boundary']/2 - agent.current_position[0] )
-            u = K * (theta_d - agent.current_heading)
-            v = self.p['nominal_speed']
+        # if np.any(agent.current_position < 0):
+        #     K = 100
+        #     theta_d = np.arctan2(self.p['boundary']/2 - agent.current_position[1] ,self.p['boundary']/2 - agent.current_position[0] )
+        #     u = K * (theta_d - agent.current_heading)
+        #     v = self.p['nominal_speed']
+        # elif np.any(agent.current_position > self.p['boundary']):
+        #     K = 10
+        #     # theta_d = np.arctan2(agent.current_position[1] - self.p['boundary'] ,agent.current_position[0] - self.p['boundary'] )
+        #     theta_d = np.arctan2(self.p['boundary']/2 - agent.current_position[1] ,self.p['boundary']/2 - agent.current_position[0] )
+        #     u = K * (theta_d - agent.current_heading)
+        #     v = self.p['nominal_speed']
 
-        else:
+        # else:
+        if True:
             #find the first derivative of the spline for the differentailly flat model
             out_d1 = self.spline.derivative(1)(self.path_planner_t0)
             #find the second derivative of the spline
@@ -879,7 +880,7 @@ class Spline_Ipp_no_waypoints:
                     y0[i] = lb
                 if previous_x == x_0[i] and previous_y == y0[i]:
                     check_both_directions_in_corner = True
-                    print("Using curved initial spline")
+                    # print("Using curved initial spline")
                     break
                     # previous_x = x_0[i]
                     # previous_y = y0[i]
@@ -909,10 +910,10 @@ class Spline_Ipp_no_waypoints:
         else:
             x0 = self.spline.c[2:, :].flatten()
         
-        print("p0",p0)
+        # print("p0",p0)
         # print("initial heading", initial_heading)
         if not check_both_directions_in_corner:
-            print("strait initial spline", x0)
+            # print("strait initial spline", x0)
             sol = self.run_optimization(objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             # print("strait optimal val:", sol_strait.fStar)
             # print("left initial spline", self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:])
@@ -932,37 +933,37 @@ class Spline_Ipp_no_waypoints:
             #     sol = sol_right
                 
         else:
-            print("left initial spline", self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:])
+            # print("left initial spline", self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:])
             sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            print("left optimal val:", sol_left.fStar)
-            print("right initial spline", self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:])
+            # print("left optimal val:", sol_left.fStar)
+            # print("right initial spline", self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:])
             sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            print("right optimal val:", sol_right.fStar)
+            # print("right optimal val:", sol_right.fStar)
             if sol_left.optInform['value'] == 0 and sol_right.optInform['value'] == 0:
                 if sol_left.fStar > sol_right.fStar:
-                    print("using the right solution")
+                    # print("using the right solution")
                     sol = sol_right
                 else:
-                    print("using the left solution")
+                    # print("using the left solution")
                     sol = sol_left
             elif sol_left.optInform['value'] == 0 and sol_right.optInform['value'] != 0:
-                print("right solution not feasible, choosing left")
+                # print("right solution not feasible, choosing left")
                 sol = sol_left
             elif sol_right.optInform['value'] == 0:
-                print("left solution not feasible, choosing right")
+                # print("left solution not feasible, choosing right")
                 sol = sol_right
             else:
-                print("niether solution feasible")
-                print("left",sol_left.optInform )
-                print("right",sol_right.optInform)
+                # print("niether solution feasible")
+                # print("left",sol_left.optInform )
+                # print("right",sol_right.optInform)
                 if sol_left.optInform['value'] != -13:
                     sol = sol_left
                 else:
                     sol = sol_right
 
         # print(sol)
-        print(sol.optInform)
-        print("optimized control points", sol.xStar)
+        # print(sol.optInform)
+        # print("optimized control points", sol.xStar)
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
 
         control_points = np.zeros((len(x_2) + 2, 2))
@@ -1015,7 +1016,7 @@ class Spline_Ipp_no_waypoints:
         opt.options['tol'] = 1e-3
         opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
-        opt.options['linear_solver'] = 'ma97'
+        # opt.options['linear_solver'] = 'ma97'
         # opt.options['derivative_test'] = 'first-order'
         sol = opt(optProb, sens=sens)
         return sol
