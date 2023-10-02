@@ -382,8 +382,8 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
     # past_path_colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
     # agent_colors = ['blue','green', 'red', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
     # spline_colors = ['lightblue','lightgreen', 'lightcoral', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
-    past_path_colors = ['darkmagenta','green', 'gold', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
-    agent_colors = ['darkmagenta','green', 'gold', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    past_path_colors = ['darkmagenta','green', 'gold', 'darkcyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
+    agent_colors = ['darkmagenta','green', 'gold', 'darkcyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
     spline_colors = ['plum','lightgreen', 'palegoldenrod', 'cyan', 'magenta', 'yellow', 'black', 'white','lime','coral']
 
     ##plot spline
