@@ -378,15 +378,15 @@ def plot_hardware_constraints(dir):
 
 if __name__ == '__main__':
     # file_list = ['runs/new_test_runs/lawn_mower/']
-    # file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/spline/',
-    #              '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/greedy/greedy/',
-    #              '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/lawn_mower/lawn_mower/']
-    # # , 'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
-    # #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
+    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/spline/',
+                 '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/greedy/greedy/',
+                 '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/lawn_mower/lawn_mower/']
+    # , 'runs/monte_carlo/alpha_test_new_4_agents/0.9/greedy/',
+    #                 'runs/monte_carlo/50_samples_alpha_0.7_4_agents_area_100_LA_10_RH_2_lse_fixes_sample_time_1.0/lawn_mower/']
 
-    # compute_averages_from_files(file_list,num_samples = 100)
+    compute_averages_from_files(file_list,num_samples = 100)
 
-    # plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/new_test_run/plots',plot_var= False)
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/new_test_run/plots',plot_var= False)
 
-    dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/'
-    plot_hardware_constraints(dir)
+    # dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/'
+    # plot_hardware_constraints(dir)

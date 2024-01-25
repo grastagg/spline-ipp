@@ -419,7 +419,7 @@ class Spline_Ipp_no_waypoints:
         num_samples = int(self.spline.t[-1] / self.p['time_step_measurement'])
 
         #assume that there is half as many inducing points as sampling points
-        num_inducing_points = int(num_samples)
+        num_inducing_points = int(num_samples/3)
 
         tf = self.spline.t[-1]
 
@@ -1016,9 +1016,12 @@ class Spline_Ipp_no_waypoints:
         opt.options['tol'] = 1e-3
         opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
-        # opt.options['linear_solver'] = 'ma97'
+        opt.options['hsllib'] = '/usr/local/lib/libcoinhsl.so'
+        opt.options['linear_solver'] = 'ma27'
         # opt.options['derivative_test'] = 'first-order'
+        start = time.time()
         sol = opt(optProb, sens=sens)
+        print("time", time.time()-start)
         return sol
     def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):
         t0 = spl.t[0]
