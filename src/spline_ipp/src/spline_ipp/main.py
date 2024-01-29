@@ -91,6 +91,7 @@ def main(p):
     num_steps_between_plots = int(p['time_step_plot']/p['time_step_ode'])
     time_steps_since_last_plot = 0
 
+
     MSE_plot = []
     previous_r = []
     previous_y0 = []
@@ -127,6 +128,10 @@ def main(p):
                 dist_traveled += get_total_dist_traveled(previous_r,r,p)
                 if np.isnan(p['y_0']).any():
                     p['y_0'] = previous_y0
+                if (p['y_0'][0:p['num_part']*2] < 0).any():
+                    # print("test", p['y_0'][0:p['num_part']*2])
+                    p['y_0'][0:p['num_part']*2][p['y_0'][0:p['num_part']*2]<0]= 0
+                    # p['y_0'][p['y_0']<0] = 0
                 previous_r = r
                 previous_y0 = p['y_0']
                 for g,agent in enumerate(agents):
@@ -221,6 +226,11 @@ def main(p):
             outfile = open(filename, 'wb')
             pickle.dump(dist_list, outfile)
             outfile.close()
+
+            for k in range(p['num_part']):
+                filename = p['runs_dir'] + p['run_directory_name'] + '/spline/time/agent_'+ str(k) + '/' + str(p['random_seed'])
+                outfile = open(filename, 'wb')
+                pickle.dump(path_planner.path_planners[k].opt_timing_history, outfile)
     
     return
 
@@ -238,8 +248,8 @@ if __name__ == '__main__':
         Gather the parameters i.e. get them from argparse
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
-    start_seed = 165
-    end_seed = 199
+    start_seed = 100
+    end_seed = 100
     # start_alpha = 0
     # end_alpha = 1
     # num_alpha = 11
@@ -248,8 +258,8 @@ if __name__ == '__main__':
     print(alpha_list)
     
 
-    # random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
-    random_seed_list = [103]
+    random_seed_list = np.linspace(start_seed,end_seed,abs(start_seed-end_seed)+1)
+    # random_seed_list = [103,104]
     print(random_seed_list)
 
 

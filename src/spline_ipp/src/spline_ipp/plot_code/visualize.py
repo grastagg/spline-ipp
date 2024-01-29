@@ -354,7 +354,7 @@ def plot_path_planning(sparse_model,agents,p,file,i,path_planners,plot_plume = F
         x_end = x + 2 * np.cos(h)
         y_end = y + 2 * np.sin(h)
         line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=colors[j])
-        ax.add_patch(line)
+        ax.add_line(line)
         handle.append(line)
         if p['lawn_mower']:
             plt.scatter(agents[j].current_target[0],agents[j].current_target[1],zorder=1000,color = colors[j])
@@ -439,7 +439,7 @@ def plot_path_planning_level_sets(level_set,path_planners,agents,p,file):
         x_end = x + 2 * np.cos(h)
         y_end = y + 2 * np.sin(h)
         line = Line2D(np.array([x, x_end]), np.array([y, y_end]), color=agent_colors[j])
-        ax.add_patch(line)
+        ax.add_line(line)
         handle.append(line)
 
     # plt.legend(facecolor='white', framealpha=1,frameon=True)

@@ -107,6 +107,8 @@ class Spline_Ipp_no_waypoints:
         
         self.spline_counter = 0
 
+        self.opt_timing_history = []
+
     def update_other_agent_path(self,agent_id,spline,other_lambda,other_inducing_points,other_m=None):
         """
         agent_id: id of agent whos path is to be saved
@@ -1014,14 +1016,17 @@ class Spline_Ipp_no_waypoints:
         # optProb.addObj("obj",scale = 1.0/1000.0)
         opt = OPT("ipopt")
         opt.options['tol'] = 1e-3
-        opt.options['print_level'] = 0
+        opt.options['print_level'] = 5
         opt.options['max_iter'] = 200
-        opt.options['hsllib'] = '/usr/local/lib/libcoinhsl.so'
-        opt.options['linear_solver'] = 'ma27'
+#        opt.options['hsllib'] = '/usr/local/lib/libcoinhsl.so'
+        opt.options['hsllib'] = '/home/ggs24/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
+        opt.options['linear_solver'] = 'ma97'
         # opt.options['derivative_test'] = 'first-order'
         start = time.time()
         sol = opt(optProb, sens=sens)
-        print("time", time.time()-start)
+        # print(sol)
+        # print("time", time.time()-start)
+        self.opt_timing_history.append(time.time()-start)
         return sol
     def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):
         t0 = spl.t[0]

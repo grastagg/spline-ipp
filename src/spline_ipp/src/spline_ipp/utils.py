@@ -10,9 +10,9 @@ import numpy as np
 # from gpr.kernels import laplace_kernel, SE_kernel, E_kernel, vec_laplace_kernel, unbound_vec_laplace_kernel,shorter_unbound_vec_laplace_kernel
 from termcolor import colored
 
-def make_directory_and_sub(dir):
+def make_directory_and_sub(dir, num_part):
     runs_list = ['/spline','/greedy','/lawn_mower']
-    save_list = ['/f1','/percent_correct','/dist']
+    save_list = ['/f1','/percent_correct','/dist','/time']
     print(dir)
     try:
         os.mkdir(dir)
@@ -29,6 +29,13 @@ def make_directory_and_sub(dir):
                 os.mkdir(dir+run+sav)
             except:
                 pass
+            if sav == '/time':
+                for i in range(num_part):
+                    try:
+                        os.mkdir(dir+run+sav+'/agent_' + str(i))
+                    except:
+                        pass
+                    
 
             
 def make_hardware_directory(dir):
@@ -93,7 +100,7 @@ def adjust_params(p):
         p['greedy'] = True
 
     tmp_dir = p['runs_dir'] + p['run_directory_name'] 
-    make_directory_and_sub(tmp_dir)
+    make_directory_and_sub(tmp_dir, p['num_part'])
 
     if p['is_hardware_test']:
         make_hardware_directory(tmp_dir)
@@ -105,7 +112,7 @@ def adjust_params(p):
 
 
     # ----------------INITIAL-POSITION-AND_HEADING------------
-    p['r_0'] = .3 * np.ones(p['num_spatial_dims'] * p['num_part'])
+    p['r_0'] = 1 * np.ones(p['num_spatial_dims'] * p['num_part'])
     p['theta_d'] = (45 * np.pi / 180.0)*np.ones(p['num_part'])
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
@@ -199,7 +206,7 @@ def get_params():
     parser = argparse.ArgumentParser()
 
     # INTS
-    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=60)
+    parser.add_argument('--boundary', type=int, help='One side of square boundary space', default=100)
     parser.add_argument('--hardware_origin', type=list, help='the locaiton of the 0,0 point in hardward', default=[-2.5,-2.3])
 
 
@@ -236,7 +243,7 @@ def get_params():
 
     ##Grant Added these to make the ode solver run more frequenctly than when measurments are taken
     parser.add_argument('--time_step_ode', type=float, help='how frequently to run ode', default=0.01)
-    parser.add_argument('--time_step_measurement', type=float, help='how freqeuntly to take a measurment', default=0.5)
+    parser.add_argument('--time_step_measurement', type=float, help='how freqeuntly to take a measurment', default=1.0)
     parser.add_argument('--time_step_plot', type=float, help='how frequently to plot', default=0.1)
 
     ##plume parameters
@@ -258,9 +265,9 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -303,7 +310,7 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
+                        default='/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')
 
 

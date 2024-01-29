@@ -80,7 +80,7 @@ def actual_ode( case, case_jac, y0, t0, t ):
     # print("Y0",y0)
     # print("t0",t0)
     solver = integrate.ode(case.f, case_jac.f)
-    solver.set_integrator('lsoda',atol = 1e-1,rtol = 1e-1)
+    # solver.set_integrator('lsoda',atol = 1e-1,rtol = 1e-1)
     solver.set_initial_value(y0, [t0])
 
 
