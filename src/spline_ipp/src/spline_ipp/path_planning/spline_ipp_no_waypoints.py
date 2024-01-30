@@ -35,7 +35,7 @@ class Spline_Ipp_no_waypoints:
         self.num_cont_points = self.p['num_control_points']
 
         #lower and upper bounds for position of control points
-        boundary_buffer = 10
+        boundary_buffer = 12
         self.lb = -boundary_buffer
         self.ub = self.p['boundary'] + boundary_buffer
 
@@ -102,8 +102,6 @@ class Spline_Ipp_no_waypoints:
 
         self.max_turn_control_points_right = self.compute_curved_spline_right()
         self.max_turn_control_points_left = self.compute_curved_spline_left()
-        # print("max turn right", self.max_turn_control_points_right)
-        # print("max turn left", self.max_turn_control_points_left)
         
         self.spline_counter = 0
 
@@ -190,7 +188,6 @@ class Spline_Ipp_no_waypoints:
         if self.spline == None:
             #if there is no current planned path that means the vehicle is just starting
             v0 = self.v_lower_limit
-            # print("TEST1 v0",v0)
 
         #if this is not the first spline path then there is a predfined initial velocity from the previous spline segment
         else:
@@ -209,7 +206,6 @@ class Spline_Ipp_no_waypoints:
         self.compute_path_planning_lamda(sparse_model)
 
         self.spline_start_time = time.time()
-        # print(self.spline.c)
 
         return self.spline
 
@@ -287,7 +283,6 @@ class Spline_Ipp_no_waypoints:
         ksu_all = []
         p_dot_int_all = np.zeros((2,num_points-1))
         norm_p_dot_all_int = np.zeros(num_points-1)
-        # print(spline(t))
 
         #first x,y position of spline
         x_spline = spline(0)[0]
@@ -298,7 +293,6 @@ class Spline_Ipp_no_waypoints:
 
             #save time to evaluate uncertainty at
             t_temp = t[i]
-            # print(t_temp)
             #next spline x,y locations
             next_x_spline = spline(t[i+1])[0]
             next_y_spline = spline(t[i+1])[1]
@@ -317,7 +311,6 @@ class Spline_Ipp_no_waypoints:
 
             #concatinate x and y locations of future sampling point to pass into GP
             X = np.array([[spline(t[i])[0], spline(t[i])[1]]])
-            # print(X)
 
             #use GP to calculate variance at potential sampling locations
             uncertainties[i],means[i],K_su = self.get_uncertainty(X,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
@@ -443,11 +436,8 @@ class Spline_Ipp_no_waypoints:
 
         #combine future measurments with current measurments
         X_comb = np.concatenate([sparse_model.X,fut_meas_x])
-        # print("sparse_model.y",sparse_model.y)
-        # print("fut_meas_y",fut_meas_y)
 
         Y_comb = np.concatenate([sparse_model.y, fut_meas_y])
-        # print(Y_comb)
 
 
         #Build K_uu for DSGP model
@@ -464,7 +454,6 @@ class Spline_Ipp_no_waypoints:
 
         self.path_planning_m = (K_uu @ Sigma @ K_uf @ Y_comb) / sparse_model.sensor_error
 
-        # print(self.path_planning_m)
 
 
 
@@ -528,7 +517,6 @@ class Spline_Ipp_no_waypoints:
         '''
         This function computes the inv_kuu matrix so it does not have to be recomputed at each iteration of the optimization
         '''
-        # print("path_planning_other_m",path_planning_other_m)
         Z_dict = copy.deepcopy(agent.other_Z)
         m_dict = copy.deepcopy(agent.other_m)
 
@@ -537,8 +525,6 @@ class Spline_Ipp_no_waypoints:
                 Z_dict[key] = copy.deepcopy(self.other_agent_ind_points[key])
 
         for key in agent.other_Lambda:
-            # ##print"key",key)
-            # ##print)
             if not key in path_planning_other_Z:
                 path_planning_other_Lambda[key] = copy.deepcopy(agent.other_Lambda[key])
                 path_planning_other_Z[key] = copy.deepcopy(agent.other_Z[key])
@@ -565,10 +551,6 @@ class Spline_Ipp_no_waypoints:
 
         K_uu = sparse_model.create_diff_list_and_K(Z_comb, Z_comb)
         inv_K_uu = np.linalg.inv(K_uu)
-        # if inv_K_uu.shape[0] != m_comb.shape[0]:
-            # print("inv_K_uu.shape[0]",inv_K_uu.shape[0])
-            # print("m_all.shape[0]",m_comb.shape[0])
-            # print("TEST")
         return inv_K_uu, Z_comb, lambda_temp,m_comb
 
 
@@ -590,7 +572,6 @@ class Spline_Ipp_no_waypoints:
         x2_ddot = out_d2[:,1]
         f_num = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot))
         g_den = (np.square(x1_dot) + np.square(x2_dot))
-        # print("g_den",g_den)
         u = f_num / g_den
 
         v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
@@ -642,19 +623,13 @@ class Spline_Ipp_no_waypoints:
         bca_bool: whether or not block coordinate ascent is running for multiple agents
         """
         #
-        # print(agent)
-        # print(bca_bool)
-        # print(v0)
-        # print("other inducing points",self.other_agent_ind_points)
 
         inv_K_uu,z_comb,lambda_all,m_all = self.compute_inv_K_uu(agent,sparse_model,self.other_agent_ind_points,self.other_agent_lambda,self.other_m)
-        # print("initial velocity", v0)
 
 
         count = 0
 
         tf = look_ahead_time
-        ##print"tf",tf)
 
         phi_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
         phi_dot_list_t = np.zeros((2 * (num_cont_points-2), num_samples, 2))
@@ -674,8 +649,6 @@ class Spline_Ipp_no_waypoints:
             else:
                 tmp_control_points[count + 2, :] = np.array([0, 1])
                 count += 1
-            # ##print"j",j)
-            # ##print"tmp_control_points",tmp_control_points)
 
             phi = self.spline_seg(tmp_control_points, 0, tf)
             phi_dot = self.spline_seg(tmp_control_points, 0, tf).derivative(1)
@@ -708,7 +681,6 @@ class Spline_Ipp_no_waypoints:
             x2_ddot = out_d2[:,1]
             f_num = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot))
             g_den = (np.square(x1_dot) + np.square(x2_dot))
-            # print("g_den",g_den)
             u = f_num / g_den
 
             v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
@@ -747,7 +719,7 @@ class Spline_Ipp_no_waypoints:
 
             funcs['means'] = means
 
-            fail = False
+            fail = (g_den != 0).any()
 
             return funcs, fail
 
@@ -873,17 +845,16 @@ class Spline_Ipp_no_waypoints:
             y_step = .01
             for i in range(len(x_0)):
                 if x_0[i] > ub:
-                    x_0[i] = ub
+                    x_0[i] = ub + np.random.normal(0,1)
                 if x_0[i] < lb:
-                    x_0[i] = lb
+                    x_0[i] = lb + np.random.normal(0,1)
                 if y0[i] > ub:
-                    y0[i] = ub
+                    y0[i] = ub + np.random.normal(0,1)
                 if y0[i] < lb:
-                    y0[i] = lb
+                    y0[i] = lb + np.random.normal(0,1)
                 if previous_x == x_0[i] and previous_y == y0[i]:
+                    print("TEST")
                     check_both_directions_in_corner = True
-                    # print("Using curved initial spline")
-                    break
                     # previous_x = x_0[i]
                     # previous_y = y0[i]
                 #     if x_0[i] == lb:
@@ -898,74 +869,48 @@ class Spline_Ipp_no_waypoints:
                 #         else:
                 #             y0[i] += y_step
                 #         y_step += 0.01
-                else:
-                    previous_x = x_0[i]
-                    previous_y = y0[i]
+                # else:
+                #     previous_x = x_0[i]
+                #     previous_y = y0[i]
                     
                 x0[ind] = x_0[i]
                 ind += 1
                 x0[ind] = y0[i]
                 ind += 1
-        # print("x_0",x_0)
-        # print("y0",y0)
             
         else:
             x0 = self.spline.c[2:, :].flatten()
         
-        # print("p0",p0)
-        # print("initial heading", initial_heading)
         if not check_both_directions_in_corner:
-            # print("strait initial spline", x0)
             sol = self.run_optimization(objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            # print("strait optimal val:", sol_strait.fStar)
-            # print("left initial spline", self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:])
             # sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            # print("left optimal val:", sol_left.fStar)
-            # print("right initial spline", self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:])
             # sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            # print("right optimal val:", sol_right.fStar)
             # if sol_strait.fStar < sol_left.fStar and sol_strait.fStar < sol_right.fStar:
-            #     print("using strait spline")
             #     sol = sol_strait
             # elif sol_left.fStar < sol_right.fStar:
-            #     print("using left spline")
             #     sol = sol_left
             # else:
-            #     print("using right spline")
             #     sol = sol_right
                 
         else:
-            # print("left initial spline", self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:])
+            print("HERE!!!")
             sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            # print("left optimal val:", sol_left.fStar)
-            # print("right initial spline", self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:])
             sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            # print("right optimal val:", sol_right.fStar)
             if sol_left.optInform['value'] == 0 and sol_right.optInform['value'] == 0:
                 if sol_left.fStar > sol_right.fStar:
-                    # print("using the right solution")
                     sol = sol_right
                 else:
-                    # print("using the left solution")
                     sol = sol_left
             elif sol_left.optInform['value'] == 0 and sol_right.optInform['value'] != 0:
-                # print("right solution not feasible, choosing left")
                 sol = sol_left
             elif sol_right.optInform['value'] == 0:
-                # print("left solution not feasible, choosing right")
                 sol = sol_right
             else:
-                # print("niether solution feasible")
-                # print("left",sol_left.optInform )
-                # print("right",sol_right.optInform)
                 if sol_left.optInform['value'] != -13:
                     sol = sol_left
                 else:
                     sol = sol_right
 
-        # print(sol)
-        # print(sol.optInform)
-        # print("optimized control points", sol.xStar)
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
 
         control_points = np.zeros((len(x_2) + 2, 2))
@@ -984,7 +929,6 @@ class Spline_Ipp_no_waypoints:
 
         new_cp[0] = np.cos(initial_heading) * v0 * t[k + 1] / k + p0[0]
         new_cp[1] = np.sin(initial_heading) * v0 * t[k + 1] / k + p0[1]
-       ###print"new_cp", new_cp)
         control_points[1, :] = new_cp
         control_points[2:, :] = x_2
 
@@ -997,8 +941,6 @@ class Spline_Ipp_no_waypoints:
         # self.plot_uncertainty(0,4,100,fig,ax,sparse_model,inv_K_uu,z_comb,lambda_all,m_all,agent)
         # self.plot_spline(fig,ax,spl,40,'red','green')
 
-       ###print)
-       ###print"new control points", spl.c)
 
         #FIXME reset path planning stuff
         # self.other_agent_lambda = {}
@@ -1016,7 +958,7 @@ class Spline_Ipp_no_waypoints:
         # optProb.addObj("obj",scale = 1.0/1000.0)
         opt = OPT("ipopt")
         opt.options['tol'] = 1e-3
-        opt.options['print_level'] = 5
+        opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
 #        opt.options['hsllib'] = '/usr/local/lib/libcoinhsl.so'
         opt.options['hsllib'] = '/home/ggs24/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
@@ -1024,8 +966,8 @@ class Spline_Ipp_no_waypoints:
         # opt.options['derivative_test'] = 'first-order'
         start = time.time()
         sol = opt(optProb, sens=sens)
-        # print(sol)
-        # print("time", time.time()-start)
+        if sol.optInform['value']!=0:
+            print(sol.optInform)
         self.opt_timing_history.append(time.time()-start)
         return sol
     def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):
@@ -1081,7 +1023,6 @@ class Spline_Ipp_no_waypoints:
         knot_points = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
         knot_points = np.append([t0, t0, t0], knot_points)
         knot_points = np.append(knot_points, [tf, tf, tf])
-        # print("knot points",knot_points)
 
 
         fp = 1000
@@ -1091,18 +1032,12 @@ class Spline_Ipp_no_waypoints:
         while fp > tolerance:
             x_out = odeint(self.f, x_initial, t,args = (omega,))
             tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-            # print("fp",fp)
-            # print("omega", omega)
             omega -= omega_decrament
         # t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-        # print(out)
 
-        # print(tck)
         tck,u = tck_u
         t_knot,c,k = tck
         c = np.array(c).T
-        # print("control points",c.shape)
-        # print(t_knot)
         return c
 
     def compute_curved_spline_left(self):
@@ -1118,7 +1053,6 @@ class Spline_Ipp_no_waypoints:
         knot_points = np.linspace(t0, tf, num_cont_points - 2, endpoint=True)
         knot_points = np.append([t0, t0, t0], knot_points)
         knot_points = np.append(knot_points, [tf, tf, tf])
-        # print("knot points",knot_points)
 
 
         fp = 1000
@@ -1128,18 +1062,12 @@ class Spline_Ipp_no_waypoints:
         while fp > tolerance:
             x_out = odeint(self.f, x_initial, t,args = (omega,))
             tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-            # print("fp",fp)
-            # print("omega", omega)
             omega += omega_decrament
         # t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-        # print(out)
 
-        # print(tck)
         tck,u = tck_u
         t_knot,c,k = tck
         c = np.array(c).T
-        # print("control poitns",c.shape)
-        # print(t_knot)
         return c
 
     def rotate_translate_spline(self, control_points, p0, theta):

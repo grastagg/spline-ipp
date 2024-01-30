@@ -6,6 +6,8 @@ import numpy as np
 
 import matplotlib.pyplot as plt
 
+import cProfile
+import re
 
 from termcolor import colored
 warnings.filterwarnings("ignore")
@@ -30,6 +32,7 @@ from level_set_estimation.gaussian_plume import gaussianPlume
 from level_set_estimation.level_set_estimation_main import initialize_level_sets,update_level_sets
 
 def main(p):
+    print("TEST")
     '''
         def main(p, lock=None) is the method that directs the flow of each
         test, it calls all the sub-processes for each test
@@ -131,6 +134,10 @@ def main(p):
                 if (p['y_0'][0:p['num_part']*2] < 0).any():
                     # print("test", p['y_0'][0:p['num_part']*2])
                     p['y_0'][0:p['num_part']*2][p['y_0'][0:p['num_part']*2]<0]= 0
+                    # p['y_0'][p['y_0']<0] = 0
+                if (p['y_0'][0:p['num_part']*2] > p['boundary']).any():
+                    # print("test", p['y_0'][0:p['num_part']*2])
+                    p['y_0'][0:p['num_part']*2][p['y_0'][0:p['num_part']*2]>p['boundary']]= p['boundary']
                     # p['y_0'][p['y_0']<0] = 0
                 previous_r = r
                 previous_y0 = p['y_0']
@@ -249,7 +256,7 @@ if __name__ == '__main__':
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
     start_seed = 100
-    end_seed = 100
+    end_seed = 199
     # start_alpha = 0
     # end_alpha = 1
     # num_alpha = 11
@@ -291,6 +298,7 @@ if __name__ == '__main__':
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
             print("alpha",p['alpha'])
+            # cProfile.run('main(p)','stats')
             main(p)
 
 

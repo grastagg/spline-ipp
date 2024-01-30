@@ -112,7 +112,7 @@ def adjust_params(p):
 
 
     # ----------------INITIAL-POSITION-AND_HEADING------------
-    p['r_0'] = 1 * np.ones(p['num_spatial_dims'] * p['num_part'])
+    p['r_0'] =2 * np.ones(p['num_spatial_dims'] * p['num_part'])
     p['theta_d'] = (45 * np.pi / 180.0)*np.ones(p['num_part'])
 
     p['tmp_2'] = np.linspace(0, p['boundary'], p['n_2'])
@@ -237,7 +237,7 @@ def get_params():
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
-    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
+    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.63)
     parser.add_argument('--low_sig_factor', type=float, help='The lower sig factor set by user', default=0.05)  # low_sf, we compare with 0.1 and 0.05 and 0.01, lower val = more and larger messages
 
 
@@ -253,7 +253,7 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5)
-    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=5)
+    parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=7)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=False)
     parser.add_argument('--ground_truth_run', type=bool, help='used to measure ground truth data for hardware tests', default=False)
@@ -265,7 +265,7 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
 
