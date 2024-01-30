@@ -680,7 +680,7 @@ class Spline_Ipp_no_waypoints:
             x1_ddot = out_d2[:,0]
             x2_ddot = out_d2[:,1]
             f_num = (np.multiply(x1_dot, x2_ddot) - np.multiply(x2_dot, x1_ddot))
-            g_den = (np.square(x1_dot) + np.square(x2_dot))
+            g_den = (np.square(x1_dot) + np.square(x2_dot)) + 0.00000001
             u = f_num / g_den
 
             v = np.sqrt(np.square(x1_dot) + np.square(x2_dot))
@@ -719,7 +719,8 @@ class Spline_Ipp_no_waypoints:
 
             funcs['means'] = means
 
-            fail = (g_den != 0).any()
+            #fail = (g_den != 0).any()
+            fail = False
 
             return funcs, fail
 
@@ -853,7 +854,6 @@ class Spline_Ipp_no_waypoints:
                 if y0[i] < lb:
                     y0[i] = lb + np.random.normal(0,1)
                 if previous_x == x_0[i] and previous_y == y0[i]:
-                    print("TEST")
                     check_both_directions_in_corner = True
                     # previous_x = x_0[i]
                     # previous_y = y0[i]
@@ -893,7 +893,6 @@ class Spline_Ipp_no_waypoints:
             #     sol = sol_right
                 
         else:
-            print("HERE!!!")
             sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             if sol_left.optInform['value'] == 0 and sol_right.optInform['value'] == 0:
@@ -968,6 +967,7 @@ class Spline_Ipp_no_waypoints:
         sol = opt(optProb, sens=sens)
         if sol.optInform['value']!=0:
             print(sol.optInform)
+            print(sol)
         self.opt_timing_history.append(time.time()-start)
         return sol
     def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):

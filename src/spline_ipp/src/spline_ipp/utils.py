@@ -237,7 +237,7 @@ def get_params():
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
-    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.63)
+    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
     parser.add_argument('--low_sig_factor', type=float, help='The lower sig factor set by user', default=0.05)  # low_sf, we compare with 0.1 and 0.05 and 0.01, lower val = more and larger messages
 
 
@@ -265,7 +265,7 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
 
@@ -292,7 +292,7 @@ def get_params():
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument('--run_directory_name', type=str, help='', default='new_test_paper')#lawn_mower, spline_with_waypoints,spline_no_waypoints, greedy
-    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=100)
+    parser.add_argument('--num_iterations', type=int, help='number of iterations for run', default=50)
 
     parser.add_argument('--agent_send_trigger', type=float, help='Agent interal threshold for message sending', default=0.01)  # bhatta 0.1 and 0.01
     parser.add_argument('--sensor_error', type=float, help='??', default=0.0001)  # 1

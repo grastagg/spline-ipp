@@ -255,8 +255,8 @@ if __name__ == '__main__':
         Gather the parameters i.e. get them from argparse
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
-    start_seed = 100
-    end_seed = 199
+    start_seed = 101
+    end_seed = 101
     # start_alpha = 0
     # end_alpha = 1
     # num_alpha = 11
