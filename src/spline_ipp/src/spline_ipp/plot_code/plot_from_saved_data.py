@@ -389,12 +389,13 @@ def plot_hardware_constraints(dir):
     plt.show()
 
 if __name__ == '__main__':
-    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/greedy/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/lawn_mower/']#,'runs/new_test_paper3/spline/']
-    compute_averages_from_files(file_list,num_samples = 100)
+    # file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/greedy/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/lawn_mower/']#,'runs/new_test_paper3/spline/']
+    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/temp/spline/']
+    compute_averages_from_files(file_list,num_samples = 50)
 
     plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/plot/',plot_var= True)
-    # file = 'runs/new_paper_review_runs/new_test_paper_100_iter/spline/time/'
-    # compute_average_time(file)
+    file = 'runs/temp/spline/time/'
+    compute_average_time(file)
 
     # dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/'
     # plot_hardware_constraints(dir)

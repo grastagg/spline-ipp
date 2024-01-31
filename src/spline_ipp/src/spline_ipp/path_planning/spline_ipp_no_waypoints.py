@@ -959,8 +959,7 @@ class Spline_Ipp_no_waypoints:
         opt.options['tol'] = 1e-3
         opt.options['print_level'] = 0
         opt.options['max_iter'] = 200
-#        opt.options['hsllib'] = '/usr/local/lib/libcoinhsl.so'
-        opt.options['hsllib'] = '/home/ggs24/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
+        opt.options['hsllib'] = '/home/grant/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
         opt.options['linear_solver'] = 'ma97'
         # opt.options['derivative_test'] = 'first-order'
         start = time.time()

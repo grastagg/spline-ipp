@@ -275,26 +275,26 @@ if __name__ == '__main__':
             random_seed = int(random_seed_list[i])
             print(random_seed)
             print(alpha_list[k])
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'lawn_mower'
-            p['run_directory_name'] = 'monte_carlo/new_paper_test/' 
-            p['alpha'] = alpha_list[k]
-            p = adjust_params(p)
-            main(p)
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'lawn_mower'
+            # p['run_directory_name'] = 'monte_carlo/new_paper_test/' 
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
+            # main(p)
         
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'greedy'
-            p['run_directory_name'] = 'monte_carlo/new_paper_test/' 
-            p['alpha'] = alpha_list[k]
-            p = adjust_params(p)
-            main(p)
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'greedy'
+            # p['run_directory_name'] = 'monte_carlo/new_paper_test/' 
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
+            # main(p)
 
             p = get_params()
             p['random_seed'] = random_seed
             p['path_planner'] = 'spline_no_waypoints'
-            p['run_directory_name'] = 'monte_carlo/new_paper_test/' 
+            p['run_directory_name'] = 'temp/' 
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
             #print("alpha",p['alpha'])
