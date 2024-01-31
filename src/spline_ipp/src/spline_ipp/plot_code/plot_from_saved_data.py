@@ -224,11 +224,9 @@ def compute_averages_from_files(file_list,num_samples):
         # for i in range(num_mc_runs):
         for filename in os.listdir(file):
             if os.path.isdir(file + filename) and filename != 'time':
-                print(filename)
                 average = np.zeros(num_samples)
                 counts = 0
                 for tmp_file in os.listdir(file + filename):
-                    # print(tmp_file)
                     infile = open(file+filename+'/'+tmp_file, 'rb')
                     data = pickle.load(infile)[0:num_samples]
                     if not np.any(np.isnan(data)):
@@ -391,12 +389,12 @@ def plot_hardware_constraints(dir):
     plt.show()
 
 if __name__ == '__main__':
-    file_list = ['runs/new_paper_review_runs/new_test_paper_100_iter/spline/']#,'runs/new_test_paper3/spline/']
+    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/greedy/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/lawn_mower/']#,'runs/new_test_paper3/spline/']
     compute_averages_from_files(file_list,num_samples = 100)
 
-    plot_from_file(file_list,labels=['spline','spline2','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/new_paper_review_runs/new_test_paper_100_iter/plot/',plot_var= True)
-    file = 'runs/new_paper_review_runs/new_test_paper_100_iter/spline/time/'
-    compute_average_time(file)
+    plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/plot/',plot_var= True)
+    # file = 'runs/new_paper_review_runs/new_test_paper_100_iter/spline/time/'
+    # compute_average_time(file)
 
     # dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/'
     # plot_hardware_constraints(dir)
