@@ -10,13 +10,13 @@ class LawnMowerControl:
         self.agent_id = agent_id
         self.test_points = self.get_test_points(p['n_2'], p['n_2'])
 
-        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 10 )  # num_agents, agent_id, step_size
+        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 8)  # num_agents, agent_id, step_size
 
         #Step of 1 will cover space in 5000 measurements with a measruement period of .1
-        if self.p['ground_truth_run']:
-            self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
-        else:
-            self.waypoints = self.get_waypoints_ladder(self.p['num_part'], agent_id, 6)  # num_agents, agent_id, step_size
+        # if self.p['ground_truth_run']:
+        #     self.waypoints = self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
+        # else:
+        #     self.waypoints = self.get_waypoints_ladder(self.p['num_part'], agent_id, 6)  # num_agents, agent_id, step_size
 
         # self.waypoints = np.concatenate((self.waypoints.real.reshape(self.waypoints.shape[0],1),
         #                                  self.waypoints.imag.reshape(self.waypoints.shape[0],1)), axis=1)
@@ -35,12 +35,12 @@ class LawnMowerControl:
         #         self.waypoints = np.asarray([[np.random.randint(0, 50),0,0],[50,np.random.randint(0, 50),50],[0,50,np.random.randint(0, 50)]])#self.get_waypoints_spiral(self.p['num_part'], agent_id, 1)
 
         ''' I think I comment this out for now because it only handles the 2D case '''
-        # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 6)
-        # left_col = self.waypoints.real.reshape(-1, 1)
-        # right_col = self.waypoints.imag.reshape(-1, 1)
-        # right_col = np.append(right_col,[p['boundary'],p['boundary']]).reshape(-1,1)
-        # left_col = np.append(left_col,[left_col[-1],left_col[-2]]).reshape(-1,1)
-        # self.waypoints = np.concatenate((left_col, right_col), axis=1)
+        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 8)
+        left_col = self.waypoints.real.reshape(-1, 1)
+        right_col = self.waypoints.imag.reshape(-1, 1)
+        right_col = np.append(right_col,[p['boundary'],p['boundary']]).reshape(-1,1)
+        left_col = np.append(left_col,[left_col[-1],left_col[-2]]).reshape(-1,1)
+        self.waypoints = np.concatenate((left_col, right_col), axis=1)
 
         if not waypoints is None:
             self.waypoints = waypoints
@@ -219,11 +219,10 @@ class LawnMowerControl:
         return math.sqrt((p1[0]-p2[0])**2+(p1[1]-p2[1])**2)
 
     def get_distance(self, p1, p2):
-        temp = []
-        if self.p['is_hardware_test']:
-            temp.append(p1.real)
-            temp.append(p1.imag)
-            p1 = temp
+        # temp = []
+        # temp.append(p1.real)
+        # temp.append(p1.imag)
+        # p1 = temp
         
         # print("P1",p1)
         # print("P2",p2)
@@ -267,7 +266,7 @@ class LawnMowerControl:
         # print(self.waypoints)
         # print("path",self.waypoints[self.current_waypoint])
         # print("Publishing waypoint",self.waypoint_msg)
-        if self.first:
+        if self.first and self.p['is_hardware_test']:
             print("publishing waypoint")
             self.waypoint_publisher.publish(self.waypoint_msg)
             self.first = False

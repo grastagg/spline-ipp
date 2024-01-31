@@ -255,8 +255,8 @@ if __name__ == '__main__':
         Gather the parameters i.e. get them from argparse
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
-    start_seed = 101
-    end_seed = 101
+    start_seed = 100
+    end_seed = 199
     # start_alpha = 0
     # end_alpha = 1
     # num_alpha = 11
@@ -281,8 +281,8 @@ if __name__ == '__main__':
             p['run_directory_name'] = 'monte_carlo/new_paper_test/' 
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
-        
             main(p)
+        
             p = get_params()
             p['random_seed'] = random_seed
             p['path_planner'] = 'greedy'
@@ -297,8 +297,7 @@ if __name__ == '__main__':
             p['run_directory_name'] = 'monte_carlo/new_paper_test/' 
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
-            print("alpha",p['alpha'])
-            # cProfile.run('main(p)','stats')
+            #print("alpha",p['alpha'])
             main(p)
 
 

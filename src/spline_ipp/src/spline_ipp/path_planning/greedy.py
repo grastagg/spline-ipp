@@ -17,6 +17,7 @@ class greedy:
         self.past_beta_angles = []
         self.past_angles = []
         self.alpha = p['alpha']
+        self.radius =20
 
         self.waypoint = None
         if self.p['is_hardware_test']:
@@ -40,12 +41,11 @@ class greedy:
         if self.waypoint is None:
             self.waypoint = self.get_waypoint(sparse_model,p, other_waypoints)
 
-        elif self.get_distance(self.waypoint, current_pos) < .2:
+        elif self.get_distance(self.waypoint, current_pos) < 1:
             # print("reached waypoint")
             self.waypoint = self.get_waypoint(sparse_model,p, other_waypoints)
     
     def get_waypoint(self, sparse_model,p,other_waypoints):
-        radius = 2
         X = p['want']
         len_x = len(X) 
         mask = np.ones(len(X), dtype=bool)
@@ -57,7 +57,7 @@ class greedy:
                 mask[i] = False
             for j in range(len(other_waypoints)):
                 if other_waypoints[j] is not None:
-                    if self.get_distance(X[i],other_waypoints[j]) < radius:
+                    if self.get_distance(X[i],other_waypoints[j]) < self.radius:
                         mask[i] = False
         # print(mask)
         X = X[mask]

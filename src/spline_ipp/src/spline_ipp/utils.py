@@ -1,4 +1,5 @@
 import os
+            # cProfile.run('main(p)','stats')
 import copy
 import math
 import random
@@ -263,7 +264,7 @@ def get_params():
     parser.add_argument("--spline_waypoints", help="whether or not to supply spline path planner with waypoints",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
-    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=8.5)
+    parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=7)
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
