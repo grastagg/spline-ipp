@@ -254,6 +254,7 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5)
+    parser.add_argument('--max_curvature', type=float, help='maximum curvature for vehicle', default=10000)
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=7)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=False)
@@ -266,9 +267,9 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=7)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -311,7 +312,7 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
+                        default='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')
 
 
