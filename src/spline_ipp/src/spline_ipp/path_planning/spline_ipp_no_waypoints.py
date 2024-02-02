@@ -975,14 +975,14 @@ class Spline_Ipp_no_waypoints:
         optProb.addConGroup("u", num_samples, lower=u_lower_limit, upper=u_upper_limit, scale=1.0 / u_upper_limit)
         optProb.addConGroup("v", num_samples, lower=v_lower_limit, upper=v_upper_limit, scale=1.0 / v_upper_limit)
         optProb.addConGroup("pos", self.p['num_spatial_dims']*num_samples, lower=0, upper=self.p["boundary"], scale= 1.0/self.p['boundary'])
-        # optProb.addConGroup("curvature", num_samples, lower=0, upper=self.upper_curvature, scale= 1.0/self.upper_curvature)
+        optProb.addConGroup("curvature", num_samples, lower=0, upper=self.upper_curvature, scale= 1.0/self.upper_curvature)
         optProb.addObj("obj",scale = 3.0)#,scale = 1.0/1000.0)
         # optProb.addObj("obj",scale = 1.0/1000.0)
         opt = OPT("ipopt")
         opt.options['tol'] = 1e-8
         opt.options['print_level'] = 0
         opt.options['max_iter'] = 1000
-        opt.options['hsllib'] = '/home/grant/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
+        opt.options['hsllib'] = '/home/ggs24/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
         opt.options['linear_solver'] = 'ma97'
         # opt.options['derivative_test'] = 'first-order'
         start = time.time()
