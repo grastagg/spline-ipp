@@ -269,7 +269,7 @@ def get_params():
     parser.add_argument("--plot_path_planner_live", help="adsf",
                         default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
-    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
+    parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
 
     #level set parameters
     parser.add_argument('--lse_beta', type=float, help='how large to create confidence interval for level set estimation', default=1.0)
@@ -312,7 +312,7 @@ def get_params():
     parser.add_argument('--kernel', type=str, help='Which Kernel function to use for GPR', default='Laplace') # can be Laplace, SE, E  --- for some reason with SE, the K_ss matrix is non PSD
 
     parser.add_argument('--runs_dir', type=str, help='Directory where this run is stored',
-                        default='/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
+                        default='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/')
     parser.add_argument('--run_name', type=str, help='Unique run name', default='spline_IPP')
 
 
