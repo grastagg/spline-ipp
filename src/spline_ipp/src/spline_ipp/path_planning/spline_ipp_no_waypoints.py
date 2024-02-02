@@ -429,7 +429,8 @@ class Spline_Ipp_no_waypoints:
         #future measurments
         fut_meas_x = self.spline(t)[1:]
         #WORK ON THIS!!!!!!!!!
-        fut_meas_y = -100 * np.ones((num_samples-1,1))
+        # fut_meas_y = -100 * np.ones((num_samples-1,1))
+        fut_meas_y =  np.zeros((num_samples-1,1))
 
         #combine current inducing points with future inducing points
         X_u_comb = np.concatenate([sparse_model.inducing_points,fut_ind])
@@ -846,13 +847,13 @@ class Spline_Ipp_no_waypoints:
             y_step = .01
             for i in range(len(x_0)):
                 if x_0[i] > ub:
-                    x_0[i] = ub + np.random.normal(0,1)
+                    x_0[i] = ub #+ np.random.normal(0,1)
                 if x_0[i] < lb:
-                    x_0[i] = lb + np.random.normal(0,1)
+                    x_0[i] = lb #+ np.random.normal(0,1)
                 if y0[i] > ub:
-                    y0[i] = ub + np.random.normal(0,1)
+                    y0[i] = ub #+ np.random.normal(0,1)
                 if y0[i] < lb:
-                    y0[i] = lb + np.random.normal(0,1)
+                    y0[i] = lb #+ np.random.normal(0,1)
                 if previous_x == x_0[i] and previous_y == y0[i]:
                     check_both_directions_in_corner = True
                     # previous_x = x_0[i]
@@ -869,20 +870,31 @@ class Spline_Ipp_no_waypoints:
                 #         else:
                 #             y0[i] += y_step
                 #         y_step += 0.01
-                # else:
-                #     previous_x = x_0[i]
-                #     previous_y = y0[i]
+                else:
+                    previous_x = x_0[i]
+                    previous_y = y0[i]
                     
                 x0[ind] = x_0[i]
                 ind += 1
                 x0[ind] = y0[i]
                 ind += 1
+            if check_both_directions_in_corner:
+                print("USE CURVED SPLINE!!!")
+                temp = self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten()
+                if (not (temp < -self.lb).any()) and (not (temp > self.ub).any()):
+                    x0 = temp
+                    print('x0',x0)
+                else:
+                    x0 = self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten() 
+                    print('x0',x0)
+                
+                
             
         else:
             x0 = self.spline.c[2:, :].flatten()
         
-        if not check_both_directions_in_corner:
-            sol = self.run_optimization(objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
+        # if not check_both_directions_in_corner:
+        sol = self.run_optimization(objfunc, sens, num_cont_points, x0, lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             # sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             # sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
             # if sol_strait.fStar < sol_left.fStar and sol_strait.fStar < sol_right.fStar:
@@ -892,23 +904,23 @@ class Spline_Ipp_no_waypoints:
             # else:
             #     sol = sol_right
                 
-        else:
-            sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
-            if sol_left.optInform['value'] == 0 and sol_right.optInform['value'] == 0:
-                if sol_left.fStar > sol_right.fStar:
-                    sol = sol_right
-                else:
-                    sol = sol_left
-            elif sol_left.optInform['value'] == 0 and sol_right.optInform['value'] != 0:
-                sol = sol_left
-            elif sol_right.optInform['value'] == 0:
-                sol = sol_right
-            else:
-                if sol_left.optInform['value'] != -13:
-                    sol = sol_left
-                else:
-                    sol = sol_right
+        # else:
+        #     sol_left = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_left, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
+        #     sol_right = self.run_optimization(objfunc, sens, num_cont_points, self.rotate_translate_spline(self.max_turn_control_points_right, p0, initial_heading)[2:,:].flatten(), lb, ub, num_samples, u_lower_limit, u_upper_limit, v_lower_limit, v_upper_limit)
+        #     if sol_left.optInform['value'] == 0 and sol_right.optInform['value'] == 0:
+        #         if sol_left.fStar > sol_right.fStar:
+        #             sol = sol_right
+        #         else:
+        #             sol = sol_left
+        #     elif sol_left.optInform['value'] == 0 and sol_right.optInform['value'] != 0:
+        #         sol = sol_left
+        #     elif sol_right.optInform['value'] == 0:
+        #         sol = sol_right
+        #     else:
+        #         if sol_left.optInform['value'] != -13:
+        #             sol = sol_left
+        #         else:
+        #             sol = sol_right
 
         x_2 = sol.xStar['control points'].reshape(num_cont_points - 2, 2)
 
@@ -956,18 +968,19 @@ class Spline_Ipp_no_waypoints:
         optProb.addObj("obj",scale = 3.0)#,scale = 1.0/1000.0)
         # optProb.addObj("obj",scale = 1.0/1000.0)
         opt = OPT("ipopt")
-        opt.options['tol'] = 1e-3
+        opt.options['tol'] = 1e-8
         opt.options['print_level'] = 0
-        opt.options['max_iter'] = 200
-        opt.options['hsllib'] = '/home/grant/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
+        opt.options['max_iter'] = 100
+        opt.options['hsllib'] = '/home/ggs24/packages/ThirdParty-HSL/.libs/libcoinhsl.so'
         opt.options['linear_solver'] = 'ma97'
         # opt.options['derivative_test'] = 'first-order'
         start = time.time()
         sol = opt(optProb, sens=sens)
+        self.opt_timing_history.append(time.time()-start)
         if sol.optInform['value']!=0:
             print(sol.optInform)
             print(sol)
-        self.opt_timing_history.append(time.time()-start)
+        print(time.time()-start)
         return sol
     def plot_u_and_v(self,spl,num_samples,u_lower_limit,u_upper_limit,v_lower_limit,v_upper_limit,title = ""):
         t0 = spl.t[0]
@@ -1028,10 +1041,10 @@ class Spline_Ipp_no_waypoints:
         tolerance = 1e-9
         omega = self.p['max_turn_rate']
         omega_decrament = 0.01
-        while fp > tolerance:
-            x_out = odeint(self.f, x_initial, t,args = (omega,))
-            tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-            omega -= omega_decrament
+        # while fp > tolerance:
+        x_out = odeint(self.f, x_initial, t,args = (omega,))
+        tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+        omega -= omega_decrament
         # t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
 
         tck,u = tck_u
@@ -1058,10 +1071,10 @@ class Spline_Ipp_no_waypoints:
         tolerance = 1e-9
         omega = -self.p['max_turn_rate']
         omega_decrament = 0.01
-        while fp > tolerance:
-            x_out = odeint(self.f, x_initial, t,args = (omega,))
-            tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
-            omega += omega_decrament
+        # while fp > tolerance:
+        x_out = odeint(self.f, x_initial, t,args = (omega,))
+        tck_u,fp,ier,msg= interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
+        omega += omega_decrament
         # t = interpolate.splprep([x_out[:,0],x_out[:,1]],u = t, k = 3,t = knot_points,task=-1,full_output=1)
 
         tck,u = tck_u
