@@ -254,7 +254,7 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5)
-    parser.add_argument('--max_curvature', type=float, help='maximum curvature for vehicle', default=0.0002)
+    parser.add_argument('--max_curvature', type=float, help='maximum curvature for vehicle', default=0.5)
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=7)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=False)
@@ -267,7 +267,7 @@ def get_params():
     parser.add_argument('--BCA_iterations', type=int, help='how many times to loop through BCA algorithm', default=2)
     parser.add_argument('--nominal_speed', type=float, help='speed at which greedy and lawn_mower will travel', default=7)
     parser.add_argument("--plot_path_planner_live", help="adsf",
-                        default=True,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
+                        default=False,type=lambda x: (str(x).lower() in ['true', '1', 'yes']))
 
     parser.add_argument("--plot_path_planner_dir", help="adsf", default="/home/ggs24/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/test_video/",type=str)
 
