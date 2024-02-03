@@ -294,7 +294,7 @@ if __name__ == '__main__':
             p = get_params()
             p['random_seed'] = random_seed
             p['path_planner'] = 'spline_no_waypoints'
-            p['run_directory_name'] = 'monte_carlo/iter_50_new/' 
+            p['run_directory_name'] = 'monte_carlo/iter_50_curve/' 
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
             #print("alpha",p['alpha'])

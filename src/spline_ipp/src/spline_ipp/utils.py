@@ -254,6 +254,7 @@ def get_params():
 
     #spline path planning parameters
     parser.add_argument('--max_turn_rate', type=float, help='maximum turn rate for vehicle', default=5)
+    parser.add_argument('--max_curvature', type=float, help='maximum curvature for vehicle', default=0.5)
     parser.add_argument('--min_velocity', type=float, help='minimum velocity for vehicles', default=7)
     parser.add_argument('--max_velocity', type=float, help='maximum velocity for vehicles', default=10)
     parser.add_argument('--is_hardware_test', type=bool, help='used to switch between ODE measurements + plume measurements to ROS code', default=False)
