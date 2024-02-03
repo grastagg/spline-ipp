@@ -256,7 +256,7 @@ if __name__ == '__main__':
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
     start_seed = 100
-    end_seed = 199
+    end_seed = 100
     # start_alpha = 0
     # end_alpha = 1
     # num_alpha = 11
@@ -269,36 +269,38 @@ if __name__ == '__main__':
     # random_seed_list = [103,104]
     print(random_seed_list)
 
+    run_directory = 'monte_carlo/curvature_4_agents/'
+
 
     for i in range(len(random_seed_list)):
         for k in range(len(alpha_list)):
             random_seed = int(random_seed_list[i])
             print(random_seed)
             print(alpha_list[k])
-            # p = get_params()
-            # p['random_seed'] = random_seed
-            # p['path_planner'] = 'lawn_mower'
-            # p['run_directory_name'] = 'monte_carlo/iter_50/' 
-            # p['alpha'] = alpha_list[k]
-            # p = adjust_params(p)
-            # main(p)
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'lawn_mower'
+            p['run_directory_name'] = run_directory 
+            p['alpha'] = alpha_list[k]
+            p = adjust_params(p)
+            main(p)
         
             # p = get_params()
             # p['random_seed'] = random_seed
             # p['path_planner'] = 'greedy'
-            # p['run_directory_name'] = 'monte_carlo/iter_50/' 
+            # p['run_directory_name'] = run_directory
             # p['alpha'] = alpha_list[k]
             # p = adjust_params(p)
             # main(p)
 
-            p = get_params()
-            p['random_seed'] = random_seed
-            p['path_planner'] = 'spline_no_waypoints'
-            p['run_directory_name'] = 'monte_carlo/iter_50_curve/' 
-            p['alpha'] = alpha_list[k]
-            p = adjust_params(p)
-            #print("alpha",p['alpha'])
-            main(p)
+            # p = get_params()
+            # p['random_seed'] = random_seed
+            # p['path_planner'] = 'spline_no_waypoints'
+            # p['run_directory_name'] = run_directory
+            # p['alpha'] = alpha_list[k]
+            # p = adjust_params(p)
+            # #print("alpha",p['alpha'])
+            # main(p)
 
 
 
