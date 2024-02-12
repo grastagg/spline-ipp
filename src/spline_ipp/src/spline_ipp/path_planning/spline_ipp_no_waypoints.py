@@ -751,10 +751,7 @@ class Spline_Ipp_no_waypoints:
             f_num = funcs['f_num']
             g_den = funcs["g_den"]
             norm_p_dot_all = funcs['v']
-            uncertainties = funcs['uncertainties']
             Ksu_all = funcs['Ksu_all']
-            norm_p_dot_all_int = funcs['norm_p_dot_all_int']
-            p_dot_obj_all = funcs['p_dot_obj_all']
             means = funcs['means']
 
             num_x_control_points = num_cont_points - 2
@@ -763,21 +760,17 @@ class Spline_Ipp_no_waypoints:
             u_jac = np.zeros((len(x1_dot), 2 * num_x_control_points))
             v_jac = np.zeros((len(x1_dot), 2 * num_x_control_points))
 
-            psi_jac = np.zeros((1, 2 * num_x_control_points))
 
             pos_jac = np.zeros((len(x1_dot) * 2, 2 * num_x_control_points))
 
             dobj_dc = np.zeros((1, 2 * num_x_control_points))
 
-            ddist_dc = np.zeros((1, 2 * num_x_control_points))
 
-            dt = t[1] - t[0]
 
             for i in range(num_samples):
                 if i < num_samples - 1:
                     K_su = Ksu_all[i]
                     dcjdK_su = np.zeros((len(z_comb), 2 * num_x_control_points))
-                    d_norm_p_dot_dc = np.zeros((1, 2 * num_x_control_points))
                 p = np.array([spl[i,0], spl[i,1]])
                 p_dot = np.array([x1_dot[i], x2_dot[i]])
                 p_ddot = np.array([x1_ddot[i], x2_ddot[i]])
@@ -797,12 +790,8 @@ class Spline_Ipp_no_waypoints:
 
                     pos_jac[2 * i][j] = phi[0]
                     pos_jac[2 * i + 1][j] = phi[1]
-                    if i == num_samples - 1:
-                        psi_jac[0, j] = -(1 / (1 + (x2_dot[i] / x1_dot[i]) ** 2)) * ((x1_dot[i] * phi_dot[1] - x2_dot[i] * phi_dot[0]) / (x1_dot[i] ** 2))
 
                     if i < num_samples - 1:
-                        d_norm_p_dot_dc[0, j] = ((p - np.array([spl[i+1,0], spl[i+1,1]]))  @ (phi - phi_list_t[j][i+1]).T) / norm_p_dot_all_int[i]
-
                         # start = time()
                         dcjdK_su[:, j] = [self.p['length_scale'] * K_su[0][k] * (phi @ (spl[i] - ind)) / (
                                     np.log(np.maximum(0.0,K_su[0][k]/self.p['sigma_f']))/self.p['length_scale'] + 1e-15) for k, ind in enumerate(z_comb)]
@@ -813,7 +802,6 @@ class Spline_Ipp_no_waypoints:
                     du_dc = (2 * K_su @ inv_K_uu @ lambda_all @ inv_K_uu @ dcjdK_su - 2 * K_su @ inv_K_uu @ dcjdK_su)
                     dm_dc = dcjdK_su.T @ inv_K_uu @ m_all
                     dobj_dc += (self.alpha) * du_dc - 2 * (1-self.alpha) * (means[i] - self.threshold) * dm_dc.T
-                    ddist_dc += d_norm_p_dot_dc
             
             u = np.hstack([funcs['u'].reshape((20,1)) for i in range(14)])
             v = np.hstack([funcs['v'].reshape((20,1)) for i in range(14)])
@@ -823,17 +811,11 @@ class Spline_Ipp_no_waypoints:
             funcsSens["obj"] = {
                 "control points": -dobj_dc
             }
-            funcsSens["dist"] = {
-                "control points": ddist_dc
-            }
             funcsSens["u"] = {
                 "control points": u_jac
             }
             funcsSens["v"] = {
                 "control points": v_jac
-            }
-            funcsSens["final_angle"] = {
-                "control points": psi_jac
             }
             funcsSens["pos"] = {
                 "control points": pos_jac

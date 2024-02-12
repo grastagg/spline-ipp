@@ -219,7 +219,7 @@ def get_params():
 
     parser.add_argument('--random_seed', type=int, help='Random Seed for this run', default=101)#12)
 
-    parser.add_argument('--num_part', type=int, help='Number of particles', default=4) # y
+    parser.add_argument('--num_part', type=int, help='Number of particles', default=2) # y
 
     parser.add_argument('--point_evaluation', type=int, help='Number of points for evaluation to solution for ode45', default=82) #41 # switching to 82 has fixed our consensus problem so far
     parser.add_argument('--num_spatial_dims', type=int, help='Number of spatial dimensions', default=2)
@@ -239,7 +239,7 @@ def get_params():
     # may 09: 0.0199917134973488 # may 12: 0.018416450812058067 # may 13: 0.017005016187237782 # may 13: 0.017515171852692774           # SOLO May 20: 0.00034313 # SOLO May 20 Longer: 0.00037065
     parser.add_argument('--sigma_f', type=float, help='GPR Kernel Process Variance Hyper-Parameter', default=1)#0.024710213851665285) #0.002808349978205844) # longest: 0.028935679541541536 # may 07: 0.028010626689677336
     # may 09: 0.027171811490057814 # may 12: 0.024710213851665285 # may 13: 0.03003633498167997 # may 13: 0.029329409460050807
-    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.6)
+    parser.add_argument('--sig_factor', type=float, help='The sig factor set by user', default=0.8)
     parser.add_argument('--low_sig_factor', type=float, help='The lower sig factor set by user', default=0.05)  # low_sf, we compare with 0.1 and 0.05 and 0.01, lower val = more and larger messages
 
 
