@@ -89,6 +89,9 @@ class Spline_Ipp_no_waypoints:
         #number of discrete samples for integral and other calculations
         self.num_samples = self.p['num_samples_spline']
 
+        
+        self.num_objective_samples = int(self.p['look_ahead_time']/self.p['time_step_measurement'])
+
         #how far to look ahead
         self.look_ahead_time = self.p['look_ahead_time']
 

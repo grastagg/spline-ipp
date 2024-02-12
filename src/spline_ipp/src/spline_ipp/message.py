@@ -4,7 +4,8 @@ import json
 import struct
 import socket
 import random
-import numpy as np
+# import numpy as np
+import cupy as np
 from scipy import sparse
 from calc_error import parametric_error
 from filters.filters import update_dec_filter

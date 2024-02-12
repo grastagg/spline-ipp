@@ -256,7 +256,7 @@ if __name__ == '__main__':
         Adjust the params meaning build K_ss and the 'want' var etc.
     '''
     start_seed = 100
-    end_seed = 100
+    end_seed = 199
     # start_alpha = 0
     # end_alpha = 1
     # num_alpha = 11
@@ -284,23 +284,23 @@ if __name__ == '__main__':
             p['alpha'] = alpha_list[k]
             p = adjust_params(p)
             main(p)
-        
-            # p = get_params()
-            # p['random_seed'] = random_seed
-            # p['path_planner'] = 'greedy'
-            # p['run_directory_name'] = run_directory
-            # p['alpha'] = alpha_list[k]
-            # p = adjust_params(p)
-            # main(p)
-
-            # p = get_params()
-            # p['random_seed'] = random_seed
-            # p['path_planner'] = 'spline_no_waypoints'
-            # p['run_directory_name'] = run_directory
-            # p['alpha'] = alpha_list[k]
-            # p = adjust_params(p)
-            # #print("alpha",p['alpha'])
-            # main(p)
+        # 
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'greedy'
+            p['run_directory_name'] = run_directory
+            p['alpha'] = alpha_list[k]
+            p = adjust_params(p)
+            main(p)
+# 
+            p = get_params()
+            p['random_seed'] = random_seed
+            p['path_planner'] = 'spline_no_waypoints'
+            p['run_directory_name'] = run_directory
+            p['alpha'] = alpha_list[k]
+            p = adjust_params(p)
+            #print("alpha",p['alpha'])
+            main(p)
 
 
 

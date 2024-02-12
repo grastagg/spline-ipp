@@ -25,7 +25,7 @@ class gaussianPlume:
         return num/den
 
     def is_pos_def(self,x):
-        return np.all(np.linalg.eigvals(x) > 0)
+        return np.all(np.linalg.eigvalsh(x) > 0)
 
 
     def get_feild_centers_sigma(self,num_hot_spots):

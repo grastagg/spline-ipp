@@ -36,7 +36,7 @@ class LawnMowerControl:
 
         ''' I think I comment this out for now because it only handles the 2D case '''
         # for 2 agents 22 for 4 agents
-        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 18)
+        self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 16)
         # self.waypoints = self.get_waypoints_ladder_horizontal(self.p['num_part'], agent_id, 22)
         left_col = self.waypoints.real.reshape(-1, 1)
         right_col = self.waypoints.imag.reshape(-1, 1)
