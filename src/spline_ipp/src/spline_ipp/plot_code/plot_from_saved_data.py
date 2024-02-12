@@ -389,13 +389,14 @@ def plot_hardware_constraints(dir):
     plt.show()
 
 if __name__ == '__main__':
-    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/iter_50_new/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/iter_50_curve/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/iter_50/lawn_mower/']#,'runs/new_test_paper3/spline/']
+    # file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/iter_50_new/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/iter_50_curve/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/iter_50/lawn_mower/']#,'runs/new_test_paper3/spline/']
+    file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/curvature_4_agents/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/curvature_4_agents/greedy/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/curvature_4_agents/lawn_mower/']#,'runs/new_test_paper3/spline/']
     # file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/temp6/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/new_paper_test/lawn_mower/']#,'runs/new_test_paper3/spline/']
     # file_list = ['/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/temp/spline/','/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/temp7/spline/']
     compute_averages_from_files(file_list,num_samples = 50)
 
     plot_from_file(file_list,labels=['spline','greedy','lawn_mower'],out_folder='/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/monte_carlo/plot/',plot_var= True)
-    file = 'runs/monte_carlo/iter_50_curve/spline/time/'
+    file = 'runs/monte_carlo/curvature_4_agents/spline/time/'
     compute_average_time(file)
 
     # dir = '/home/grant/repos/magiccvs/spline-ipp/src/spline_ipp/src/spline_ipp/runs/run_2/spline/hardware/'
